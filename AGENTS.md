@@ -16,7 +16,7 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 | 親の取り込み | 隣の `../chemicreate-sub` の複合ビルド（`-PkombinatDir=<パス>` で変更可）。ビルドは `gradle.properties` の `kombinat_ref` の親コミットで行う。Kombinat本体のコード・アセットは原則変更しない。例外として、CHSが必要とする公開APIを `net.createkombinat.api` へ追加するためにKombinatを変更してよい（2026-12-19のユーザー指示。予定の一覧は[DESIGN.md](DESIGN.md#open-questions)）。追加はKombinatの規約に従い、既存の挙動を変えず、Kombinatの公開APIの文書も同じ変更で更新する。Kombinatの `kombinat_ref` を新しいコミットへ上げる |
 | 温度の扱い | 流体の温度・圧力は親の `FluidStates`（`create_kombinat:temperature_k`・`pressure_pa`）を使う。CHS独自の温度コンポーネントや段階を作らない |
 | 登録・整形 | `registry/HS*`。通常の整形、1文1行、波括弧を省略しない。親の詰めた書き方へ合わせない |
-| 生成物 | `tools/generate_assets.py` と `tools/lang.py`（予定）を正本にする。ゲーム用の生成済みリソースを手で直さない |
+| 生成物 | GameTestの構造（`data/create_hot_springs/structure/*.nbt`）は `tools/make_test_structure.py` が正本。言語ファイルは今は `assets/create_hot_springs/lang/*.json` を直接編集し、ブロック・アイテムが増えたら `tools/generate_assets.py` と `tools/lang.py` を作って正本を移す。生成済みのリソースを手で直さない |
 
 ユーザーの継続指定（CFSと同じ運用）により、必要な確認後にコミットし、**特に理由がない限り `main` へプッシュします**（理由があって別ブランチにする場合は、その理由を明記する。作業ブランチで作業した場合も、`origin/main` を取り込んでから `main` へ反映する）。毎回の確認やPR作成は不要です。プッシュ前にリモート更新を確認し、強制プッシュしません。大きな仕様変更はユーザーへ確認します。計画・文書整理だけの依頼でゲームの機能を追加しません。
 
@@ -57,10 +57,10 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 ```bash
 ./gradlew build
 ./gradlew runGameTestServer
-python3 tools/generate_assets.py && python3 tools/validate_assets.py
+python3 tools/make_test_structure.py
 ```
 
-（上記のツールは実装開始時に作成する予定です。）
+GameTestは `net.createhotsprings.gametest` に置き、Kombinatの設備を組む補助（`net.createkombinat.gametest.ThermalControlGameTests` など）を使ってよい。構造は `empty`（16×5×5、石の床）を使う。
 
 ## アート制作
 

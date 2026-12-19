@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = "https://maven.neoforged.net/releases" }
+    }
+}
+
+rootProject.name = "create-hot-springs"
+
+def kombinat = file(providers.gradleProperty("kombinatDir").getOrElse("../chemicreate-sub"))
+if (!kombinat.directory) {
+    throw new GradleException("Create: Kombinat sources are required at ${kombinat}; clone chemicreate-sub next to this repository or pass -PkombinatDir=<path>")
+}
+includeBuild(kombinat)

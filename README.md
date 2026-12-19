@@ -4,11 +4,11 @@ Create: Kombinat（旧 Create: Refinery 'n' Reactors／RnR）のアドオンで�
 
 Minecraft **1.21.1**、NeoForge、Java **21**。
 
-> **開発開始段階です。** まだゲームで遊べるJARはありません。下の「主な機能」は[設計](DESIGN.md)で決めた予定の内容です。実装した版から順に[文書案内](#文書)へ現行仕様を移します。
+> **開発中（0.1.0）です。** 今の版にあるのは温泉水の流体とKombinatとの連携（P0）だけで、まだ遊べる機能はありません。下の「主な機能」は[設計](DESIGN.md)で決めた予定の内容です。実装した版から順に[文書案内](docs/README.md)へ現行仕様を移します。
 
 ## 依存MOD
 
-- **必須（予定）**：Minecraft 1.21.1、NeoForge 21.1系、Create 6.0.10以上、Create: Kombinat（mod ID `create_kombinat`）。
+- **必須**：Minecraft 1.21.1、NeoForge 21.1.268以上、Create 6.0.10以上、Create: Kombinat 0.63.0以上（mod ID `create_kombinat`）。
 - **Kombinatが必要とするMOD**：Create: Electro Energetics、Create Diesel Generators。Kombinatと一緒に入れてください。
 - **任意（予定）**：JEI（レシピと泉質の表示）。
 
@@ -16,7 +16,9 @@ Minecraft **1.21.1**、NeoForge、Java **21**。
 
 | 目的 | 入口 |
 | --- | --- |
+| 実装済みの機能・数値 | [文書案内](docs/README.md) |
 | 設計方針・泉質・温度・衛生の仕組み | [DESIGN.md](DESIGN.md) |
+| 変更された機能 | [変更履歴](CHANGELOG.md) |
 | 開発の進め方・版の管理 | [AGENTS.md](AGENTS.md) |
 | 今後の開発 | [ロードマップ](DESIGN.md#roadmap) |
 
@@ -30,11 +32,7 @@ Minecraft **1.21.1**、NeoForge、Java **21**。
 
 入浴の効果はゲーム上の表現です。実際の温泉の医学的な効果を示すものではありません。
 
-## 文書
-
-現行仕様は実装開始時に `docs/README.md` から機能別の文書へ分けます。それまでは[DESIGN.md](DESIGN.md)が仕様の正本です。
-
-## ビルド（予定）
+## ビルド
 
 Kombinatのソース（[chemicreate-sub](https://github.com/Chemi-Create-Team/chemicreate-sub)）を隣の `../chemicreate-sub` に置き、複合ビルドで取り込みます。使用コミットは `gradle.properties` の `kombinat_ref` を正本にします。
 
@@ -43,4 +41,4 @@ Kombinatのソース（[chemicreate-sub](https://github.com/Chemi-Create-Team/ch
 ./gradlew runGameTestServer
 ```
 
-開発時は [AGENTS.md](AGENTS.md) と [DESIGN.md](DESIGN.md) を読んでから始めます。
+ビルドするとKombinatも同時にビルドされます。開発時は [AGENTS.md](AGENTS.md) と [DESIGN.md](DESIGN.md) を読んでから始めます。

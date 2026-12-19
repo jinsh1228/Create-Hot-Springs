@@ -1,0 +1,39 @@
+package net.createhotsprings.client;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.registry.HSFluids;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+
+@Mod(value = CreateHotSprings.MOD_ID, dist = Dist.CLIENT)
+public class HotSpringsClient {
+    public HotSpringsClient(IEventBus modEventBus) {
+        modEventBus.addListener(HotSpringsClient::fluids);
+    }
+
+    /** Hot spring water is drawn with the tinted water textures, as Kombinat's process liquids are. */
+    private static void fluids(RegisterClientExtensionsEvent event) {
+        for (var fluid : HSFluids.all()) {
+            event.registerFluidType(new IClientFluidTypeExtensions() {
+                @Override
+                public ResourceLocation getStillTexture() {
+                    return ResourceLocation.withDefaultNamespace("block/water_still");
+                }
+
+                @Override
+                public ResourceLocation getFlowingTexture() {
+                    return ResourceLocation.withDefaultNamespace("block/water_flow");
+                }
+
+                @Override
+                public int getTintColor() {
+                    return fluid.color();
+                }
+            }, fluid.type());
+        }
+    }
+}
