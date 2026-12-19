@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "create_hot_springs:block/wellhead" }
+  }
+}

@@ -1,0 +1,331 @@
+package net.createhotsprings.client;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.logging.LogUtils;
+
+import net.createhotsprings.spring.SpringArchetype;
+import net.createhotsprings.spring.SpringData;
+import net.createhotsprings.spring.SpringRegion;
+import net.createhotsprings.spring.SpringSource;
+import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.well.WellheadBlockEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.slf4j.Logger;
+
+/**
+ * Explicit -PdocShots=&lt;file.json&gt; fixture for the documentation screenshots, after Create Frontier Science's of the same name. It opens a
+ * fresh flat world (in the spec's {@code "language"}, which build.gradle writes to run/options.txt before the client starts), runs {@code "setup"} commands, puts {@code "springs"} under chunks, then for each entry of {@code "shots"}: runs its
+ * commands, places the camera, right-clicks a block, opens a Ponder scene, clicks and types into the open screen, waits and saves
+ * {@code run/screenshots/<name>.png}. Never installed by ordinary gameplay. Format: docs/screenshots.md.
+ */
+public final class DocShots {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final String WORLD = "chs-doc-shots";
+    private static JsonObject spec;
+    private static List<JsonObject> shots;
+    private static int shot = -1;
+    private static int step;
+    private static int wait;
+    private static int delay;
+    private static int ticks;
+    private static int frame;
+    private static boolean started;
+    private static boolean ready;
+    private static boolean done;
+
+    private DocShots() {
+    }
+
+    public static void register() {
+        String file = System.getProperty("createhotsprings.docShots");
+        if (file == null) {
+            return;
+        }
+        try {
+            spec = JsonParser.parseString(Files.readString(Path.of(file))).getAsJsonObject();
+        } catch (IOException | RuntimeException e) {
+            LOG.error("DOC SHOTS: cannot read {}", file, e);
+            return;
+        }
+        shots = new ArrayList<>();
+        for (JsonElement element : spec.getAsJsonArray("shots")) {
+            shots.add(element.getAsJsonObject());
+        }
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(DocShots::client);
+    }
+
+    private static void run(Minecraft mc, JsonArray commands) {
+        if (commands == null || commands.isEmpty()) {
+            return;
+        }
+        var server = mc.getSingleplayerServer();
+        List<String> list = new ArrayList<>();
+        for (JsonElement command : commands) {
+            list.add(command.getAsString());
+        }
+        server.execute(() -> {
+            var source = server.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+            for (String command : list) {
+                server.getCommands().performPrefixedCommand(source, command);
+            }
+        });
+    }
+
+    /**
+     * "springs": [{"block": [x, z], "archetype": "chloride", "celsius": 68, "yield": 5, "artesian": false, "seed": 1}] puts a spring of that
+     * kind under the chunk holding the block, in place of the seed's, so a flat world has one where the shot needs it.
+     * "analyzed": [[x, y, z]] posts the spring's analysis sheet on the wellhead there.
+     */
+    private static void placeSprings(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.level.dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            if (spec.has("springs")) {
+                for (JsonElement element : spec.getAsJsonArray("springs")) {
+                    var entry = element.getAsJsonObject();
+                    var block = entry.getAsJsonArray("block");
+                    var chunk = new ChunkPos(new BlockPos(block.get(0).getAsInt(), 0, block.get(1).getAsInt()));
+                    var archetype = SpringArchetype.valueOf(entry.get("archetype").getAsString().toUpperCase(java.util.Locale.ROOT));
+                    var composition = archetype.compose(new XoroshiroRandomSource(entry.has("seed") ? entry.get("seed").getAsLong() : 1L));
+                    var data = new SpringData(dimension, chunk.x, chunk.z, (float) (entry.get("celsius").getAsDouble() + 273.15),
+                        (float) composition.ph(), composition.constituents());
+                    var source = new SpringSource(data, entry.has("yield") ? entry.get("yield").getAsInt() : 5,
+                        entry.has("artesian") && entry.get("artesian").getAsBoolean(), SpringRegion.LOWLAND, archetype);
+                    SpringSources.get(level).place(chunk, Optional.of(source));
+                }
+            }
+        });
+    }
+
+    /** Posts the analyses once the setup has placed the wellheads. */
+    private static void postAnalyses(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.level.dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            if (spec.has("analyzed")) {
+                for (JsonElement element : spec.getAsJsonArray("analyzed")) {
+                    var p = element.getAsJsonArray();
+                    var pos = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+                    if (level.getBlockEntity(pos) instanceof WellheadBlockEntity wellhead) {
+                        wellhead.setAnalyzed(true);
+                    } else {
+                        LOG.error("DOC SHOTS: no wellhead at {}", pos);
+                    }
+                }
+            }
+        });
+    }
+
+    private static void client(ClientTickEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        if (done) {
+            return;
+        }
+        if (++ticks % 200 == 0) {
+            LOG.info("DOC SHOTS: tick {}, screen {}, level {}", ticks, mc.screen == null ? "none" : mc.screen.getClass().getName(), mc.level != null);
+        }
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.options.onboardAccessibility = false;
+            mc.options.save();
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (mc.level == null) {
+            if (!started && mc.screen instanceof TitleScreen && ++wait > 40) {
+                started = true;
+                wait = 0;
+                mc.options.hideGui = false;
+                // A fresh world every run, so the last run's blocks are not in the next.
+                var old = mc.getLevelSource().getBaseDir().resolve(WORLD);
+                if (Files.exists(old)) {
+                    try (var paths = Files.walk(old)) {
+                        paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+                    } catch (IOException e) {
+                        LOG.error("DOC SHOTS: cannot delete the old world", e);
+                    }
+                }
+                var settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1L, false, false),
+                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                    mc.screen);
+            }
+            return;
+        }
+        if (mc.player == null || mc.getSingleplayerServer() == null) {
+            return;
+        }
+        wait++;
+        if (!ready) {
+            if (wait < 60) {
+                return;
+            }
+            ready = true;
+            wait = 0;
+            mc.options.hideGui = true;
+            var setup = new JsonArray();
+            for (String rule : List.of("doDaylightCycle false", "doWeatherCycle false", "doMobSpawning false", "sendCommandFeedback false",
+                "announceAdvancements false", "doImmediateRespawn true")) {
+                setup.add("gamerule " + rule);
+            }
+            setup.add("gamemode creative @a");
+            setup.add("time set 6000");
+            setup.add("weather clear");
+            if (spec.has("setup")) {
+                setup.addAll(spec.getAsJsonArray("setup"));
+            }
+            placeSprings(mc);
+            run(mc, setup);
+            delay = spec.has("setupWait") ? spec.get("setupWait").getAsInt() : 60;
+            return;
+        }
+        if (wait < delay) {
+            return;
+        }
+        if (shot < 0 && step == 0) {
+            postAnalyses(mc);
+        }
+        wait = 0;
+        delay = 0;
+        if (shot < 0 || step > 4) {
+            shot++;
+            step = 0;
+            if (shot >= shots.size()) {
+                LOG.info("DOC SHOTS DONE: {} saved", shots.size());
+                done = true;
+                mc.stop();
+                return;
+            }
+        }
+        var current = shots.get(shot);
+        switch (step++) {
+            case 0 -> {
+                if (!current.has("keepScreen")) {
+                    mc.setScreen(null);
+                }
+                mc.options.hideGui = !(current.has("hud") && current.get("hud").getAsBoolean());
+                int scale = current.has("guiScale") ? current.get("guiScale").getAsInt() : spec.has("guiScale") ? spec.get("guiScale").getAsInt() : 0;
+                if (mc.options.guiScale().get() != scale) {
+                    mc.options.guiScale().set(scale);
+                    mc.resizeDisplay();
+                }
+                if (current.has("slot")) {
+                    mc.player.getInventory().selected = current.get("slot").getAsInt();
+                }
+                run(mc, current.getAsJsonArray("commands"));
+                if (current.has("camera")) {
+                    var c = current.getAsJsonArray("camera");
+                    double x = c.get(0).getAsDouble();
+                    double y = c.get(1).getAsDouble();
+                    double z = c.get(2).getAsDouble();
+                    float yaw = c.get(3).getAsFloat();
+                    float pitch = c.get(4).getAsFloat();
+                    var server = mc.getSingleplayerServer();
+                    server.execute(() -> {
+                        var player = server.getPlayerList().getPlayers().getFirst();
+                        player.getAbilities().flying = true;
+                        player.onUpdateAbilities();
+                        player.connection.teleport(x, y, z, yaw, pitch);
+                    });
+                }
+                delay = current.has("commandWait") ? current.get("commandWait").getAsInt() : 10;
+            }
+            case 1 -> {
+                if (current.has("use")) {
+                    var u = current.getAsJsonArray("use");
+                    var pos = new BlockPos(u.get(0).getAsInt(), u.get(1).getAsInt(), u.get(2).getAsInt());
+                    var face = u.size() > 3 ? Direction.byName(u.get(3).getAsString()) : Direction.UP;
+                    if (current.has("sneak")) {
+                        mc.player.setShiftKeyDown(true);
+                    }
+                    mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(face, .5), face, pos, false));
+                    mc.player.setShiftKeyDown(false);
+                }
+                if (current.has("useItem")) {
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                }
+                if (current.has("ponder")) {
+                    var p = current.getAsJsonObject("ponder");
+                    var ui = net.createmod.ponder.foundation.ui.PonderUI.of(ResourceLocation.parse(p.get("id").getAsString()));
+                    mc.setScreen(ui);
+                    for (int i = 0; i < (p.has("scene") ? p.get("scene").getAsInt() : 0); i++) {
+                        ui.mouseScrolled(0, 0, 0, -1);
+                    }
+                    if (p.has("time")) {
+                        ui.seekToTime(p.get("time").getAsInt());
+                    }
+                }
+                delay = current.has("openWait") ? current.get("openWait").getAsInt() : 20;
+            }
+            case 2 -> {
+                var screen = mc.screen;
+                if (screen != null && current.has("clicks")) {
+                    for (JsonElement click : current.getAsJsonArray("clicks")) {
+                        var c = click.getAsJsonArray();
+                        double x = c.get(0).getAsDouble();
+                        double y = c.get(1).getAsDouble();
+                        int button = c.size() > 2 ? c.get(2).getAsInt() : 0;
+                        screen.mouseClicked(x, y, button);
+                        screen.mouseReleased(x, y, button);
+                    }
+                }
+                if (screen != null && current.has("keys")) {
+                    for (JsonElement key : current.getAsJsonArray("keys")) {
+                        screen.keyPressed(key.getAsInt(), 0, 0);
+                    }
+                }
+                delay = current.has("wait") ? current.get("wait").getAsInt() : 60;
+            }
+            case 3 -> {
+                mc.getToasts().clear();
+                if (mc.gui != null) {
+                    mc.gui.getChat().clearMessages(false);
+                }
+                delay = 2;
+            }
+            default -> {
+                String name = current.get("name").getAsString();
+                int frames = current.has("frames") ? current.get("frames").getAsInt() : 1;
+                String file = frames > 1 ? String.format("%s-%02d.png", name, frame) : name + ".png";
+                Screenshot.grab(mc.gameDirectory, file, mc.getMainRenderTarget(), message -> { });
+                if (++frame < frames) {
+                    step--;
+                    return;
+                }
+                frame = 0;
+                LOG.info("DOC SHOTS: saved {} ({}/{}), screen {}", name, shot + 1, shots.size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+                delay = 5;
+            }
+        }
+    }
+}

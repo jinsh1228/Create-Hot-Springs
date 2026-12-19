@@ -1,0 +1,52 @@
+# 文書用スクリーンショットの撮り方
+
+文書のスクリーンショットは、実際のゲーム（開発用クライアント、1280×720）で撮ります。撮影手順は `docs/shots/*.json` に残し、表示や描画が変わったら同じ手順で撮り直します。仕組みはCreate Frontier Scienceの `DocShots` に倣っています。
+
+```bash
+./gradlew runClient -PdocShots=docs/shots/wellhead.json
+python3 tools/doc_shots.py docs/shots/wellhead.json
+```
+
+1つ目のコマンドは、新しい平坦ワールドを開いて順に撮影し、`run/screenshots/<name>.png` に保存して終了します。2つ目は、各場面の `output` へ切り抜いて写します。画面のない環境では `xvfb-run -a -s "-screen 0 1280x720x24"` を前に付けます。
+
+```json
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [{"block": [2, 2], "archetype": "chloride", "celsius": 68, "yield": 5, "artesian": false, "seed": 3}],
+  "setup": ["最初に1回だけ実行するコマンド"],
+  "setupWait": 100,
+  "analyzed": [[2, -60, 2]],
+  "shots": [
+    {
+      "name": "wellhead-goggles",
+      "commands": ["この場面の前に実行するコマンド"],
+      "camera": [2.5, -60.4, 4.6, 180, 16],
+      "slot": 2,
+      "hud": true,
+      "use": [6, -61, 7, "up"],
+      "ponder": {"id": "create_hot_springs:wellhead", "time": 420},
+      "wait": 60,
+      "output": "docs/images/wellhead-goggles.png",
+      "crop": [320, 120, 640, 480],
+      "width": 640
+    }
+  ]
+}
+```
+
+- `language` は撮影する言語です。`build.gradle` が起動前に `run/options.txt` へ書きます（ゲームの中で切り替えると、全リソースの再読み込みでソフトウェア描画が止まるため）。
+- `springs` は、そのブロックを含むチャンクに、指定した型（`springs.md` の泉質の型）・泉温・適正揚湯量の源泉を置きます。平坦ワールドの平原には源泉がほとんどないためです。湯けむりは、チャンクがプレイヤーへ送られるときに伝わるので、湯けむりを撮る源泉は描画距離の外（例：x=600）に置き、カメラを移します。
+- `analyzed` は、`setup` の後でその井戸頭に分析書を掲示した状態にします。
+- `camera` は `[x, y, z, 向き(yaw), 見下ろす角度(pitch)]` です。プレイヤーはクリエイティブで飛び、既定ではHUDと手を隠します（`"hud": true` で表示）。
+- `slot` は選ぶホットバーの位置です。最初のスロットには、ほかのMODが最初に渡す本が入ることがあります。
+- `use` はその座標のブロックの面を右クリックし、`ponder` はアイテムIDのPonderを開いて `time`（tick）まで進めます。
+- 待ち時間は `commandWait`（既定10 tick）、`openWait`（20）、`wait`（撮影前、60）です。
+- ゲームの時刻は正午に固定し、天候・昼夜・モブの湧きを止めて撮ります。
+- `crop` は `[x, y, 幅, 高さ]`、`width` は縮小後の幅です。拡張子が `.jpg` なら品質90で保存します。
+
+撮影処理は `net.createhotsprings.client.DocShots` で、`-PdocShots` を付けたときだけ動きます。
+
+| 撮影設定 | 撮るもの |
+| --- | --- |
+| `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計、湯けむり、Ponder |

@@ -1,0 +1,22 @@
+# アートの案内
+
+ブロック・アイテムごとのフォルダーに、仕様・寸法と接続面・仮モデル・PNG・編集元・進捗を揃えています。各フォルダーの中で制作と納品が完結します。外観の方針は[開発規約](../AGENTS.md#アート制作)と[DESIGN.mdの外観](../DESIGN.md#visuals)に従います。
+
+| 対象 | フォルダー | 進捗 |
+| --- | --- | --- |
+| 井戸頭（ブロック） | [wellhead](wellhead/README.md) | 仮モデル・仮テクスチャ（0.2.0でゲームに組込み済み） |
+| 地熱探査計 | [geothermal_meter](geothermal_meter/README.md) | 仮テクスチャ（組込み済み） |
+| 温泉の試料 | [hot_spring_sample](hot_spring_sample/README.md) | 仮テクスチャ（組込み済み） |
+| 温泉分析書 | [analysis_sheet](analysis_sheet/README.md) | 仮テクスチャ（組込み済み） |
+
+## 仮テクスチャの作り直し
+
+仮テクスチャは `tools/generate_textures.py` が画素を書き出して作ります。スクリプトを直して実行すると、`src/main/resources/assets/create_hot_springs/textures/` と各フォルダーのPNGが同時に更新されます。
+
+```bash
+python3 tools/generate_textures.py
+```
+
+## 納品
+
+本制作のPNG（16×16、透過PNG）は、各フォルダーに同じファイル名で置き、`textures/` の同名ファイルへ写します。納品したものは `tools/generate_textures.py` の対象から外し、このページの進捗を「本制作」に変えます。モデルを変える場合は、寸法と接続面の表を同じ変更で直します。

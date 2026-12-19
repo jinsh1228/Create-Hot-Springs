@@ -102,7 +102,7 @@ public final class SpringSources extends SavedData {
 
     /** The most a spring gives in a tick while drawn down, before what wells on it have pumped this tick. */
     public int maxRate(ChunkPos chunk, SpringSource source) {
-        return (int) Math.floor(source.yield() * SpringSource.MAX_RATE_FACTOR * (1 - MAX_RATE_DROP * drawdown(chunk)));
+        return (int) Math.round(source.yield() * SpringSource.MAX_RATE_FACTOR * (1 - MAX_RATE_DROP * drawdown(chunk)));
     }
 
     /** mB wells may still pump from a spring this tick. Wells in one chunk share it. */

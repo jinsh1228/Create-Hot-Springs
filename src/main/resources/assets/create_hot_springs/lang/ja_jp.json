@@ -130,5 +130,13 @@
   "spring.create_hot_springs.constituent.metaboric_acid": "メタほう酸（HBO₂）",
   "spring.create_hot_springs.constituent.carbon_dioxide": "遊離二酸化炭素（CO₂）",
   "spring.create_hot_springs.constituent.hydrogen_sulfide": "遊離硫化水素（H₂S）",
-  "spring.create_hot_springs.constituent.radon": "ラドン（Rn）"
+  "spring.create_hot_springs.constituent.radon": "ラドン（Rn）",
+  "create_hot_springs.ponder.wellhead.header": "温泉を汲み上げる",
+  "create_hot_springs.ponder.wellhead.text_1": "井戸は、地下に源泉のあるチャンクに掘る。地熱探査計で探す。",
+  "create_hot_springs.ponder.wellhead.text_2": "岩盤の真上から、Createの配管を縦一直線に積む。銅管・ガラス管・ケース入りの配管が使える。横への分岐・ポンプ・バルブは数えない。",
+  "create_hot_springs.ponder.wellhead.text_3": "縦の配管の上に井戸頭を置く。湯は縦の配管の中を流れないので、地中に中継ポンプは要らない。",
+  "create_hot_springs.ponder.wellhead.text_4": "湯は井戸頭の側面から出る。メカニカルポンプで汲み上げる。汲める量は源泉の適正揚湯量の2倍まで。",
+  "create_hot_springs.ponder.wellhead.text_5": "適正揚湯量を超えて汲み続けると水位が下がり、泉温と汲める上限も下がる。適正量に抑えれば、水位は1日かけて戻る。",
+  "create_hot_springs.ponder.wellhead.text_6": "自噴する源泉は、ポンプがなくても適正揚湯量の4分の1を井戸頭の横のタンクへ押し出す。",
+  "create_hot_springs.ponder.wellhead.text_7": "井戸頭でガラス瓶に湯を取り、紙と合わせて温泉分析書を作る。分析書を井戸頭に掲示すると、ゴーグルに泉質名が出る。"
 }

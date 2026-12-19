@@ -165,7 +165,7 @@ public class SpringSourceGameTests {
             // The tick of the last over-pumping does not count.
             double expected = half - (level.getGameTime() - start - 1) / (double) SpringSources.RECOVERY_TICKS;
             h.assertTrue(Math.abs(later - expected) < 1e-6, "Recovers a day's share per tick: " + later + " not " + expected);
-            h.assertTrue(sources.available(chunk, spring) == (int) Math.floor(8 * (1 - 0.3 * later)), "Less rate while drawn down");
+            h.assertTrue(sources.available(chunk, spring) == (int) Math.round(8 * (1 - 0.3 * later)), "Less rate while drawn down");
             h.succeed();
         });
     }

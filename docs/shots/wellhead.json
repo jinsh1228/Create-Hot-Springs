@@ -1,0 +1,173 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        2,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    },
+    {
+      "block": [
+        600,
+        8
+      ],
+      "archetype": "sulfur",
+      "celsius": 82,
+      "yield": 4,
+      "seed": 5
+    }
+  ],
+  "setup": [
+    "fill -2 -63 -2 8 -61 8 minecraft:grass_block",
+    "fill -2 -63 -2 8 -62 8 minecraft:dirt",
+    "setblock 2 -63 2 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]",
+    "setblock 2 -62 2 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]",
+    "setblock 2 -61 2 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]",
+    "setblock 2 -60 2 create_hot_springs:wellhead",
+    "setblock 3 -60 2 create:mechanical_pump[facing=east]",
+    "setblock 3 -60 1 create:cogwheel[axis=x]",
+    "setblock 4 -60 1 create:creative_motor[facing=west]",
+    "setblock 4 -60 2 create:fluid_tank",
+    "setblock 4 -59 2 create:fluid_tank",
+    "item replace entity @p armor.head with create:goggles",
+    "give @p create_hot_springs:geothermal_meter"
+  ],
+  "setupWait": 100,
+  "analyzed": [
+    [
+      2,
+      -60,
+      2
+    ]
+  ],
+  "shots": [
+    {
+      "name": "wellhead-overview",
+      "camera": [
+        6.2,
+        -58.2,
+        6.8,
+        140,
+        25
+      ],
+      "wait": 80,
+      "output": "docs/images/wellhead-overview.png",
+      "crop": [
+        240,
+        60,
+        800,
+        600
+      ],
+      "width": 640
+    },
+    {
+      "name": "wellhead-goggles",
+      "camera": [
+        2.5,
+        -60.4,
+        4.6,
+        180,
+        16
+      ],
+      "hud": true,
+      "wait": 60,
+      "output": "docs/images/wellhead-goggles.png",
+      "crop": [
+        480,
+        200,
+        640,
+        360
+      ],
+      "width": 640,
+      "slot": 2
+    },
+    {
+      "name": "wellhead-column",
+      "commands": [
+        "fill 1 -63 3 6 -61 7 minecraft:air"
+      ],
+      "camera": [
+        4.8,
+        -60.2,
+        6.5,
+        155,
+        30
+      ],
+      "commandWait": 20,
+      "wait": 40,
+      "output": "docs/images/wellhead-column.png",
+      "crop": [
+        240,
+        60,
+        800,
+        600
+      ],
+      "width": 640
+    },
+    {
+      "name": "geothermal-meter",
+      "camera": [
+        6.5,
+        -60,
+        9.5,
+        180,
+        60
+      ],
+      "slot": 1,
+      "hud": true,
+      "use": [
+        6,
+        -61,
+        7,
+        "up"
+      ],
+      "openWait": 5,
+      "wait": 10,
+      "output": "docs/images/geothermal-meter.png",
+      "crop": [
+        240,
+        360,
+        800,
+        360
+      ],
+      "width": 640
+    },
+    {
+      "name": "spring-steam",
+      "camera": [
+        599.5,
+        -58.5,
+        -5,
+        0,
+        18
+      ],
+      "commandWait": 120,
+      "wait": 100,
+      "output": "docs/images/spring-steam.png",
+      "crop": [
+        160,
+        60,
+        960,
+        600
+      ],
+      "width": 640
+    },
+    {
+      "name": "ponder-wellhead",
+      "ponder": {
+        "id": "create_hot_springs:wellhead",
+        "time": 420
+      },
+      "openWait": 40,
+      "wait": 40,
+      "output": "docs/images/ponder-wellhead.png",
+      "width": 800
+    }
+  ]
+}

@@ -19,7 +19,9 @@ public final class SteamParticles {
     /** Spots per chunk the steam rises from. */
     private static final int SPOTS = 3;
     /** Chance per spot per tick of a wisp. */
-    private static final float CHANCE = 0.06f;
+    private static final float CHANCE = 0.1f;
+    /** Puffs in one wisp. */
+    private static final int PUFFS = 3;
     private static final Set<Long> STEAMING = new HashSet<>();
 
     private SteamParticles() {
@@ -63,8 +65,10 @@ public final class SteamParticles {
                 int x = chunk.getMinBlockX() + (int) Math.floorMod(hash, 16L);
                 int z = chunk.getMinBlockZ() + (int) Math.floorMod(hash >>> 8, 16L);
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                level.addParticle(ParticleTypes.CLOUD, x + 0.5 + random.nextGaussian() * 0.2, y + 0.1, z + 0.5 + random.nextGaussian() * 0.2,
-                    random.nextGaussian() * 0.005, 0.04 + random.nextFloat() * 0.04, random.nextGaussian() * 0.005);
+                for (int puff = 0; puff < PUFFS; puff++) {
+                    level.addParticle(ParticleTypes.CLOUD, x + 0.5 + random.nextGaussian() * 0.25, y + 0.1 + puff * 0.3,
+                        z + 0.5 + random.nextGaussian() * 0.25, random.nextGaussian() * 0.005, 0.04 + random.nextFloat() * 0.04, random.nextGaussian() * 0.005);
+                }
             }
         }
     }

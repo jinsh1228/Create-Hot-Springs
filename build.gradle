@@ -25,6 +25,12 @@ neoForge {
 
         client {
             client()
+            // Documentation screenshots: -PdocShots=<file.json> (docs/screenshots.md) saves each listed shot to run/screenshots and quits.
+            if (providers.gradleProperty("docShots").isPresent()) {
+                systemProperty "createhotsprings.docShots", file(providers.gradleProperty("docShots").get()).absolutePath
+                jvmArguments.add("-Xmx4G")
+                programArguments.addAll("--width", "1280", "--height", "720")
+            }
         }
 
         server {
@@ -41,6 +47,25 @@ neoForge {
 
 repositories {
     maven { url = "https://api.modrinth.com/maven" }
+}
+
+// A shot spec's "language" is set in run/options.txt before the client starts: switching it in game reloads every resource and hangs
+// the software renderer.
+tasks.matching { it.name == "runClient" }.configureEach {
+    doFirst {
+        if (!providers.gradleProperty("docShots").isPresent()) {
+            return
+        }
+        def spec = new groovy.json.JsonSlurper().parse(file(providers.gradleProperty("docShots").get()))
+        if (spec.language == null) {
+            return
+        }
+        def options = file("run/options.txt")
+        def lines = options.exists() ? options.readLines("UTF-8").findAll { !it.startsWith("lang:") } : []
+        lines.add("lang:${spec.language}")
+        options.parentFile.mkdirs()
+        options.write(lines.join("\n") + "\n", "UTF-8")
+    }
 }
 
 configurations {
