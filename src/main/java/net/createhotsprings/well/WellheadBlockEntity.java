@@ -147,7 +147,7 @@ public class WellheadBlockEntity extends BlockEntity implements IHaveGoggleInfor
     }
 
     /** The spring, when the well is whole and a spring is there. */
-    private Optional<SpringSource> flowingSource() {
+    public Optional<SpringSource> flowingSource() {
         return column.whole() ? source() : Optional.empty();
     }
 

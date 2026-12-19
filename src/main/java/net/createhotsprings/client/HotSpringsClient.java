@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
@@ -13,6 +14,9 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public class HotSpringsClient {
     public HotSpringsClient(IEventBus modEventBus) {
         modEventBus.addListener(HotSpringsClient::fluids);
+        NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
+        NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
+        NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
     }
 
     /** Hot spring water is drawn with the tinted water textures, as Kombinat's process liquids are. */

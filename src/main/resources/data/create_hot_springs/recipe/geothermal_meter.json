@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [" T ", "BCB", " B "],
+  "key": {
+    "T": { "item": "create:electron_tube" },
+    "B": { "item": "create:brass_ingot" },
+    "C": { "item": "minecraft:compass" }
+  },
+  "result": { "id": "create_hot_springs:geothermal_meter", "count": 1 }
+}

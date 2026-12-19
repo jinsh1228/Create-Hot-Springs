@@ -1,0 +1,71 @@
+package net.createhotsprings.client;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import net.createhotsprings.network.SteamPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+
+/** Draws wisps of steam from a few fixed spots on the surface of each steaming chunk near the player. */
+public final class SteamParticles {
+    /** Chunks from the player's within which steam is drawn. */
+    private static final int RANGE = 4;
+    /** Spots per chunk the steam rises from. */
+    private static final int SPOTS = 3;
+    /** Chance per spot per tick of a wisp. */
+    private static final float CHANCE = 0.06f;
+    private static final Set<Long> STEAMING = new HashSet<>();
+
+    private SteamParticles() {
+    }
+
+    public static void receive(SteamPayload payload) {
+        STEAMING.add(ChunkPos.asLong(payload.chunkX(), payload.chunkZ()));
+    }
+
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            STEAMING.remove(event.getChunk().getPos().toLong());
+        }
+    }
+
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        STEAMING.clear();
+    }
+
+    public static void onTick(ClientTickEvent.Post event) {
+        var minecraft = Minecraft.getInstance();
+        var level = minecraft.level;
+        var player = minecraft.player;
+        if (level == null || player == null || minecraft.isPaused() || STEAMING.isEmpty()) {
+            return;
+        }
+        var here = player.chunkPosition();
+        var random = level.getRandom();
+        for (long key : STEAMING) {
+            var chunk = new ChunkPos(key);
+            if (Math.abs(chunk.x - here.x) > RANGE || Math.abs(chunk.z - here.z) > RANGE) {
+                continue;
+            }
+            for (int spot = 0; spot < SPOTS; spot++) {
+                if (random.nextFloat() >= CHANCE) {
+                    continue;
+                }
+                // The same spots every time, so the steam marks places rather than flickering around the chunk.
+                long hash = key * 0x9E3779B97F4A7C15L + spot * 0xC2B2AE3D27D4EB4FL;
+                hash ^= hash >>> 29;
+                int x = chunk.getMinBlockX() + (int) Math.floorMod(hash, 16L);
+                int z = chunk.getMinBlockZ() + (int) Math.floorMod(hash >>> 8, 16L);
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                level.addParticle(ParticleTypes.CLOUD, x + 0.5 + random.nextGaussian() * 0.2, y + 0.1, z + 0.5 + random.nextGaussian() * 0.2,
+                    random.nextGaussian() * 0.005, 0.04 + random.nextFloat() * 0.04, random.nextGaussian() * 0.005);
+            }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package net.createhotsprings;
 
+import net.createhotsprings.client.SteamParticles;
 import net.createhotsprings.compat.KombinatFluids;
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.registry.HSBlockEntities;
@@ -8,12 +9,17 @@ import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSCreativeTabs;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSRecipes;
+import net.createhotsprings.network.SteamPayload;
+import net.createhotsprings.spring.SpringSteam;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 @Mod(CreateHotSprings.MOD_ID)
 public class CreateHotSprings {
@@ -27,8 +33,16 @@ public class CreateHotSprings {
         HSBlockEntities.register(modEventBus);
         HSItems.register(modEventBus);
         HSCreativeTabs.register(modEventBus);
+        HSRecipes.register(modEventBus);
         modEventBus.addListener(WellheadBlockEntity::registerCapabilities);
         modEventBus.addListener(KombinatFluids::register);
+        modEventBus.addListener(CreateHotSprings::payloads);
+        NeoForge.EVENT_BUS.addListener(SpringSteam::onChunkSent);
+    }
+
+    private static void payloads(RegisterPayloadHandlersEvent event) {
+        // The handler only runs on clients, where SteamParticles exists.
+        event.registrar("1").playToClient(SteamPayload.TYPE, SteamPayload.STREAM_CODEC, (payload, context) -> SteamParticles.receive(payload));
     }
 
     public static ResourceLocation id(String path) {
