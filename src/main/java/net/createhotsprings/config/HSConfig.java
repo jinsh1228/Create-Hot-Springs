@@ -1,0 +1,62 @@
+package net.createhotsprings.config;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+import net.createhotsprings.spring.SpringGenerator;
+import net.createhotsprings.spring.SpringRegion;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Per-world settings of where springs rise. Springs are worked out from these each time, not saved, so changing them moves the springs of
+ * chunks that nobody has pumped yet; a spring that was being pumped keeps only its water level.
+ */
+public final class HSConfig {
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+
+    public static final ModConfigSpec.DoubleValue CHANCE_MULTIPLIER = BUILDER
+        .comment("Multiplies every region's chance of a spring per chunk.")
+        .defineInRange("springs.chanceMultiplier", 1.0, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue ARTESIAN_SHARE = BUILDER
+        .comment("Share of springs whose pressure lifts water out of the wellhead without a pump.")
+        .defineInRange("springs.artesianShare", SpringGenerator.Settings.DEFAULT.artesianShare(), 0.0, 1.0);
+    private static final Map<SpringRegion, Region> REGIONS = new EnumMap<>(SpringRegion.class);
+
+    static {
+        for (var region : SpringRegion.values()) {
+            if (region.defaultChance() <= 0) {
+                continue;
+            }
+            String path = "regions." + region.id() + ".";
+            REGIONS.put(region, new Region(
+                BUILDER.comment("Chance of a spring per chunk, before the geothermal strength.")
+                    .defineInRange(path + "chance", region.defaultChance(), 0.0, 1.0),
+                BUILDER.comment("Lowest source temperature in °C (25 or more, so every spring is a hot spring by law).")
+                    .defineInRange(path + "minCelsius", region.defaultMinCelsius(), 25.0, 98.0),
+                BUILDER.comment("Highest source temperature in °C.")
+                    .defineInRange(path + "maxCelsius", region.defaultMaxCelsius(), 25.0, 98.0)));
+        }
+    }
+
+    public static final ModConfigSpec SPEC = BUILDER.build();
+
+    private record Region(ModConfigSpec.DoubleValue chance, ModConfigSpec.DoubleValue minCelsius, ModConfigSpec.DoubleValue maxCelsius) {
+    }
+
+    private HSConfig() {
+    }
+
+    /** The settings as loaded, or the defaults before a world's settings are. */
+    public static SpringGenerator.Settings settings() {
+        if (!SPEC.isLoaded()) {
+            return SpringGenerator.Settings.DEFAULT;
+        }
+        var regions = new EnumMap<SpringRegion, SpringGenerator.RegionSettings>(SpringRegion.class);
+        REGIONS.forEach((region, values) -> {
+            double min = values.minCelsius().get();
+            double max = Math.max(min, values.maxCelsius().get());
+            regions.put(region, new SpringGenerator.RegionSettings(values.chance().get(), min, max));
+        });
+        return new SpringGenerator.Settings(CHANCE_MULTIPLIER.get(), ARTESIAN_SHARE.get(), regions);
+    }
+}
