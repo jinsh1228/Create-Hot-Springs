@@ -11,9 +11,9 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 | 設計・仕様 | [DESIGN.md](DESIGN.md)。実装を始めたら、実装済みの操作・数値は `docs/README.md` から機能別の文書へ移し、DESIGN.md には方針と未実装の計画を残す |
 | 今後の計画 | [DESIGN.mdのロードマップ](DESIGN.md#roadmap)。規模が大きくなったら `ROADMAP.md` へ分ける |
 | 履歴・引き継ぎ | `CHANGELOG.md`（最初の機能追加で作成）、`docs/archive/`。当時の未実装・旧数値を現行仕様と混同しない |
-| ID・版 | `gradle.properties` と `CreateHotSprings.MOD_ID`。mod ID `create_hot_springs`、Java `net.createhotsprings`、ライセンスMIT（2026-12-19決定）。[版の管理](#版の管理) |
+| ID・版 | `gradle.properties` と `CreateHotSprings.MOD_ID`。mod ID `create_hot_springs`、Java `net.createhotsprings`、作者 jin、ライセンスMIT（2026-12-19決定）。[版の管理](#版の管理) |
 | 親MOD | mod ID `create_kombinat`、Java `net.createkombinat`、公開APIは `net.createkombinat.api`（API JAR `create_kombinat-api-<版>.jar`）。ユーザーは「Create: RnR」と呼ぶ。旧mod ID `create_refinery_n_reactors` は親の互換処理が新IDへ読み替えるので、CHSは新IDだけを参照する |
-| 親の取り込み | 隣の `../chemicreate-sub` の複合ビルド（`-PkombinatDir=<パス>` で変更可）。ビルドは `gradle.properties` の `kombinat_ref` の親コミットで行う。Kombinat本体のコード・アセットは原則変更しない。CHSに必要な公開API（[DESIGN.mdの要確認事項](DESIGN.md#open-questions)）を親へ追加する場合は、先にユーザーへ確認する |
+| 親の取り込み | 隣の `../chemicreate-sub` の複合ビルド（`-PkombinatDir=<パス>` で変更可）。ビルドは `gradle.properties` の `kombinat_ref` の親コミットで行う。Kombinat本体のコード・アセットは原則変更しない。例外として、CHSが必要とする公開APIを `net.createkombinat.api` へ追加するためにKombinatを変更してよい（2026-12-19のユーザー指示。予定の一覧は[DESIGN.md](DESIGN.md#open-questions)）。追加はKombinatの規約に従い、既存の挙動を変えず、Kombinatの公開APIの文書も同じ変更で更新する。Kombinatの `kombinat_ref` を新しいコミットへ上げる |
 | 温度の扱い | 流体の温度・圧力は親の `FluidStates`（`create_kombinat:temperature_k`・`pressure_pa`）を使う。CHS独自の温度コンポーネントや段階を作らない |
 | 登録・整形 | `registry/HS*`。通常の整形、1文1行、波括弧を省略しない。親の詰めた書き方へ合わせない |
 | 生成物 | `tools/generate_assets.py` と `tools/lang.py`（予定）を正本にする。ゲーム用の生成済みリソースを手で直さない |
