@@ -11,7 +11,7 @@
 
 - どちらも密度1.0 kg/L、比熱4180 J/(kg·K)で、Kombinatへ登録しています（`FluidStates.registerThermal`。温度・圧力の情報がない温泉水は20 ℃・1気圧）。
 - 腐食の分類は `FluidStates.registerTransport` で登録しています。酸性の温泉水はCreateの銅管・流体タンクを傷めるので、Kombinatのステンレス鋼管など酸に耐える配管とタンクで運びます。温泉水（酸性でないもの）は、85 ℃でもCreateの銅管で運べます。
-- 温泉水の温度・圧力はKombinatの `create_kombinat:temperature_k`・`pressure_pa` に持ちます。Kombinatの熱交換器で冷やすと、温度が下がり、源泉のデータはそのまま残ります。
+- 温泉水の温度・圧力はKombinatの `create_kombinat:temperature_k`・`pressure_pa` に持ちます。Kombinatの熱交換器やラジエーターで冷やすと、温度が下がり、源泉のデータはそのまま残ります。湯温は、浴槽へ注ぐ前にこうして整えます（[入浴と効能](bathing.md#湯温)）。
 - 相変化の物性（沸点・蒸発熱）は登録していないので、Kombinatの中で温泉水は沸騰しません。源泉は最高98 ℃です（[源泉の分布](../DESIGN.md#sources)）。
 - 色は水のテクスチャに薄い青（酸性は薄い緑）を重ねたものです。泉質ごとの色（硫黄泉の白濁など）は後の段階で付けます。
 
@@ -48,3 +48,4 @@ GameTest `HotSpringWaterGameTests`（`./gradlew runGameTestServer`）で次を�
 | `hotSpringWaterTakesKombinatsThermalAndTransportProperties` | 標準の温度、熱容量（1000 mBで4180 J/K）、腐食の分類、銅管とステンレス鋼管で運べるか |
 | `springDataKeepsTheAnalysisPrecisionAndSurvivesSavingAndTheNetwork` | 0.01単位の丸め、保存・通信で分析値が変わらないこと、同じ源泉のスタックが合流すること |
 | `hotSpringWaterCoolsInAKombinatHeatExchangerAndKeepsItsSpring` | 85 ℃の温泉水8 mBを、Kombinatの熱交換器（長さ12）で20 ℃の水8 mBと熱交換すると、10 ℃以上冷えて出口に出て、源泉のデータが残ること |
+| `kombinatsRadiatorTransferKeepsTheSpring` | Kombinatのラジエーターと同じ温度の移し方（`PhaseChange.transfer`）で温泉水を40 ℃にすると、源泉のデータが残ること |

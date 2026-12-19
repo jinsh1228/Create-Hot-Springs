@@ -27,8 +27,8 @@ OTHER = {
 
 
 def draw(rows, colors):
-    """Rows of 16 characters, each a key of colors ('.' is transparent)."""
-    image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    """Rows of characters (16x16 for blocks and items, 18x18 for effect icons), each a key of colors ('.' is transparent)."""
+    image = Image.new("RGBA", (len(rows[0]), len(rows)), (0, 0, 0, 0))
     for y, row in enumerate(rows):
         for x, cell in enumerate(row):
             color = colors.get(cell)
@@ -61,6 +61,186 @@ def plate(material, rivets=True, seam=True):
             image.putpixel((x, y), m["h"] + (255,))
             image.putpixel((x + 1, y + 1) if x < 13 else (x - 1, y + 1), m["k"] + (255,))
     return image
+
+
+STONE = {"k": (88, 88, 90), "d": (122, 122, 124), "m": (158, 158, 160), "l": (184, 184, 186), "h": (206, 206, 208)}
+
+
+def stone(seed=0):
+    """Smooth stone with a little grain and a lighter rim along the top edge."""
+    image = Image.new("RGBA", (16, 16), STONE["m"] + (255,))
+    for y in range(16):
+        for x in range(16):
+            n = (x * 37 + y * 61 + seed * 17) % 23
+            if n == 0:
+                image.putpixel((x, y), STONE["l"] + (255,))
+            elif n == 7:
+                image.putpixel((x, y), STONE["d"] + (255,))
+    for i in range(16):
+        image.putpixel((i, 0), STONE["h"] + (255,))
+        image.putpixel((i, 15), STONE["d"] + (255,))
+    return image
+
+
+def bath_spout_side():
+    image = stone(1)
+    # A copper band under the rim: the pipe inside the spout.
+    for x in range(16):
+        for y, shade in ((2, "l"), (3, "m"), (4, "d")):
+            image.putpixel((x, y), COPPER[shade] + (255,))
+    return image
+
+
+def bath_spout_front():
+    """The face into the bath: the copper mouth the water falls from, at the height of the lip (uv 5..11, 3..5)."""
+    image = bath_spout_side()
+    for y in range(2, 7):
+        for x in range(4, 12):
+            edge = x in (4, 11) or y in (2, 6)
+            image.putpixel((x, y), (COPPER["h"] if edge and y == 2 else COPPER["d"] if edge else OTHER["x"]) + (255,))
+    return image
+
+
+def bath_spout_top():
+    image = stone(2)
+    for i in range(16):
+        image.putpixel((0, i), STONE["h"] + (255,))
+        image.putpixel((15, i), STONE["d"] + (255,))
+    # An inlet a pipe from above meets.
+    for y in range(5, 11):
+        for x in range(5, 11):
+            edge = x in (5, 10) or y in (5, 10)
+            image.putpixel((x, y), (COPPER["l"] if edge else OTHER["x"]) + (255,))
+    return image
+
+
+def bath_spout_lip():
+    return plate(COPPER, rivets=False, seam=False)
+
+
+def bath_drain_top():
+    """A steel grate set in the stone of the floor."""
+    image = stone(3)
+    for y in range(3, 13):
+        for x in range(3, 13):
+            edge = x in (3, 12) or y in (3, 12)
+            if edge:
+                image.putpixel((x, y), STEEL["l"] + (255,))
+            elif x % 2 == 0:
+                image.putpixel((x, y), OTHER["x"] + (255,))
+            else:
+                image.putpixel((x, y), STEEL["m"] + (255,))
+    return image
+
+
+def bath_drain_side():
+    image = stone(4)
+    for x in range(16):
+        for y, shade in ((11, "l"), (12, "m"), (13, "d")):
+            image.putpixel((x, y), COPPER[shade] + (255,))
+    return image
+
+
+EFFECT = {
+    ".": None,
+    "k": (40, 30, 28),
+    "o": (242, 176, 107), "O": (250, 214, 160), "y": (196, 120, 60),     # afterglow: a warm towel
+    "r": (232, 106, 58), "R": (252, 170, 100), "e": (160, 50, 30),        # warmth: a flame
+    "c": (124, 214, 224), "C": (200, 240, 246), "b": (60, 140, 170),      # refreshed: a drop
+    "p": (216, 74, 106), "P": (250, 150, 170), "w": (250, 250, 250), "s": (200, 210, 214),  # overheated: a thermometer
+}
+
+
+def effect_afterglow():
+    return draw([
+        "..................",
+        "....s......s......",
+        ".....s......s.....",
+        "....s......s......",
+        ".....s......s.....",
+        "..................",
+        "..kkkkkkkkkkkkkk..",
+        "..kOOOOOOOOOOOOk..",
+        "..koooooooooooOk..",
+        "..kyyyyyyyyyyyok..",
+        "..kOOOOOOOOOOOOk..",
+        "..koooooooooooOk..",
+        "..kyyyyyyyyyyyok..",
+        "..kOOOOOOOOOOOOk..",
+        "..koooooooooooOk..",
+        "..kkkkkkkkkkkkkk..",
+        "..................",
+        "..................",
+    ], EFFECT)
+
+
+def effect_warmth():
+    return draw([
+        "..................",
+        "........k.........",
+        ".......krk........",
+        ".......krk........",
+        "......krrk........",
+        "......krrrk.k.....",
+        ".....krrrrkkrk....",
+        ".....krrRrrrrk....",
+        "....krrRRrrrrrk...",
+        "....krRRRRrrrrk...",
+        "...krrRRRRRrrrk...",
+        "...krRRRRRRRrrk...",
+        "...krRRRwwRRrrk...",
+        "...krrRRwwRRrek...",
+        "....kerRRRRreek...",
+        ".....keeeeeeek....",
+        "......kkkkkkk.....",
+        "..................",
+    ], EFFECT)
+
+
+def effect_refreshed():
+    return draw([
+        "..................",
+        "........kk........",
+        "........kk........",
+        ".......kcck.......",
+        ".......kcck.......",
+        "......kccCck......",
+        "......kcCCck......",
+        ".....kccCCcck.....",
+        ".....kcCCCccck....",
+        "....kccCCccccck...",
+        "....kcCCcccccck...",
+        "....kcCccccccbk...",
+        "....kcccccccbbk...",
+        ".....kccccccbk....",
+        ".....kbccccbbk....",
+        "......kbbbbbk.....",
+        ".......kkkkk......",
+        "..................",
+    ], EFFECT)
+
+
+def effect_overheated():
+    return draw([
+        "..................",
+        "........kkk.......",
+        ".......kwwwk......",
+        ".......kwpwk..k...",
+        ".......kwpwk.kPk..",
+        ".......kwpwk..k...",
+        ".......kwpwk......",
+        ".......kwpwk..k...",
+        ".......kwpwk.kPk..",
+        ".......kwpwk..k...",
+        "......kkwpwkk.....",
+        ".....kpppppppk....",
+        ".....kpPPpppppk...",
+        ".....kpPppppppk...",
+        ".....kpppppppk....",
+        "......kkpppkk.....",
+        "........kkk.......",
+        "..................",
+    ], EFFECT)
 
 
 def wellhead_side():
@@ -188,6 +368,16 @@ TEXTURES = {
     "item/geothermal_meter": ("geothermal_meter", geothermal_meter),
     "item/hot_spring_sample": ("hot_spring_sample", hot_spring_sample),
     "item/analysis_sheet": ("analysis_sheet", analysis_sheet),
+    "block/bath_spout_side": ("bath_spout", bath_spout_side),
+    "block/bath_spout_front": ("bath_spout", bath_spout_front),
+    "block/bath_spout_top": ("bath_spout", bath_spout_top),
+    "block/bath_spout_lip": ("bath_spout", bath_spout_lip),
+    "block/bath_drain_top": ("bath_drain", bath_drain_top),
+    "block/bath_drain_side": ("bath_drain", bath_drain_side),
+    "mob_effect/afterglow": ("bath_effects", effect_afterglow),
+    "mob_effect/warmth": ("bath_effects", effect_warmth),
+    "mob_effect/refreshed": ("bath_effects", effect_refreshed),
+    "mob_effect/overheated": ("bath_effects", effect_overheated),
 }
 
 for path, (art, make) in TEXTURES.items():

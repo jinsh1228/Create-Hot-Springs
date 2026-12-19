@@ -75,6 +75,24 @@ public class WellheadBlockEntity extends BlockEntity implements IHaveGoggleInfor
         return outlet;
     }
 
+    /** Whether the wellhead stands on a spring, as last worked out for the goggles and Display Links. */
+    public boolean shownSpring() {
+        return view.spring().isPresent();
+    }
+
+    public double shownOutletKelvin() {
+        return view.outletKelvin();
+    }
+
+    /** Millibuckets a tick drawn over the last second. */
+    public double shownRate() {
+        return view.rate();
+    }
+
+    public double shownDrawdown() {
+        return view.drawdown();
+    }
+
     public void requestCheck() {
         checkRequested = true;
     }

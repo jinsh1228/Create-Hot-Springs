@@ -65,7 +65,35 @@ def wellhead():
     return s
 
 
-STORYBOARDS = {"wellhead": wellhead}
+def bath():
+    """A 3x3 bath one block deep: a smooth stone floor with a drain, a stone brick rim with the spout in its west side and a pump behind
+    it, and a pipe from under the drain out to the south edge."""
+    s = Structure(7, 4, 7)
+    for x in range(7):
+        for z in range(7):
+            if x == 3 and z >= 3:
+                continue
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    pipe(s, 3, 0, 3, "up", "south")
+    for z in range(4, 7):
+        pipe(s, 3, 0, z, "north", "south")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            if (x, z) == (3, 3):
+                s.block(x, 1, z, "create_hot_springs:bath_drain")
+            else:
+                s.block(x, 1, z, "minecraft:smooth_stone")
+            if x in (1, 5) or z in (1, 5):
+                if (x, z) == (1, 3):
+                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                else:
+                    s.block(x, 2, z, "minecraft:stone_bricks")
+    s.block(0, 2, 3, "create:mechanical_pump", facing="east", waterlogged="false")
+    s.block(0, 2, 2, "create:cogwheel", axis="x", waterlogged="false")
+    return s
+
+
+STORYBOARDS = {"wellhead": wellhead, "bath": bath}
 
 
 def main():

@@ -1,14 +1,20 @@
 package net.createhotsprings;
 
+import net.createhotsprings.bath.BathDrainBlockEntity;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.client.SteamParticles;
+import net.createhotsprings.compat.HSDisplaySources;
 import net.createhotsprings.compat.KombinatFluids;
 import net.createhotsprings.config.HSConfig;
+import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSCreativeTabs;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.registry.HSRecipes;
 import net.createhotsprings.network.SteamPayload;
 import net.createhotsprings.spring.SpringSteam;
@@ -34,10 +40,16 @@ public class CreateHotSprings {
         HSItems.register(modEventBus);
         HSCreativeTabs.register(modEventBus);
         HSRecipes.register(modEventBus);
+        HSMobEffects.register(modEventBus);
+        HSAttachments.register(modEventBus);
+        HSDisplaySources.register(modEventBus);
         modEventBus.addListener(WellheadBlockEntity::registerCapabilities);
+        modEventBus.addListener(BathSpoutBlockEntity::registerCapabilities);
+        modEventBus.addListener(BathDrainBlockEntity::registerCapabilities);
         modEventBus.addListener(KombinatFluids::register);
         modEventBus.addListener(CreateHotSprings::payloads);
         NeoForge.EVENT_BUS.addListener(SpringSteam::onChunkSent);
+        NeoForge.EVENT_BUS.addListener(Bathing::onPlayerTick);
     }
 
     private static void payloads(RegisterPayloadHandlersEvent event) {

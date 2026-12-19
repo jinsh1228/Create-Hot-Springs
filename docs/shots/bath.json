@@ -1,0 +1,148 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 8 -61 -1 16 -61 5 minecraft:grass_block",
+    "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 12 -62 2 create_hot_springs:bath_drain",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 8 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
+    "setblock 7 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
+    "item replace entity @p armor.head with create:goggles"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 15000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "bath-overview",
+      "camera": [
+        16.5,
+        -58.4,
+        7.5,
+        140,
+        27
+      ],
+      "wait": 80,
+      "output": "docs/images/bath-overview.png",
+      "crop": [
+        300,
+        160,
+        700,
+        480
+      ],
+      "width": 640
+    },
+    {
+      "name": "bath-goggles",
+      "camera": [
+        11.5,
+        -59.6,
+        4.6,
+        135,
+        40
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 40,
+      "output": "docs/images/bath-goggles.png",
+      "crop": [
+        430,
+        190,
+        680,
+        382
+      ],
+      "width": 640
+    },
+    {
+      "name": "bath-soak",
+      "camera": [
+        10.5,
+        -61.0,
+        2.5,
+        -90,
+        20
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 300,
+      "output": "docs/images/bath-soak.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 640
+    },
+    {
+      "name": "bath-afterglow",
+      "camera": [
+        15.5,
+        -58.6,
+        6.5,
+        140,
+        30
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 40,
+      "output": "docs/images/bath-afterglow.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 640
+    },
+    {
+      "name": "ponder-bath",
+      "ponder": {
+        "id": "create_hot_springs:bath_spout",
+        "time": 360
+      },
+      "wait": 40,
+      "output": "docs/images/ponder-bath.png",
+      "width": 800,
+      "openWait": 40
+    },
+    {
+      "name": "ponder-bathing",
+      "ponder": {
+        "id": "create_hot_springs:bath_spout"
+      },
+      "wait": 170,
+      "output": "docs/images/ponder-bathing.png",
+      "width": 800,
+      "openWait": 40,
+      "keys": [
+        68
+      ]
+    }
+  ]
+}

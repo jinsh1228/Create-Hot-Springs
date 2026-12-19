@@ -1,3 +1,7 @@
 {
-  "values": ["create_hot_springs:wellhead"]
+  "values": [
+    "create_hot_springs:wellhead",
+    "create_hot_springs:bath_spout",
+    "create_hot_springs:bath_drain"
+  ]
 }

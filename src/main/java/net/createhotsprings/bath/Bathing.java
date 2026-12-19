@@ -1,0 +1,338 @@
+package net.createhotsprings.bath;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Set;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.registry.HSAttachments;
+import net.createhotsprings.registry.HSMobEffects;
+import net.createhotsprings.spring.Constituent;
+import net.createhotsprings.spring.SpringClassification;
+import net.createhotsprings.spring.SpringType;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * What soaking in a bath does (DESIGN.md 9): effects while in the water, the effects left when the bather gets out, which grow with the time
+ * soaked (the most after {@link #FULL_SOAK}), and what water too cool or too hot does. Spring types are worked out from the bath water as it
+ * is, so added water weakens them. These are game effects, not medical ones.
+ */
+public final class Bathing {
+    /** Ticks of soaking that give the full effects. */
+    public static final int FULL_SOAK = 2400;
+    /** Shorter soaks leave no effects behind. */
+    public static final int MIN_SOAK = 200;
+    /** Ticks out of the water that end a soak. */
+    public static final int LEAVE_TICKS = 20;
+    /** The longest afterglow, before the spring types and the temperature lengthen it. */
+    public static final int AFTERGLOW_TICKS = 12000;
+    /** Hunger runs at this share during the afterglow. */
+    public static final double AFTERGLOW_HUNGER = 0.75;
+    /** Ticks at a comfortable temperature before a bather overheats. */
+    public static final int OVERHEAT_TICKS = 3600;
+    /** Hypertonic water overheats sooner. */
+    public static final double HYPERTONIC_OVERHEAT = 0.75;
+    /** Acidic and sulfur water roughens the skin after this long. */
+    public static final int ROUGH_SKIN_TICKS = 2400;
+
+    private Bathing() { }
+
+    /** The temperature bands of DESIGN.md 9.2. */
+    public enum Band {
+        COOL("cool", 34, 0.5, Double.POSITIVE_INFINITY, 0.5),
+        MILD("mild", 38, 0.8, 2, 1.25),
+        COMFORTABLE("comfortable", 42, 1, 1, 1),
+        HOT("hot", 44, 1.2, 0.5, 0.6),
+        TOO_HOT("too_hot", 48, 1.2, 0.25, 0.6),
+        SCALDING("scalding", Double.POSITIVE_INFINITY, 1.2, 0.25, 0.6);
+
+        private final String id;
+        private final double belowCelsius;
+        private final double strength;
+        private final double overheat;
+        private final double carbonDioxide;
+
+        Band(String id, double belowCelsius, double strength, double overheat, double carbonDioxide) {
+            this.id = id;
+            this.belowCelsius = belowCelsius;
+            this.strength = strength;
+            this.overheat = overheat;
+            this.carbonDioxide = carbonDioxide;
+        }
+
+        public static Band of(double kelvin) {
+            double celsius = kelvin - 273.15;
+            for (var band : values()) {
+                if (celsius < band.belowCelsius) {
+                    return band;
+                }
+            }
+            return SCALDING;
+        }
+
+        /** How long the spring types' effects last, against a comfortable bath. */
+        public double strength() {
+            return strength;
+        }
+
+        /** How long until overheating, against a comfortable bath. */
+        public double overheat() {
+            return overheat;
+        }
+
+        /** The carbon dioxide spring's own scale: strongest in a mild bath, weaker as the gas leaves hotter water. */
+        public double carbonDioxide() {
+            return carbonDioxide;
+        }
+
+        public Component displayName() {
+            return Component.translatable(CreateHotSprings.MOD_ID + ".bath.band." + id);
+        }
+    }
+
+    /**
+     * What the bath water does: its temperature, whether it meets the therapeutic standard, its spring types and how many times each type's
+     * threshold it holds.
+     */
+    public record Conditions(double kelvin, boolean therapeutic, Set<SpringType> types, Map<SpringType, Double> ratios, boolean hypertonic,
+        boolean hydrogenSulfideType) {
+        public static final Conditions NONE = new Conditions(BathWater.PLAIN_WATER_SOURCE_KELVIN, false, Set.of(), Map.of(), false, false);
+
+        public static Conditions of(BathWater water) {
+            var analysis = water.analysis();
+            if (analysis.isEmpty()) {
+                return new Conditions(water.kelvin(), false, Set.of(), Map.of(), false, false);
+            }
+            var spring = analysis.get();
+            var classification = SpringClassification.of(spring);
+            var ratios = new EnumMap<SpringType, Double>(SpringType.class);
+            for (var type : classification.types()) {
+                double ratio = switch (type) {
+                    case SIMPLE -> 1;
+                    case CHLORIDE, HYDROGEN_CARBONATE, SULFATE -> classification.dissolvedSolids() / SpringClassification.SALT_MILLIGRAMS;
+                    case CARBON_DIOXIDE -> spring.amount(Constituent.CARBON_DIOXIDE) / SpringClassification.CARBON_DIOXIDE_MILLIGRAMS;
+                    case IRON -> (spring.amount(Constituent.FERROUS) + spring.amount(Constituent.FERRIC)) / SpringClassification.IRON_MILLIGRAMS;
+                    case ACIDIC -> spring.amount(Constituent.HYDROGEN) / SpringClassification.HYDROGEN_MILLIGRAMS;
+                    case IODINE -> spring.amount(Constituent.IODIDE) / SpringClassification.IODIDE_MILLIGRAMS;
+                    case SULFUR -> classification.totalSulfur() / SpringClassification.SULFUR_MILLIGRAMS;
+                    case RADIOACTIVE -> spring.amount(Constituent.RADON) / SpringClassification.RADON_BECQUERELS;
+                };
+                ratios.put(type, ratio);
+            }
+            return new Conditions(water.kelvin(), classification.therapeutic(), classification.types(), Map.copyOf(ratios),
+                classification.tonicity() == SpringClassification.Tonicity.HYPERTONIC, classification.hydrogenSulfideType());
+        }
+
+        public Band band() {
+            return Band.of(kelvin);
+        }
+
+        public boolean has(SpringType type) {
+            return therapeutic && types.contains(type);
+        }
+
+        /** 0 at the threshold, up to 3 at eight times it. */
+        public double strength(SpringType type) {
+            double ratio = ratios.getOrDefault(type, 1.0);
+            return Math.clamp(Math.log(Math.max(ratio, 1)) / Math.log(2), 0, 3);
+        }
+
+        /** Effects last up to twice as long for strong water. */
+        public double durationScale(SpringType type) {
+            return 1 + strength(type) / 3;
+        }
+
+        /** Level II at eight times the threshold. */
+        public int amplifier(SpringType type) {
+            return strength(type) >= 3 ? 1 : 0;
+        }
+
+        /** Ticks of soaking at which the bather overheats; never in cool water. */
+        public double overheatTicks() {
+            return OVERHEAT_TICKS * band().overheat() * (hypertonic ? HYPERTONIC_OVERHEAT : 1);
+        }
+    }
+
+    /** A bather's soak in progress. */
+    public static final class State {
+        private int soakTicks;
+        private long lastSoak = Long.MIN_VALUE;
+        private Conditions conditions = Conditions.NONE;
+        private float lastExhaustion;
+
+        public int soakTicks() {
+            return soakTicks;
+        }
+
+        public Conditions conditions() {
+            return conditions;
+        }
+
+        public float lastExhaustion() {
+            return lastExhaustion;
+        }
+
+        public void setLastExhaustion(float lastExhaustion) {
+            this.lastExhaustion = lastExhaustion;
+        }
+
+        void reset() {
+            soakTicks = 0;
+            lastSoak = Long.MIN_VALUE;
+            conditions = Conditions.NONE;
+        }
+    }
+
+    /** {@code player} soaked for {@code ticks} more in water of {@code conditions}. */
+    public static void soak(Player player, Conditions conditions, int ticks, long now) {
+        var state = player.getData(HSAttachments.BATHING);
+        if (state.soakTicks > 0 && now - state.lastSoak > LEAVE_TICKS) {
+            finish(player, state);
+        }
+        if (state.soakTicks == 0) {
+            getIn(player, conditions);
+        }
+        int before = state.soakTicks;
+        state.soakTicks += ticks;
+        state.lastSoak = now;
+        state.conditions = conditions;
+        whileIn(player, conditions, before, state.soakTicks);
+    }
+
+    /** Ends the soak of a bather who has been out of the water a moment. */
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        var player = event.getEntity();
+        if (player.level().isClientSide || !player.hasData(HSAttachments.BATHING)) {
+            return;
+        }
+        var state = player.getData(HSAttachments.BATHING);
+        if (state.soakTicks > 0 && player.level().getGameTime() - state.lastSoak > LEAVE_TICKS) {
+            finish(player, state);
+        }
+    }
+
+    /** Getting into sulfur or acidic water clears poison; sulfur water clears withering too. */
+    private static void getIn(Player player, Conditions conditions) {
+        if (conditions.has(SpringType.ACIDIC) || conditions.has(SpringType.SULFUR)) {
+            player.removeEffect(MobEffects.POISON);
+        }
+        if (conditions.has(SpringType.SULFUR)) {
+            player.removeEffect(MobEffects.WITHER);
+        }
+    }
+
+    private static void whileIn(Player player, Conditions conditions, int before, int soaked) {
+        var band = conditions.band();
+        if (conditions.therapeutic() && band != Band.COOL) {
+            // Regeneration heals each time its time left reaches a multiple of 50 ticks; topped up only when low so that it keeps that pace.
+            refresh(player, MobEffects.REGENERATION, 200, conditions.has(SpringType.SULFATE) ? 1 : 0, 60);
+        }
+        if (conditions.has(SpringType.ACIDIC)) {
+            player.removeEffect(MobEffects.POISON);
+        }
+        if (band == Band.TOO_HOT && crossed(before, soaked, 60)) {
+            player.hurt(scald(player), 1);
+        } else if (band == Band.SCALDING && crossed(before, soaked, 20)) {
+            player.hurt(scald(player), 2);
+        }
+        if (soaked > conditions.overheatTicks()) {
+            refresh(player, HSMobEffects.OVERHEATED, 600, 0, 200);
+            refresh(player, MobEffects.CONFUSION, 200, 0, 100);
+        }
+        if ((conditions.has(SpringType.ACIDIC) || conditions.has(SpringType.SULFUR)) && soaked > ROUGH_SKIN_TICKS) {
+            refresh(player, MobEffects.WEAKNESS, 200, 0, 100);
+        }
+    }
+
+    /** Ends {@code player}'s soak now, if they are soaking, and gives what it leaves behind. */
+    public static void getOut(Player player) {
+        var state = player.getData(HSAttachments.BATHING);
+        if (state.soakTicks > 0) {
+            finish(player, state);
+        }
+    }
+
+    /** The effects a soak leaves behind. */
+    private static void finish(Player player, State state) {
+        var conditions = state.conditions;
+        int soaked = state.soakTicks;
+        state.reset();
+        if (!conditions.therapeutic() || soaked < MIN_SOAK) {
+            return;
+        }
+        var band = conditions.band();
+        double share = Math.min(1.0, soaked / (double) FULL_SOAK);
+        double afterglowScale = (conditions.has(SpringType.SIMPLE) ? 1.25 : 1) * (conditions.has(SpringType.CHLORIDE) ? 1.5 : 1);
+        // Cool water leaves the bather chilled: no afterglow.
+        int afterglow = band == Band.COOL ? 0 : (int) Math.round(AFTERGLOW_TICKS * share * afterglowScale * band.strength());
+        if (afterglow > 0) {
+            give(player, HSMobEffects.AFTERGLOW, afterglow, 0);
+            state.setLastExhaustion(player.getFoodData().getExhaustionLevel());
+            if (conditions.has(SpringType.CHLORIDE)) {
+                give(player, HSMobEffects.WARMTH, afterglow, 0);
+            }
+            if (conditions.has(SpringType.HYDROGEN_CARBONATE)) {
+                give(player, HSMobEffects.REFRESHED, afterglow, 0);
+            }
+        }
+        if (conditions.has(SpringType.SIMPLE) && player instanceof ServerPlayer server) {
+            server.resetStat(Stats.CUSTOM.get(Stats.TIME_SINCE_REST));
+        }
+        if (conditions.has(SpringType.SULFATE)) {
+            give(player, MobEffects.ABSORPTION, duration(conditions, SpringType.SULFATE, 2400, share, band.strength()), conditions.amplifier(SpringType.SULFATE));
+        }
+        if (conditions.has(SpringType.CARBON_DIOXIDE)) {
+            int ticks = duration(conditions, SpringType.CARBON_DIOXIDE, 3600, share, band.carbonDioxide());
+            give(player, MobEffects.MOVEMENT_SPEED, ticks, conditions.amplifier(SpringType.CARBON_DIOXIDE));
+            give(player, MobEffects.DIG_SPEED, ticks, conditions.amplifier(SpringType.CARBON_DIOXIDE));
+        }
+        if (conditions.has(SpringType.SULFUR) && conditions.hydrogenSulfideType()) {
+            give(player, MobEffects.MOVEMENT_SPEED, duration(conditions, SpringType.SULFUR, 2400, share, band.strength()), conditions.amplifier(SpringType.SULFUR));
+        }
+        if (conditions.has(SpringType.RADIOACTIVE)) {
+            give(player, MobEffects.DAMAGE_RESISTANCE, duration(conditions, SpringType.RADIOACTIVE, 3600, share, band.strength()),
+                conditions.amplifier(SpringType.RADIOACTIVE));
+        }
+    }
+
+    private static int duration(Conditions conditions, SpringType type, int base, double share, double temperature) {
+        return (int) Math.round(base * share * conditions.durationScale(type) * temperature);
+    }
+
+    /** Gives the effect unless the bather already has it longer or stronger. */
+    private static void give(Player player, Holder<MobEffect> effect, int ticks, int amplifier) {
+        if (ticks <= 0) {
+            return;
+        }
+        var current = player.getEffect(effect);
+        if (current != null && current.getAmplifier() >= amplifier && current.getDuration() >= ticks) {
+            return;
+        }
+        player.addEffect(new MobEffectInstance(effect, ticks, amplifier));
+    }
+
+    private static void refresh(Player player, Holder<MobEffect> effect, int ticks, int amplifier, int below) {
+        var current = player.getEffect(effect);
+        if (current == null || current.getAmplifier() < amplifier || current.getDuration() <= below) {
+            player.addEffect(new MobEffectInstance(effect, ticks, amplifier, true, true));
+        }
+    }
+
+    private static boolean crossed(int before, int after, int every) {
+        return after / every > before / every;
+    }
+
+    private static DamageSource scald(Player player) {
+        return new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(HSMobEffects.SCALD));
+    }
+}

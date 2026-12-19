@@ -1,0 +1,171 @@
+package net.createhotsprings.bath;
+
+import java.util.Optional;
+
+import com.mojang.serialization.MapCodec;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.spring.SpringData;
+import net.createhotsprings.spring.SpringType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+
+/**
+ * The bath's spout: one block of the rim, level with the water, facing into the bath. Pipes on its back, sides and top pour into the bath.
+ */
+public class BathSpoutBlock extends BaseEntityBlock {
+    public static final MapCodec<BathSpoutBlock> CODEC = simpleCodec(BathSpoutBlock::new);
+    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    private static final String KEY = CreateHotSprings.MOD_ID + ".bath.";
+
+    public BathSpoutBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    /** Placed from outside the bath, it faces where the player looks: into the bath. */
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new BathSpoutBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, HSBlockEntities.BATH_SPOUT.get(), (tickLevel, pos, tickState, spout) -> spout.serverTick());
+    }
+
+    /** A glass bottle takes a sample of the bath water; an analysis sheet of the bath's main spring is posted. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+        BlockHitResult hit) {
+        boolean bottle = stack.is(Items.GLASS_BOTTLE);
+        boolean sheet = stack.is(HSItems.ANALYSIS_SHEET.get());
+        if (!bottle && !sheet || !(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (level.isClientSide) {
+            return ItemInteractionResult.SUCCESS;
+        }
+        var analysis = spout.shape().whole() ? spout.water().analysis() : Optional.<SpringData>empty();
+        if (analysis.isEmpty()) {
+            player.displayClientMessage(Component.translatable(KEY + "no_spring_water"), true);
+            return ItemInteractionResult.CONSUME;
+        }
+        if (bottle) {
+            var sample = new ItemStack(HSItems.HOT_SPRING_SAMPLE.get());
+            sample.set(HSComponents.SPRING.get(), analysis.get());
+            player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, sample));
+            level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0f, 1.0f);
+            return ItemInteractionResult.CONSUME;
+        }
+        var posted = stack.get(HSComponents.SPRING.get());
+        var main = analysis.get();
+        if (posted == null || !posted.dimension().equals(main.dimension()) || posted.chunkX() != main.chunkX() || posted.chunkZ() != main.chunkZ()) {
+            player.displayClientMessage(Component.translatable(KEY + "other_spring"), true);
+            return ItemInteractionResult.CONSUME;
+        }
+        spout.post(posted);
+        player.displayClientMessage(Component.translatable(KEY + "posted"), true);
+        level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 1.0f);
+        return ItemInteractionResult.CONSUME;
+    }
+
+    /** Steam over warm water, more the hotter it is; bubbles over carbon dioxide water and flakes of sulfur over sulfur water. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (!(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) || !spout.shape().whole() || spout.water().isEmpty()) {
+            return;
+        }
+        var columns = spout.shape().columns();
+        double surface = spout.shape().surface(spout.water().amount());
+        double celsius = spout.water().kelvin() - 273.15;
+        // About five puffs a second over a 3×3 bath at 41 °C, more over hotter or larger baths.
+        double chance = (celsius - 30) / 40 * Math.min(3, columns.size() / 9.0);
+        if (random.nextDouble() < chance) {
+            var column = columns.get(random.nextInt(columns.size()));
+            level.addParticle(ParticleTypes.CLOUD, column.getX() + random.nextDouble(), surface + 0.05, column.getZ() + random.nextDouble(),
+                0, 0.02 + random.nextDouble() * 0.02, 0);
+        }
+        var conditions = spout.conditions();
+        if (conditions.has(SpringType.CARBON_DIOXIDE) || conditions.has(SpringType.SULFUR)) {
+            var column = columns.get(random.nextInt(columns.size()));
+            var particle = conditions.has(SpringType.SULFUR) ? ParticleTypes.WHITE_ASH : ParticleTypes.BUBBLE_POP;
+            level.addParticle(particle, column.getX() + random.nextDouble(), surface + 0.02, column.getZ() + random.nextDouble(), 0, 0.01, 0);
+        }
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean moving) {
+        super.neighborChanged(state, level, pos, neighbor, neighborPos, moving);
+        if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) {
+            spout.requestCheck();
+        }
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) {
+            spout.broken();
+        }
+        super.onRemove(state, level, pos, newState, moving);
+    }
+}

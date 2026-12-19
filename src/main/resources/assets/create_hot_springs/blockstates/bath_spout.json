@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_hot_springs:block/bath_spout"
+    },
+    "facing=east": {
+      "model": "create_hot_springs:block/bath_spout",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_hot_springs:block/bath_spout",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_hot_springs:block/bath_spout",
+      "y": 270
+    }
+  }
+}

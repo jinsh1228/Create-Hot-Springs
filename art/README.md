@@ -8,6 +8,9 @@
 | 地熱探査計 | [geothermal_meter](geothermal_meter/README.md) | 仮テクスチャ（組込み済み） |
 | 温泉の試料 | [hot_spring_sample](hot_spring_sample/README.md) | 仮テクスチャ（組込み済み） |
 | 温泉分析書 | [analysis_sheet](analysis_sheet/README.md) | 仮テクスチャ（組込み済み） |
+| 湯口（ブロック） | [bath_spout](bath_spout/README.md) | 仮モデル・仮テクスチャ（0.3.0でゲームに組込み済み） |
+| 排水口（ブロック） | [bath_drain](bath_drain/README.md) | 仮テクスチャ（0.3.0でゲームに組込み済み） |
+| 入浴の効果のアイコン | [bath_effects](bath_effects/README.md) | 仮アイコン（18×18、組込み済み） |
 
 ## 仮テクスチャの作り直し
 
@@ -19,4 +22,4 @@ python3 tools/generate_textures.py
 
 ## 納品
 
-本制作のPNG（16×16、透過PNG）は、各フォルダーに同じファイル名で置き、`textures/` の同名ファイルへ写します。納品したものは `tools/generate_textures.py` の対象から外し、このページの進捗を「本制作」に変えます。モデルを変える場合は、寸法と接続面の表を同じ変更で直します。
+本制作のPNG（16×16、効果のアイコンは18×18、透過PNG）は、各フォルダーに同じファイル名で置き、`textures/` の同名ファイルへ写します。納品したものは `tools/generate_textures.py` の対象から外し、このページの進捗を「本制作」に変えます。モデルを変える場合は、寸法と接続面の表を同じ変更で直します。

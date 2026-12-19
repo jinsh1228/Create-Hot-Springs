@@ -5,7 +5,7 @@ import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
 
-/** Every block and item of the well opens its scene. */
+/** Every block and item of the well opens its scene; the spout and the drain open building a bath and soaking in it. */
 public class HotSpringsPonderPlugin implements PonderPlugin {
     @Override
     public String getModId() {
@@ -17,5 +17,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(CreateHotSprings.id("wellhead"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("hot_spring_sample"),
                 CreateHotSprings.id("analysis_sheet"))
             .addStoryBoard("wellhead", WellheadPonderScenes::well);
+        helper.forComponents(CreateHotSprings.id("bath_spout"), CreateHotSprings.id("bath_drain"))
+            .addStoryBoard("bath", BathPonderScenes::bath)
+            .addStoryBoard("bath", BathPonderScenes::bathing);
     }
 }

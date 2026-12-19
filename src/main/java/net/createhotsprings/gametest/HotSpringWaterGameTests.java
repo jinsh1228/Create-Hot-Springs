@@ -12,6 +12,7 @@ import net.createkombinat.api.fluid.FluidStates;
 import net.createkombinat.block.ExchangerStructure;
 import net.createkombinat.gametest.ThermalControlGameTests;
 import net.createkombinat.thermal.FluidThermal;
+import net.createkombinat.thermal.PhaseChange;
 import net.createkombinat.transport.FluidHazards;
 import net.createkombinat.transport.PipeMaterial;
 import net.minecraft.core.BlockPos;
@@ -112,6 +113,16 @@ public class HotSpringWaterGameTests {
         double outletKelvin = FluidStates.kelvin(outlet);
         h.assertTrue(outletKelvin < SPRING_KELVIN - 10 && outletKelvin > COLD_KELVIN, "It leaves cooler: " + outletKelvin + " K");
         h.assertTrue(sodiumChlorideSpring().equals(outlet.get(HSComponents.SPRING.get())), "It keeps its spring analysis: " + outlet.get(HSComponents.SPRING.get()));
+        h.succeed();
+    }
+
+    /** Kombinat's radiators make their outlet stream with this transfer: the cooled water keeps the spring it came from. */
+    @GameTest(template = "empty")
+    public static void kombinatsRadiatorTransferKeepsTheSpring(GameTestHelper h) {
+        var water = springWater(HSFluids.HOT_SPRING_WATER, 1000, SPRING_KELVIN);
+        var cooled = PhaseChange.transfer(water, 313.15, FluidStates.pascal(water)).output(1);
+        h.assertTrue(Math.abs(FluidStates.kelvin(cooled) - 313.15) < 0.01, "Cooled: " + FluidStates.kelvin(cooled));
+        h.assertTrue(sodiumChlorideSpring().equals(cooled.get(HSComponents.SPRING.get())), "It keeps its spring analysis");
         h.succeed();
     }
 }

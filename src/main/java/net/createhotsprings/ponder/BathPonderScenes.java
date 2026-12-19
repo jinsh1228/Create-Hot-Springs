@@ -1,0 +1,141 @@
+package net.createhotsprings.ponder;
+
+import java.util.Map;
+
+import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.registry.HSFluids;
+import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.spring.Constituent;
+import net.createhotsprings.spring.SpringData;
+import net.createkombinat.api.fluid.FluidStates;
+import net.createmod.catnip.math.Pointing;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
+/** Building a bath and filling it; soaking in it. Both use the bath storyboard: a 3×3 bath with a spout, a pump and a drain. */
+public final class BathPonderScenes {
+    private static final BlockPos SPOUT = new BlockPos(1, 2, 3);
+    private static final BlockPos DRAIN = new BlockPos(3, 1, 3);
+    private static final BlockPos PUMP = new BlockPos(0, 2, 3);
+    private static final BlockPos CENTRE = new BlockPos(3, 2, 3);
+    /** A sodium chloride spring at 42 °C, standing for whatever spring fills the bath. */
+    private static final SpringData SPRING = new SpringData(Level.OVERWORLD, 0, 0, 315.15f, 7.4f,
+        Map.of(Constituent.SODIUM, 2400f, Constituent.CHLORIDE, 3600f));
+
+    private BathPonderScenes() {
+    }
+
+    private static FluidStack hotSpringWater(int amount) {
+        var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
+        stack.set(HSComponents.SPRING.get(), SPRING);
+        return FluidStates.with(stack, 315.15, FluidStates.pascal(stack));
+    }
+
+    private static void pour(CreateSceneBuilder scene, int amount) {
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> {
+            spout.refreshShape();
+            spout.pour(hotSpringWater(amount), IFluidHandler.FluidAction.EXECUTE);
+        });
+    }
+
+    public static void bath(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("bath", "Building a bath");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 1, 5), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().fromTo(1, 2, 1, 5, 2, 5).substract(util.select().position(SPOUT)), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(110)
+            .text("Wall a bath in with bath walls: stone, bricks, planks, logs and the like. The inside is 2×2 to 16×16, and one or two blocks deep all over.")
+            .pointAt(util.vector().topOf(CENTRE.below())).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+
+        scene.world().showSection(util.select().position(SPOUT), Direction.EAST);
+        scene.idle(10);
+        scene.overlay().showText(100)
+            .text("The Bath Spout is a block of the rim, level with the water, facing into the bath. Placed from outside, it faces inward.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(0, 2, 2, 0, 2, 3), Direction.EAST);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 64);
+        for (int step = 0; step < 6; step++) {
+            pour(scene, 1500);
+            scene.idle(8);
+        }
+        scene.overlay().showText(120)
+            .text("Pipes on its back, sides and top pour hot spring water and plain water in. Poured together they mix: the heat is kept, and added water dilutes the spring.")
+            .pointAt(util.vector().centerOf(PUMP)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 0);
+        scene.overlay().showText(100)
+            .text("The water stands in the bath without any fluid blocks. Goggles on the spout show the water, its temperature and where it goes.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(DRAIN), Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(120)
+            .text("A Bath Drain in the floor lets water out to a pump below or beside it. Set it with Value Settings: closed, drain, or overflow only.")
+            .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showText(120)
+            .text("Overflow only keeps the bath full while fresh water runs through it: what a full bath overflows comes out of the drain. Without one it runs over the rim.")
+            .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showText(110)
+            .text("A broken rim keeps the water until it is mended, but breaking the spout loses it.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.markAsFinished();
+    }
+
+    public static void bathing(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("bathing", "Soaking in a hot spring");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 3, 6), Direction.DOWN);
+        pour(scene, 9000);
+        scene.idle(20);
+        scene.overlay().showText(90)
+            .text("Stand in the water, with at least half a block of it over your feet, to soak.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(130)
+            .text("A therapeutic spring regenerates you as you soak. Getting out leaves the Afterglow, which slows hunger, and the effects of the spring types.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(100)
+            .text("The longer the soak, the longer the effects, up to two minutes in the water.")
+            .independent(20);
+        scene.idle(110);
+        scene.overlay().showText(140)
+            .text("38 to 42 °C is comfortable. Cooler water weakens the effects, and below 34 °C leaves no Afterglow. Hotter water overheats you sooner, and from 44 °C it scalds.")
+            .independent(20).attachKeyFrame();
+        scene.idle(150);
+        scene.overlay().showText(110)
+            .text("Three minutes at a comfortable temperature overheats you: you slow down and feel dizzy. Get out and cool off.")
+            .independent(20);
+        scene.idle(120);
+        scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.ANALYSIS_SHEET.get()));
+        scene.overlay().showText(130)
+            .text("Post the analysis sheet of the bath's spring on the spout and goggles name the spring type. A Display Link shows the temperature, type and water.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.markAsFinished();
+    }
+}

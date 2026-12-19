@@ -13,12 +13,15 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.well.WellheadBlockEntity;
+import net.createkombinat.api.fluid.FluidStates;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -39,6 +42,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.slf4j.Logger;
 
 /**
@@ -122,6 +127,39 @@ public final class DocShots {
                     var source = new SpringSource(data, entry.has("yield") ? entry.get("yield").getAsInt() : 5,
                         entry.has("artesian") && entry.get("artesian").getAsBoolean(), SpringRegion.LOWLAND, archetype);
                     SpringSources.get(level).place(chunk, Optional.of(source));
+                }
+            }
+        });
+    }
+
+    /**
+     * "baths": [{"spout": [x, y, z], "celsius": 41, "amount": 9000, "analyzed": true}] fills the bath of that spout with the water of the
+     * spring under the spout's chunk, at that temperature, and posts its analysis.
+     */
+    private static void fillBaths(Minecraft mc) {
+        if (!spec.has("baths")) {
+            return;
+        }
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.level.dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            for (JsonElement element : spec.getAsJsonArray("baths")) {
+                var entry = element.getAsJsonObject();
+                var p = entry.getAsJsonArray("spout");
+                var pos = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+                var source = SpringSources.get(level).source(new ChunkPos(pos));
+                if (!(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) || source.isEmpty()) {
+                    LOG.error("DOC SHOTS: no bath spout on a spring at {}", pos);
+                    continue;
+                }
+                spout.refreshShape();
+                var water = new FluidStack(source.get().fluid().source().get(), entry.get("amount").getAsInt());
+                water.set(HSComponents.SPRING.get(), source.get().data());
+                water = FluidStates.with(water, entry.get("celsius").getAsDouble() + 273.15, FluidStates.pascal(water));
+                spout.pour(water, IFluidHandler.FluidAction.EXECUTE);
+                if (entry.has("analyzed") && entry.get("analyzed").getAsBoolean()) {
+                    spout.post(source.get().data());
                 }
             }
         });
@@ -214,6 +252,7 @@ public final class DocShots {
         }
         if (shot < 0 && step == 0) {
             postAnalyses(mc);
+            fillBaths(mc);
         }
         wait = 0;
         delay = 0;

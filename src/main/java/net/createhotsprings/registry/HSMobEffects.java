@@ -1,0 +1,39 @@
+package net.createhotsprings.registry;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.effect.BathEffect;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** What baths leave on bathers (DESIGN.md 9), and the damage of water too hot to bathe in. */
+public final class HSMobEffects {
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, CreateHotSprings.MOD_ID);
+
+    public static final DeferredHolder<MobEffect, MobEffect> AFTERGLOW = EFFECTS.register("afterglow",
+        () -> new BathEffect(BathEffect.Kind.AFTERGLOW, MobEffectCategory.BENEFICIAL, 0xF2B06B));
+    public static final DeferredHolder<MobEffect, MobEffect> WARMTH = EFFECTS.register("warmth",
+        () -> new BathEffect(BathEffect.Kind.WARMTH, MobEffectCategory.BENEFICIAL, 0xE86A3A));
+    public static final DeferredHolder<MobEffect, MobEffect> REFRESHED = EFFECTS.register("refreshed",
+        () -> new BathEffect(BathEffect.Kind.REFRESHED, MobEffectCategory.BENEFICIAL, 0x7CD6E0));
+    public static final DeferredHolder<MobEffect, MobEffect> OVERHEATED = EFFECTS.register("overheated",
+        () -> new BathEffect(BathEffect.Kind.OVERHEATED, MobEffectCategory.HARMFUL, 0xD84A6A)
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.overheated"), -0.15,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+    /** Water at 44 °C and more (data/create_hot_springs/damage_type/scald.json). */
+    public static final ResourceKey<DamageType> SCALD = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("scald"));
+
+    private HSMobEffects() { }
+
+    public static void register(IEventBus bus) {
+        EFFECTS.register(bus);
+    }
+}

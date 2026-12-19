@@ -3,6 +3,8 @@ package net.createhotsprings.registry;
 import java.util.function.Supplier;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathDrainBlockEntity;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -15,6 +17,13 @@ public final class HSBlockEntities {
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<WellheadBlockEntity>> WELLHEAD = TYPES.register("wellhead",
         () -> BlockEntityType.Builder.of(WellheadBlockEntity::new, HSBlocks.WELLHEAD.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<BathSpoutBlockEntity>> BATH_SPOUT = TYPES.register("bath_spout",
+        () -> BlockEntityType.Builder.of(BathSpoutBlockEntity::new, HSBlocks.BATH_SPOUT.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<BathDrainBlockEntity>> BATH_DRAIN = TYPES.register("bath_drain",
+        () -> BlockEntityType.Builder.of(BathDrainBlockEntity::new, HSBlocks.BATH_DRAIN.get()).build(null));
 
     private HSBlockEntities() { }
 

@@ -1,0 +1,24 @@
+package net.createhotsprings.registry;
+
+import java.util.function.Supplier;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.Bathing;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+/** A bather's soak in progress. It is not saved: leaving the game ends a soak without its effects. */
+public final class HSAttachments {
+    private static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, CreateHotSprings.MOD_ID);
+
+    public static final Supplier<AttachmentType<Bathing.State>> BATHING = TYPES.register("bathing",
+        () -> AttachmentType.builder(() -> new Bathing.State()).build());
+
+    private HSAttachments() { }
+
+    public static void register(IEventBus bus) {
+        TYPES.register(bus);
+    }
+}
