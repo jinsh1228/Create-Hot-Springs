@@ -11,7 +11,7 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 | 設計・仕様 | [DESIGN.md](DESIGN.md)。実装を始めたら、実装済みの操作・数値は `docs/README.md` から機能別の文書へ移し、DESIGN.md には方針と未実装の計画を残す |
 | 今後の計画 | [DESIGN.mdのロードマップ](DESIGN.md#roadmap)。規模が大きくなったら `ROADMAP.md` へ分ける |
 | 履歴・引き継ぎ | `CHANGELOG.md`（最初の機能追加で作成）、`docs/archive/`。当時の未実装・旧数値を現行仕様と混同しない |
-| ID・版 | `gradle.properties` と `CreateHotSprings.MOD_ID`。mod ID `create_hot_springs`、Java `net.createhotsprings`（予定。最初のコード追加までにユーザーへ確認する）。[版の管理](#版の管理) |
+| ID・版 | `gradle.properties` と `CreateHotSprings.MOD_ID`。mod ID `create_hot_springs`、Java `net.createhotsprings`、ライセンスMIT（2026-12-19決定）。[版の管理](#版の管理) |
 | 親MOD | mod ID `create_kombinat`、Java `net.createkombinat`、公開APIは `net.createkombinat.api`（API JAR `create_kombinat-api-<版>.jar`）。ユーザーは「Create: RnR」と呼ぶ。旧mod ID `create_refinery_n_reactors` は親の互換処理が新IDへ読み替えるので、CHSは新IDだけを参照する |
 | 親の取り込み | 隣の `../chemicreate-sub` の複合ビルド（`-PkombinatDir=<パス>` で変更可）。ビルドは `gradle.properties` の `kombinat_ref` の親コミットで行う。Kombinat本体のコード・アセットは原則変更しない。CHSに必要な公開API（[DESIGN.mdの要確認事項](DESIGN.md#open-questions)）を親へ追加する場合は、先にユーザーへ確認する |
 | 温度の扱い | 流体の温度・圧力は親の `FluidStates`（`create_kombinat:temperature_k`・`pressure_pa`）を使う。CHS独自の温度コンポーネントや段階を作らない |
@@ -36,10 +36,10 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 
 詳細と根拠は [DESIGN.md](DESIGN.md) です。ここには、実装の都合で崩してはいけない要点だけを挙げます。
 
-- 親の[開発者の必須方針](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/DESIGN.md#developer-policy)（独自GUI禁止、1ブロック完結禁止、Create標準の搬送、ゴーグルと標準表示、Createらしさ、動き）を引き継ぐ。浴槽・井戸も複数ブロックで組み、操作はワールド内の物理操作とCreate標準のValue Settingsで行う。
+- 親の[開発者の必須方針](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/DESIGN.md#developer-policy)（独自GUI禁止、1ブロック完結禁止、Create標準の搬送、ゴーグルと標準表示、Createらしさ、動き）を引き継ぐ。浴槽・井戸も複数ブロックで組み（井戸は岩盤から垂直に積んだCreateの配管と地上の井戸頭。ユーザー指定）、操作はワールド内の物理操作とCreate標準のValue Settingsで行う。
 - 源泉は世界のシードとチャンク座標から決まる値で、同じワールドなら何度読み込んでも同じ結果になる。チャンク生成時の構造物の配置やワールドの全面探索を行わない。採取した源泉の状態（過剰揚湯による水位など）だけを保存する。[源泉の分布](DESIGN.md#sources)
 - 泉質は成分の値（mg/kg）から鉱泉分析法指針（平成26年改訂）の基準で判定し、泉質名も実際の命名規則で作る。泉質を成分と無関係なラベルとして持たない。基準値・適応症を変える場合は、出典を DESIGN.md に示す。[泉質と効能](DESIGN.md#spring-types)
-- 温度はKombinatの共通システムに合わせる。温泉水は親の `FluidStates.registerThermal`・`registerTransport` で登録し、親の熱交換器・ラジエーター・タンクの加熱・配管の放熱がそのまま働くようにする。CHS専用の加熱器・冷却器は、既存設備で表現できない役割があるときだけ追加する。[温度の調整](DESIGN.md#temperature)
+- 温度はKombinatの共通システムに合わせる。温泉水は親の `FluidStates.registerThermal`・`registerTransport` で登録し、親の熱交換器・ラジエーター・タンクの加熱がそのまま働くようにする（Kombinatは配管・タンクの自然放熱を廃止しているので、湯が冷めるのは浴槽だけ）。CHS専用の加熱器・冷却器は、既存設備で表現できない役割があるときだけ追加する。[温度の調整](DESIGN.md#temperature)
 - 効能はゲームの効果として表し、病名を効果名やツールチップに使わない。文書と説明文には「ゲーム上の表現であり、医学的な効果を示すものではない」旨を残す。
 - 浴槽の湯は物資として扱う。注いだ量・排水量・かけ流しの溢水量・塩素の投入量を保存し、構造変更・解体・再読み込みで複製・無言の消失・二重処理を起こさない。
 - 劣化と衛生（放熱・汚れ・細菌・残留塩素・成分の老化）は、浴槽ごとに少数の状態量を一定間隔でまとめて更新する。毎tickの全浴槽計算・ブロック単位の流体シミュレーションをしない。
