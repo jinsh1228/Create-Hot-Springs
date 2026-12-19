@@ -79,6 +79,11 @@ public final class SpringSources extends SavedData {
         return SpringRegion.of(level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1), QuartPos.fromBlock(z)));
     }
 
+    /** Puts a spring under a chunk in place of the seed's until the cache is cleared or the server stops. For GameTests. */
+    public synchronized void place(ChunkPos chunk, Optional<SpringSource> source) {
+        cache.put(chunk.toLong(), source);
+    }
+
     /** Forgets the springs worked out so far, so that changed settings take effect. Water levels stay. */
     public synchronized void clearCache() {
         cache.clear();

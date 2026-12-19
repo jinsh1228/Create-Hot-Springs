@@ -2,8 +2,13 @@ package net.createhotsprings;
 
 import net.createhotsprings.compat.KombinatFluids;
 import net.createhotsprings.config.HSConfig;
+import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.registry.HSCreativeTabs;
 import net.createhotsprings.registry.HSFluids;
+import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -18,6 +23,11 @@ public class CreateHotSprings {
         container.registerConfig(ModConfig.Type.SERVER, HSConfig.SPEC);
         HSComponents.register(modEventBus);
         HSFluids.register(modEventBus);
+        HSBlocks.register(modEventBus);
+        HSBlockEntities.register(modEventBus);
+        HSItems.register(modEventBus);
+        HSCreativeTabs.register(modEventBus);
+        modEventBus.addListener(WellheadBlockEntity::registerCapabilities);
         modEventBus.addListener(KombinatFluids::register);
     }
 

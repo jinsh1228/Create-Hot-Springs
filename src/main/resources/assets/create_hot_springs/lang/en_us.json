@@ -58,5 +58,21 @@
   "spring.create_hot_springs.temperature.cold": "Cold Mineral Spring",
   "spring.create_hot_springs.temperature.low": "Low-Temperature Spring",
   "spring.create_hot_springs.temperature.warm": "Warm Spring",
-  "spring.create_hot_springs.temperature.hot": "Hot Spring"
+  "spring.create_hot_springs.temperature.hot": "Hot Spring",
+  "itemGroup.create_hot_springs": "Create: Hot Springs",
+  "block.create_hot_springs.wellhead": "Wellhead",
+  "create_hot_springs.wellhead.title": "Wellhead",
+  "create_hot_springs.wellhead.no_spring": "No spring under this chunk",
+  "create_hot_springs.wellhead.flowing": "Ready to flow",
+  "create_hot_springs.wellhead.column.no_pipe": "No upright pipe below",
+  "create_hot_springs.wellhead.column.not_a_pipe": "The pipe column breaks at height %s",
+  "create_hot_springs.wellhead.column.branched": "The pipe column branches sideways at height %s",
+  "create_hot_springs.wellhead.column.no_bedrock": "The pipe column does not reach bedrock",
+  "create_hot_springs.wellhead.column.whole": "The pipe column reaches bedrock",
+  "create_hot_springs.wellhead.type": "Spring type: %s",
+  "create_hot_springs.wellhead.not_analyzed": "Not analyzed",
+  "create_hot_springs.wellhead.temperature": "Temperature: %s °C (source %s °C)",
+  "create_hot_springs.wellhead.rate": "Pumping: %s mB/t (sustainable %s, most %s)",
+  "create_hot_springs.wellhead.water_level": "Water level: %s%%",
+  "create_hot_springs.wellhead.artesian": "Artesian flow: %s mB/t"
 }

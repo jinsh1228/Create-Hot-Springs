@@ -58,5 +58,21 @@
   "spring.create_hot_springs.temperature.cold": "冷鉱泉",
   "spring.create_hot_springs.temperature.low": "低温泉",
   "spring.create_hot_springs.temperature.warm": "温泉",
-  "spring.create_hot_springs.temperature.hot": "高温泉"
+  "spring.create_hot_springs.temperature.hot": "高温泉",
+  "itemGroup.create_hot_springs": "Create: Hot Springs",
+  "block.create_hot_springs.wellhead": "井戸頭",
+  "create_hot_springs.wellhead.title": "井戸頭",
+  "create_hot_springs.wellhead.no_spring": "このチャンクに源泉はない",
+  "create_hot_springs.wellhead.flowing": "湧出できる",
+  "create_hot_springs.wellhead.column.no_pipe": "真下に縦の配管がない",
+  "create_hot_springs.wellhead.column.not_a_pipe": "縦の配管が高さ%sで途切れている",
+  "create_hot_springs.wellhead.column.branched": "縦の配管が高さ%sで横へ分かれている",
+  "create_hot_springs.wellhead.column.no_bedrock": "縦の配管が岩盤に届いていない",
+  "create_hot_springs.wellhead.column.whole": "縦の配管は岩盤まで届いている",
+  "create_hot_springs.wellhead.type": "泉質：%s",
+  "create_hot_springs.wellhead.not_analyzed": "未分析",
+  "create_hot_springs.wellhead.temperature": "泉温：%s ℃（源泉 %s ℃）",
+  "create_hot_springs.wellhead.rate": "揚湯量：%s mB/t（適正 %s・上限 %s）",
+  "create_hot_springs.wellhead.water_level": "水位：%s%%",
+  "create_hot_springs.wellhead.artesian": "自噴：%s mB/t"
 }
