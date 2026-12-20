@@ -16,7 +16,8 @@ public class BathEffect extends MobEffect {
         AFTERGLOW,
         WARMTH,
         REFRESHED,
-        OVERHEATED
+        OVERHEATED,
+        LIGHTNESS
     }
 
     private final Kind kind;
@@ -28,7 +29,7 @@ public class BathEffect extends MobEffect {
 
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        return kind != Kind.OVERHEATED;
+        return kind != Kind.OVERHEATED && kind != Kind.LIGHTNESS;
     }
 
     @Override

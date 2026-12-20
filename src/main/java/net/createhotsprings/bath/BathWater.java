@@ -49,7 +49,7 @@ public final class BathWater {
      * is added water and warmed water, whether it came out of a bath, and its dirt, bacteria and chlorine.
      */
     public record Incoming(Optional<SpringData> spring, double kelvin, double addedWater, double heated, boolean circulated, double dirt,
-        double bacteria, double chlorine, boolean disinfectant) {
+        double bacteria, double chlorine, boolean disinfectant, double additive) {
         /** Hot spring water with its spring, plain water or Kombinat's sodium hypochlorite solution; anything else cannot go into a bath. */
         public static Optional<Incoming> of(FluidStack stack) {
             if (stack.isEmpty()) {
@@ -62,7 +62,7 @@ public final class BathWater {
                 return Optional.of(carrying(Optional.empty(), kelvin, 1, heated, treatment));
             }
             if (BuiltInRegistries.FLUID.getKey(stack.getFluid()).equals(DISINFECTANT)) {
-                return Optional.of(new Incoming(Optional.empty(), kelvin, 1, 0, false, 0, 0, CHLORINE_PER_DISINFECTANT, true));
+                return Optional.of(new Incoming(Optional.empty(), kelvin, 1, 0, false, 0, 0, CHLORINE_PER_DISINFECTANT, true, 0));
             }
             for (var fluid : HSFluids.all()) {
                 if (stack.getFluid().isSame(fluid.source().get())) {
@@ -84,11 +84,12 @@ public final class BathWater {
 
         private static Incoming carrying(Optional<SpringData> spring, double kelvin, double addedWater, double heated, Treatment treatment) {
             if (treatment == null) {
-                return new Incoming(spring, kelvin, addedWater, heated, false, 0, 0, 0, false);
+                return new Incoming(spring, kelvin, addedWater, heated, false, 0, 0, 0, false, 0);
             }
             // Water at 60 °C or more holds no live bacteria: circulating the bath water through a heater sterilises it.
             double bacteria = kelvin >= BathHygiene.STERILISING_KELVIN ? 0 : treatment.bacteria();
-            return new Incoming(spring, kelvin, addedWater, heated, true, treatment.dirt(), bacteria, treatment.chlorine(), false);
+            return new Incoming(spring, kelvin, addedWater, heated, true, treatment.dirt(), bacteria, treatment.chlorine(), false,
+                treatment.additive());
         }
     }
 
@@ -118,6 +119,8 @@ public final class BathWater {
     private double bacteria;
     /** Residual chlorine, mg/L. */
     private double chlorine;
+    /** The share of the water that holds a bath additive (yunohana put in), which is posted as 入浴剤. */
+    private double additive;
 
     public int amount() {
         return amount;
@@ -156,6 +159,25 @@ public final class BathWater {
     public double chlorine() {
         return chlorine;
     }
+
+    public double additiveShare() {
+        return additive;
+    }
+
+    /**
+     * Stirs {@code sulfur} mg of yunohana's sulfur into the water, as thiosulfate: the whole bath now holds a bath additive. The water's amount
+     * does not change (DESIGN.md 14).
+     */
+    public void addSulfur(double sulfur) {
+        if (amount <= 0 || sulfur <= 0) {
+            return;
+        }
+        double thiosulfate = sulfur * Constituent.THIOSULFATE.molarMass() / (2 * SULFUR_MOLAR_MASS);
+        constituents.put(Constituent.THIOSULFATE, amount(Constituent.THIOSULFATE) + thiosulfate * 1000.0 / amount);
+        additive = 1;
+    }
+
+    private static final double SULFUR_MOLAR_MASS = 32.06;
 
     public BathHygiene.Quality quality() {
         return BathHygiene.Quality.of(dirt, bacteria);
@@ -287,6 +309,7 @@ public final class BathWater {
         dirt = dirt * (1 - weight) + incoming.dirt() * weight;
         bacteria = bacteria * (1 - weight) + incoming.bacteria() * weight;
         chlorine = chlorine * (1 - weight) + incoming.chlorine() * weight;
+        additive = additive * (1 - weight) + incoming.additive() * weight;
         // Water drained from a bath comes back under its main spring's place, with the plain water that was added to it.
         double springWeight = weight * (1 - Math.clamp(incoming.addedWater(), 0, 1));
         var shares = new ArrayList<Share>();
@@ -330,6 +353,7 @@ public final class BathWater {
         dirt = 0;
         bacteria = 0;
         chlorine = 0;
+        additive = 0;
     }
 
     /**
@@ -341,7 +365,7 @@ public final class BathWater {
             return FluidStack.EMPTY;
         }
         double rounded = Math.round(kelvin * 10) / 10.0;
-        var treatment = Treatment.rounded(addedWaterShare(), heated, dirt, bacteria, chlorine, rounded);
+        var treatment = Treatment.rounded(addedWaterShare(), heated, dirt, bacteria, chlorine, rounded, additive);
         var analysis = analysis();
         if (analysis.isEmpty()) {
             var water = new FluidStack(Fluids.WATER, size);
@@ -365,6 +389,7 @@ public final class BathWater {
         tag.putDouble("dirt", dirt);
         tag.putDouble("bacteria", bacteria);
         tag.putDouble("chlorine", chlorine);
+        tag.putDouble("additive", additive);
         var dissolved = new CompoundTag();
         constituents.forEach((constituent, value) -> dissolved.putDouble(constituent.getSerializedName(), value));
         tag.put("constituents", dissolved);
@@ -382,6 +407,7 @@ public final class BathWater {
         dirt = tag.getDouble("dirt");
         bacteria = tag.getDouble("bacteria");
         chlorine = tag.getDouble("chlorine");
+        additive = tag.getDouble("additive");
         var dissolved = tag.getCompound("constituents");
         for (var constituent : Constituent.values()) {
             double value = dissolved.getDouble(constituent.getSerializedName());

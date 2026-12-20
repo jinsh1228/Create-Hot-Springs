@@ -70,20 +70,30 @@ public class SpringSourceGameTests {
             var settings = DEFAULTS.region(region);
             int samples = 20000;
             int found = 0;
+            int cold = 0;
             for (int index = 0; index < samples; index++) {
                 var chunk = new ChunkPos(index % 200 - 100, index / 200 - 50);
                 var source = SpringGenerator.generate(SEED, Level.OVERWORLD, chunk, region, 0.5, DEFAULTS);
                 if (source.isEmpty()) {
                     continue;
                 }
-                found++;
                 var spring = source.get();
                 double celsius = spring.data().sourceKelvin() - 273.15;
-                h.assertTrue(celsius >= settings.minCelsius() - 0.01 && celsius <= settings.maxCelsius() + 0.01,
-                    region.id() + " rises at " + celsius + " °C");
-                h.assertTrue(spring.yield() >= SpringGenerator.MIN_YIELD && spring.yield() <= SpringGenerator.MAX_YIELD, "Yield " + spring.yield());
-                h.assertTrue(region.weights().containsKey(spring.archetype()), region.id() + " gives " + spring.archetype());
                 var classification = SpringClassification.of(spring.data());
+                if (classification.temperature() == SpringClassification.Temperature.COLD) {
+                    // A cold mineral spring: named so, and therapeutic for what is in it.
+                    cold++;
+                    h.assertTrue(celsius >= DEFAULTS.coldMinCelsius() - 0.01 && celsius <= DEFAULTS.coldMaxCelsius() + 0.01,
+                        region.id() + " has a cold spring at " + celsius + " °C");
+                    h.assertTrue(SpringGenerator.COLD_WEIGHTS.containsKey(spring.archetype()), "A cold spring of " + spring.archetype());
+                    h.assertTrue(celsius < 25, "Classed as a cold mineral spring below 25 °C");
+                } else {
+                    found++;
+                    h.assertTrue(celsius >= settings.minCelsius() - 0.01 && celsius <= settings.maxCelsius() + 0.01,
+                        region.id() + " rises at " + celsius + " °C");
+                    h.assertTrue(region.weights().containsKey(spring.archetype()), region.id() + " gives " + spring.archetype());
+                }
+                h.assertTrue(spring.yield() >= SpringGenerator.MIN_YIELD && spring.yield() <= SpringGenerator.MAX_YIELD, "Yield " + spring.yield());
                 h.assertTrue(classification.therapeutic(), "Every spring is therapeutic: " + spring.data());
                 h.assertTrue(classification.types().contains(spring.archetype().type()),
                     spring.archetype() + " is a " + spring.archetype().type() + " spring: " + classification.types() + " " + spring.data());
@@ -93,10 +103,45 @@ public class SpringSourceGameTests {
             double rate = found / (double) samples;
             h.assertTrue(Math.abs(rate - settings.chance()) <= settings.chance() * 0.15 + 0.001,
                 region.id() + " has springs in " + rate + " of chunks, not " + settings.chance());
+            // Cold springs fill the chunks without a hot spring, at a geothermal strength of 0.5 once their own chance.
+            double coldExpected = settings.coldChance() * SpringGenerator.coldFactor(0.5) * (1 - settings.chance());
+            double coldRate = cold / (double) samples;
+            h.assertTrue(Math.abs(coldRate - coldExpected) <= coldExpected * 0.25 + 0.001,
+                region.id() + " has cold springs in " + coldRate + " of chunks, not " + coldExpected);
         }
+        h.assertTrue(Math.abs(SpringGenerator.coldFactor(0) - 2) < 1e-9 && SpringGenerator.coldFactor(1) == 0, "Cold factors");
         // A strong geothermal field doubles the chance, a weak one quarters it.
         h.assertTrue(Math.abs(SpringGenerator.geothermalFactor(0) - 0.25) < 1e-9 && Math.abs(SpringGenerator.geothermalFactor(1) - 2) < 1e-9,
             "Geothermal factors");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void coldSpringsLeaveEveryHotSpringAsItWas(GameTestHelper h) {
+        var regions = new java.util.EnumMap<SpringRegion, SpringGenerator.RegionSettings>(SpringRegion.class);
+        for (var region : SpringRegion.values()) {
+            var settings = DEFAULTS.region(region);
+            regions.put(region, new SpringGenerator.RegionSettings(settings.chance(), settings.minCelsius(), settings.maxCelsius(), 0));
+        }
+        var noCold = new SpringGenerator.Settings(DEFAULTS.chanceMultiplier(), DEFAULTS.artesianShare(), regions, DEFAULTS.coldMinCelsius(),
+            DEFAULTS.coldMaxCelsius());
+        int cold = 0;
+        for (int x = -60; x < 60; x++) {
+            for (int z = -60; z < 60; z++) {
+                var chunk = new ChunkPos(x, z);
+                double geothermal = SpringGenerator.geothermal(SEED, chunk);
+                var with = SpringGenerator.generate(SEED, Level.OVERWORLD, chunk, SpringRegion.LOWLAND, geothermal, DEFAULTS);
+                var without = SpringGenerator.generate(SEED, Level.OVERWORLD, chunk, SpringRegion.LOWLAND, geothermal, noCold);
+                if (without.isPresent()) {
+                    h.assertTrue(with.equals(without), "The hot spring at " + chunk + " is the same with cold springs");
+                } else if (with.isPresent()) {
+                    cold++;
+                    h.assertTrue(with.get().data().sourceKelvin() < SpringClassification.THERAPEUTIC_KELVIN, "Only cold springs are new");
+                    h.assertTrue(SpringClassification.of(with.get().data()).therapeutic(), "A cold spring is therapeutic");
+                }
+            }
+        }
+        h.assertTrue(cold > 50, "Lowlands have cold springs: " + cold);
         h.succeed();
     }
 
@@ -109,6 +154,12 @@ public class SpringSourceGameTests {
                 var data = new SpringData(Level.OVERWORLD, index, 0, 313.15f, (float) composition.ph(), composition.constituents());
                 var types = SpringClassification.of(data).types();
                 h.assertTrue(types.contains(archetype.type()), archetype + " gave " + types + " " + data);
+                if (SpringGenerator.COLD_WEIGHTS.containsKey(archetype)) {
+                    // The kinds a cold spring rises with keep their type below 25 °C.
+                    var cold = new SpringData(Level.OVERWORLD, index, 0, 288.15f, (float) composition.ph(), composition.constituents());
+                    var coldClass = SpringClassification.of(cold);
+                    h.assertTrue(coldClass.therapeutic() && coldClass.types().contains(archetype.type()), archetype + " cold gave " + coldClass.types());
+                }
             }
         }
         h.succeed();

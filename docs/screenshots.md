@@ -39,6 +39,9 @@ python3 tools/doc_shots.py docs/shots/wellhead.json
 - `springs` は、そのブロックを含むチャンクに、指定した型（`springs.md` の泉質の型）・泉温・適正揚湯量の源泉を置きます。平坦ワールドの平原には源泉がほとんどないためです。湯けむりは、チャンクがプレイヤーへ送られるときに伝わるので、湯けむりを撮る源泉は描画距離の外（例：x=600）に置き、カメラを移します。
 - `analyzed` は、`setup` の後でその井戸頭に分析書を掲示した状態にします。
 - `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。続けて、`water`（mB）の水、`disinfectant`（mB）の消毒液、`overflow`（mB）の源泉の湯（満水の湯船から溢れさせ、かけ流しの状態にする）を入れ、`dirt`・`bacteria` で汚れと細菌を日数が経ったときの値にします。浴槽の縁と床は `setup` で組んでおきます。かけ流しの掲示は溢れてから200 tickしか出ないので、その場面は最初に撮ります。
+- `baths` の `"footBath": true` は湯船を足湯にし、`"yunohana"`（個数）はその数の湯の花を湯口で溶かします。
+- `troughs` は、`start` の湯樋から向いている方へ `count` 本の湯樋を、最初の湯樋のチャンクの源泉の湯（`celsius` ℃）で満たします。各湯樋には、手前の湯樋を通って冷めた湯が入ります。列の先は湯を受けないブロック（Createの配管など）で終えます（湯を受けるブロックだと流れて行ってしまう）。`gather` は、先にその湯樋へ源泉の湯を何バケツ通したことにするかで、湯の花をためた状態にします。
+- `boards` は、`pos` の掲示板に、`spring` の座標のチャンクの源泉の温泉分析書を貼ります。
 - `camera` は `[x, y, z, 向き(yaw), 見下ろす角度(pitch)]` です。プレイヤーはクリエイティブで飛び、既定ではHUDと手を隠します（`"hud": true` で表示）。
 - `slot` は選ぶホットバーの位置です。最初のスロットには、ほかのMODが最初に渡す本が入ることがあります。
 - `use` はその座標のブロックの面を右クリックし、`ponder` はアイテムIDのPonderを開いて `time`（tick）まで進めます。
@@ -54,3 +57,4 @@ python3 tools/doc_shots.py docs/shots/wellhead.json
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計、湯けむり、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |
+| `docs/shots/extras.json` | 湯畑（湯樋）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯樋のゴーグル、湯樋と循環ろ過器のPonder |

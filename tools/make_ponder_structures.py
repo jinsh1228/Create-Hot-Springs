@@ -93,7 +93,58 @@ def bath():
     return s
 
 
-STORYBOARDS = {"wellhead": wellhead, "bath": bath}
+def bath_extras():
+    """The 3x3 bath of the bath storyboard moved two blocks east, with its water drawn from the drain under the floor by a pump, through a
+    Bath Filter west of the bath and back up to the spout by a second pump. The south rim leaves room outside for a notice board."""
+    s = Structure(8, 4, 7)
+    line = {(5, 0, 3), (4, 0, 3), (3, 0, 3), (3, 0, 2), (2, 0, 3)}
+    for x in range(8):
+        for z in range(7):
+            if (x, 0, z) not in line:
+                s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(3, 8):
+        for z in range(1, 6):
+            if (x, z) == (5, 3):
+                s.block(x, 1, z, "create_hot_springs:bath_drain")
+            elif (x, z) != (3, 3):
+                s.block(x, 1, z, "minecraft:smooth_stone")
+            if x in (3, 7) or z in (1, 5):
+                if (x, z) == (3, 3):
+                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                else:
+                    s.block(x, 2, z, "minecraft:stone_bricks")
+    s.block(3, 1, 3, "minecraft:stone_bricks")
+    # From the drain west under the floor, with a pump, then up into the back of the filter.
+    pipe(s, 5, 0, 3, "up", "west")
+    pipe(s, 4, 0, 3, "east", "west")
+    s.block(3, 0, 3, "create:mechanical_pump", facing="west", waterlogged="false")
+    s.block(3, 0, 2, "create:cogwheel", axis="x", waterlogged="false")
+    pipe(s, 2, 0, 3, "east", "up")
+    pipe(s, 2, 1, 3, "down", "west")
+    s.block(1, 1, 3, "create_hot_springs:bath_filter", facing="west")
+    # Out of the front of the filter, up and back east to the spout through a second pump.
+    pipe(s, 0, 1, 3, "east", "up")
+    pipe(s, 0, 2, 3, "down", "east")
+    pipe(s, 1, 2, 3, "west", "east")
+    s.block(2, 2, 3, "create:mechanical_pump", facing="east", waterlogged="false")
+    s.block(2, 2, 2, "create:cogwheel", axis="x", waterlogged="false")
+    return s
+
+
+def yubatake():
+    """Five troughs in a row running east, fed by a pipe at the west end, into a pipe at the east end."""
+    s = Structure(7, 3, 5)
+    for x in range(7):
+        for z in range(5):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    pipe(s, 0, 1, 2, "east", "west")
+    for x in range(1, 6):
+        s.block(x, 1, 2, "create_hot_springs:yubatake", facing="east", deposit="0")
+    pipe(s, 6, 1, 2, "east", "west")
+    return s
+
+
+STORYBOARDS = {"wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake}
 
 
 def main():

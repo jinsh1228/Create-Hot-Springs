@@ -34,13 +34,23 @@ public final class HSConfig {
                 BUILDER.comment("Lowest source temperature in °C (25 or more, so every spring is a hot spring by law).")
                     .defineInRange(path + "minCelsius", region.defaultMinCelsius(), 25.0, 98.0),
                 BUILDER.comment("Highest source temperature in °C.")
-                    .defineInRange(path + "maxCelsius", region.defaultMaxCelsius(), 25.0, 98.0)));
+                    .defineInRange(path + "maxCelsius", region.defaultMaxCelsius(), 25.0, 98.0),
+                BUILDER.comment("Chance of a cold mineral spring (below 25 °C) per chunk without a hot spring, before the geothermal strength.")
+                    .defineInRange(path + "coldChance", region.defaultColdChance(), 0.0, 1.0)));
         }
     }
 
+    public static final ModConfigSpec.DoubleValue COLD_MIN_CELSIUS = BUILDER
+        .comment("Lowest source temperature of cold mineral springs in °C.")
+        .defineInRange("springs.coldMinCelsius", SpringGenerator.COLD_MIN_CELSIUS, 1.0, 24.9);
+    public static final ModConfigSpec.DoubleValue COLD_MAX_CELSIUS = BUILDER
+        .comment("Highest source temperature of cold mineral springs in °C (below 25, the least a hot spring rises at).")
+        .defineInRange("springs.coldMaxCelsius", SpringGenerator.COLD_MAX_CELSIUS, 1.0, 24.9);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
-    private record Region(ModConfigSpec.DoubleValue chance, ModConfigSpec.DoubleValue minCelsius, ModConfigSpec.DoubleValue maxCelsius) {
+    private record Region(ModConfigSpec.DoubleValue chance, ModConfigSpec.DoubleValue minCelsius, ModConfigSpec.DoubleValue maxCelsius,
+        ModConfigSpec.DoubleValue coldChance) {
     }
 
     private HSConfig() {
@@ -55,8 +65,9 @@ public final class HSConfig {
         REGIONS.forEach((region, values) -> {
             double min = values.minCelsius().get();
             double max = Math.max(min, values.maxCelsius().get());
-            regions.put(region, new SpringGenerator.RegionSettings(values.chance().get(), min, max));
+            regions.put(region, new SpringGenerator.RegionSettings(values.chance().get(), min, max, values.coldChance().get()));
         });
-        return new SpringGenerator.Settings(CHANCE_MULTIPLIER.get(), ARTESIAN_SHARE.get(), regions);
+        double coldMin = COLD_MIN_CELSIUS.get();
+        return new SpringGenerator.Settings(CHANCE_MULTIPLIER.get(), ARTESIAN_SHARE.get(), regions, coldMin, Math.max(coldMin, COLD_MAX_CELSIUS.get()));
     }
 }

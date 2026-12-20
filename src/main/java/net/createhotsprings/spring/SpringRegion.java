@@ -15,24 +15,24 @@ import net.minecraft.world.level.biome.Biomes;
  * sulfur springs, plains give deep groundwater, coasts give old seawater, and granite gives radon (DESIGN.md 3.2).
  */
 public enum SpringRegion {
-    PEAKS("peaks", 0.12, 50, 98, weights(SpringArchetype.ACIDIC, 4, SpringArchetype.SULFUR, 4, SpringArchetype.SULFATE, 3, SpringArchetype.CHLORIDE, 1)),
+    PEAKS("peaks", 0.12, 50, 98, 0.01, weights(SpringArchetype.ACIDIC, 4, SpringArchetype.SULFUR, 4, SpringArchetype.SULFATE, 3, SpringArchetype.CHLORIDE, 1)),
     /** Stony peaks: volcanic peaks that are also granite. */
-    STONY_PEAKS("stony_peaks", 0.12, 50, 98,
+    STONY_PEAKS("stony_peaks", 0.12, 50, 98, 0.01,
         weights(SpringArchetype.ACIDIC, 4, SpringArchetype.SULFUR, 4, SpringArchetype.SULFATE, 3, SpringArchetype.CHLORIDE, 1, SpringArchetype.RADIOACTIVE, 3)),
-    FOOTHILLS("foothills", 0.08, 35, 75,
+    FOOTHILLS("foothills", 0.08, 35, 75, 0.04,
         weights(SpringArchetype.SIMPLE, 4, SpringArchetype.SULFUR, 3, SpringArchetype.CARBON_DIOXIDE, 3, SpringArchetype.HYDROGEN_CARBONATE, 1)),
-    BADLANDS("badlands", 0.06, 40, 80, weights(SpringArchetype.SULFATE, 4, SpringArchetype.IRON, 4, SpringArchetype.SIMPLE, 1)),
-    ARID("arid", 0.03, 30, 60, weights(SpringArchetype.SULFATE, 4, SpringArchetype.CHLORIDE, 4, SpringArchetype.SIMPLE, 1)),
-    COAST("coast", 0.06, 30, 80, weights(SpringArchetype.CHLORIDE, 5, SpringArchetype.IODINE, 3, SpringArchetype.SIMPLE, 1)),
+    BADLANDS("badlands", 0.06, 40, 80, 0.01, weights(SpringArchetype.SULFATE, 4, SpringArchetype.IRON, 4, SpringArchetype.SIMPLE, 1)),
+    ARID("arid", 0.03, 30, 60, 0.01, weights(SpringArchetype.SULFATE, 4, SpringArchetype.CHLORIDE, 4, SpringArchetype.SIMPLE, 1)),
+    COAST("coast", 0.06, 30, 80, 0.02, weights(SpringArchetype.CHLORIDE, 5, SpringArchetype.IODINE, 3, SpringArchetype.SIMPLE, 1)),
     /** Stony shores: a coast that is also granite. */
-    STONY_SHORE("stony_shore", 0.06, 30, 80,
+    STONY_SHORE("stony_shore", 0.06, 30, 80, 0.02,
         weights(SpringArchetype.CHLORIDE, 5, SpringArchetype.IODINE, 3, SpringArchetype.SIMPLE, 1, SpringArchetype.RADIOACTIVE, 3)),
-    SNOWY("snowy", 0.05, 35, 75, weights(SpringArchetype.SIMPLE, 4, SpringArchetype.CHLORIDE, 3, SpringArchetype.SULFUR, 1)),
-    LOWLAND("lowland", 0.03, 25, 50,
+    SNOWY("snowy", 0.05, 35, 75, 0.02, weights(SpringArchetype.SIMPLE, 4, SpringArchetype.CHLORIDE, 3, SpringArchetype.SULFUR, 1)),
+    LOWLAND("lowland", 0.03, 25, 50, 0.04,
         weights(SpringArchetype.SIMPLE, 4, SpringArchetype.HYDROGEN_CARBONATE, 3, SpringArchetype.IODINE, 2, SpringArchetype.CHLORIDE, 1)),
-    SWAMP("swamp", 0.04, 25, 45, weights(SpringArchetype.HYDROGEN_CARBONATE, 4, SpringArchetype.IRON, 3, SpringArchetype.SIMPLE, 1)),
+    SWAMP("swamp", 0.04, 25, 45, 0.03, weights(SpringArchetype.HYDROGEN_CARBONATE, 4, SpringArchetype.IRON, 3, SpringArchetype.SIMPLE, 1)),
     /** Oceans, rivers, caves and other dimensions: no wellhead could stand on the spring. */
-    NONE("none", 0, 25, 25, Map.of());
+    NONE("none", 0, 25, 25, 0, Map.of());
 
     private static final Set<ResourceKey<Biome>> PEAK_BIOMES = Set.of(Biomes.JAGGED_PEAKS, Biomes.FROZEN_PEAKS);
     private static final Set<ResourceKey<Biome>> FOOTHILL_BIOMES = Set.of(Biomes.MEADOW, Biomes.GROVE, Biomes.SNOWY_SLOPES, Biomes.WINDSWEPT_HILLS,
@@ -48,10 +48,13 @@ public enum SpringRegion {
     private final double defaultChance;
     private final double defaultMinCelsius;
     private final double defaultMaxCelsius;
+    private final double defaultColdChance;
     private final Map<SpringArchetype, Integer> weights;
 
-    SpringRegion(String id, double defaultChance, double defaultMinCelsius, double defaultMaxCelsius, Map<SpringArchetype, Integer> weights) {
+    SpringRegion(String id, double defaultChance, double defaultMinCelsius, double defaultMaxCelsius, double defaultColdChance,
+        Map<SpringArchetype, Integer> weights) {
         this.id = id;
+        this.defaultColdChance = defaultColdChance;
         this.defaultChance = defaultChance;
         this.defaultMinCelsius = defaultMinCelsius;
         this.defaultMaxCelsius = defaultMaxCelsius;
@@ -119,6 +122,11 @@ public enum SpringRegion {
 
     public double defaultMaxCelsius() {
         return defaultMaxCelsius;
+    }
+
+    /** Chance of a cold mineral spring (冷鉱泉) per chunk that has no hot spring, before the geothermal strength. */
+    public double defaultColdChance() {
+        return defaultColdChance;
     }
 
     /** How often each kind of water rises here, relative to the others. */

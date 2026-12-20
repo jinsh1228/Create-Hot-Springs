@@ -19,6 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -94,10 +95,46 @@ public class BathSpoutBlock extends BaseEntityBlock {
         return level.isClientSide ? null : createTickerHelper(type, HSBlockEntities.BATH_SPOUT.get(), (tickLevel, pos, tickState, spout) -> spout.serverTick());
     }
 
-    /** A glass bottle takes a sample of the bath water; an analysis sheet of the bath's main spring is posted. */
+    /** Sneaking with an empty hand sets the bath as a foot bath, or back; only a one-deep bath can be one. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout)) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+        if (spout.shape().whole() && spout.shape().depth() != 1) {
+            player.displayClientMessage(Component.translatable(KEY + "foot_bath.too_deep"), true);
+            return InteractionResult.CONSUME;
+        }
+        boolean next = !spout.footBath();
+        spout.setFootBath(next);
+        player.displayClientMessage(Component.translatable(KEY + (next ? "foot_bath.on" : "foot_bath.off")), true);
+        level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8f, 1.2f);
+        return InteractionResult.CONSUME;
+    }
+
+    /**
+     * A glass bottle takes a sample of the bath water; an analysis sheet of the bath's main spring is posted; a yunohana is stirred into the
+     * water.
+     */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
         BlockHitResult hit) {
+        if (stack.is(HSItems.YUNOHANA.get()) && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity yunohanaSpout) {
+            if (level.isClientSide) {
+                return ItemInteractionResult.SUCCESS;
+            }
+            if (!yunohanaSpout.addYunohana()) {
+                player.displayClientMessage(Component.translatable(KEY + "no_water"), true);
+                return ItemInteractionResult.CONSUME;
+            }
+            stack.consume(1, player);
+            player.displayClientMessage(Component.translatable(KEY + "yunohana_added"), true);
+            level.playSound(null, pos, SoundEvents.SAND_PLACE, SoundSource.BLOCKS, 0.7f, 1.4f);
+            return ItemInteractionResult.CONSUME;
+        }
         boolean bottle = stack.is(Items.GLASS_BOTTLE);
         boolean sheet = stack.is(HSItems.ANALYSIS_SHEET.get());
         if (!bottle && !sheet || !(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout)) {
@@ -114,6 +151,11 @@ public class BathSpoutBlock extends BaseEntityBlock {
         if (bottle) {
             var sample = new ItemStack(HSItems.HOT_SPRING_SAMPLE.get());
             sample.set(HSComponents.SPRING.get(), analysis.get());
+            // The sample carries what the bath water was like, so drinking it tells murky or rotten water from fresh.
+            var treatment = spout.water().stack(1).get(HSComponents.TREATMENT.get());
+            if (treatment != null) {
+                sample.set(HSComponents.TREATMENT.get(), treatment);
+            }
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, sample));
             level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0f, 1.0f);
             return ItemInteractionResult.CONSUME;

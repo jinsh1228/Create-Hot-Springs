@@ -1,7 +1,11 @@
 package net.createhotsprings.registry;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathCoverBlock;
 import net.createhotsprings.bath.BathDrainBlock;
+import net.createhotsprings.bath.BathFilterBlock;
+import net.createhotsprings.bath.NoticeBoardBlock;
+import net.createhotsprings.yubatake.YubatakeBlock;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.well.WellheadBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -21,6 +25,15 @@ public final class HSBlocks {
         .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
     public static final DeferredBlock<BathDrainBlock> BATH_DRAIN = BLOCKS.register("bath_drain", () -> new BathDrainBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<BathCoverBlock> BATH_COVER = BLOCKS.register("bath_cover", () -> new BathCoverBlock(BlockBehaviour.Properties.of()
+        .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).ignitedByLava()));
+    public static final DeferredBlock<BathFilterBlock> BATH_FILTER = BLOCKS.register("bath_filter", () -> new BathFilterBlock(BlockBehaviour.Properties.of()
+        .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<NoticeBoardBlock> NOTICE_BOARD = BLOCKS.register("notice_board", () -> new NoticeBoardBlock(BlockBehaviour.Properties.of()
+        .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).noCollission().ignitedByLava()));
+    public static final DeferredBlock<YubatakeBlock> YUBATAKE = BLOCKS.register("yubatake", () -> new YubatakeBlock(BlockBehaviour.Properties.of()
+        .mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
 
     private HSBlocks() { }
 

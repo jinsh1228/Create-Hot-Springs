@@ -9,6 +9,8 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.item.YunohanaItem;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.createkombinat.api.capability.ChemiCreateCapabilities;
@@ -25,6 +27,10 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -47,8 +53,13 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     public static final int SOAK_INTERVAL = 10;
     /** Ticks between updates of what clients see, when the water changed. */
     private static final int SYNC_INTERVAL = 10;
-    /** A bather counts when the water stands at least this high above their feet. */
+    /** A bather counts when the water stands at least this high above their feet; from {@link #FOOT_DEPTH} they are in a foot bath. */
     public static final double SOAK_DEPTH = 0.5;
+    public static final double FOOT_DEPTH = 0.1;
+    /** An animal or villager counts from this depth. */
+    public static final double ANIMAL_DEPTH = 0.3;
+    /** A foot bath (a one-deep bath set so at the spout) holds water to this height. */
+    public static final double FOOT_BATH_LEVEL = 0.4;
     private static final String KEY = CreateHotSprings.MOD_ID + ".bath.";
 
     /**
@@ -93,6 +104,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         ADDED_WATER("added_water"),
         HEATED("heated"),
         CIRCULATED("circulated"),
+        BATH_ADDITIVE("bath_additive"),
         DISINFECTED("disinfected");
 
         private final String id;
@@ -125,8 +137,13 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     private int bathers;
     /** When the bath last overflowed, for the flowing-through notice. */
     private long lastOverflow = Long.MIN_VALUE / 2;
-    /** The share of the bath's columns under the open sky, looked at with its shape. */
+    /** The shares of the bath's columns under the open sky and under a bath cover, looked at with its shape. */
     private double openShare = 1;
+    private double coveredShare;
+    /** Whether the bath is kept shallow as a foot bath (only a one-deep bath). */
+    private boolean footBath;
+    /** People in the bath, a foot bather counting as half, and animals. */
+    private double bathing;
 
     public BathSpoutBlockEntity(BlockPos pos, BlockState state) {
         super(HSBlockEntities.BATH_SPOUT.get(), pos, state);
@@ -194,6 +211,40 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         return bathers;
     }
 
+    /** Whether the bath is a foot bath now: set so, and one block deep. */
+    public boolean footBath() {
+        return footBath && shape.depth() == 1;
+    }
+
+    /** Sets or clears the foot bath; water above the foot bath's level overflows. */
+    public void setFootBath(boolean footBath) {
+        this.footBath = footBath;
+        if (shape.whole() && water.amount() > capacity()) {
+            overflow(water.remove(water.amount() - capacity()));
+        }
+        changed();
+    }
+
+    /** Millibuckets the bath holds: its shape's capacity, or as much as stands {@link #FOOT_BATH_LEVEL} high in a foot bath. */
+    public int capacity() {
+        int full = shape.capacity();
+        return footBath() ? (int) Math.round(full * FOOT_BATH_LEVEL) : full;
+    }
+
+    public double coveredShare() {
+        return coveredShare;
+    }
+
+    /** Stirs a yunohana into the water (DESIGN.md 14). Returns false when the bath has no water to take it. */
+    public boolean addYunohana() {
+        if (!shape.whole() || water.isEmpty()) {
+            return false;
+        }
+        water.addSulfur(YunohanaItem.SULFUR_PER_ITEM);
+        changed();
+        return true;
+    }
+
     public void requestCheck() {
         checkRequested = true;
     }
@@ -247,6 +298,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         if (water.circulatedShare() >= LABEL_SHARE) {
             labels.add(Label.CIRCULATED);
         }
+        if (water.additiveShare() >= LABEL_SHARE) {
+            labels.add(Label.BATH_ADDITIVE);
+        }
         if (water.chlorine() >= LABEL_CHLORINE) {
             labels.add(Label.DISINFECTED);
         }
@@ -262,6 +316,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
             return;
         }
         BathHygiene.step(water, surroundings(), ticks);
+        if (level instanceof ServerLevel server) {
+            EggCooking.cook(server, shape, shape.surface(water.amount()), water.kelvin(), ticks);
+        }
         changed();
     }
 
@@ -275,25 +332,37 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     /** The air, sky and bathers around the bath. */
     public BathHygiene.Surroundings surroundings() {
         if (level == null) {
-            return new BathHygiene.Surroundings(BathWater.PLAIN_WATER_SOURCE_KELVIN, openShare, false, shape.columns().size(), bathers);
+            return new BathHygiene.Surroundings(BathWater.PLAIN_WATER_SOURCE_KELVIN, openShare, coveredShare, false, shape.columns().size(), bathing);
         }
         var biome = level.getBiome(worldPosition);
         double ambient = BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
         boolean raining = openShare > 0 && level.isRaining() && biome.value().getPrecipitationAt(worldPosition) == Biome.Precipitation.RAIN;
-        return new BathHygiene.Surroundings(ambient, openShare, raining, shape.columns().size(), bathers);
+        return new BathHygiene.Surroundings(ambient, openShare, coveredShare, raining, shape.columns().size(), bathing);
     }
 
-    private double lookAtSky() {
+    /** Looks at what is over each column: a bath cover, the open sky or a roof. */
+    private void lookAtSky() {
         if (level == null || shape.columns().isEmpty()) {
-            return 1;
+            openShare = 1;
+            coveredShare = 0;
+            return;
         }
         int open = 0;
+        int covered = 0;
         for (var column : shape.columns()) {
-            if (level.canSeeSky(column.above())) {
+            if (covered(column)) {
+                covered++;
+            } else if (level.canSeeSky(column.above())) {
                 open++;
             }
         }
-        return open / (double) shape.columns().size();
+        openShare = open / (double) shape.columns().size();
+        coveredShare = covered / (double) shape.columns().size();
+    }
+
+    /** Whether a bath cover lies over {@code column}. */
+    public boolean covered(BlockPos column) {
+        return level != null && level.getBlockState(column.above()).is(HSBlocks.BATH_COVER.get());
     }
 
     void serverTick() {
@@ -305,7 +374,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
             checkRequested = false;
             nextCheck = now + CHECK_INTERVAL;
             reshape(BathShape.find(server, worldPosition, facing()));
-            openShare = lookAtSky();
+            lookAtSky();
         }
         if (now % BathHygiene.INTERVAL == Math.floorMod(worldPosition.asLong() + 7, BathHygiene.INTERVAL)) {
             age(BathHygiene.INTERVAL);
@@ -323,7 +392,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     public void refreshShape() {
         if (level != null) {
             reshape(BathShape.find(level, worldPosition, facing()));
-            openShare = lookAtSky();
+            lookAtSky();
         }
     }
 
@@ -334,8 +403,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         }
         var oldDrains = shape.drains();
         shape = next;
-        if (shape.whole() && water.amount() > shape.capacity()) {
-            int spilled = water.remove(water.amount() - shape.capacity());
+        if (shape.whole() && water.amount() > capacity()) {
+            int spilled = water.remove(water.amount() - capacity());
             ledger = ledger.overflow(0, spilled);
         }
         if (level != null) {
@@ -368,7 +437,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         if (action.simulate()) {
             return stack.getAmount();
         }
-        int overflow = water.add(incoming.get(), stack.getAmount(), shape.capacity());
+        int overflow = water.add(incoming.get(), stack.getAmount(), capacity());
         ledger = ledger.pour(stack.getAmount(), incoming.get().disinfectant());
         if (overflow > 0) {
             overflow(overflow);
@@ -414,30 +483,46 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
 
     private void soakBathers(ServerLevel server, long now) {
         int count = 0;
+        double weight = 0;
         if (shape.whole() && !water.isEmpty()) {
             double surface = shape.surface(water.amount());
             AABB bounds = shape.bounds();
-            for (var player : server.getEntitiesOfClass(Player.class, bounds)) {
-                if (inWater(player, surface)) {
-                    Bathing.soak(player, conditions(), SOAK_INTERVAL, now);
+            for (var entity : server.getEntitiesOfClass(LivingEntity.class, bounds)) {
+                double depth = depth(entity, surface);
+                if (entity instanceof Player player) {
+                    if (player.isSpectator() || depth < FOOT_DEPTH) {
+                        continue;
+                    }
+                    boolean foot = depth < SOAK_DEPTH;
+                    Bathing.soak(player, conditions(), SOAK_INTERVAL, now, foot);
                     count++;
+                    weight += foot ? 0.5 : 1;
+                } else if ((entity instanceof Animal || entity instanceof AbstractVillager) && depth >= ANIMAL_DEPTH) {
+                    Bathing.soakAnimal(entity, conditions(), SOAK_INTERVAL, now);
+                    weight += 1;
                 }
             }
         }
+        bathing = weight;
         if (count != bathers) {
             bathers = count;
             dirty = true;
         }
     }
 
+    /** How deep the water stands over {@code entity}'s feet; negative when it is not in the bath. */
+    public double depth(Entity entity, double surface) {
+        var feet = entity.blockPosition();
+        double y = entity.getY();
+        if (!shape.contains(feet.getX(), feet.getZ()) || y < shape.bottomY() - 0.01) {
+            return -1;
+        }
+        return surface - y;
+    }
+
     /** Whether {@code player} stands in the bath with water at least half a block over their feet. */
     public boolean inWater(Player player, double surface) {
-        if (player.isSpectator()) {
-            return false;
-        }
-        var feet = player.blockPosition();
-        double y = player.getY();
-        return shape.contains(feet.getX(), feet.getZ()) && y >= shape.bottomY() - 0.01 && surface - y >= SOAK_DEPTH;
+        return !player.isSpectator() && depth(player, surface) >= SOAK_DEPTH;
     }
 
     private void changed() {
@@ -471,6 +556,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         tag.put("ledger", ledger.save());
         tag.putLong("last_overflow", lastOverflow);
         tag.putFloat("open_share", (float) openShare);
+        tag.putFloat("covered_share", (float) coveredShare);
+        tag.putBoolean("foot_bath", footBath);
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
 
@@ -481,6 +568,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         ledger = Ledger.load(tag.getCompound("ledger"));
         lastOverflow = tag.contains("last_overflow") ? tag.getLong("last_overflow") : Long.MIN_VALUE / 2;
         openShare = tag.contains("open_share") ? tag.getFloat("open_share") : 1;
+        coveredShare = tag.getFloat("covered_share");
+        footBath = tag.getBoolean("foot_bath");
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         if (tag.contains("shape")) {
             shape = BathShape.load(tag.getCompound("shape"));
@@ -530,8 +619,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
             }
             return true;
         }
-        int capacity = shape.capacity();
+        int capacity = capacity();
         tooltip.add(line(Component.translatable(KEY + "size", shape.columns().size(), shape.depth(), capacity)));
+        if (footBath()) {
+            tooltip.add(line(Component.translatable(KEY + "foot_bath", format(FOOT_BATH_LEVEL)).withStyle(ChatFormatting.AQUA)));
+        }
+        if (coveredShare > 0) {
+            tooltip.add(line(Component.translatable(KEY + "covered", Math.round(coveredShare * shape.columns().size()), shape.columns().size())));
+        }
         if (water.isEmpty()) {
             tooltip.add(line(Component.translatable(KEY + "empty").withStyle(ChatFormatting.GRAY)));
         } else {
@@ -623,7 +718,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
 
         @Override
         public int getTankCapacity(int tank) {
-            return Math.max(BathShape.MILLIBUCKETS_PER_CELL, shape.capacity());
+            return Math.max(BathShape.MILLIBUCKETS_PER_CELL, capacity());
         }
 
         @Override

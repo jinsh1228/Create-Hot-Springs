@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_hot_springs:block/notice_board"
+    },
+    "facing=east": {
+      "model": "create_hot_springs:block/notice_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_hot_springs:block/notice_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_hot_springs:block/notice_board",
+      "y": 270
+    }
+  }
+}

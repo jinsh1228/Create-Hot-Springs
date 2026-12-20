@@ -360,6 +360,212 @@ def analysis_sheet():
     ], OTHER)
 
 
+HINOKI = {"k": (120, 88, 52), "d": (176, 138, 88), "m": (214, 182, 128), "l": (234, 208, 160), "h": (246, 228, 190)}
+
+
+def hinoki(seed=0, vertical=False):
+    """Pale hinoki boards: fine grain along the boards and a darker gap every four pixels."""
+    image = Image.new("RGBA", (16, 16), HINOKI["m"] + (255,))
+    for y in range(16):
+        for x in range(16):
+            a, b = (x, y) if not vertical else (y, x)
+            n = (a * 3 + b * 29 + seed * 11) % 17
+            if b % 4 == 3:
+                shade = "d"
+            elif n == 0 or n == 5:
+                shade = "l"
+            elif n == 9:
+                shade = "d"
+            elif b % 4 == 0:
+                shade = "h"
+            else:
+                shade = "m"
+            image.putpixel((x, y), HINOKI[shade] + (255,))
+    return image
+
+
+def bath_cover():
+    """Hinoki boards laid across the bath, with two cleats and a finger hole to lift them by."""
+    image = hinoki(1)
+    for y in range(16):
+        for x in (3, 12):
+            image.putpixel((x, y), HINOKI["k"] + (255,))
+            image.putpixel((x + 1, y), HINOKI["d"] + (255,))
+    for x, y in ((7, 7), (8, 7), (7, 8), (8, 8)):
+        image.putpixel((x, y), HINOKI["k"] + (255,))
+    return image
+
+
+def yubatake_wood():
+    return hinoki(2, vertical=True)
+
+
+YUNOHANA = {"y": (236, 228, 168), "Y": (250, 246, 210), "o": (214, 200, 120)}
+
+
+def yubatake_floor(stage=0):
+    """The boards the water runs over; yunohana settles on them in pale yellow flakes, thicker at each stage."""
+    image = hinoki(3)
+    if stage:
+        for y in range(16):
+            for x in range(16):
+                n = (x * 13 + y * 7 + x * y) % 11
+                if n < stage * 3:
+                    shade = "Y" if n % 3 == 0 else "y" if n % 3 == 1 else "o"
+                    image.putpixel((x, y), YUNOHANA[shade] + (255,))
+    return image
+
+
+def bath_filter_side():
+    """A copper filter tank with a sight glass showing the sand bed."""
+    image = plate(COPPER, rivets=True, seam=False)
+    sand = [(214, 190, 140), (196, 170, 120), (230, 210, 164)]
+    for y in range(4, 12):
+        for x in range(5, 11):
+            edge = x in (5, 10) or y in (4, 11)
+            if edge:
+                image.putpixel((x, y), STEEL["l"] + (255,))
+            elif y < 7:
+                image.putpixel((x, y), (150, 196, 214, 255))
+            else:
+                image.putpixel((x, y), sand[(x + y) % 3] + (255,))
+    return image
+
+
+def bath_filter_top():
+    image = plate(STEEL, rivets=False, seam=False)
+    for y in range(4, 12):
+        for x in range(4, 12):
+            if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 14:
+                image.putpixel((x, y), COPPER["m"] + (255,))
+    for x, y in ((7, 7), (8, 8), (7, 8), (8, 7)):
+        image.putpixel((x, y), OTHER["r"] + (255,))
+    return image
+
+
+def bath_filter_port(outlet):
+    """A pipe port: the inlet at the back and the outlet at the front, told apart by a steel or brass ring."""
+    full = plate(COPPER, rivets=False, seam=False)
+    ring = BRASS if outlet else STEEL
+    for y in range(5, 11):
+        for x in range(5, 11):
+            edge = x in (5, 10) or y in (5, 10)
+            full.putpixel((x, y), (ring["l"] if edge else OTHER["x"]) + (255,))
+    # An arrow above the port, pointing the way the water goes.
+    for x, y in ((7, 2), (8, 2), (6, 3), (9, 3)) if outlet else ((6, 2), (9, 2), (7, 3), (8, 3)):
+        full.putpixel((x, y), ring["h"] + (255,))
+    return full
+
+
+def notice_board():
+    """A hinoki frame round a sheet of paper; the text is written by the renderer."""
+    image = Image.new("RGBA", (16, 16), OTHER["W"] + (255,))
+    for i in range(16):
+        for frame in (0, 15):
+            image.putpixel((i, frame), HINOKI["d"] + (255,))
+            image.putpixel((frame, i), HINOKI["d"] + (255,))
+        for frame in (1, 14):
+            if 0 < i < 15:
+                image.putpixel((i, frame), HINOKI["l"] + (255,))
+                image.putpixel((frame, i), HINOKI["l"] + (255,))
+    image.putpixel((7, 1), OTHER["R"] + (255,))
+    image.putpixel((8, 1), OTHER["R"] + (255,))
+    return image
+
+
+def yunohana():
+    return draw([
+        "................",
+        "................",
+        "......YY........",
+        ".....YyyY.......",
+        "....YyyyyYY.....",
+        "...YyyoyyyyY....",
+        "...YyyyyyoyyY...",
+        "..YyoyyyyyyyY...",
+        "..YyyyyyoyyyyY..",
+        "..YyyyyyyyyoyY..",
+        "...YoyyyyyyyY...",
+        "....YyyyoyyY....",
+        ".....YYYYYY.....",
+        "................",
+        "................",
+        "................",
+    ], dict(OTHER, **YUNOHANA))
+
+
+EGG = {"e": (240, 230, 214), "E": (252, 248, 240), "u": (200, 186, 166), "j": (246, 186, 52), "J": (252, 214, 110),
+       "a": (250, 250, 246), "A": (230, 228, 220), "k": (70, 60, 50)}
+
+
+def onsen_egg():
+    """An onsen egg broken into a bowl: the soft white round a set yolk."""
+    return draw([
+        "................",
+        "................",
+        "................",
+        "................",
+        "......aaaa......",
+        "....aaAAAAaa....",
+        "...aAAjjjJAAa...",
+        "...aAjjJJjjAa...",
+        "...aAAjjjjAAa...",
+        "..kkaaAAAAaakk..",
+        "..kuuuuuuuuuuk..",
+        "...kuuuuuuuuk...",
+        "....kuuuuuuk....",
+        ".....kkkkkk.....",
+        "................",
+        "................",
+    ], EGG)
+
+
+def boiled_egg():
+    """A peeled boiled egg, cut to show the firm yolk."""
+    return draw([
+        "................",
+        "................",
+        "......kkkk......",
+        ".....kEEEEk.....",
+        "....kEEaaEEk....",
+        "....kEajjaEk....",
+        "...kEajJJjaEk...",
+        "...kEajJJjaEk...",
+        "...kEajjjjaEk...",
+        "...kEEajjaEEk...",
+        "...kEEaaaaEEk...",
+        "....kEEEEEEk....",
+        "....kAEEEEAk....",
+        ".....kAAAAk.....",
+        "......kkkk......",
+        "................",
+    ], EGG)
+
+
+def effect_lightness():
+    """A feather: lighter on the feet."""
+    return draw([
+        "..................",
+        "..............kk..",
+        ".............kCCk.",
+        "............kCcCk.",
+        "...........kCccCk.",
+        "..........kCcccCk.",
+        ".........kCcccCk..",
+        "........kCcccCk...",
+        ".......kCcccCk....",
+        "......kCcccCk.....",
+        ".....kCcccCk......",
+        "....kCcccCk.......",
+        "....kCccCk........",
+        "...kbCCCk.........",
+        "..kb.kkk..........",
+        ".kb...............",
+        ".k................",
+        "..................",
+    ], dict(EFFECT, c=(184, 224, 122), C=(224, 246, 190), b=(120, 150, 70)))
+
+
 TEXTURES = {
     "block/wellhead_side": ("wellhead", wellhead_side),
     "block/wellhead_flange": ("wellhead", wellhead_flange),
@@ -378,6 +584,22 @@ TEXTURES = {
     "mob_effect/warmth": ("bath_effects", effect_warmth),
     "mob_effect/refreshed": ("bath_effects", effect_refreshed),
     "mob_effect/overheated": ("bath_effects", effect_overheated),
+    "mob_effect/lightness": ("bath_effects", effect_lightness),
+    "block/bath_cover": ("bath_cover", bath_cover),
+    "block/hinoki": ("bath_cover", hinoki),
+    "block/yubatake_wood": ("yubatake", yubatake_wood),
+    "block/yubatake_floor": ("yubatake", lambda: yubatake_floor(0)),
+    "block/yubatake_floor_1": ("yubatake", lambda: yubatake_floor(1)),
+    "block/yubatake_floor_2": ("yubatake", lambda: yubatake_floor(2)),
+    "block/yubatake_floor_3": ("yubatake", lambda: yubatake_floor(3)),
+    "block/bath_filter_side": ("bath_filter", bath_filter_side),
+    "block/bath_filter_top": ("bath_filter", bath_filter_top),
+    "block/bath_filter_inlet": ("bath_filter", lambda: bath_filter_port(False)),
+    "block/bath_filter_outlet": ("bath_filter", lambda: bath_filter_port(True)),
+    "block/notice_board": ("notice_board", notice_board),
+    "item/yunohana": ("yunohana", yunohana),
+    "item/onsen_egg": ("eggs", onsen_egg),
+    "item/boiled_egg": ("eggs", boiled_egg),
 }
 
 for path, (art, make) in TEXTURES.items():

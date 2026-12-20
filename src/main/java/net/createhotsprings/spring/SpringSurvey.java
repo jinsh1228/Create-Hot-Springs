@@ -35,6 +35,7 @@ public record SpringSurvey(Strength strength, Optional<Band> band, Optional<Head
 
     /** Bands of source temperature in °C, so that the meter gives an estimate rather than the value. */
     public enum Band {
+        COLD(5, 25),
         WARM(25, 40),
         HOT(40, 60),
         VERY_HOT(60, 80),
@@ -49,8 +50,10 @@ public record SpringSurvey(Strength strength, Optional<Band> band, Optional<Head
         }
 
         public static Band of(double celsius) {
+            // To the hundredth of a degree a spring is stored to, as SpringClassification.Temperature does.
+            double rounded = Math.round(celsius * 100) / 100.0;
             for (var band : values()) {
-                if (celsius < band.high) {
+                if (rounded < band.high) {
                     return band;
                 }
             }

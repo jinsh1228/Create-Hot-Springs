@@ -9,6 +9,7 @@ import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringClassification;
+import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -51,6 +53,11 @@ public final class Bathing {
     public static final double CHLORINE_SMELL_AFTERGLOW = 0.75;
     public static final double STRONG_CHLORINE_SMELL = 3;
     public static final double STRONG_CHLORINE_SMELL_AFTERGLOW = 0.5;
+    /**
+     * A foot bath (water less than {@link BathSpoutBlockEntity#SOAK_DEPTH} over the feet) never overheats or roughens the skin and gives no
+     * regeneration; it leaves the afterglow (and the warmth and cool of chloride and hydrogen carbonate water) at this share.
+     */
+    public static final double FOOT_BATH = 0.5;
 
     private Bathing() { }
 
@@ -130,21 +137,30 @@ public final class Bathing {
             var classification = SpringClassification.of(spring);
             var ratios = new EnumMap<SpringType, Double>(SpringType.class);
             for (var type : classification.types()) {
-                double ratio = switch (type) {
-                    case SIMPLE -> 1;
-                    case CHLORIDE, HYDROGEN_CARBONATE, SULFATE -> classification.dissolvedSolids() / SpringClassification.SALT_MILLIGRAMS;
-                    case CARBON_DIOXIDE -> spring.amount(Constituent.CARBON_DIOXIDE) / SpringClassification.CARBON_DIOXIDE_MILLIGRAMS;
-                    case IRON -> (spring.amount(Constituent.FERROUS) + spring.amount(Constituent.FERRIC)) / SpringClassification.IRON_MILLIGRAMS;
-                    case ACIDIC -> spring.amount(Constituent.HYDROGEN) / SpringClassification.HYDROGEN_MILLIGRAMS;
-                    case IODINE -> spring.amount(Constituent.IODIDE) / SpringClassification.IODIDE_MILLIGRAMS;
-                    case SULFUR -> classification.totalSulfur() / SpringClassification.SULFUR_MILLIGRAMS;
-                    case RADIOACTIVE -> spring.amount(Constituent.RADON) / SpringClassification.RADON_BECQUERELS;
-                };
-                ratios.put(type, ratio);
+                ratios.put(type, ratio(spring, classification, type));
             }
             return new Conditions(water.kelvin(), classification.therapeutic(), classification.types(), Map.copyOf(ratios),
                 classification.tonicity() == SpringClassification.Tonicity.HYPERTONIC, classification.hydrogenSulfideType(), water.quality(),
                 water.chlorine(), sourceFlowing);
+        }
+
+        /** How many times its type's threshold {@code spring} holds. */
+        public static double ratio(SpringData spring, SpringClassification classification, SpringType type) {
+            return switch (type) {
+                case SIMPLE -> 1;
+                case CHLORIDE, HYDROGEN_CARBONATE, SULFATE -> classification.dissolvedSolids() / SpringClassification.SALT_MILLIGRAMS;
+                case CARBON_DIOXIDE -> spring.amount(Constituent.CARBON_DIOXIDE) / SpringClassification.CARBON_DIOXIDE_MILLIGRAMS;
+                case IRON -> (spring.amount(Constituent.FERROUS) + spring.amount(Constituent.FERRIC)) / SpringClassification.IRON_MILLIGRAMS;
+                case ACIDIC -> spring.amount(Constituent.HYDROGEN) / SpringClassification.HYDROGEN_MILLIGRAMS;
+                case IODINE -> spring.amount(Constituent.IODIDE) / SpringClassification.IODIDE_MILLIGRAMS;
+                case SULFUR -> classification.totalSulfur() / SpringClassification.SULFUR_MILLIGRAMS;
+                case RADIOACTIVE -> spring.amount(Constituent.RADON) / SpringClassification.RADON_BECQUERELS;
+            };
+        }
+
+        /** 0 at the threshold, up to 3 at eight times it. */
+        public static double strength(double ratio) {
+            return Math.clamp(Math.log(Math.max(ratio, 1)) / Math.log(2), 0, 3);
         }
 
         /** Whether the water gives the therapeutic effects: a therapeutic spring that has not rotted. */
@@ -176,8 +192,7 @@ public final class Bathing {
 
         /** 0 at the threshold, up to 3 at eight times it. */
         public double strength(SpringType type) {
-            double ratio = ratios.getOrDefault(type, 1.0);
-            return Math.clamp(Math.log(Math.max(ratio, 1)) / Math.log(2), 0, 3);
+            return strength(ratios.getOrDefault(type, 1.0));
         }
 
         /** Effects last up to twice as long for strong water. */
@@ -199,6 +214,8 @@ public final class Bathing {
     /** A bather's soak in progress. */
     public static final class State {
         private int soakTicks;
+        /** Whether any of this soak was a full bath, not only a foot bath. */
+        private boolean full;
         private long lastSoak = Long.MIN_VALUE;
         private Conditions conditions = Conditions.NONE;
         private float lastExhaustion;
@@ -219,15 +236,25 @@ public final class Bathing {
             this.lastExhaustion = lastExhaustion;
         }
 
+        public boolean full() {
+            return full;
+        }
+
         void reset() {
+            full = false;
             soakTicks = 0;
             lastSoak = Long.MIN_VALUE;
             conditions = Conditions.NONE;
         }
     }
 
-    /** {@code player} soaked for {@code ticks} more in water of {@code conditions}. */
+    /** {@code player} soaked for {@code ticks} more in water of {@code conditions}, up to the shoulders. */
     public static void soak(Player player, Conditions conditions, int ticks, long now) {
+        soak(player, conditions, ticks, now, false);
+    }
+
+    /** {@code player} soaked for {@code ticks} more in water of {@code conditions}: only the feet when {@code foot}. */
+    public static void soak(Player player, Conditions conditions, int ticks, long now, boolean foot) {
         var state = player.getData(HSAttachments.BATHING);
         if (state.soakTicks > 0 && now - state.lastSoak > LEAVE_TICKS) {
             finish(player, state);
@@ -239,7 +266,26 @@ public final class Bathing {
         state.soakTicks += ticks;
         state.lastSoak = now;
         state.conditions = conditions;
-        whileIn(player, conditions, before, state.soakTicks);
+        state.full |= !foot;
+        whileIn(player, conditions, before, state.soakTicks, foot);
+    }
+
+    /**
+     * An animal or villager soaking (DESIGN.md 14): healing water regenerates it, rotten water poisons it and too hot water scalds it. Nothing
+     * is left behind when it gets out.
+     */
+    public static void soakAnimal(LivingEntity animal, Conditions conditions, int ticks, long now) {
+        var band = conditions.band();
+        if (conditions.rotten()) {
+            refresh(animal, MobEffects.POISON, 100, 0, 40);
+        } else if (conditions.healing() && band != Band.COOL) {
+            refresh(animal, MobEffects.REGENERATION, 200, 0, 60);
+        }
+        if (band == Band.TOO_HOT && now / 60 != (now - ticks) / 60) {
+            animal.hurt(scald(animal), 1);
+        } else if (band == Band.SCALDING && now / 20 != (now - ticks) / 20) {
+            animal.hurt(scald(animal), 2);
+        }
     }
 
     /** Ends the soak of a bather who has been out of the water a moment. */
@@ -268,10 +314,18 @@ public final class Bathing {
         }
     }
 
-    private static void whileIn(Player player, Conditions conditions, int before, int soaked) {
+    private static void whileIn(Player player, Conditions conditions, int before, int soaked, boolean foot) {
         var band = conditions.band();
         if (conditions.rotten()) {
             rot(player);
+        }
+        if (band == Band.TOO_HOT && crossed(before, soaked, 60)) {
+            player.hurt(scald(player), 1);
+        } else if (band == Band.SCALDING && crossed(before, soaked, 20)) {
+            player.hurt(scald(player), 2);
+        }
+        if (foot) {
+            return;
         }
         if (conditions.healing() && band != Band.COOL) {
             // Regeneration heals each time its time left reaches a multiple of 50 ticks; topped up only when low so that it keeps that pace.
@@ -279,11 +333,6 @@ public final class Bathing {
         }
         if (conditions.has(SpringType.ACIDIC)) {
             player.removeEffect(MobEffects.POISON);
-        }
-        if (band == Band.TOO_HOT && crossed(before, soaked, 60)) {
-            player.hurt(scald(player), 1);
-        } else if (band == Band.SCALDING && crossed(before, soaked, 20)) {
-            player.hurt(scald(player), 2);
         }
         if (soaked > conditions.overheatTicks()) {
             refresh(player, HSMobEffects.OVERHEATED, 600, 0, 200);
@@ -306,13 +355,14 @@ public final class Bathing {
     private static void finish(Player player, State state) {
         var conditions = state.conditions;
         int soaked = state.soakTicks;
+        boolean foot = !state.full;
         state.reset();
         if (!conditions.healing() || soaked < MIN_SOAK) {
             return;
         }
         var band = conditions.band();
         // The share of a full soak, lengthened or shortened by the state of the water.
-        double share = Math.min(1.0, soaked / (double) FULL_SOAK) * conditions.care();
+        double share = Math.min(1.0, soaked / (double) FULL_SOAK) * conditions.care() * (foot ? FOOT_BATH : 1);
         double afterglowScale = (conditions.has(SpringType.SIMPLE) ? 1.25 : 1) * (conditions.has(SpringType.CHLORIDE) ? 1.5 : 1);
         // Cool water leaves the bather chilled: no afterglow.
         int afterglow = band == Band.COOL ? 0
@@ -326,6 +376,9 @@ public final class Bathing {
             if (conditions.has(SpringType.HYDROGEN_CARBONATE)) {
                 give(player, HSMobEffects.REFRESHED, afterglow, 0);
             }
+        }
+        if (foot) {
+            return;
         }
         if (conditions.has(SpringType.SIMPLE) && player instanceof ServerPlayer server) {
             server.resetStat(Stats.CUSTOM.get(Stats.TIME_SINCE_REST));
@@ -369,10 +422,10 @@ public final class Bathing {
         player.addEffect(new MobEffectInstance(effect, ticks, amplifier));
     }
 
-    private static void refresh(Player player, Holder<MobEffect> effect, int ticks, int amplifier, int below) {
-        var current = player.getEffect(effect);
+    private static void refresh(LivingEntity entity, Holder<MobEffect> effect, int ticks, int amplifier, int below) {
+        var current = entity.getEffect(effect);
         if (current == null || current.getAmplifier() < amplifier || current.getDuration() <= below) {
-            player.addEffect(new MobEffectInstance(effect, ticks, amplifier, true, true));
+            entity.addEffect(new MobEffectInstance(effect, ticks, amplifier, true, true));
         }
     }
 
@@ -380,7 +433,7 @@ public final class Bathing {
         return after / every > before / every;
     }
 
-    private static DamageSource scald(Player player) {
-        return new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(HSMobEffects.SCALD));
+    private static DamageSource scald(LivingEntity entity) {
+        return new DamageSource(entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(HSMobEffects.SCALD));
     }
 }

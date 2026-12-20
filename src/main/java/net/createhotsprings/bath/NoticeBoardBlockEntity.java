@@ -1,0 +1,219 @@
+package net.createhotsprings.bath;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.spring.SpringClassification;
+import net.createhotsprings.spring.SpringData;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * What a notice board shows: the analysis sheet put on it, and the nearest bath's notices, temperature and state, looked at every
+ * {@link #CHECK_INTERVAL} ticks.
+ */
+public class NoticeBoardBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+    /** Blocks around the board in which it looks for a bath's spout. */
+    public static final int RANGE = 8;
+    public static final int CHECK_INTERVAL = 40;
+    private static final String KEY = CreateHotSprings.MOD_ID + ".notice_board.";
+
+    private Optional<SpringData> posted = Optional.empty();
+    private Optional<BlockPos> bath = Optional.empty();
+    private List<BathSpoutBlockEntity.Label> labels = List.of();
+    private double bathKelvin;
+    private BathHygiene.Quality quality = BathHygiene.Quality.FRESH;
+    private String sent = "";
+
+    public NoticeBoardBlockEntity(BlockPos pos, BlockState state) {
+        super(HSBlockEntities.NOTICE_BOARD.get(), pos, state);
+    }
+
+    public Optional<SpringData> posted() {
+        return posted;
+    }
+
+    public Optional<BlockPos> bath() {
+        return bath;
+    }
+
+    public List<BathSpoutBlockEntity.Label> labels() {
+        return labels;
+    }
+
+    public double bathKelvin() {
+        return bathKelvin;
+    }
+
+    public BathHygiene.Quality quality() {
+        return quality;
+    }
+
+    /** Puts up {@code spring}'s analysis; if it is the nearest bath's main spring, the bath counts as analysed. */
+    public void post(SpringData spring) {
+        posted = Optional.of(spring);
+        look();
+        if (spout() instanceof BathSpoutBlockEntity spout) {
+            var main = spout.water().mainSpring();
+            if (main.isPresent() && main.get().dimension().equals(spring.dimension()) && main.get().chunkX() == spring.chunkX()
+                && main.get().chunkZ() == spring.chunkZ()) {
+                spout.post(spring);
+            }
+        }
+        sync(true);
+    }
+
+    public void takeDown() {
+        posted = Optional.empty();
+        sync(true);
+    }
+
+    void serverTick() {
+        if (level != null && level.getGameTime() % CHECK_INTERVAL == Math.floorMod(worldPosition.asLong(), CHECK_INTERVAL)) {
+            look();
+            sync(false);
+        }
+    }
+
+    /** Finds the nearest bath and reads its notices; Ponder scenes and tests call this too. */
+    public void look() {
+        if (level == null) {
+            return;
+        }
+        BathSpoutBlockEntity nearest = null;
+        double best = Double.MAX_VALUE;
+        for (var pos : BlockPos.betweenClosed(worldPosition.offset(-RANGE, -RANGE, -RANGE), worldPosition.offset(RANGE, RANGE, RANGE))) {
+            if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout && spout.shape().whole()) {
+                double distance = pos.distSqr(worldPosition);
+                if (distance < best) {
+                    best = distance;
+                    nearest = spout;
+                }
+            }
+        }
+        if (nearest == null) {
+            bath = Optional.empty();
+            labels = List.of();
+            return;
+        }
+        bath = Optional.of(nearest.getBlockPos());
+        labels = List.copyOf(nearest.labels());
+        bathKelvin = nearest.water().kelvin();
+        quality = nearest.water().quality();
+        if (nearest.water().isEmpty()) {
+            labels = List.of();
+        }
+    }
+
+    private BlockEntity spout() {
+        return level == null || bath.isEmpty() ? null : level.getBlockEntity(bath.get());
+    }
+
+    private void sync(boolean always) {
+        setChanged();
+        // Clients hear of the board only when what it shows changes.
+        String now = posted.map(SpringData::toString).orElse("") + bath + labels + Math.round(bathKelvin * 10) + quality;
+        if (level != null && !level.isClientSide && (always || !now.equals(sent))) {
+            sent = now;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    /** The lines the board shows, for its renderer and goggles. */
+    public List<Component> lines() {
+        var lines = new ArrayList<Component>();
+        if (posted.isPresent()) {
+            var spring = posted.get();
+            lines.add(SpringClassification.of(spring).name());
+            lines.add(Component.translatable(KEY + "source", format(spring.sourceKelvin() - 273.15)));
+            lines.add(Component.translatable(KEY + "ph", format(spring.ph())));
+        } else {
+            lines.add(Component.translatable(KEY + "no_sheet").withStyle(ChatFormatting.GRAY));
+        }
+        if (bath.isPresent()) {
+            if (!labels.isEmpty()) {
+                var names = Component.empty();
+                for (int index = 0; index < labels.size(); index++) {
+                    if (index > 0) {
+                        names.append(Component.translatable(CreateHotSprings.MOD_ID + ".bath.label.separator"));
+                    }
+                    names.append(labels.get(index).displayName());
+                }
+                lines.add(names.withStyle(ChatFormatting.DARK_AQUA));
+            }
+            lines.add(Component.translatable(KEY + "bath", format(bathKelvin - 273.15)));
+            lines.add(quality.displayName());
+        }
+        return lines;
+    }
+
+    private static String format(double value) {
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
+        bath.ifPresent(pos -> tag.putLong("bath", pos.asLong()));
+        tag.putIntArray("labels", labels.stream().mapToInt(Enum::ordinal).toArray());
+        tag.putDouble("bath_kelvin", bathKelvin);
+        tag.putInt("quality", quality.ordinal());
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
+        bath = tag.contains("bath") ? Optional.of(BlockPos.of(tag.getLong("bath"))) : Optional.empty();
+        var all = BathSpoutBlockEntity.Label.values();
+        var read = new ArrayList<BathSpoutBlockEntity.Label>();
+        for (int ordinal : tag.getIntArray("labels")) {
+            read.add(all[Math.floorMod(ordinal, all.length)]);
+        }
+        labels = List.copyOf(read);
+        bathKelvin = tag.getDouble("bath_kelvin");
+        var qualities = BathHygiene.Quality.values();
+        quality = qualities[Math.floorMod(tag.getInt("quality"), qualities.length)];
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "title")));
+        posted.ifPresent(spring -> tooltip.add(Component.literal("    ").append(SpringClassification.of(spring).fullName())));
+        for (var line : lines()) {
+            tooltip.add(Component.literal("    ").append(line));
+        }
+        if (bath.isEmpty()) {
+            tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "no_bath", RANGE).withStyle(ChatFormatting.GRAY)));
+        }
+        return true;
+    }
+}

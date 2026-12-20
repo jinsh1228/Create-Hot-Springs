@@ -28,6 +28,12 @@ public final class HSMobEffects {
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.overheated"), -0.15,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    /** Lightness, from drinking water of the metabolism spring types: a little faster on foot. */
+    public static final DeferredHolder<MobEffect, MobEffect> LIGHTNESS = EFFECTS.register("lightness",
+        () -> new BathEffect(BathEffect.Kind.LIGHTNESS, MobEffectCategory.BENEFICIAL, 0xB8E07A)
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.lightness"), 0.1,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     /** Water at 44 °C and more (data/create_hot_springs/damage_type/scald.json). */
     public static final ResourceKey<DamageType> SCALD = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("scald"));
 

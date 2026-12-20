@@ -1,0 +1,154 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "sulfur",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    }
+  ],
+  "setup": [
+    "fill -2 -61 -4 17 -61 9 minecraft:grass_block",
+    "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 12 -62 2 create_hot_springs:bath_drain",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "fill 13 -60 1 14 -60 3 create_hot_springs:bath_cover",
+    "fill 9 -60 -1 15 -58 -1 minecraft:spruce_planks",
+    "setblock 12 -59 0 create_hot_springs:notice_board[facing=south]",
+    "fill 0 -60 2 7 -60 2 create_hot_springs:yubatake[facing=east]",
+    "setblock 8 -60 2 create:fluid_pipe[west=true,down=true,north=false,south=false,east=false,up=false]",
+    "setblock 8 -61 2 create:fluid_pipe[up=true,east=true,north=false,south=false,west=false,down=false]",
+    "item replace entity @p armor.head with create:goggles"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 42,
+      "amount": 9000,
+      "analyzed": true,
+      "yunohana": 1
+    }
+  ],
+  "troughs": [
+    {
+      "start": [
+        0,
+        -60,
+        2
+      ],
+      "count": 8,
+      "celsius": 92,
+      "gather": 2000
+    }
+  ],
+  "boards": [
+    {
+      "pos": [
+        12,
+        -59,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "notice-board",
+      "camera": [
+        12.5,
+        -59.4,
+        2.6,
+        180,
+        8
+      ],
+      "wait": 40,
+      "output": "docs/images/notice-board.png",
+      "crop": [
+        400,
+        240,
+        480,
+        360
+      ],
+      "width": 480
+    },
+    {
+      "name": "extras-overview",
+      "camera": [
+        15.5,
+        -56.0,
+        7.0,
+        128,
+        36
+      ],
+      "wait": 60,
+      "output": "docs/images/extras-overview.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 800
+    },
+    {
+      "name": "yubatake-goggles",
+      "camera": [
+        3.5,
+        -58.8,
+        4.4,
+        180,
+        47
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 30,
+      "output": "docs/images/yubatake-goggles.png",
+      "crop": [
+        380,
+        150,
+        720,
+        440
+      ],
+      "width": 640
+    },
+    {
+      "name": "ponder-yubatake",
+      "ponder": {
+        "id": "create_hot_springs:yubatake",
+        "time": 520
+      },
+      "openWait": 40,
+      "wait": 60,
+      "output": "docs/images/ponder-yubatake.png",
+      "width": 800
+    },
+    {
+      "name": "ponder-bath-filter",
+      "ponder": {
+        "id": "create_hot_springs:bath_filter",
+        "time": 330
+      },
+      "openWait": 40,
+      "wait": 60,
+      "output": "docs/images/ponder-bath-filter.png",
+      "width": 800
+    }
+  ]
+}

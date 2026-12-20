@@ -22,6 +22,9 @@ public final class BathHygiene {
      */
     public static final double COOLING = Math.log(27.0 / 22.0) / 12000;
     public static final double ROOFED_COOLING = 0.5;
+    /** Columns under a bath cover lose heat at this share of the open rate, and keep this share more of their gases. */
+    public static final double COVERED_COOLING = 0.15;
+    public static final double COVERED_GASES = 0.8;
 
     /** Dirt (units per tick, in a 1000 mB bath) one bather adds: in a full 3×3 one-deep bath, 30 in half a day. */
     public static final double DIRT_PER_BATHER = 22.5;
@@ -119,10 +122,19 @@ public final class BathHygiene {
     }
 
     /**
-     * What is around the bath: the air temperature, the share of its columns under the open sky, whether rain falls on it, how many
-     * columns it has and how many people are in it.
+     * What is around the bath: the air temperature, the shares of its columns under the open sky and under a bath cover (the rest are under a
+     * roof), whether rain falls on it, how many columns it has and how many bathers are in it (a foot bather counts as half).
      */
-    public record Surroundings(double ambientKelvin, double openShare, boolean raining, int columns, int bathers) { }
+    public record Surroundings(double ambientKelvin, double openShare, double coveredShare, boolean raining, int columns, double bathers) {
+        public Surroundings(double ambientKelvin, double openShare, boolean raining, int columns, double bathers) {
+            this(ambientKelvin, openShare, 0, raining, columns, bathers);
+        }
+
+        /** The share of the columns under a roof. */
+        public double roofedShare() {
+            return Math.max(0, 1 - openShare - coveredShare);
+        }
+    }
 
     /** The air temperature over a biome of {@code temperature} (Minecraft's 0.8 for plains is 15 °C), between −10 and 35 °C. */
     public static double ambientKelvin(float biomeTemperature) {
@@ -140,11 +152,11 @@ public final class BathHygiene {
         soil(water, around, ticks);
         chlorinate(water, around, ticks);
         breed(water, ticks);
-        age(water, height, ticks);
+        age(water, height / (1 - COVERED_GASES * around.coveredShare()), ticks);
     }
 
     private static void cool(BathWater water, Surroundings around, double height, int ticks) {
-        double cover = around.openShare() + (1 - around.openShare()) * ROOFED_COOLING;
+        double cover = around.openShare() + around.roofedShare() * ROOFED_COOLING + around.coveredShare() * COVERED_COOLING;
         double rate = COOLING * cover / height;
         double ambient = Math.max(MIN_KELVIN, around.ambientKelvin());
         water.setKelvin(ambient + (water.kelvin() - ambient) * Math.exp(-rate * ticks));
@@ -204,7 +216,8 @@ public final class BathHygiene {
                 bacteria += rate * (bacteria + BACTERIA_SEED) * (1 - bacteria / 100) * dt;
             }
         }
-        water.setBacteria(bacteria < 1e-3 ? 0 : bacteria);
+        // What is left of bacteria being killed is gone; the first few growing from the seed are kept, however few.
+        water.setBacteria(bacteria < 1e-3 && bacteria < water.bacteria() ? 0 : bacteria);
     }
 
     /** 1 at 36 °C, falling to 0 at 20 °C and at 45 °C. */

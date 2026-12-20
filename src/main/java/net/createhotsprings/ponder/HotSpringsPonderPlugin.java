@@ -5,7 +5,10 @@ import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
 
-/** Every block and item of the well opens its scene; the spout and the drain open building a bath, soaking in it and keeping its water. */
+/**
+ * Every block and item of the well opens its scene; the spout and the drain open building a bath, soaking in it and keeping its water; the
+ * spout and the eggs open foot baths, eggs and animals; the filter, the cover, the notice board and the yubatake open their own.
+ */
 public class HotSpringsPonderPlugin implements PonderPlugin {
     @Override
     public String getModId() {
@@ -21,5 +24,15 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath", BathPonderScenes::bath)
             .addStoryBoard("bath", BathPonderScenes::bathing)
             .addStoryBoard("bath", BathPonderScenes::care);
+        helper.forComponents(CreateHotSprings.id("bath_spout"), CreateHotSprings.id("onsen_egg"), CreateHotSprings.id("boiled_egg"))
+            .addStoryBoard("bath_extras", ExtrasPonderScenes::pleasures);
+        helper.forComponents(CreateHotSprings.id("bath_filter"))
+            .addStoryBoard("bath_extras", ExtrasPonderScenes::filter);
+        helper.forComponents(CreateHotSprings.id("bath_cover"))
+            .addStoryBoard("bath_extras", ExtrasPonderScenes::cover);
+        helper.forComponents(CreateHotSprings.id("notice_board"))
+            .addStoryBoard("bath_extras", ExtrasPonderScenes::noticeBoard);
+        helper.forComponents(CreateHotSprings.id("yubatake"), CreateHotSprings.id("yunohana"))
+            .addStoryBoard("yubatake", ExtrasPonderScenes::yubatake);
     }
 }

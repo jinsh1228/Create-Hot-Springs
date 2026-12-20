@@ -15,6 +15,7 @@ import com.mojang.logging.LogUtils;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWater;
+import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
@@ -22,6 +23,7 @@ import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.well.WellheadBlockEntity;
+import net.createhotsprings.yubatake.YubatakeBlockEntity;
 import net.createkombinat.api.fluid.FluidStates;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -139,7 +141,8 @@ public final class DocShots {
      * "baths": [{"spout": [x, y, z], "celsius": 41, "amount": 9000, "analyzed": true}] fills the bath of that spout with the water of the
      * spring under the spout's chunk, at that temperature, and posts its analysis. Optional: "water" (mB of plain water then added),
      * "disinfectant" (mB of sodium hypochlorite solution then added), "overflow" (mB of spring water poured into the full bath, so that it
-     * flows through), "dirt" and "bacteria" (as standing would leave them).
+     * flows through), "dirt" and "bacteria" (as standing would leave them), "footBath" (true makes it a foot bath) and "yunohana" (that many
+     * dissolved at the spout).
      */
     private static void fillBaths(Minecraft mc) {
         if (!spec.has("baths")) {
@@ -180,8 +183,74 @@ public final class DocShots {
                 if (entry.has("analyzed") && entry.get("analyzed").getAsBoolean()) {
                     spout.post(source.get().data());
                 }
+                if (entry.has("footBath") && entry.get("footBath").getAsBoolean()) {
+                    spout.setFootBath(true);
+                }
+                for (int i = 0; entry.has("yunohana") && i < entry.get("yunohana").getAsInt(); i++) {
+                    spout.addYunohana();
+                }
             }
         });
+    }
+
+    /**
+     * "troughs": [{"start": [x, y, z], "count": 8, "celsius": 95, "gather": 400}] fills a row of that many yubatake troughs, from the one at
+     * start along the way it faces, with the water of the spring under the first trough's chunk, each full trough holding the water as the
+     * troughs before it passed it on (the row must end at a block that takes no water, or the water runs on). Optional "gather": buckets of
+     * the spring water passed through each trough first, so that yunohana lie on the boards as days of flow would leave them.
+     * "boards": [{"pos": [x, y, z], "spring": [x, y, z]}] posts the analysis of the spring under the chunk of "spring" on the notice board.
+     */
+    private static void fillTroughsAndBoards(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.level.dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            if (spec.has("troughs")) {
+                for (JsonElement element : spec.getAsJsonArray("troughs")) {
+                    var entry = element.getAsJsonObject();
+                    var pos = position(entry.getAsJsonArray("start"));
+                    var source = SpringSources.get(level).source(new ChunkPos(pos));
+                    if (source.isEmpty()) {
+                        LOG.error("DOC SHOTS: no spring under the troughs at {}", pos);
+                        continue;
+                    }
+                    var water = new FluidStack(source.get().fluid().source().get(), YubatakeBlockEntity.CAPACITY);
+                    water.set(HSComponents.SPRING.get(), source.get().data());
+                    water = FluidStates.with(water, entry.get("celsius").getAsDouble() + 273.15, FluidStates.pascal(water));
+                    int gather = entry.has("gather") ? entry.get("gather").getAsInt() : 0;
+                    for (int i = 0; i < entry.get("count").getAsInt(); i++) {
+                        if (!(level.getBlockEntity(pos) instanceof YubatakeBlockEntity trough)) {
+                            LOG.error("DOC SHOTS: no yubatake trough at {}", pos);
+                            break;
+                        }
+                        for (int bucket = 0; bucket < gather; bucket++) {
+                            trough.pass(water.copyWithAmount(1000), true);
+                        }
+                        var next = trough.pass(water, false);
+                        trough.inlet().fill(water.copy(), IFluidHandler.FluidAction.EXECUTE);
+                        water = next;
+                        pos = pos.relative(trough.facing());
+                    }
+                }
+            }
+            if (spec.has("boards")) {
+                for (JsonElement element : spec.getAsJsonArray("boards")) {
+                    var entry = element.getAsJsonObject();
+                    var pos = position(entry.getAsJsonArray("pos"));
+                    var source = SpringSources.get(level).source(new ChunkPos(position(entry.getAsJsonArray("spring"))));
+                    if (level.getBlockEntity(pos) instanceof NoticeBoardBlockEntity board && source.isPresent()) {
+                        board.post(source.get().data());
+                        board.look();
+                    } else {
+                        LOG.error("DOC SHOTS: no notice board at {} or no spring", pos);
+                    }
+                }
+            }
+        });
+    }
+
+    private static BlockPos position(JsonArray p) {
+        return new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
     }
 
     /** Posts the analyses once the setup has placed the wellheads. */
@@ -272,6 +341,7 @@ public final class DocShots {
         if (shot < 0 && step == 0) {
             postAnalyses(mc);
             fillBaths(mc);
+            fillTroughsAndBoards(mc);
         }
         wait = 0;
         delay = 0;

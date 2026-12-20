@@ -36,6 +36,10 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var consumer = buffers.getBuffer(RenderType.translucent());
         var pose = poseStack.last();
         for (var column : shape.columns()) {
+            // A bath cover lies on the water there.
+            if (spout.covered(column)) {
+                continue;
+            }
             float x0 = column.getX() - origin.getX();
             float z0 = column.getZ() - origin.getZ();
             float x1 = x0 + 1;

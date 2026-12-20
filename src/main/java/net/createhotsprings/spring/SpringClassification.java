@@ -147,7 +147,8 @@ public record SpringClassification(
         }
 
         public static Temperature of(double kelvin) {
-            double celsius = kelvin - 273.15;
+            // To the hundredth of a degree a spring is stored to: 25.00 °C, kept as a float a hair under 298.15 K, is not cold.
+            double celsius = Math.round((kelvin - 273.15) * 100) / 100.0;
             if (celsius < 25) {
                 return COLD;
             }
@@ -215,7 +216,7 @@ public record SpringClassification(
         for (var special : specials) {
             types.add(special.type());
         }
-        boolean warm = spring.sourceKelvin() >= THERAPEUTIC_KELVIN;
+        boolean warm = Temperature.of(spring.sourceKelvin()) != Temperature.COLD;
         if (!salt && specials.isEmpty() && warm) {
             types.add(SpringType.SIMPLE);
         }

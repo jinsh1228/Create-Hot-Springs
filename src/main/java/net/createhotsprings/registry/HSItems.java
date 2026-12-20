@@ -4,6 +4,8 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.item.GeothermalMeterItem;
 import net.createhotsprings.item.HotSpringSampleItem;
+import net.createhotsprings.item.YunohanaItem;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -17,12 +19,23 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> WELLHEAD = ITEMS.registerSimpleBlockItem(HSBlocks.WELLHEAD);
     public static final DeferredItem<BlockItem> BATH_SPOUT = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_SPOUT);
     public static final DeferredItem<BlockItem> BATH_DRAIN = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_DRAIN);
+    public static final DeferredItem<BlockItem> BATH_FILTER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_FILTER);
+    public static final DeferredItem<BlockItem> BATH_COVER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_COVER);
+    public static final DeferredItem<BlockItem> YUBATAKE = ITEMS.registerSimpleBlockItem(HSBlocks.YUBATAKE);
+    public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.registerSimpleBlockItem(HSBlocks.NOTICE_BOARD);
     public static final DeferredItem<GeothermalMeterItem> GEOTHERMAL_METER = ITEMS.registerItem("geothermal_meter", GeothermalMeterItem::new,
         new Item.Properties().stacksTo(1));
     public static final DeferredItem<HotSpringSampleItem> HOT_SPRING_SAMPLE = ITEMS.registerItem("hot_spring_sample", HotSpringSampleItem::new,
         new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
     public static final DeferredItem<AnalysisSheetItem> ANALYSIS_SHEET = ITEMS.registerItem("analysis_sheet", AnalysisSheetItem::new,
         new Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<YunohanaItem> YUNOHANA = ITEMS.registerItem("yunohana", YunohanaItem::new, new Item.Properties());
+    /** An egg whose yolk set in 65 to 70 °C water while the white stayed soft. */
+    public static final DeferredItem<Item> ONSEN_EGG = ITEMS.registerSimpleItem("onsen_egg",
+        new Item.Properties().food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.6f).build()));
+    public static final DeferredItem<Item> BOILED_EGG = ITEMS.registerSimpleItem("boiled_egg",
+        new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6f).build()));
 
     private HSItems() { }
 

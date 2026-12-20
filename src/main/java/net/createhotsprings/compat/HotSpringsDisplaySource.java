@@ -68,7 +68,7 @@ public class HotSpringsDisplaySource extends SingleLineDisplaySource {
             case "type" -> water.analysis().isEmpty() ? Component.translatable(CreateHotSprings.MOD_ID + ".bath.plain_water")
                 : spout.analyzed() ? SpringClassification.of(water.analysis().get()).name().copy()
                 : Component.translatable(CreateHotSprings.MOD_ID + ".bath.not_analyzed");
-            case "amount" -> Component.literal(water.amount() + " / " + spout.shape().capacity() + " mB");
+            case "amount" -> Component.literal(water.amount() + " / " + spout.capacity() + " mB");
             case "band" -> Bathing.Band.of(water.kelvin()).displayName().copy();
             case "quality" -> water.quality().displayName().copy();
             case "chlorine" -> Component.literal(String.format(Locale.ROOT, "%.2f mg/L", water.chlorine()));

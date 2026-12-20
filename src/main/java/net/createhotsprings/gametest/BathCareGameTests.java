@@ -115,11 +115,12 @@ public class BathCareGameTests {
         h.assertTrue(murkyAt > 6000 && murkyAt < 12000, "With one bather in it all the time it turns murky within half a day: " + murkyAt);
         h.assertTrue(rottenAt > 24000 && rottenAt < 42000, "and rots in one to two days: " + rottenAt);
 
+        // Held just over 45 °C: the water cools a little within each step.
         var cold = fresh(h, CAPACITY, 291.15);
-        var hot = fresh(h, CAPACITY, 318.15);
+        var hot = fresh(h, CAPACITY, 318.65);
         for (int tick = 0; tick < 24000; tick += BathHygiene.INTERVAL) {
             hold(cold, 291.15);
-            hold(hot, 318.15);
+            hold(hot, 318.65);
             BathHygiene.step(cold, outdoors(1), BathHygiene.INTERVAL);
             BathHygiene.step(hot, outdoors(1), BathHygiene.INTERVAL);
         }

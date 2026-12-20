@@ -23,23 +23,37 @@ public final class SpringGenerator {
     private static final long CHANCE_SALT = 0x5EED_0F_5B1A6L;
     private static final long VALUE_SALT = 0x0D_5E_77A1_C0DEL;
     private static final long NOISE_SALT = 0x6E07_4E21_A1L;
+    private static final long COLD_CHANCE_SALT = 0xC01D_5EED_17L;
+    private static final long COLD_VALUE_SALT = 0xC01D_0A1E_33L;
+    /** Source temperatures of cold mineral springs, °C: below the 25 °C of a hot spring by law. */
+    public static final double COLD_MIN_CELSIUS = 8;
+    public static final double COLD_MAX_CELSIUS = 24;
+    /**
+     * The kinds of water a cold mineral spring rises with. Only kinds that meet a therapeutic threshold whatever their temperature: a cold
+     * spring with little in it would be neither a hot spring by law nor a therapeutic one. Real cold mineral springs are mostly carbon dioxide,
+     * iron, sulfur and radon springs.
+     */
+    public static final Map<SpringArchetype, Integer> COLD_WEIGHTS = Map.of(SpringArchetype.CARBON_DIOXIDE, 4, SpringArchetype.IRON, 3,
+        SpringArchetype.SULFUR, 2, SpringArchetype.RADIOACTIVE, 1);
 
-    public record RegionSettings(double chance, double minCelsius, double maxCelsius) {
+    public record RegionSettings(double chance, double minCelsius, double maxCelsius, double coldChance) {
     }
 
-    public record Settings(double chanceMultiplier, double artesianShare, Map<SpringRegion, RegionSettings> regions) {
+    public record Settings(double chanceMultiplier, double artesianShare, Map<SpringRegion, RegionSettings> regions, double coldMinCelsius,
+        double coldMaxCelsius) {
         public static final Settings DEFAULT = defaults();
 
         private static Settings defaults() {
             var regions = new EnumMap<SpringRegion, RegionSettings>(SpringRegion.class);
             for (var region : SpringRegion.values()) {
-                regions.put(region, new RegionSettings(region.defaultChance(), region.defaultMinCelsius(), region.defaultMaxCelsius()));
+                regions.put(region, new RegionSettings(region.defaultChance(), region.defaultMinCelsius(), region.defaultMaxCelsius(),
+                    region.defaultColdChance()));
             }
-            return new Settings(1.0, 0.1, Map.copyOf(regions));
+            return new Settings(1.0, 0.1, Map.copyOf(regions), COLD_MIN_CELSIUS, COLD_MAX_CELSIUS);
         }
 
         public RegionSettings region(SpringRegion region) {
-            return regions.getOrDefault(region, new RegionSettings(0, 25, 25));
+            return regions.getOrDefault(region, new RegionSettings(0, 25, 25, 0));
         }
     }
 
@@ -66,12 +80,21 @@ public final class SpringGenerator {
         return geothermal < 0.5 ? 0.25 + 1.5 * geothermal : 1 + 2 * (geothermal - 0.5);
     }
 
+    /** How much more or less often cold mineral springs rise: twice where the geothermal field is weakest, never where it is strongest. */
+    public static double coldFactor(double geothermal) {
+        return 2 * (1 - geothermal);
+    }
+
+    /**
+     * A chunk's spring: a hot spring by its region's chance, or else, by a roll of its own, a cold mineral spring (DESIGN.md 3.2). The cold roll
+     * only fills chunks without a hot spring, so adding cold springs left every hot spring of a seed as it was.
+     */
     public static Optional<SpringSource> generate(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
         Settings settings) {
         var regionSettings = settings.region(region);
         double chance = regionSettings.chance() * settings.chanceMultiplier() * geothermalFactor(geothermal);
         if (chance <= 0 || unit(hash(seed ^ CHANCE_SALT, chunk)) >= chance) {
-            return Optional.empty();
+            return cold(seed, dimension, chunk, region, geothermal, settings);
         }
         var random = new XoroshiroRandomSource(hash(seed ^ VALUE_SALT, chunk));
         // A strong field pulls the temperature and the yield toward the top of their ranges, a weak one toward the bottom.
@@ -85,9 +108,29 @@ public final class SpringGenerator {
         return Optional.of(new SpringSource(data, yield, artesian, region, archetype));
     }
 
+    private static Optional<SpringSource> cold(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
+        Settings settings) {
+        double chance = settings.region(region).coldChance() * settings.chanceMultiplier() * coldFactor(geothermal);
+        if (chance <= 0 || unit(hash(seed ^ COLD_CHANCE_SALT, chunk)) >= chance) {
+            return Optional.empty();
+        }
+        var random = new XoroshiroRandomSource(hash(seed ^ COLD_VALUE_SALT, chunk));
+        double celsius = Mth.lerp(random.nextDouble(), settings.coldMinCelsius(), settings.coldMaxCelsius());
+        int yield = MIN_YIELD + (int) Math.round(random.nextDouble() * random.nextDouble() * (MAX_YIELD - MIN_YIELD));
+        boolean artesian = random.nextDouble() < settings.artesianShare();
+        var archetype = pick(COLD_WEIGHTS, random.nextInt(total(COLD_WEIGHTS)));
+        var composition = archetype.compose(random);
+        var data = new SpringData(dimension, chunk.x, chunk.z, (float) (celsius + 273.15), (float) composition.ph(), composition.constituents());
+        return Optional.of(new SpringSource(data, yield, artesian, region, archetype));
+    }
+
     private static int total(SpringRegion region) {
+        return total(region.weights());
+    }
+
+    private static int total(Map<SpringArchetype, Integer> weights) {
         int total = 0;
-        for (int weight : region.weights().values()) {
+        for (int weight : weights.values()) {
             total += weight;
         }
         return Math.max(1, total);
@@ -95,8 +138,12 @@ public final class SpringGenerator {
 
     /** The kind of water at a roll below the region's total weight, in a fixed order so a seed always picks the same one. */
     private static SpringArchetype pick(SpringRegion region, int roll) {
+        return pick(region.weights(), roll);
+    }
+
+    private static SpringArchetype pick(Map<SpringArchetype, Integer> weights, int roll) {
         for (var archetype : SpringArchetype.values()) {
-            int weight = region.weights().getOrDefault(archetype, 0);
+            int weight = weights.getOrDefault(archetype, 0);
             if (roll < weight) {
                 return archetype;
             }

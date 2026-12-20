@@ -1,6 +1,6 @@
 # 入浴の効果のアイコン
 
-入浴で付く効果のアイコンです（[入浴と効能](../../docs/bathing.md)）。18×18の透過PNGで、`textures/mob_effect/` に置きます。
+入浴と飲泉で付く効果のアイコンです（[入浴と効能](../../docs/bathing.md)）。18×18の透過PNGで、`textures/mob_effect/` に置きます。
 
 | ファイル | 効果 | 表すもの | 効果の色 |
 | --- | --- | --- | --- |
@@ -8,9 +8,11 @@
 | `warmth.png` | 保温（`create_hot_springs:warmth`） | 炎 | `#E86A3A` |
 | `refreshed.png` | 清涼（`create_hot_springs:refreshed`） | しずく | `#7CD6E0` |
 | `overheated.png` | のぼせ（`create_hot_springs:overheated`） | 温度計 | `#D84A6A` |
+| `lightness.png` | 軽快（`create_hot_springs:lightness`。飲泉で付く。[飲泉](../../docs/extras.md#飲泉)） | 羽 | `#B8E07A` |
 
 ## 進捗
 
 | 日付 | 内容 |
 | --- | --- |
 | 2026-12-19 | 仮アイコンを `tools/generate_textures.py` で作り、0.3.0で組込み。実画面で確認（`docs/images/bath-afterglow.png`） |
+| 2026-12-20 | 軽快の仮アイコンを作り、0.5.0で組込み |

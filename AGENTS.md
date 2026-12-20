@@ -66,6 +66,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots
 python3 tools/doc_shots.py docs/shots/bath.json
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/bath-care.json
 python3 tools/doc_shots.py docs/shots/bath-care.json
+xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/extras.json
+python3 tools/doc_shots.py docs/shots/extras.json
 ```
 
 GameTestは `net.createhotsprings.gametest` に置き、Kombinatの設備を組む補助（`net.createkombinat.gametest.ThermalControlGameTests` など）を使ってよい。構造は `empty`（16×5×5、石の床）を使う。
