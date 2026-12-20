@@ -163,7 +163,48 @@ def natural_pool():
     return s
 
 
-STORYBOARDS = {"wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
+def flumes():
+    s = Structure(11, 6, 11)
+    for x in range(11):
+        for z in range(11):
+            s.block(x, 0, z, "minecraft:stone")
+    for x in range(4):
+        for z in range(3, 8):
+            for y in range(1, 4):
+                s.block(x, y, z, "minecraft:tuff" if y < 3 else "minecraft:calcite")
+            if (x, z) == (0, 5):
+                s.block(x, 4, z, "create_hot_springs:spring_vent", facing="east")
+            elif (x, z) == (3, 5):
+                s.block(x, 4, z, "create_hot_springs:sluice_gate", facing="east", opening="0")
+            elif x in (0, 3) or z in (3, 7):
+                s.block(x, 4, z, "minecraft:calcite")
+    s.block(4, 4, 5, "create_hot_springs:flume", facing="east", branch="4")
+    for z in (4, 6):
+        for x in (5, 6):
+            s.block(x, 4, z, "create_hot_springs:flume", facing="east", branch="0")
+        s.block(4, 4, z, "create_hot_springs:flume", facing="east", branch="0")
+    for x in range(6, 11):
+        for z in range(3, 8):
+            if x in (6, 10) or z in (3, 7):
+                s.block(x, 1, z, "minecraft:stone_bricks")
+    return s
+
+
+def heater():
+    s = Structure(5, 4, 5)
+    for x in range(5):
+        for z in range(5):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    s.block(2, 1, 2, "minecraft:furnace", facing="south", lit="false")
+    for x in (1, 3):
+        s.block(x, 1, 2, "minecraft:bricks")
+    s.block(2, 2, 2, "create_hot_springs:spring_heater", facing="south", lit="false", branch="0")
+    for z in (1, 3):
+        s.block(2, 2, z, "create_hot_springs:flume", facing="south", branch="0")
+    return s
+
+
+STORYBOARDS = {"flumes": flumes, "heater": heater, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
 
 
 def main():

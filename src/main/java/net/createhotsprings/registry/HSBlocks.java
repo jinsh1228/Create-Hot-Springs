@@ -1,6 +1,8 @@
 package net.createhotsprings.registry;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.bath.BathCoverBlock;
 import net.createhotsprings.bath.BathDrainBlock;
 import net.createhotsprings.bath.BathFilterBlock;
@@ -38,6 +40,16 @@ public final class HSBlocks {
         .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).noCollission().ignitedByLava()));
     public static final DeferredBlock<YubatakeBlock> YUBATAKE = BLOCKS.register("yubatake", () -> new YubatakeBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
+
+    public static final DeferredBlock<ChannelBlock> FLUME = BLOCKS.register("flume", () ->
+        new ChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<ChannelBlock.Gate> SLUICE_GATE = BLOCKS.register("sluice_gate", () ->
+        new ChannelBlock.Gate(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<ChannelBlock.Heater> SPRING_HEATER = BLOCKS.register("spring_heater", () ->
+        new ChannelBlock.Heater(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3).sound(SoundType.COPPER)
+            .noOcclusion().lightLevel(state -> state.getValue(ChannelBlock.LIT) ? 10 : 0)));
+    public static final DeferredBlock<net.createhotsprings.bath.PoolInletBlock> POOL_INLET = BLOCKS.register("pool_inlet", () ->
+        new net.createhotsprings.bath.PoolInletBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable().replaceable()));
 
     private HSBlocks() { }
 

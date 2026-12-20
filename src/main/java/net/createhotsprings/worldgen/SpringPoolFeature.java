@@ -23,6 +23,9 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         if (source.isEmpty() || !source.get().exposed()) {
             return false;
         }
+        if (MountainPool.mountain(source.get().region())) {
+            return MountainPool.place(level, chunk, source.get().region(), context.random());
+        }
         var site = SpringPool.find(level, chunk, context.random());
         if (site.isEmpty()) {
             return false;

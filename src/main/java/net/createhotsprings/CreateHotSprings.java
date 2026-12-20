@@ -40,6 +40,8 @@ public class CreateHotSprings {
         HSComponents.register(modEventBus);
         HSFluids.register(modEventBus);
         HSBlocks.register(modEventBus);
+        modEventBus.addListener(net.createhotsprings.flow.ChannelEntity::registerCapabilities);
+        net.createhotsprings.flow.ChannelEffects.SOUNDS.register(modEventBus);
         HSBlockEntities.register(modEventBus);
         HSFeatures.register(modEventBus);
         HSItems.register(modEventBus);

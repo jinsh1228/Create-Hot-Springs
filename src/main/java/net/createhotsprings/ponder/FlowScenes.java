@@ -1,0 +1,99 @@
+package net.createhotsprings.ponder;
+
+import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.spring.WaterTemperature;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
+public final class FlowScenes {
+    private FlowScenes() { }
+
+    private static void fill(CreateSceneBuilder scene, BlockPos pos, int amount, double kelvin) {
+        scene.world().modifyBlockEntity(pos, BathSpoutBlockEntity.class, bath -> {
+            bath.refreshShape();
+            bath.pour(WaterTemperature.with(new FluidStack(Fluids.WATER, amount), kelvin), IFluidHandler.FluidAction.EXECUTE);
+        });
+    }
+
+    public static void flumes(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        var gate = new BlockPos(3, 4, 5);
+        scene.title("flumes", "Gravity-fed hot springs");
+        scene.configureBasePlate(0, 0, 11);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(0, 1, 3, 3, 4, 7), Direction.DOWN);
+        scene.idle(18);
+        fill(scene, new BlockPos(0, 4, 5), 6000, 345.15);
+        scene.overlay().showText(100).text("Replace a rim block with a Sluice Gate facing away from the pool. Leave the Spring Vent in place.")
+            .pointAt(util.vector().topOf(gate)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.world().showSection(util.select().fromTo(4, 4, 4, 6, 4, 6), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(6, 1, 3, 10, 1, 7), Direction.UP);
+        scene.idle(12);
+        scene.overlay().showText(115).text("Right-click with an empty hand to raise the board. Sneak to lower it. A slower stream cools more.")
+            .pointAt(util.vector().topOf(gate)).placeNearTarget().attachKeyFrame();
+        for (int i = 1; i <= 4; i++) {
+            int opening = i;
+            scene.world().modifyBlock(gate, state -> state.setValue(ChannelBlock.OPENING, opening), false);
+            scene.world().modifyBlockEntity(gate, ChannelEntity.class, part -> part.preview(345, opening * 5, 0, -1, -1));
+            scene.idle(14);
+        }
+        scene.world().modifyBlockEntity(gate.east(), ChannelEntity.class, part -> part.preview(344, 20, -1, 0, 0));
+        for (int x = 4; x <= 6; x++) {
+            int drop = x == 6 ? 3 : 0;
+            for (int z : new int[]{4, 6}) {
+                scene.world().modifyBlockEntity(new BlockPos(x, 4, z), ChannelEntity.class, part -> part.preview(340, 10, drop, -1, -1));
+            }
+            scene.idle(10);
+        }
+        scene.idle(35);
+        scene.overlay().showText(125).text("Right-click a flume to split the flow. Build parallel runs. Drop one block after seven level connections.")
+            .pointAt(util.vector().topOf(gate.east())).placeNearTarget().attachKeyFrame();
+        scene.idle(135);
+        var pool = new BlockPos(7, 1, 4);
+        scene.world().setBlock(pool, HSBlocks.POOL_INLET.get().defaultBlockState(), false);
+        scene.overlay().showText(130).text("End the channel above a lower flume or a stone basin. A free fall cools the water quickly. Add water with a bucket.")
+            .pointAt(util.vector().topOf(pool)).placeNearTarget().attachKeyFrame();
+        for (int i = 0; i < 9; i++) {
+            fill(scene, pool, 1000, 318);
+            scene.idle(9);
+        }
+        scene.idle(55);
+        scene.markAsFinished();
+    }
+
+    public static void heater(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        var pos = new BlockPos(2, 2, 2);
+        scene.title("heater", "Reheating spring water");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 3, 1, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("Set a furnace between two bricks, across the flow.")
+            .pointAt(util.vector().topOf(pos.below())).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.world().showSection(util.select().fromTo(2, 2, 1, 2, 2, 3), Direction.DOWN);
+        scene.idle(20);
+        scene.overlay().showText(110).text("Place the Spring Heater on the furnace, facing downstream. Right-click it with coal or charcoal.")
+            .pointAt(util.vector().topOf(pos)).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlockEntity(pos.north(), ChannelEntity.class, part -> part.preview(287, 10, 0, -1, -1));
+        scene.idle(40);
+        scene.world().modifyBlock(pos, state -> state.setValue(ChannelBlock.LIT, true), false);
+        scene.idle(80);
+        scene.overlay().showText(120).text("Choose a target with an empty hand. The outlet opens at that temperature. Check the bath before entering.")
+            .pointAt(util.vector().topOf(pos.south())).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlockEntity(pos.south(), ChannelEntity.class, part -> part.preview(314.15, 10, 0, -1, -1));
+        scene.idle(130);
+        scene.markAsFinished();
+    }
+}

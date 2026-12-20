@@ -13,6 +13,16 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Loaded only when Create is installed. */
 final class Goggles {
+    static net.createhotsprings.flow.ChannelEntity channel(BlockPos pos, BlockState state) {
+        return new Channel(pos, state);
+    }
+
+    private static final class Channel extends net.createhotsprings.flow.ChannelEntity implements IHaveGoggleInformation {
+        Channel(BlockPos pos, BlockState state) {
+            super(pos, state);
+        }
+    }
+
     private Goggles() { }
 
     static WellheadBlockEntity makeWellhead(BlockPos pos, BlockState state) {

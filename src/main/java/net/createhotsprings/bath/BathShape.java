@@ -108,7 +108,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Whether a block may stand around or under the water. The spout and drains are bath walls too. */
     public static boolean wall(BlockState state) {
-        return state.is(WALLS) || spout(state) || state.is(HSBlocks.BATH_DRAIN.get());
+        return state.is(WALLS) || state.is(HSBlocks.SLUICE_GATE.get()) || spout(state) || state.is(HSBlocks.BATH_DRAIN.get());
     }
 
     /** A bath spout, or a natural pool's spring vent, which is one too. */
@@ -118,8 +118,19 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Finds the inside of the bath in front of the spout at {@code spout} facing {@code facing}. */
     public static BathShape find(BlockGetter level, BlockPos spout, Direction facing) {
-        var start = spout.relative(facing);
-        if (!level.getBlockState(start).isAir()) {
+        if (level.getBlockState(spout).is(HSBlocks.POOL_INLET.get())) {
+            return depression(level, spout);
+        }
+        return survey(level, spout, spout.relative(facing), false);
+    }
+
+    /** A waterfall needs no constructed spout. The impact cell itself is part of the water. */
+    public static BathShape depression(BlockGetter level, BlockPos cell) {
+        return survey(level, cell, cell, true);
+    }
+
+    private static BathShape survey(BlockGetter level, BlockPos spout, BlockPos start, boolean catchment) {
+        if (!catchment && !level.getBlockState(start).isAir()) {
             return failed(Problem.NO_ROOM, start);
         }
         int limit = MAX_SIZE * MAX_SIZE;
@@ -163,7 +174,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         if (maxX - minX + 1 > MAX_SIZE || maxZ - minZ + 1 > MAX_SIZE) {
             return failed(Problem.TOO_LARGE, start);
         }
-        if (maxX - minX + 1 < MIN_SIZE || maxZ - minZ + 1 < MIN_SIZE) {
+        if (!catchment && (maxX - minX + 1 < MIN_SIZE || maxZ - minZ + 1 < MIN_SIZE)) {
             return failed(Problem.TOO_SMALL, start);
         }
 

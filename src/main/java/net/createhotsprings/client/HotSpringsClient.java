@@ -32,6 +32,7 @@ public class HotSpringsClient {
     }
 
     private static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(HSBlockEntities.CHANNEL.get(), ChannelRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.BATH_SPOUT.get(), BathSpoutRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.NOTICE_BOARD.get(), NoticeBoardRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.YUBATAKE.get(), YubatakeRenderer::new);

@@ -194,13 +194,10 @@ public class BathSpoutBlock extends BaseEntityBlock {
         }
         var columns = spout.shape().columns();
         double surface = spout.shape().surface(spout.water().amount());
-        double celsius = spout.water().kelvin() - 273.15;
-        // About five puffs a second over a 3×3 bath at 41 °C, more over hotter or larger baths.
-        double chance = (celsius - 30) / 40 * Math.min(3, columns.size() / 9.0);
-        if (random.nextDouble() < chance) {
-            var column = columns.get(random.nextInt(columns.size()));
-            level.addParticle(ParticleTypes.CLOUD, column.getX() + random.nextDouble(), surface + 0.05, column.getZ() + random.nextDouble(),
-                0, 0.02 + random.nextDouble() * 0.02, 0);
+        var steamColumn = columns.get(random.nextInt(columns.size()));
+        if (!spout.covered(steamColumn)) {
+            net.createhotsprings.flow.ChannelEffects.mist(level, steamColumn, surface, spout.water().kelvin(),
+                Math.min(6, columns.size() / 5.0), random);
         }
         var conditions = spout.conditions();
         if (conditions.has(SpringType.CARBON_DIOXIDE) || conditions.has(SpringType.SULFUR)) {

@@ -3,6 +3,8 @@ package net.createhotsprings.registry;
 import java.util.function.Supplier;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.bath.BathDrainBlockEntity;
 import net.createhotsprings.bath.BathFilterBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
@@ -25,7 +27,7 @@ public final class HSBlockEntities {
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathSpoutBlockEntity>> BATH_SPOUT = TYPES.register("bath_spout",
         () -> BlockEntityType.Builder.<BathSpoutBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
-            ? Goggles.makeBathSpout(pos, state) : new BathSpoutBlockEntity(pos, state), HSBlocks.BATH_SPOUT.get(), HSBlocks.SPRING_VENT.get()).build(null));
+            ? Goggles.makeBathSpout(pos, state) : new BathSpoutBlockEntity(pos, state), HSBlocks.BATH_SPOUT.get(), HSBlocks.SPRING_VENT.get(), HSBlocks.POOL_INLET.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathDrainBlockEntity>> BATH_DRAIN = TYPES.register("bath_drain",
         () -> BlockEntityType.Builder.<BathDrainBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
@@ -43,6 +45,11 @@ public final class HSBlockEntities {
     public static final Supplier<BlockEntityType<YubatakeBlockEntity>> YUBATAKE = TYPES.register("yubatake",
         () -> BlockEntityType.Builder.<YubatakeBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
             ? Goggles.makeYubatake(pos, state) : new YubatakeBlockEntity(pos, state), HSBlocks.YUBATAKE.get()).build(null));
+
+    public static final Supplier<BlockEntityType<ChannelEntity>> CHANNEL = TYPES.register("channel",
+        () -> BlockEntityType.Builder.<ChannelEntity>of((pos, state) -> CreateHotSprings.hasCreate()
+            ? Goggles.channel(pos, state) : new ChannelEntity(pos, state),
+            HSBlocks.FLUME.get(), HSBlocks.SLUICE_GATE.get(), HSBlocks.SPRING_HEATER.get()).build(null));
 
     private HSBlockEntities() { }
 

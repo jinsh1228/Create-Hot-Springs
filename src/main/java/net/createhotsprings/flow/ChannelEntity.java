@@ -1,0 +1,386 @@
+package net.createhotsprings.flow;
+
+import java.util.List;
+import java.util.Locale;
+
+import net.createhotsprings.Inspectable;
+import net.createhotsprings.bath.BathHygiene;
+import net.createhotsprings.bath.BathWater;
+import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.spring.WaterTemperature;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
+/** One bounded mixing chamber. The inlet is fill-only: pumps cannot pull a column uphill through it. */
+public class ChannelEntity extends BlockEntity implements Inspectable {
+    public static final int INTERVAL = 5;
+    public static final int CAPACITY = 2000;
+    public static final int MAX_GRADE = 7;
+    private static final String KEY = "create_hot_springs.flow.";
+    private static final int[] TARGET = {41, 45, 60, 70, 90};
+    private final IFluidHandler inlet = new Inlet();
+    private FluidStack held = FluidStack.EMPTY;
+    private int grade;
+    private int cursor;
+    private int fuel;
+    private int lastFlow;
+    private double lastKelvin;
+    private final int[] falls = {-1, -1, -1};
+    private long nextMove;
+    private long nextSync;
+    private boolean dirty;
+    private int idle;
+    private int visibleFlow;
+    private final int[] visibleDrops = {-1, -1, -1};
+    private int visibleTicks;
+
+    public ChannelEntity(BlockPos pos, BlockState state) {
+        super(HSBlockEntities.CHANNEL.get(), pos, state);
+    }
+
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.CHANNEL.get(), (channel, side) ->
+            channel.gate() || side == Direction.DOWN || side == channel.facing() ? null : channel.inlet);
+    }
+
+    public boolean gate() {
+        return getBlockState().is(HSBlocks.SLUICE_GATE.get());
+    }
+
+    public boolean heater() {
+        return getBlockState().is(HSBlocks.SPRING_HEATER.get());
+    }
+
+    public Direction facing() {
+        return getBlockState().getValue(ChannelBlock.FACING);
+    }
+
+    public int grade() {
+        return grade;
+    }
+
+    public int flow() {
+        return Math.max(lastFlow, visibleFlow);
+    }
+
+    public int fall(int index) {
+        return lastFlow > 0 ? falls[index] : visibleDrops[index];
+    }
+
+    public double kelvin() {
+        return held.isEmpty() ? lastKelvin : WaterTemperature.kelvin(held);
+    }
+
+    public int amount() {
+        return held.getAmount();
+    }
+
+    public int fuel() {
+        return fuel;
+    }
+
+    public int settingIndex() {
+        return getBlockState().getValue(gate() ? ChannelBlock.OPENING : ChannelBlock.BRANCH);
+    }
+
+    public Component setting() {
+        if (heater()) {
+            return Component.translatable(KEY + (assembled() ? "heater" : "incomplete"), TARGET[settingIndex()], fuel / 20);
+        }
+        if (gate()) {
+            return Component.translatable(KEY + "opening", settingIndex() * 25, settingIndex() * 20);
+        }
+        return Component.translatable(KEY + "branch." + settingIndex());
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> lines, boolean sneaking) {
+        lines.add(getBlockState().getBlock().getName());
+        lines.add(setting());
+        lines.add(Component.translatable(KEY + "rate", lastFlow * 20 / INTERVAL, amount()));
+        if (kelvin() > 0) {
+            lines.add(Component.translatable(KEY + "temperature", String.format(Locale.ROOT, "%.1f", kelvin() - 273.15)));
+        }
+        return true;
+    }
+
+    public int fill(FluidStack stack, int incomingGrade, boolean simulate) {
+        if (gate() || incomingGrade > MAX_GRADE || incomingGrade < 0 || stack.isEmpty()) {
+            return 0;
+        }
+        var incoming = BathWater.Incoming.of(stack);
+        int accepted = Math.min(CAPACITY - amount(), stack.getAmount());
+        if (incoming.isEmpty() || incoming.get().disinfectant() || accepted <= 0) {
+            return 0;
+        }
+        if (!simulate) {
+            if (held.isEmpty()) {
+                held = stack.copyWithAmount(accepted);
+                grade = incomingGrade;
+                nextMove = level == null ? 0 : level.getGameTime() + INTERVAL;
+            } else {
+                grade = Math.max(grade, incomingGrade);
+                if (FluidStack.isSameFluidSameComponents(held, stack)) {
+                    held.grow(accepted);
+                } else {
+                    var blend = new BathWater();
+                    blend.add(BathWater.Incoming.of(held).orElseThrow(), amount(), CAPACITY);
+                    blend.add(incoming.get(), accepted, CAPACITY);
+                    held = blend.stack(blend.amount());
+                }
+            }
+            changed();
+        }
+        return accepted;
+    }
+
+    public boolean assembled() {
+        if (!heater() || level == null) {
+            return false;
+        }
+        var firebox = worldPosition.below();
+        return level.getBlockState(firebox).is(Blocks.FURNACE)
+            && level.getBlockState(firebox.relative(facing().getClockWise())).is(Blocks.BRICKS)
+            && level.getBlockState(firebox.relative(facing().getCounterClockWise())).is(Blocks.BRICKS);
+    }
+
+    public boolean stoke() {
+        if (!assembled() || fuel > 1600 * 7) {
+            return false;
+        }
+        fuel += 1600;
+        changed();
+        return true;
+    }
+
+    /** Heating energy is applied to the whole charge, so larger batches need proportionally longer. */
+    private boolean ready() {
+        double target = TARGET[settingIndex()] + 273.15;
+        boolean intact = assembled();
+        boolean heat = intact && !held.isEmpty() && fuel > 0 && kelvin() < target;
+        if (getBlockState().getValue(ChannelBlock.LIT) != heat) {
+            level.setBlockAndUpdate(worldPosition, getBlockState().setValue(ChannelBlock.LIT, heat));
+        }
+        if (heat) {
+            int ticks = Math.min(INTERVAL, fuel);
+            fuel -= ticks;
+            held = WaterTemperature.with(held, Math.min(target, kelvin() + ticks * 836.0 / (4.18 * amount())));
+            changed();
+        }
+        return intact && !held.isEmpty() && kelvin() >= target - 0.001;
+    }
+
+    /** Fraction of the excess over ambient remaining after a shallow reach and an aerated drop. */
+    public static double cooled(double kelvin, double ambient, double rate, int drop, boolean trough) {
+        double exposure = (trough ? 0.026 : 0) + 0.095 * Math.sqrt(drop);
+        double factor = Math.sqrt(2.0 / Math.max(0.2, rate));
+        return kelvin - Math.max(0, kelvin - Math.max(BathHygiene.MIN_KELVIN, ambient)) * -Math.expm1(-exposure * factor);
+    }
+
+    private void draw(ServerLevel server) {
+        if (settingIndex() == 0) {
+            return;
+        }
+        var behind = worldPosition.relative(facing().getOpposite());
+        if (!server.hasChunkAt(behind)) {
+            return;
+        }
+        var pool = Landing.basin(server, behind, false);
+        if (pool == null || !pool.shape().whole()) {
+            return;
+        }
+        // Do not siphon water below the sill, even in a two-deep bath.
+        int available = pool.water().amount() - (int) Math.ceil(pool.shape().columns().size()
+            * (pool.shape().depth() - 1 + .125) * 1000);
+        int wanted = Math.min(settingIndex() * INTERVAL, available);
+        if (wanted <= 0) {
+            return;
+        }
+        var stack = pool.drain(wanted, IFluidHandler.FluidAction.SIMULATE);
+        int moved = send(server, stack, facing(), 0);
+        if (moved > 0) {
+            pool.drain(moved, IFluidHandler.FluidAction.EXECUTE);
+        }
+    }
+
+    private int send(ServerLevel server, FluidStack stack, Direction direction, int index) {
+        var landing = Landing.trace(server, worldPosition.relative(direction));
+        if (landing == null || stack.isEmpty() || landing.drop() == 0 && grade >= MAX_GRADE && !landing.open()) {
+            return 0;
+        }
+        var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
+        double temp = cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL,
+            landing.drop(), !gate() && !heater());
+        var outgoing = WaterTemperature.with(stack, temp);
+        int sent = landing.receive(server, direction, outgoing, grade);
+        if (sent > 0) {
+            falls[index] = landing.drop();
+            lastFlow += sent;
+            lastKelvin = temp;
+            changed();
+        }
+        return sent;
+    }
+
+    private void distribute(ServerLevel server) {
+        int mode = heater() ? 0 : settingIndex();
+        int mask = switch (mode) {
+            case 1 -> 3;
+            case 2 -> 5;
+            case 3 -> 7;
+            case 4 -> 6;
+            default -> 1;
+        };
+        int total = Math.min(amount(), INTERVAL * 16);
+        int remaining = Integer.bitCount(mask);
+        int nextCursor = cursor;
+        int extras = total % remaining;
+        for (int step = 0; step < 3; step++) {
+            int index = (step + cursor) % 3;
+            if ((mask & (1 << index)) == 0) {
+                continue;
+            }
+            if (extras > 0) {
+                nextCursor = (index + 1) % 3;
+                extras--;
+            }
+            int part = (total + remaining - 1) / remaining;
+            remaining--;
+            total -= part;
+            Direction outlet = switch (index) {
+                case 1 -> facing().getCounterClockWise();
+                case 2 -> facing().getClockWise();
+                default -> facing();
+            };
+            if (part > 0) {
+                held.shrink(send(server, held.copyWithAmount(part), outlet, index));
+            }
+        }
+        if (held.isEmpty()) {
+            held = FluidStack.EMPTY;
+        }
+        cursor = nextCursor;
+    }
+
+    /** Display only, for scenes without a ticking server. */
+    public void preview(double kelvin, int millibucketsPerFiveTicks, int frontDrop, int leftDrop, int rightDrop) {
+        lastKelvin = kelvin;
+        lastFlow = millibucketsPerFiveTicks;
+        falls[0] = frontDrop;
+        falls[1] = leftDrop;
+        falls[2] = rightDrop;
+    }
+
+    public void tick() {
+        if (level == null) {
+            return;
+        }
+        if (level.isClientSide) {
+            if (visibleTicks > 0 && --visibleTicks == 0) {
+                visibleFlow = 0;
+                java.util.Arrays.fill(visibleDrops, -1);
+            }
+            ChannelEffects.tick(this, level);
+            return;
+        }
+        long time = level.getGameTime();
+        if (time % INTERVAL != 0 || !(level instanceof ServerLevel server)) {
+            return;
+        }
+        int before = lastFlow;
+        lastFlow = 0;
+        java.util.Arrays.fill(falls, -1);
+        if (gate()) {
+            draw(server);
+        } else if ((!heater() || ready()) && !held.isEmpty() && time >= nextMove) {
+            distribute(server);
+        }
+        if (before != lastFlow) {
+            dirty = true;
+        }
+        if (lastFlow > 0 || !held.isEmpty()) {
+            idle = 0;
+        } else if (++idle == 4) {
+            lastKelvin = 0;
+            dirty = true;
+        }
+        if (dirty && time >= nextSync) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+            nextSync = time + INTERVAL;
+            dirty = false;
+        }
+    }
+
+    private void changed() {
+        setChanged();
+        dirty = true;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (!held.isEmpty()) {
+            tag.put("Water", held.save(registries));
+        }
+        tag.putInt("Fuel", fuel);
+        tag.putInt("Grade", grade);
+        tag.putInt("Cursor", cursor);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
+        grade = tag.getInt("Grade");
+        fuel = tag.getInt("Fuel");
+        cursor = tag.getInt("Cursor");
+        lastFlow = tag.getInt("Flow");
+        lastKelvin = tag.getDouble("Temperature");
+        if (tag.contains("Falls") && tag.getIntArray("Falls").length == 3) {
+            System.arraycopy(tag.getIntArray("Falls"), 0, falls, 0, 3);
+            if (lastFlow > 0) {
+                // Bridge the gap between batches when neighbours tick in reverse order.
+                visibleFlow = lastFlow;
+                visibleTicks = 3 * INTERVAL;
+                System.arraycopy(falls, 0, visibleDrops, 0, 3);
+            }
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = saveWithoutMetadata(registries);
+        tag.putInt("Flow", lastFlow);
+        tag.putDouble("Temperature", lastKelvin);
+        tag.putIntArray("Falls", falls);
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    private final class Inlet implements IFluidHandler {
+        public int getTanks() { return 1; }
+        public int getTankCapacity(int tank) { return CAPACITY; }
+        public FluidStack getFluidInTank(int tank) { return held.copy(); }
+        public boolean isFluidValid(int tank, FluidStack stack) { return fill(stack, FluidAction.SIMULATE) > 0; }
+        public int fill(FluidStack stack, FluidAction action) { return ChannelEntity.this.fill(stack, 0, action.simulate()); }
+        public FluidStack drain(FluidStack stack, FluidAction action) { return FluidStack.EMPTY; }
+        public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
+    }
+}

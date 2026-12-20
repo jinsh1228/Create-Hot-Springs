@@ -4,34 +4,39 @@
   "normalWorld": true,
   "seed": 1,
   "findPool": {
-    "radius": 160,
+    "radius": 2,
     "regions": [
       "peaks",
       "stony_peaks",
       "foothills"
+    ],
+    "center": [
+      68,
+      15
     ]
   },
   "setup": [
-    "item replace entity @p armor.head with create:goggles"
+    "item replace entity @p armor.head with create:goggles",
+    "tp @p 1097 76 252"
   ],
   "setupWait": 100,
   "shots": [
     {
       "name": "natural-pool",
       "poolCamera": [
-        4.5,
-        2.5,
-        2.5,
-        0
+        2,
+        5,
+        0,
+        -2
       ],
-      "commandWait": 300,
-      "wait": 200,
+      "commandWait": 120,
+      "wait": 100,
       "output": "docs/images/natural-pool.png",
       "crop": [
-        160,
         60,
-        960,
-        600
+        10,
+        1160,
+        680
       ],
       "width": 800
     },
@@ -65,6 +70,28 @@
       "wait": 40,
       "output": "docs/images/ponder-spring-vent.png",
       "width": 800
+    },
+    {
+      "name": "ponder-flumes",
+      "ponder": {
+        "id": "create_hot_springs:flume",
+        "time": 354
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-flumes.png",
+      "width": 850
+    },
+    {
+      "name": "ponder-heater",
+      "ponder": {
+        "id": "create_hot_springs:spring_heater",
+        "time": 296
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-heater.png",
+      "width": 850
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "running_water": {
+    "subtitle": "subtitles.create_hot_springs.running_water",
+    "sounds": ["create_hot_springs:running_water"]
+  },
+  "falling_water": {
+    "subtitle": "subtitles.create_hot_springs.falling_water",
+    "sounds": ["create_hot_springs:falling_water"]
+  }
+}

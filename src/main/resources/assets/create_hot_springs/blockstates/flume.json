@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,branch=0": {
+      "model": "create_hot_springs:block/flume"
+    },
+    "facing=north,branch=1": {
+      "model": "create_hot_springs:block/flume_1"
+    },
+    "facing=north,branch=2": {
+      "model": "create_hot_springs:block/flume_2"
+    },
+    "facing=north,branch=3": {
+      "model": "create_hot_springs:block/flume_3"
+    },
+    "facing=north,branch=4": {
+      "model": "create_hot_springs:block/flume_4"
+    },
+    "facing=east,branch=0": {
+      "model": "create_hot_springs:block/flume",
+      "y": 90
+    },
+    "facing=east,branch=1": {
+      "model": "create_hot_springs:block/flume_1",
+      "y": 90
+    },
+    "facing=east,branch=2": {
+      "model": "create_hot_springs:block/flume_2",
+      "y": 90
+    },
+    "facing=east,branch=3": {
+      "model": "create_hot_springs:block/flume_3",
+      "y": 90
+    },
+    "facing=east,branch=4": {
+      "model": "create_hot_springs:block/flume_4",
+      "y": 90
+    },
+    "facing=south,branch=0": {
+      "model": "create_hot_springs:block/flume",
+      "y": 180
+    },
+    "facing=south,branch=1": {
+      "model": "create_hot_springs:block/flume_1",
+      "y": 180
+    },
+    "facing=south,branch=2": {
+      "model": "create_hot_springs:block/flume_2",
+      "y": 180
+    },
+    "facing=south,branch=3": {
+      "model": "create_hot_springs:block/flume_3",
+      "y": 180
+    },
+    "facing=south,branch=4": {
+      "model": "create_hot_springs:block/flume_4",
+      "y": 180
+    },
+    "facing=west,branch=0": {
+      "model": "create_hot_springs:block/flume",
+      "y": 270
+    },
+    "facing=west,branch=1": {
+      "model": "create_hot_springs:block/flume_1",
+      "y": 270
+    },
+    "facing=west,branch=2": {
+      "model": "create_hot_springs:block/flume_2",
+      "y": 270
+    },
+    "facing=west,branch=3": {
+      "model": "create_hot_springs:block/flume_3",
+      "y": 270
+    },
+    "facing=west,branch=4": {
+      "model": "create_hot_springs:block/flume_4",
+      "y": 270
+    }
+  }
+}

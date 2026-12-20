@@ -58,7 +58,7 @@ public class NaturalPoolGameTests {
                 "With its chunk's spring water");
             double settled = vent.settledKelvin(spring);
             double ambient = vent.surroundings().ambientKelvin();
-            h.assertTrue(settled > ambient + 5 && settled < spring.data().sourceKelvin() - 5,
+            h.assertTrue(settled > ambient + 5 && settled < spring.data().sourceKelvin() - 1,
                 "It settles between the air and the source: " + (settled - 273.15) + " °C");
             h.assertTrue(Math.abs(vent.water().kelvin() - settled) < 0.5, "Filled at the settled temperature: " + (vent.water().kelvin() - 273.15));
             long poured = vent.ledger().poured();
@@ -68,9 +68,9 @@ public class NaturalPoolGameTests {
                 h.assertBlockPresent(Blocks.AIR, CENTRE);
                 h.assertTrue(vent.shape().whole(), "Still whole after the snow: " + vent.shape());
                 var ledger = vent.ledger();
-                // 6 × 0.04 mB/t over 100 ticks is 24 mB, poured in steps of a second.
+                // 6 × 0.5 mB/t over 100 ticks is 300 mB, poured in steps of a second.
                 long trickle = ledger.poured() - poured;
-                h.assertTrue(trickle >= 19 && trickle <= 29, "The vent trickles on: " + trickle + " mB");
+                h.assertTrue(trickle == 300, "The vent trickles on: " + trickle + " mB");
                 h.assertTrue(ledger.spilled() > 0 && vent.water().amount() == vent.capacity(), "And as much runs over the rim: " + ledger);
                 h.assertTrue(vent.labels().contains(BathSpoutBlockEntity.Label.SOURCE_FLOWING), "源泉かけ流し: " + vent.labels());
                 h.succeed();

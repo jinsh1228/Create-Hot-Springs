@@ -118,9 +118,9 @@ public class YubatakeBlock extends BaseEntityBlock {
     /** Steam over hot water in the trough. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (level.getBlockEntity(pos) instanceof YubatakeBlockEntity trough && trough.steaming() && random.nextInt(3) == 0) {
-            level.addParticle(ParticleTypes.CLOUD, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.45,
-                pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.02, 0);
+        if (level.getBlockEntity(pos) instanceof YubatakeBlockEntity trough && !trough.held().isEmpty()) {
+            net.createhotsprings.flow.ChannelEffects.mist(level, pos, pos.getY() + .45,
+                net.createhotsprings.spring.WaterTemperature.kelvin(trough.held()), 1, random);
         }
     }
 }

@@ -373,6 +373,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             reshape(BathShape.find(server, worldPosition, facing()));
             lookAtSky();
         }
+        if (getBlockState().is(HSBlocks.POOL_INLET.get()) && water.isEmpty()) {
+            server.removeBlock(worldPosition, false);
+            return;
+        }
         if (vent() && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
             well(server);
         }
@@ -525,7 +529,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     /** Lets {@code wanted} millibuckets out through a drain set to drain. */
-    FluidStack drain(int wanted, IFluidHandler.FluidAction action) {
+    public FluidStack drain(int wanted, IFluidHandler.FluidAction action) {
         if (!shape.whole() || wanted <= 0 || water.isEmpty()) {
             return FluidStack.EMPTY;
         }

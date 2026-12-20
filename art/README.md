@@ -19,6 +19,10 @@
 | 湯の花 | [yunohana](yunohana/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 
+| 湯どい | [flume](flume/README.md) | 全5分岐の仮モデル・形状プレビュー |
+| 水門 | [sluice_gate](sluice_gate/README.md) | 全5開度の仮モデル・形状プレビュー |
+| 源泉加熱器 | [spring_heater](spring_heater/README.md) | 点火・消火の仮モデル・形状プレビュー |
+
 ## 仮テクスチャの作り直し
 
 仮テクスチャは `tools/generate_textures.py` が画素を書き出して作ります。スクリプトを直して実行すると、`src/main/resources/assets/create_hot_springs/textures/` と各フォルダーのPNGが同時に更新されます。

@@ -17,6 +17,10 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
 
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        helper.forComponents(CreateHotSprings.id("flume"), CreateHotSprings.id("sluice_gate"))
+            .addStoryBoard("flumes", FlowScenes::flumes);
+        helper.forComponents(CreateHotSprings.id("spring_heater"), CreateHotSprings.id("flume"))
+            .addStoryBoard("heater", FlowScenes::heater);
         helper.forComponents(CreateHotSprings.id("wellhead"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("hot_spring_sample"),
                 CreateHotSprings.id("analysis_sheet"))
             .addStoryBoard("wellhead", WellheadPonderScenes::well);

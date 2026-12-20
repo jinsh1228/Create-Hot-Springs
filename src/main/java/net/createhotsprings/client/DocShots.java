@@ -259,6 +259,9 @@ public final class DocShots {
             return;
         }
         var find = spec.getAsJsonObject("findPool");
+        var center = find.getAsJsonArray("center");
+        int cx = center == null ? 0 : center.get(0).getAsInt();
+        int cz = center == null ? 0 : center.get(1).getAsInt();
         int radius = find.has("radius") ? find.get("radius").getAsInt() : 64;
         var regions = new java.util.HashSet<String>();
         if (find.has("regions")) {
@@ -278,7 +281,7 @@ public final class DocShots {
                             if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
                                 continue;
                             }
-                            var chunk = new ChunkPos(dx, dz);
+                            var chunk = new ChunkPos(cx + dx, cz + dz);
                             var source = sources.source(chunk);
                             if (source.isPresent()) {
                                 counts.merge(source.get().region().id() + (source.get().exposed() ? "+pool" : ""), 1, Integer::sum);

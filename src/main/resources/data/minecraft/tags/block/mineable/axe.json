@@ -2,6 +2,8 @@
   "values": [
     "create_hot_springs:bath_cover",
     "create_hot_springs:notice_board",
-    "create_hot_springs:yubatake"
+    "create_hot_springs:yubatake",
+    "create_hot_springs:flume",
+    "create_hot_springs:sluice_gate"
   ]
 }

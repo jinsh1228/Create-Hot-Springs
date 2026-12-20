@@ -1,0 +1,151 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        0,
+        4
+      ],
+      "archetype": "sulfur",
+      "celsius": 83,
+      "seed": 7,
+      "yield": 8
+    }
+  ],
+  "setup": [
+    "time set 1900",
+    "fill -4 -61 -4 21 -61 16 minecraft:grass_block",
+    "fill -3 -60 -2 5 -57 10 minecraft:stone",
+    "fill -1 -56 0 6 -56 8 minecraft:tuff",
+    "fill 0 -55 1 6 -55 7 minecraft:calcite",
+    "fill 1 -55 2 5 -55 6 minecraft:air",
+    "setblock 0 -55 4 create_hot_springs:spring_vent[facing=east]",
+    "setblock 6 -55 4 create_hot_springs:sluice_gate[facing=east,opening=4]",
+    "setblock 7 -55 4 create_hot_springs:flume[facing=east,branch=4]",
+    "fill 11 -61 1 16 -61 7 minecraft:polished_andesite",
+    "fill 12 -61 2 15 -61 6 minecraft:air",
+    "fill 12 -62 2 15 -62 6 minecraft:stone",
+    "fill 6 -59 1 6 -57 7 minecraft:cobblestone",
+    "fill 7 -58 1 7 -56 7 minecraft:mossy_cobblestone",
+    "fill 7 -55 3 11 -55 3 create_hot_springs:flume[facing=east,branch=0]",
+    "fill 10 -60 3 10 -56 3 minecraft:stripped_spruce_log",
+    "fill 8 -56 3 11 -56 3 minecraft:spruce_slab[type=top]",
+    "fill 7 -55 5 11 -55 5 create_hot_springs:flume[facing=east,branch=0]",
+    "fill 10 -60 5 10 -56 5 minecraft:stripped_spruce_log",
+    "fill 8 -56 5 11 -56 5 minecraft:spruce_slab[type=top]",
+    "setblock 0 -55 0 minecraft:moss_block",
+    "setblock 0 -54 0 minecraft:azalea",
+    "setblock 2 -55 8 minecraft:moss_block",
+    "setblock 2 -54 8 minecraft:azalea",
+    "setblock 5 -55 8 minecraft:moss_block",
+    "setblock 5 -54 8 minecraft:azalea",
+    "setblock 5 -55 0 minecraft:moss_block",
+    "setblock 5 -54 0 minecraft:azalea",
+    "fill 7 -60 9 11 -60 11 minecraft:polished_andesite",
+    "fill 9 -59 9 9 -59 11 minecraft:bricks",
+    "setblock 9 -59 10 minecraft:furnace[facing=east]",
+    "setblock 9 -58 10 create_hot_springs:spring_heater[facing=east,branch=4]",
+    "setblock 8 -58 10 create_hot_springs:flume[facing=east]",
+    "setblock 10 -58 10 create_hot_springs:flume[facing=east]",
+    "item replace entity @p hotbar.0 with minecraft:coal 4",
+    "item replace entity @p hotbar.1 with minecraft:water_bucket",
+    "fill 0 -55 8 3 -55 8 minecraft:moss_block",
+    "fill 0 -55 0 5 -55 0 minecraft:moss_block",
+    "fill 8 -56 3 11 -56 3 minecraft:stripped_spruce_log[axis=x]",
+    "fill 8 -56 5 11 -56 5 minecraft:stripped_spruce_log[axis=x]"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        0,
+        -55,
+        4
+      ],
+      "celsius": 79,
+      "amount": 25000
+    }
+  ],
+  "shots": [
+    {
+      "name": "gravity-flumes",
+      "camera": [
+        17,
+        -51,
+        13,
+        138,
+        27
+      ],
+      "wait": 28,
+      "width": 960,
+      "output": "docs/images/gravity-flumes.png"
+    },
+    {
+      "name": "sluice-gate",
+      "camera": [
+        10,
+        -52.5,
+        7,
+        136,
+        28
+      ],
+      "wait": 28,
+      "width": 960,
+      "output": "docs/images/sluice-gate.png"
+    },
+    {
+      "name": "flume-fall",
+      "camera": [
+        16,
+        -56,
+        9,
+        144,
+        12
+      ],
+      "wait": 28,
+      "width": 960,
+      "output": "docs/images/flume-fall.png"
+    },
+    {
+      "name": "heater-frame",
+      "camera": [
+        12.5,
+        -57,
+        12,
+        120,
+        24
+      ],
+      "wait": 28,
+      "width": 960,
+      "output": "docs/images/heater-frame.png",
+      "slot": 1,
+      "use": [
+        9,
+        -58,
+        10,
+        "east"
+      ]
+    },
+    {
+      "name": "heater-lit",
+      "camera": [
+        12.5,
+        -57,
+        12,
+        120,
+        24
+      ],
+      "wait": 28,
+      "width": 960,
+      "output": "docs/images/heater-lit.png",
+      "slot": 0,
+      "use": [
+        9,
+        -58,
+        10,
+        "east"
+      ]
+    }
+  ]
+}
