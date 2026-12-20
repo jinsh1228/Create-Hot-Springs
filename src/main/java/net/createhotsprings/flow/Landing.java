@@ -74,6 +74,16 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
         if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity bath) {
             return bath.shape().whole() ? bath : null;
         }
+        // Use the generation plan to locate the vent on the opposite shore without a lake-wide search.
+        var alpine = net.createhotsprings.worldgen.AlpinePool.covering(level, new net.minecraft.world.level.ChunkPos(cell));
+        if (alpine.isPresent()) {
+            var vent = alpine.get().vent();
+            if (cell.getY() <= vent.getY() && level.hasChunkAt(vent)
+                && level.getBlockEntity(vent) instanceof BathSpoutBlockEntity lake && lake.vent()
+                && lake.shape().whole() && lake.shape().bottomY(cell) <= cell.getY()) {
+                return lake;
+            }
+        }
         if (!level.getBlockState(cell).isAir()) {
             return null;
         }

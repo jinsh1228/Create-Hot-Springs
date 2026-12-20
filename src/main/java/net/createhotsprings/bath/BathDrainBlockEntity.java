@@ -143,7 +143,7 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
         switch (mode()) {
             case DRAIN -> {
                 var linked = spoutEntity();
-                return linked == null ? FluidStack.EMPTY : linked.drain(wanted, action);
+                return linked == null ? FluidStack.EMPTY : linked.drainAt(worldPosition, wanted, action);
             }
             case OVERFLOW -> {
                 int amount = Math.min(wanted, held.getAmount());

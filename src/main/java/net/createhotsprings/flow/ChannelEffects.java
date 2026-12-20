@@ -24,11 +24,26 @@ public final class ChannelEffects {
     public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, CreateHotSprings.MOD_ID);
     public static final Supplier<SimpleParticleType> STEAM = PARTICLES.register("steam", () -> new SimpleParticleType(false) { });
 
+    public static final Supplier<SimpleParticleType> SPRAY = PARTICLES.register("spray", () -> new SimpleParticleType(false) { });
+    public static final Supplier<SimpleParticleType> PLUME = PARTICLES.register("plume", () -> new SimpleParticleType(false) { });
+
+    public static java.util.function.ObjDoubleConsumer<net.createhotsprings.bath.BathSpoutBlockEntity> localMist = (pool, surface) -> { };
     private ChannelEffects() { }
 
     /** Cold air condenses more of the vapour into visible droplets. */
     public static double condensation(float biomeTemperature) {
         return 1.8 + 1.4 * Mth.clamp((.8 - biomeTemperature) / 1.2, 0, 1);
+    }
+
+    /** A boiling spring in freezing air can sustain a cloud well above the surface. */
+    public static double cloudDensity(double kelvin, float climate) {
+        double hot = Mth.clamp((kelvin - 309.15) / 16, 0, 1);
+        double cold = Mth.clamp((.85 - climate) / .95, 0, 1);
+        return hot * (.055 + .945 * cold);
+    }
+
+    public static int sprayCount(int flow, int drop) {
+        return flow <= 0 || drop <= 0 ? 0 : Math.min(38, 7 + (int) (Math.sqrt(drop) * (3 + Math.sqrt(flow))));
     }
 
     public static void mist(Level level, BlockPos pos, double y, double kelvin, double area, RandomSource random) {
@@ -37,15 +52,23 @@ public final class ChannelEffects {
         double warmth = Mth.clamp((kelvin - ambient - 5) / 55, 0, 1.6);
         double evaporation = Mth.clamp((kelvin - 282) / 65, 0, 1.4);
         double intensity = area * warmth * evaporation * condensation(climate);
-        int count = Math.min(9, (int) (intensity + random.nextDouble()));
+        double density = cloudDensity(kelvin, climate);
+        double time = level.getGameTime();
+        double wind = time * .004 + pos.getZ() * .025;
+        double billow = Math.sin(time * .046 + pos.getX() * .53 + pos.getZ() * .42);
+        // Neighbouring columns rise and subside together as gusts pass over the pool.
+        double strength = intensity * (1 + density * (1.5 + .7 * billow));
+        int count = Math.min(10, (int) (strength + random.nextDouble()));
         for (int i = 0; i < count; i++) {
-            double wind = level.getGameTime() * .013 + pos.getZ() * .04;
-            double drift = .012 + .008 * Math.sin(wind * .7);
-            level.addParticle(STEAM.get(), pos.getX() + .1 + random.nextDouble() * .8, y + .06,
+            boolean cloud = random.nextDouble() < density && area >= .45;
+            boolean rising = cloud && random.nextDouble() < .4 + .29 * billow;
+            double drift = cloud ? .038 + .015 * billow : .017;
+            double lift = rising ? .10 + random.nextDouble() * .105
+                : cloud ? .012 + random.nextDouble() * .025 : .012 + warmth * (.014 + random.nextDouble() * .027);
+            level.addParticle(cloud ? PLUME.get() : STEAM.get(), pos.getX() + .1 + random.nextDouble() * .8, y + .06,
                 pos.getZ() + .1 + random.nextDouble() * .8,
-                drift * Math.cos(wind) + random.nextGaussian() * .012,
-                .012 + warmth * (.014 + random.nextDouble() * .027),
-                drift * Math.sin(wind) + random.nextGaussian() * .012);
+                drift * Math.cos(wind) + random.nextGaussian() * .017, lift,
+                drift * Math.sin(wind) + random.nextGaussian() * .017);
         }
     }
 
@@ -73,18 +96,29 @@ public final class ChannelEffects {
                 if (level.getBlockEntity(hit) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
                     surface = bath.shape().surface(bath.water().amount());
                 }
-                int spray = Math.min(10, 2 + channel.flow() / 6 + channel.fall(i));
+                var rng = level.random;
+                int spray = sprayCount(channel.flow(), channel.fall(i));
+                double energy = Math.min(1, Math.sqrt(channel.fall(i) / 7.0));
                 for (int n = 0; n < spray; n++) {
-                    level.addParticle(ParticleTypes.SPLASH, hit.getX() + .5 + level.random.nextGaussian() * .22,
-                        surface + .03 + level.random.nextDouble() * .25, hit.getZ() + .5 + level.random.nextGaussian() * .22, 0, .08, 0);
+                    double angle = rng.nextDouble() * Math.PI * 2;
+                    double dx = Math.cos(angle), dz = Math.sin(angle);
+                    double radius = .05 + rng.nextDouble() * .23;
+                    double speed = (.06 + .16 * rng.nextDouble()) * (.55 + .55 * energy);
+                    double lift = .055 + (.16 + .26 * energy) * Math.pow(rng.nextDouble(), 1.6);
+                    level.addParticle(SPRAY.get(), hit.getX() + .5 + dx * radius, surface + .04,
+                        hit.getZ() + .5 + dz * radius, dx * speed, lift, dz * speed);
+                    if (n % 3 == 0) {
+                        level.addParticle(ParticleTypes.BUBBLE_POP, hit.getX() + .5 + dx * radius * 1.6,
+                            surface + .065 + rng.nextDouble() * .12, hit.getZ() + .5 + dz * radius * 1.6,
+                            .04 * dx, .04, .04 * dz);
+                    }
                 }
-                double sprayHeight = Math.min(.7, .1 + .08 * channel.fall(i));
-                for (int n = 0; n < Math.min(3, spray / 3); n++) {
-                    level.addParticle(ParticleTypes.BUBBLE_POP, hit.getX() + .5 + level.random.nextGaussian() * .24,
-                        surface + level.random.nextDouble() * sprayHeight, hit.getZ() + .5 + level.random.nextGaussian() * .24,
-                        level.random.nextGaussian() * .04, .065, level.random.nextGaussian() * .04);
+                // Atomised water drifts away even when the falling water is cold.
+                for (int n = 0; n < spray / 13; n++) {
+                    level.addParticle(STEAM.get(), hit.getX() + .5, surface + .1, hit.getZ() + .5,
+                        rng.nextGaussian() * .06, .015 + .023 * rng.nextDouble(), rng.nextGaussian() * .06);
                 }
-                mist(level, hit, surface, channel.kelvin(), 1.45, level.random);
+                mist(level, hit, surface, channel.kelvin(), .23, level.random);
             }
             if (channel.fall(i) > height) {
                 height = channel.fall(i);

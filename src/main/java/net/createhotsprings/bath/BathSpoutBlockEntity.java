@@ -311,7 +311,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 water.addHeat(joules * ticks, false);
             }
         }
-        BathHygiene.step(water, surroundings(), ticks);
+        double geothermalKelvin = 0;
+        if (alpinePool() && level instanceof ServerLevel server) {
+            geothermalKelvin = SpringSources.get(server).source(new ChunkPos(worldPosition))
+                .map(spring -> (double) spring.data().sourceKelvin()).orElse(0.0);
+        }
+        BathHygiene.step(water, surroundings(), ticks, geothermalKelvin);
         if (level instanceof ServerLevel server) {
             EggCooking.cook(server, shape, shape.surface(water.amount()), water.kelvin(), ticks);
         }
@@ -366,6 +371,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return;
         }
         long now = server.getGameTime();
+        if (!shape.loaded(server)) {
+            reshape(BathShape.NONE);
+            checkRequested = true;
+        }
         if (checkRequested || now >= nextCheck) {
             checkRequested = false;
             nextCheck = now + CHECK_INTERVAL;
@@ -425,7 +434,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     /** The temperature this pool settles at under its vent's trickle alone. */
     public double settledKelvin(SpringSource spring) {
-        return BathHygiene.settledKelvin(spring.ventFlow(), spring.data().sourceKelvin(), surroundings(), Math.max(1, shape.depth()));
+        return BathHygiene.settledKelvin(spring.ventFlow(), spring.data().sourceKelvin(), surroundings(), Math.max(1, shape.depth()),
+            alpinePool() ? spring.data().sourceKelvin() : 0);
+    }
+
+    private boolean alpinePool() {
+        return vent() && shape.columns().size() > BathShape.MAX_SIZE * BathShape.MAX_SIZE;
     }
 
     private static FluidStack ventWater(SpringSource spring, int amount, double kelvin) {
@@ -441,7 +455,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return;
         }
         for (var column : shape.columns()) {
-            for (int down = 0; down < shape.depth(); down++) {
+            for (int down = 0; down < shape.depthAt(column); down++) {
                 var cell = column.below(down);
                 if (server.getBlockState(cell).is(Blocks.SNOW)) {
                     server.removeBlock(cell, false);
@@ -471,12 +485,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         if (level != null) {
             for (var drain : oldDrains) {
-                if (!shape.drains().contains(drain) && level.getBlockEntity(drain) instanceof BathDrainBlockEntity old) {
+                if (!shape.drains().contains(drain) && BathShape.loaded(level, drain) && level.getBlockEntity(drain) instanceof BathDrainBlockEntity old) {
                     old.link(null);
                 }
             }
             for (var drain : shape.drains()) {
-                if (level.getBlockEntity(drain) instanceof BathDrainBlockEntity linked) {
+                if (BathShape.loaded(level, drain) && level.getBlockEntity(drain) instanceof BathDrainBlockEntity linked) {
                     linked.link(worldPosition);
                 }
             }
@@ -489,7 +503,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
      * rest over the rim. Returns how much was taken: nothing when the bath is not whole or the fluid cannot go into a bath.
      */
     public int pour(FluidStack stack, IFluidHandler.FluidAction action) {
-        if (!shape.whole() || stack.isEmpty()) {
+        if (!shape.whole() || stack.isEmpty() || level != null && !shape.loaded(level)) {
             return 0;
         }
         var incoming = BathWater.Incoming.of(stack);
@@ -516,7 +530,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (level != null) {
             var drains = new ArrayList<BathDrainBlockEntity>();
             for (var pos : shape.drains()) {
-                if (level.getBlockEntity(pos) instanceof BathDrainBlockEntity drain && drain.mode() == DrainMode.OVERFLOW) {
+                if (BathShape.loaded(level, pos) && level.getBlockEntity(pos) instanceof BathDrainBlockEntity drain && drain.mode() == DrainMode.OVERFLOW) {
                     drains.add(drain);
                 }
             }
@@ -528,9 +542,15 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         ledger = ledger.overflow(overflow - left, left);
     }
 
+    /** Lets water out through a floor drain, stopping when its terrace is exposed. */
+    public FluidStack drainAt(BlockPos floor, int wanted, IFluidHandler.FluidAction action) {
+        int belowDrain = shape.amountAtSurface(floor.getY() + 1);
+        return drain(Math.min(wanted, Math.max(0, water.amount() - belowDrain)), action);
+    }
+
     /** Lets {@code wanted} millibuckets out through a drain set to drain. */
     public FluidStack drain(int wanted, IFluidHandler.FluidAction action) {
-        if (!shape.whole() || wanted <= 0 || water.isEmpty()) {
+        if (!shape.whole() || wanted <= 0 || water.isEmpty() || level != null && !shape.loaded(level)) {
             return FluidStack.EMPTY;
         }
         int amount = Math.min(wanted, water.amount());
@@ -576,7 +596,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     public double depth(Entity entity, double surface) {
         var feet = entity.blockPosition();
         double y = entity.getY();
-        if (!shape.contains(feet.getX(), feet.getZ()) || y < shape.bottomY() - 0.01) {
+        int bottom = shape.bottomY(feet);
+        if (!shape.contains(feet.getX(), feet.getZ()) || surface <= bottom || y < bottom - 0.01) {
             return -1;
         }
         return surface - y;
@@ -603,7 +624,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     void broken() {
         if (level != null) {
             for (var drain : shape.drains()) {
-                if (level.getBlockEntity(drain) instanceof BathDrainBlockEntity linked) {
+                if (BathShape.loaded(level, drain) && level.getBlockEntity(drain) instanceof BathDrainBlockEntity linked) {
                     linked.link(null);
                 }
             }
@@ -644,12 +665,19 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         drainModes = tag.getIntArray("drain_modes");
         ventShownFlow = tag.getDouble("vent_flow");
         ventShownSettled = tag.getDouble("vent_settled");
+        ventKelvin = tag.getDouble("vent_kelvin");
         conditions = null;
     }
 
     /** A spring vent's trickle in mB per tick and the temperature it keeps the pool at, as clients last heard them (for the goggles). */
     private double ventShownFlow;
     private double ventShownSettled;
+    private double ventKelvin;
+
+    /** Water emerging at the vent can be hotter than the mixed pool. */
+    public double ventKelvin() {
+        return ventKelvin;
+    }
 
     /** The modes of the bath's drains, as clients last heard them (for the goggles). */
     private int[] drainModes = new int[0];
@@ -662,7 +690,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         tag.putInt("bathers", bathers);
         var modes = new int[shape.drains().size()];
         for (int index = 0; index < modes.length; index++) {
-            modes[index] = level != null && level.getBlockEntity(shape.drains().get(index)) instanceof BathDrainBlockEntity drain
+            modes[index] = level != null && BathShape.loaded(level, shape.drains().get(index)) && level.getBlockEntity(shape.drains().get(index)) instanceof BathDrainBlockEntity drain
                 ? drain.mode().ordinal() : 0;
         }
         tag.putIntArray("drain_modes", modes);
@@ -670,6 +698,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             SpringSources.get(server).source(new ChunkPos(worldPosition)).ifPresent(spring -> {
                 tag.putDouble("vent_flow", spring.ventFlow());
                 tag.putDouble("vent_settled", settledKelvin(spring));
+                tag.putDouble("vent_kelvin", spring.data().sourceKelvin());
             });
         }
         return tag;

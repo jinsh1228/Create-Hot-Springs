@@ -4,7 +4,7 @@
   "normalWorld": true,
   "seed": 1,
   "findPool": {
-    "radius": 2,
+    "radius": 1,
     "large": true,
     "regions": [
       "peaks",
@@ -12,14 +12,14 @@
       "foothills"
     ],
     "center": [
-      -106,
-      -126
+      -101,
+      -153
     ]
   },
   "setup": [
     "time set 1400",
     "weather clear",
-    "tp @p -1683 158 -2009"
+    "tp @p -1608 98 -2434"
   ],
   "setupWait": 100,
   "shots": [
@@ -60,6 +60,36 @@
       "commandWait": 160,
       "width": 1000,
       "output": "docs/images/mountain-steam.png"
+    },
+    {
+      "name": "lake-arrival",
+      "commands": [
+        "gamemode spectator @p"
+      ],
+      "camera": [
+        -1669,
+        151,
+        -2008,
+        0,
+        48
+      ],
+      "commandWait": 190,
+      "wait": 70,
+      "width": 1080
+    },
+    {
+      "name": "lake-bed",
+      "camera": [
+        -1672.5,
+        130.2,
+        -2004.5,
+        72,
+        13
+      ],
+      "commandWait": 120,
+      "wait": 55,
+      "width": 1080,
+      "output": "docs/images/lake-bed.png"
     }
   ]
 }

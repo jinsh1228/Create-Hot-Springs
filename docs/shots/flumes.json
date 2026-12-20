@@ -153,11 +153,24 @@
         -57.5,
         8.1,
         138,
-        10
+        18
       ],
       "wait": 28,
       "width": 960,
       "output": "docs/images/flume-fall.png"
+    },
+    {
+      "name": "waterfall-impact",
+      "camera": [
+        14.8,
+        -58.8,
+        6.8,
+        132,
+        33
+      ],
+      "wait": 40,
+      "width": 960,
+      "output": "docs/images/waterfall-impact.png"
     },
     {
       "name": "flume-junction",
@@ -224,6 +237,23 @@
       "wait": 40,
       "width": 960,
       "output": "docs/images/gate-side.png"
+    },
+    {
+      "name": "hot-spring-cold",
+      "camera": [
+        3,
+        -54.7,
+        4,
+        140,
+        0
+      ],
+      "commands": [
+        "fillbiome -8 -64 -8 16 -45 16 minecraft:frozen_peaks"
+      ],
+      "commandWait": 110,
+      "wait": 60,
+      "width": 960,
+      "output": "docs/images/hot-spring-cold.png"
     }
   ]
 }

@@ -48,7 +48,7 @@ public final class NaturalPoolPonderScenes {
         scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 1, 5), Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(130)
-            .text("Now and then a hot spring wells up at the surface into a natural pool, most often in the mountains. The world generator digs it into the ground of the spring's chunk.")
+            .text("Look high in the mountains for rare hot spring lakes. Hot springs in freezing air can disappear behind thick steam.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         for (int step = 1; step <= 6; step++) {

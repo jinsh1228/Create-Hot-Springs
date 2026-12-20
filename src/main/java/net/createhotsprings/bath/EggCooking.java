@@ -55,7 +55,7 @@ public final class EggCooking {
     /** Whether the item lies under the surface, inside the bath. */
     public static boolean inWater(ItemEntity item, BathShape shape, double surface) {
         var pos = item.blockPosition();
-        return shape.contains(pos.getX(), pos.getZ()) && item.getY() >= shape.bottomY() - 0.01 && item.getY() < surface;
+        return shape.containsWater(pos.getX(), item.getY(), pos.getZ(), surface);
     }
 
     private static void replace(ItemEntity item, ItemStack cooked) {

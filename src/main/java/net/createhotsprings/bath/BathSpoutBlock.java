@@ -98,10 +98,17 @@ public class BathSpoutBlock extends BaseEntityBlock {
             } else if ((world.getGameTime() + pos.hashCode()) % 4 == 0 && spout.shape().whole() && !spout.water().isEmpty()) {
                 var columns = spout.shape().columns();
                 double surface = spout.shape().surface(spout.water().amount());
-                int samples = Math.min(20, (columns.size() + 4) / 5);
+                net.createhotsprings.flow.ChannelEffects.localMist.accept(spout, surface);
+                if (spout.vent() && spout.ventKelvin() > spout.water().kelvin()) {
+                    var mouth = pos.relative(spout.facing());
+                    if (surface > spout.shape().bottomY(mouth) && !spout.covered(mouth)) {
+                        net.createhotsprings.flow.ChannelEffects.mist(world, mouth, surface, spout.ventKelvin(), 1.75, world.random);
+                    }
+                }
+                int samples = Math.min(columns.size() > 256 ? 92 : 20, (columns.size() + 4) / 5);
                 for (int i = 0; i < samples; i++) {
                     var cell = columns.get(world.random.nextInt(columns.size()));
-                    if (!spout.covered(cell)) {
+                    if (surface > spout.shape().bottomY(cell) && !spout.covered(cell)) {
                         net.createhotsprings.flow.ChannelEffects.mist(world, cell, surface, spout.water().kelvin(),
                             .68 * Math.min(1, columns.size() / 5.0), world.random);
                     }
@@ -212,12 +219,14 @@ public class BathSpoutBlock extends BaseEntityBlock {
         var conditions = spout.conditions();
         if (conditions.has(SpringType.CARBON_DIOXIDE) || conditions.has(SpringType.SULFUR)) {
             var column = columns.get(random.nextInt(columns.size()));
+            if (surface <= spout.shape().bottomY(column)) return;
             var particle = conditions.has(SpringType.SULFUR) ? ParticleTypes.WHITE_ASH : ParticleTypes.BUBBLE_POP;
             level.addParticle(particle, column.getX() + random.nextDouble(), surface + 0.02, column.getZ() + random.nextDouble(), 0, 0.01, 0);
         }
         // A foul smell rises from rotten water.
         if (conditions.rotten() && random.nextInt(3) == 0) {
             var column = columns.get(random.nextInt(columns.size()));
+            if (surface <= spout.shape().bottomY(column)) return;
             level.addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, ROTTEN_SMELL), column.getX() + random.nextDouble(),
                 surface + 0.1, column.getZ() + random.nextDouble(), 0, 0.03, 0);
         }

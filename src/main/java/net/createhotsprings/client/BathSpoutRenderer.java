@@ -31,7 +31,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             return;
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
-        int color = BathWaterColor.of(water);
+        int base = BathWaterColor.of(water);
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
@@ -39,9 +39,11 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var pose = poseStack.last();
         for (var column : shape.columns()) {
             // A bath cover lies on the water there.
-            if (spout.covered(column)) {
+            double depth = surface - (shape.columnDepths().isEmpty() ? shape.bottomY() : shape.bottomY(column));
+            if (depth <= .002 || spout.covered(column)) {
                 continue;
             }
+            int color = depth <= 1 || shape.columnDepths().isEmpty() ? base : deepColour(base, depth);
             float x0 = column.getX() - origin.getX();
             float z0 = column.getZ() - origin.getZ();
             float x1 = x0 + 1;
@@ -72,6 +74,21 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             consumer.addVertex(pose, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x1, y, z0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
         }
+    }
+
+    /** Red light attenuates faster than blue. Preserve the mineral tint at every depth. */
+    private static int deepColour(int base, double depth) {
+        double metres = Math.min(7, depth - 1);
+        int alpha = Math.min(248, (base >>> 24) + (int) (metres * 9));
+        int red = (int) ((base >> 16 & 255) * (1 - .089 * metres));
+        int green = (int) ((base >> 8 & 255) * (1 - .054 * metres));
+        int blue = (int) ((base & 255) * (1 - .032 * metres));
+        return alpha << 24 | red << 16 | green << 8 | blue;
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 144; // Keep the far-shore vent visible across an alpine lake.
     }
 
     @Override

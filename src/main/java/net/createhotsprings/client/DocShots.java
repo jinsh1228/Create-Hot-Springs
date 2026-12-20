@@ -273,6 +273,24 @@ public final class DocShots {
         server.execute(() -> {
             try {
                 var level = server.overworld();
+                if (find.has("alpine") && find.get("alpine").getAsBoolean()) {
+                    for (int ring = 0; ring <= radius; ring++) {
+                        for (int dx = -ring; dx <= ring; dx++) {
+                            for (int dz = -ring; dz <= ring; dz++) {
+                                if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                                var site = net.createhotsprings.worldgen.AlpinePool.site(level, cx + dx, cz + dz);
+                                if (site.isEmpty()) continue;
+                                var lake = site.get();
+                                LOG.info("DOC SHOTS: alpine site grid {},{} {}, source K {}", cx + dx, cz + dz, lake,
+                                    SpringSources.generated(level, new ChunkPos(lake.vent())).map(source -> source.data().sourceKelvin()));
+                                poolVent = lake.centre();
+                                return;
+                            }
+                        }
+                    }
+                    LOG.warn("DOC SHOTS: no alpine site");
+                    return;
+                }
                 var sources = SpringSources.get(level);
                 int candidates = 0;
                 var counts = new java.util.TreeMap<String, Integer>();
@@ -283,6 +301,7 @@ public final class DocShots {
                                 continue;
                             }
                             var chunk = new ChunkPos(cx + dx, cz + dz);
+                            if (large && net.createhotsprings.worldgen.AlpinePool.covering(level, chunk).isPresent()) continue;
                             if (large && !net.createhotsprings.worldgen.MountainPool.largeCandidate(chunk, level.getSeed())) {
                                 continue;
                             }
@@ -332,6 +351,10 @@ public final class DocShots {
         var vent = poolVent;
         if (vent == null || mc.level == null) {
             return Optional.empty();
+        }
+        if (spec.getAsJsonObject("findPool").has("alpine") && spec.getAsJsonObject("findPool").get("alpine").getAsBoolean()) {
+            return Optional.of(new double[] {vent.getX() + offset.get(0).getAsDouble(), vent.getY() + offset.get(1).getAsDouble(),
+                vent.getZ() + offset.get(2).getAsDouble(), offset.get(3).getAsDouble(), offset.get(4).getAsDouble()});
         }
         var facing = mc.level.getBlockState(vent).getOptionalValue(BathSpoutBlock.FACING).orElse(Direction.NORTH);
         var centre = vent.relative(facing, 2);
@@ -558,6 +581,17 @@ public final class DocShots {
                     return;
                 }
                 frame = 0;
+                if (poolVent != null && spec.getAsJsonObject("findPool").has("alpine")) {
+                    var level = mc.level;
+                    var eye = mc.gameRenderer.getMainCamera().getPosition();
+                    for (int i = 1; i < 49; i++) {
+                        if (level.getBlockEntity(poolVent.west(i)) instanceof net.createhotsprings.bath.BathSpoutBlockEntity pool) {
+                            LOG.info("DOC SHOTS: alpine depth {} water {} mB, {} K, {} cells, climate {}, camera {}", pool.shape().depth(), pool.water().amount(),
+                                pool.water().kelvin(), pool.shape().columns().size(), level.getBiome(BlockPos.containing(eye)).value().getBaseTemperature(), eye);
+                            break;
+                        }
+                    }
+                }
                 LOG.info("DOC SHOTS: saved {} ({}/{}), screen {}", name, shot + 1, shots.size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
                 delay = 5;
             }

@@ -1,0 +1,146 @@
+package net.createhotsprings.gametest;
+
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathHygiene;
+import net.createhotsprings.bath.BathShape;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.spring.SpringRegion;
+import net.createhotsprings.worldgen.AlpinePool;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(CreateHotSprings.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class AlpinePoolGameTests {
+    @GameTest(template = "empty")
+    public static void alpineBasinIsOneBathRegardlessOfChunkOrder(GameTestHelper h) {
+        var site = new AlpinePool.Site(new BlockPos(-121, 145, -107), 36, 31, 1.2, SpringRegion.PEAKS);
+        var chunks = new ArrayList<ChunkPos>();
+        var centre = new ChunkPos(site.centre());
+        for (int x = centre.x - 4; x <= centre.x + 4; x++) {
+            for (int z = centre.z - 4; z <= centre.z + 4; z++) {
+                var chunk = new ChunkPos(x, z);
+                if (site.intersects(chunk)) {
+                    chunks.add(chunk);
+                }
+            }
+        }
+        Map<BlockPos, BlockState> first = new HashMap<>();
+        for (var chunk : chunks) {
+            AlpinePool.placeChunk(terrain(chunk, first), chunk, site);
+        }
+        Collections.reverse(chunks);
+        Map<BlockPos, BlockState> second = new HashMap<>();
+        for (var chunk : chunks) {
+            AlpinePool.placeChunk(terrain(chunk, second), chunk, site);
+        }
+        h.assertTrue(first.equals(second), "Every chunk builds the same shore regardless of generation order");
+        h.assertTrue(first.get(site.vent()).is(HSBlocks.SPRING_VENT.get()), "The source vent is at the west shore");
+        h.assertTrue(first.values().stream().filter(state -> state.is(HSBlocks.SPRING_VENT.get())).count() == 1,
+            "Exactly one vent");
+        var shape = BathShape.find(terrain(null, first), site.vent(), Direction.EAST);
+        h.assertTrue(shape.whole() && shape.depth() >= 6 && shape.depth() <= 8, "The entire connected basin has a continuous sealed floor and rim");
+        h.assertTrue(shape.columns().size() >= 2500 && shape.bounds().getXsize() >= 65 && shape.bounds().getZsize() >= 55,
+            "A broad alpine pool across many chunks");
+        h.assertTrue(shape.columns().stream().map(ChunkPos::new).distinct().count() > 12, "Water spans more than twelve chunks");
+        h.assertTrue(shape.contains(site.centre().getX(), site.centre().getZ()), "Bathers can stand at the centre");
+        var shore = site.vent().east();
+        h.assertTrue(shape.depthAt(shore) == 1 && shape.depthAt(site.centre()) >= 6, "The bed descends from the shore to the centre");
+        int cells = shape.columns().stream().mapToInt(column -> site.depth(column.getX(), column.getZ())).sum();
+        h.assertTrue(shape.capacity() == cells * BathShape.MILLIBUCKETS_PER_CELL, "Capacity sums all terraces");
+        h.assertTrue(shape.columns().stream().allMatch(column -> shape.depthAt(column) == site.depth(column.getX(), column.getZ())),
+            "Surveyed depth agrees with the generated bed");
+        double full = site.centre().getY() + 1;
+        h.assertTrue(shape.surface(shape.capacity()) == full, "Full lake retains its original water height");
+        int belowShore = shape.amountAtSurface(full - 1);
+        h.assertTrue(belowShore == shape.capacity() - shape.columns().size() * BathShape.MILLIBUCKETS_PER_CELL,
+            "The top layer covers the original footprint");
+        h.assertTrue(Math.abs(shape.surface(belowShore) - (full - 1)) < 0.00001,
+            "Water height and volume agree at terrace boundaries");
+        int half = shape.capacity() / 2;
+        double surface = shape.surface(half);
+        h.assertTrue(Math.abs(shape.amountAtSurface(surface) - half) <= 1, "Partial water volume is conserved");
+        h.assertTrue(!shape.containsWater(shore.getX(), full - 1, shore.getZ(), full - 1),
+            "An exposed shore is dry");
+        h.assertTrue(shape.containsWater(site.centre().getX(), shape.bottomY(site.centre()), site.centre().getZ(), surface),
+            "The deep centre is wet even when the shore is dry");
+        var roundTrip = BathShape.load(shape.save());
+        h.assertTrue(roundTrip.equals(shape), "The large bath shape survives serialization");
+        var legacy = shape.save();
+        legacy.remove("column_depths");
+        legacy.putInt("depth", 1);
+        h.assertTrue(BathShape.load(legacy).capacity() == shape.columns().size() * BathShape.MILLIBUCKETS_PER_CELL,
+            "Legacy uniform-depth bath data remains readable");
+        first.put(site.vent(), HSBlocks.BATH_SPOUT.get().defaultBlockState());
+        h.assertTrue(BathShape.find(terrain(null, first), site.vent(), Direction.EAST).problem() == BathShape.Problem.TOO_LARGE,
+            "Constructed baths retain their original size limit");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void alpineMineralBedKeepsTheWaterWarm(GameTestHelper h) {
+        var air = new BathHygiene.Surroundings(273.15, 1, false, 3500, 0);
+        double source = 333.15;
+        double settled = BathHygiene.settledKelvin(3, source, air, 1, source);
+        double ordinary = BathHygiene.settledKelvin(3, source, air, 1);
+        h.assertTrue(settled > 313.15 && settled < source && ordinary < settled,
+            "Geothermal heat keeps a large pool warm without changing spring-water flow");
+        h.succeed();
+    }
+
+    private static int top(int x, int z) {
+        return 145 + Math.floorDiv(x + 120, 8) - Math.floorDiv(z + 107, 12);
+    }
+
+    /** Rejects cross-chunk access during construction; a null chunk allows a final read-only survey of all completed chunks. */
+    private static LevelAccessor terrain(ChunkPos chunk, Map<BlockPos, BlockState> writes) {
+        return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
+            (proxy, method, args) -> {
+                switch (method.getName()) {
+                    case "getMinBuildHeight":
+                        return -64;
+                    case "getMaxBuildHeight":
+                        return 320;
+                    case "getHeight": {
+                        int x = (int) args[1];
+                        int z = (int) args[2];
+                        requireChunk(chunk, new BlockPos(x, 0, z));
+                        return top(x, z) + 1;
+                    }
+                    case "getBlockState": {
+                        var pos = (BlockPos) args[0];
+                        requireChunk(chunk, pos);
+                        return writes.getOrDefault(pos, (pos.getY() <= top(pos.getX(), pos.getZ()) ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+                    }
+                    case "setBlock": {
+                        var pos = (BlockPos) args[0];
+                        requireChunk(chunk, pos);
+                        writes.put(pos.immutable(), (BlockState) args[1]);
+                        return true;
+                    }
+                    default:
+                        throw new UnsupportedOperationException(method.getName());
+                }
+            });
+    }
+
+    private static void requireChunk(ChunkPos chunk, BlockPos pos) {
+        if (chunk != null && !new ChunkPos(pos).equals(chunk)) {
+            throw new AssertionError("Access outside construction chunk: " + pos);
+        }
+    }
+}

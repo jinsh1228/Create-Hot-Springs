@@ -29,6 +29,11 @@ public class FlowGameTests {
 
     @GameTest(template = "empty", batch = "steam_climate")
     public static void coldBiomesCondenseMoreSteam(GameTestHelper h) {
+        h.assertTrue(ChannelEffects.cloudDensity(345, -.5f) == 1 && ChannelEffects.cloudDensity(345, .8f) < .4
+            && ChannelEffects.cloudDensity(300, -.5f) == 0, "Only hot pools in cold air form dense clouds");
+        h.assertTrue(ChannelEffects.sprayCount(10, 5) > ChannelEffects.sprayCount(10, 1)
+            && ChannelEffects.sprayCount(10, 5) > ChannelEffects.sprayCount(2, 5)
+            && ChannelEffects.sprayCount(0, 5) == 0 && ChannelEffects.sprayCount(1000, 80) == 38, "Bounded impact spray");
         double plain = ChannelEffects.condensation(.8f);
         double snow = ChannelEffects.condensation(0f);
         double peaks = ChannelEffects.condensation(-.7f);

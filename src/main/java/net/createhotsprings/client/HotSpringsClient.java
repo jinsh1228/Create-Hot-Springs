@@ -22,13 +22,21 @@ public class HotSpringsClient {
         modEventBus.addListener(HotSpringsClient::particles);
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
+        NeoForge.EVENT_BUS.addListener(PoolMist::tick);
+        NeoForge.EVENT_BUS.addListener(PoolMist::colour);
+        NeoForge.EVENT_BUS.addListener(PoolMist::distance);
+        net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
     }
 
     private static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.STEAM.get(), sprites ->
-            (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites));
+            (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, false));
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.PLUME.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, true));
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SPRAY.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites));
     }
 
     private static void setup(FMLClientSetupEvent event) {

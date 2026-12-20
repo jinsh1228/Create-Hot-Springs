@@ -11,14 +11,25 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * trees, and looks the spring up afresh rather than through the level's saved data, which the world generator's threads must not touch.
  */
 public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
-    public SpringPoolFeature() {
+    private final boolean alpineStage;
+
+    public SpringPoolFeature(boolean alpineStage) {
         super(NoneFeatureConfiguration.CODEC);
+        this.alpineStage = alpineStage;
     }
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         var level = context.level();
         var chunk = new ChunkPos(context.origin());
+        var alpine = AlpinePool.covering(level.getLevel(), chunk);
+        // Excavate before vegetation so trees cannot grow across the future shoreline.
+        if (alpineStage) {
+            return alpine.isPresent() && AlpinePool.placeChunk(level, chunk, alpine.get());
+        }
+        if (alpine.isPresent()) {
+            return false;
+        }
         var source = SpringSources.generated(level.getLevel(), chunk);
         if (source.isEmpty() || !source.get().exposed()) {
             return false;

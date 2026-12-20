@@ -12,18 +12,21 @@ final class SteamParticle extends TextureSheetParticle {
     private final float opacity;
     private final float spin;
 
-    SteamParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites) {
+    SteamParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, boolean plume) {
         super(level, x, y, z);
         pickSprite(sprites);
-        lifetime = 42 + random.nextInt(32);
-        radius = .55f + random.nextFloat() * .6f;
-        opacity = .21f + .15f * random.nextFloat();
+        lifetime = plume ? 86 + random.nextInt(35) : 42 + random.nextInt(32);
+        boolean distant = plume && net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera()
+            .getPosition().distanceToSqr(x, y, z) > 32 * 32;
+        radius = distant ? 3.3f + random.nextFloat() * 2.1f
+            : plume ? 1.6f + random.nextFloat() * 1.3f : .55f + random.nextFloat() * .6f;
+        opacity = plume ? .62f + .23f * random.nextFloat() : .21f + .15f * random.nextFloat();
         spin = (random.nextFloat() - .5f) * .022f;
         roll = oRoll = random.nextFloat() * Mth.TWO_PI;
         xd = dx;
         yd = dy;
         zd = dz;
-        friction = .991f;
+        friction = plume ? .987f : .991f;
         alpha = 0;
         setSize(.08f, .08f);
     }
@@ -39,7 +42,9 @@ final class SteamParticle extends TextureSheetParticle {
         oRoll = roll;
         roll += spin;
         float t = age / (float) lifetime;
-        alpha = opacity * Math.min(1, 7 * t) * (1 - t * t);
+        var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        float near = Mth.clamp(((float) eye.distanceToSqr(x, y, z) / (radius * radius) - .8f) / 4, 0, 1);
+        alpha = opacity * near * Math.min(1, 7 * t) * (1 - t * t);
     }
 
     @Override

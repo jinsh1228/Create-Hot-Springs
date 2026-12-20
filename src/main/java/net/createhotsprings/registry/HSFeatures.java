@@ -13,7 +13,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class HSFeatures {
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, CreateHotSprings.MOD_ID);
 
-    public static final Supplier<SpringPoolFeature> SPRING_POOL = FEATURES.register("spring_pool", SpringPoolFeature::new);
+    public static final Supplier<SpringPoolFeature> SPRING_POOL = FEATURES.register("spring_pool", () -> new SpringPoolFeature(false));
+    public static final Supplier<SpringPoolFeature> ALPINE_POOL = FEATURES.register("alpine_pool", () -> new SpringPoolFeature(true));
 
     private HSFeatures() { }
 

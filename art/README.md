@@ -36,7 +36,7 @@ python3 tools/generate_textures.py
 
 ## 湯気と滝
 
-`python3 tools/generate_steam.py` で、湯気の濃淡が違う4種類の16×16スプライトと、滝のアニメーション16フレーム（各16×16）を作ります。滝の原画は無彩色で、描画時に源泉の成分から決めた色を乗せます。湯どいと水門のモデルは `python3 tools/generate_flumes.py` で再生成します。
+`python3 tools/generate_steam.py` で、湯気の濃淡が違う4種類の16×16スプライト、16×16の飛沫、、滝のアニメーション16フレーム（各16×16）を作ります。滝の原画は無彩色で、描画時に源泉の成分から決めた色を乗せます。湯どいと水門のモデルは `python3 tools/generate_flumes.py` で再生成します。
 
 ## 納品
 

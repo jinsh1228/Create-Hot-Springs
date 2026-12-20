@@ -235,9 +235,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (pool == null || !pool.shape().whole()) {
             return;
         }
-        // Do not siphon water below the sill, even in a two-deep bath.
-        int available = pool.water().amount() - (int) Math.ceil(pool.shape().columns().size()
-            * (pool.shape().depth() - 1 + .125) * 1000);
+        // Count only the actual water above the sill, including on a terraced shore.
+        int available = pool.water().amount() - pool.shape().amountAtSurface(worldPosition.getY() + .125);
         int wanted = Math.min(settingIndex() * INTERVAL, available);
         if (wanted <= 0) {
             return;

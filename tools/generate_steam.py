@@ -43,3 +43,13 @@ for i in range(16):
 path = root / 'textures/block/thermal_cascade.png'
 strip.save(path)
 path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"interpolate":true}}\n')
+
+(root / 'particles/plume.json').write_text((root / 'particles/steam.json').read_text())
+drop = Image.new('RGBA', (16, 16))
+for x in range(16):
+    for y in range(16):
+        r = ((x - 7.5) / 5.7) ** 2 + ((y - 7.5) / 7.8) ** 2
+        if r < 1:
+            drop.putpixel((x, y), (255, 255, 255, 250) if x + y < 13 else (193, 232, 255, 185))
+drop.save(root / 'textures/particle/spray.png')
+(root / 'particles/spray.json').write_text(json.dumps({'textures': ['create_hot_springs:spray']}) + '\n')

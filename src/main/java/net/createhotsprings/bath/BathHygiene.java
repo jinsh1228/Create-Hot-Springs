@@ -143,22 +143,33 @@ public final class BathHygiene {
 
     /** {@code ticks} of standing water. */
     public static void step(BathWater water, Surroundings around, int ticks) {
+        step(water, around, ticks, 0);
+    }
+
+    /** A geothermal basin exchanges heat with its hot mineral bed as well as the air. */
+    public static void step(BathWater water, Surroundings around, int ticks, double geothermalKelvin) {
         if (water.isEmpty() || ticks <= 0 || around.columns() <= 0) {
             return;
         }
         // The water's height in blocks: shallow water cools and loses its gases faster.
         double height = Math.max(0.05, water.amount() / (around.columns() * (double) BathShape.MILLIBUCKETS_PER_CELL));
-        cool(water, around, height, ticks);
+        cool(water, around, height, ticks, geothermalKelvin);
         soil(water, around, ticks);
         chlorinate(water, around, ticks);
         breed(water, ticks);
         age(water, height / (1 - COVERED_GASES * around.coveredShare()), ticks);
     }
 
-    private static void cool(BathWater water, Surroundings around, double height, int ticks) {
+    private static void cool(BathWater water, Surroundings around, double height, int ticks, double geothermalKelvin) {
         double rate = coolingRate(around, height);
         double ambient = Math.max(MIN_KELVIN, around.ambientKelvin());
-        water.setKelvin(ambient + (water.kelvin() - ambient) * Math.exp(-rate * ticks));
+        double ground = geothermalRate(geothermalKelvin, height);
+        double equilibrium = rate + ground > 0 ? (rate * ambient + ground * geothermalKelvin) / (rate + ground) : ambient;
+        water.setKelvin(equilibrium + (water.kelvin() - equilibrium) * Math.exp(-(rate + ground) * ticks));
+    }
+
+    private static double geothermalRate(double geothermalKelvin, double height) {
+        return geothermalKelvin > 0 ? 3 * COOLING / height : 0;
     }
 
     /** The share of its excess heat over the air that water {@code height} blocks deep loses per tick. */
@@ -172,14 +183,19 @@ public final class BathHygiene {
      * where the heat the inflow brings meets the heat the surface gives to the air. A natural pool's trickle keeps it there.
      */
     public static double settledKelvin(double inflow, double inflowKelvin, Surroundings around, int depth) {
+        return settledKelvin(inflow, inflowKelvin, around, depth, 0);
+    }
+
+    public static double settledKelvin(double inflow, double inflowKelvin, Surroundings around, int depth, double geothermalKelvin) {
         double ambient = Math.max(MIN_KELVIN, around.ambientKelvin());
         double capacity = Math.max(1, around.columns() * depth * (double) BathShape.MILLIBUCKETS_PER_CELL);
         double renewal = inflow / capacity;
         double cooling = coolingRate(around, depth);
-        if (renewal + cooling <= 0) {
+        double ground = geothermalRate(geothermalKelvin, depth);
+        if (renewal + cooling + ground <= 0) {
             return inflowKelvin;
         }
-        return Math.clamp((renewal * inflowKelvin + cooling * ambient) / (renewal + cooling), MIN_KELVIN, MAX_KELVIN);
+        return Math.clamp((renewal * inflowKelvin + cooling * ambient + ground * geothermalKelvin) / (renewal + cooling + ground), MIN_KELVIN, MAX_KELVIN);
     }
 
     private static void soil(BathWater water, Surroundings around, int ticks) {

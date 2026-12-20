@@ -114,7 +114,7 @@ public final class FlowScenes {
         scene.idle(135);
         var pool = new BlockPos(7, 1, 4);
         scene.world().setBlock(pool, HSBlocks.POOL_INLET.get().defaultBlockState(), false);
-        scene.overlay().showText(130).text("End the channel above a lower flume or a stone basin. A free fall cools the water quickly. Add water with a bucket.")
+        scene.overlay().showText(130).text("Open the end with a Flume Paddle. Water cools as it falls. A larger drop or a stronger flow throws up more spray.")
             .pointAt(util.vector().topOf(pool)).placeNearTarget().attachKeyFrame();
         for (int i = 0; i < 9; i++) {
             fill(scene, pool, 1000, 318);
