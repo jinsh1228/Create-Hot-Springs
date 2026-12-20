@@ -41,6 +41,49 @@ public class FlowGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", batch = "gravity_slopes")
+    public static void slopesResetGradeAndChain(GameTestHelper h) {
+        var start = new BlockPos(2, 4, 2);
+        var top = flume(h, start, Direction.EAST, 0);
+        var full = start.east().below();
+        h.setBlock(full, HSBlocks.SLOPED_FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        var middle = flume(h, full.east(), Direction.EAST, 0);
+        var upper = full.east(2).below();
+        var half = HSBlocks.HALF_SLOPED_FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST);
+        h.setBlock(upper, half);
+        h.setBlock(upper.east(), half.setValue(ChannelBlock.UPPER, false));
+        var lower = flume(h, upper.east(2), Direction.EAST, 0);
+        h.setBlock(upper.east(3), Blocks.STONE);
+        top.fill(BathGameTests.water(400, 343.15), ChannelEntity.MAX_GRADE, false);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(top.fall(0) == 0, "Entering a full slope is continuous, not a vertical fall");
+            h.runAfterDelay(55, () -> {
+                h.assertTrue(lower.amount() == 400 && lower.grade() == 0, "Both forms reset the grade and conserve water");
+                h.assertTrue(top.amount() + middle.amount() == 0, "The upstream reaches have emptied");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "gravity_slopes_blocked")
+    public static void slopesRejectUphillAndBackwardFlow(GameTestHelper h) {
+        var pos = new BlockPos(3, 2, 2);
+        var upstream = flume(h, pos, Direction.EAST, 0);
+        var full = HSBlocks.SLOPED_FLUME.get().defaultBlockState();
+        h.setBlock(pos.east(), full.setValue(ChannelBlock.FACING, Direction.EAST));
+        var uphill = (ChannelEntity) h.getBlockEntity(pos.east());
+        var above = flume(h, pos.east(3).above(), Direction.EAST, 0);
+        h.setBlock(pos.east(4), full.setValue(ChannelBlock.FACING, Direction.WEST));
+        var backward = (ChannelEntity) h.getBlockEntity(pos.east(4));
+        upstream.fill(BathGameTests.water(400, 343.15), 0, false);
+        above.fill(BathGameTests.water(400, 343.15), 0, false);
+        h.runAfterDelay(30, () -> {
+            h.assertTrue(upstream.amount() == 400 && uphill.amount() == 0, "A slope inlet above the outlet rejects flow");
+            h.assertTrue(above.amount() == 400 && backward.amount() == 0, "A reversed slope rejects flow");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "gravity_gate")
     public static void gateSuppliesTwoBranches(GameTestHelper h) {
         BathGameTests.buildBath(h);

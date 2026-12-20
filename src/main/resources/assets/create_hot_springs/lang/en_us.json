@@ -344,5 +344,13 @@
   "create_hot_springs.ponder.heater.header": "Reheating spring water",
   "create_hot_springs.ponder.heater.text_1": "Set a furnace between two bricks, across the flow.",
   "create_hot_springs.ponder.heater.text_2": "Place the Spring Heater on the furnace, facing downstream. Right-click it with coal or charcoal.",
-  "create_hot_springs.ponder.heater.text_3": "Choose a target with an empty hand. The outlet opens at that temperature. Check the bath before entering."
+  "create_hot_springs.ponder.heater.text_3": "Choose a target with an empty hand. The outlet opens at that temperature. Check the bath before entering.",
+  "block.create_hot_springs.sloped_flume": "Sloped Flume",
+  "block.create_hot_springs.half_sloped_flume": "Half-Slope Flume",
+  "create_hot_springs.ponder.slopes.header": "Descending flumes",
+  "create_hot_springs.ponder.slopes.text_1": "Place a sloped flume one block lower, facing downstream.",
+  "create_hot_springs.ponder.slopes.text_2": "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.",
+  "create_hot_springs.flow.slope": "Full descent",
+  "create_hot_springs.flow.upper": "Half descent (upper)",
+  "create_hot_springs.flow.lower": "Half descent (lower)"
 }

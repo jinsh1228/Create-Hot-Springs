@@ -8,6 +8,9 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.config.HSConfig;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -76,12 +79,20 @@ public final class SpringSources extends SavedData {
         return region(level, chunk);
     }
 
+    private static final ResourceLocation TECTONIC_TERRAIN = ResourceLocation.fromNamespaceAndPath("tectonic", "base_terrain");
+
+    /** Check the loaded terrain pack, including data-pack installations without a mod entry. */
+    public static boolean tectonic(RegistryAccess access) {
+        return access.registryOrThrow(Registries.DENSITY_FUNCTION).containsKey(TECTONIC_TERRAIN);
+    }
+
     private static SpringRegion region(ServerLevel level, ChunkPos chunk) {
         var source = level.getChunkSource();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
         int y = source.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, source.randomState());
-        return SpringRegion.of(level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1), QuartPos.fromBlock(z)));
+        var region = SpringRegion.of(level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1), QuartPos.fromBlock(z)));
+        return region.atElevation(y - 1 - source.getGenerator().getSeaLevel(), tectonic(level.registryAccess()));
     }
 
     /**

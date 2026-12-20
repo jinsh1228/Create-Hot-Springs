@@ -4,6 +4,8 @@
 
 | 対象 | フォルダー | 進捗 |
 | --- | --- | --- |
+| 斜め湯どい | [sloped_flume](sloped_flume/README.md) | 実装済み |
+| ハーフ斜め湯どい | [half_sloped_flume](half_sloped_flume/README.md) | 実装済み |
 | 井戸頭（ブロック） | [wellhead](wellhead/README.md) | 仮モデル・仮テクスチャ（0.2.0でゲームに組込み済み） |
 | 地熱探査計 | [geothermal_meter](geothermal_meter/README.md) | 仮テクスチャ（組込み済み） |
 | 温泉の試料 | [hot_spring_sample](hot_spring_sample/README.md) | 仮テクスチャ（組込み済み） |

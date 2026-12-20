@@ -295,6 +295,8 @@ public final class DocShots {
                                 chunk.getMaxBlockX(), level.getMaxBuildHeight() - 1, chunk.getMaxBlockZ())) {
                                 if (loaded.getBlockState(pos).is(HSBlocks.SPRING_VENT.get())) {
                                     poolVent = pos.immutable();
+                                    LOG.info("DOC SHOTS: biome {}, Tectonic terrain {}",
+                                        level.getBiome(poolVent).unwrapKey(), SpringSources.tectonic(level.registryAccess()));
                                     LOG.info("DOC SHOTS: natural pool at {} in {} ({} °C)", poolVent, source.get().region().id(),
                                         Math.round(source.get().data().sourceKelvin() - 273.15));
                                     break;

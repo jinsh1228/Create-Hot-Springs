@@ -39,6 +39,8 @@ public final class HSItems {
         new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6f).build()));
 
     public static final DeferredItem<BlockItem> FLUME = ITEMS.registerSimpleBlockItem(HSBlocks.FLUME);
+    public static final DeferredItem<BlockItem> SLOPED_FLUME = ITEMS.registerSimpleBlockItem(HSBlocks.SLOPED_FLUME);
+    public static final DeferredItem<BlockItem> HALF_SLOPED_FLUME = ITEMS.registerSimpleBlockItem(HSBlocks.HALF_SLOPED_FLUME);
     public static final DeferredItem<BlockItem> SLUICE_GATE = ITEMS.registerSimpleBlockItem(HSBlocks.SLUICE_GATE);
     public static final DeferredItem<BlockItem> SPRING_HEATER = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_HEATER);
 

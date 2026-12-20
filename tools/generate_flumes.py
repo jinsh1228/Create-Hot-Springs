@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the three flow devices and their art records from pixel geometry."""
+"""Generate the flow devices and their art records from pixel geometry."""
 import json
 from pathlib import Path
 import struct
@@ -75,6 +75,24 @@ def flume(branch):
     for direction, opened in [('north', forward), ('west', left), ('east', right)]:
         if opened:
             arrow(elements, direction)
+    return elements
+
+
+def slope(rise, base):
+    elements = []
+    # One texel per tread. Explicit side UVs keep the high end inside the sprite.
+    for z in range(16):
+        y = base + z * rise / 16
+        strap = z in (1, 14)
+        for x0, x1, bottom, top, texture in (
+                (1, 15, 0, 2, 'planks'), (1, 3, 2, 9, 'wood'), (13, 15, 2, 9, 'wood')):
+            if bottom and strap:
+                texture = 'iron'
+            part = box(elements, (x0, y + bottom, z), (x1, y + top, z + 1), texture)
+            for face in ('north', 'south'):
+                part['faces'][face]['uv'] = [x0, 16 - top, x1, 16 - bottom]
+            for face in ('east', 'west'):
+                part['faces'][face]['uv'] = [z, 16 - top, z + 1, 16 - bottom]
     return elements
 
 
@@ -160,7 +178,8 @@ def variants(device, property_name, states):
             entry = {'model': f'{MOD}:block/{name}'}
             if angle:
                 entry['y'] = angle
-            value[f'facing={facing},{property_name}={state}'] = entry
+            suffix = f',{property_name}={state}' if property_name else ''
+            value[f'facing={facing}' + suffix] = entry
     dump(ASSETS / 'blockstates' / (device + '.json'), {'variants': value})
     dump(ASSETS / 'models/item' / (device + '.json'), {'parent': f'{MOD}:block/{device}'})
 
@@ -255,7 +274,22 @@ def main():
     recipe('sluice_gate', ['IPI', 'PSP', 'PPP'], {'I': iron, 'P': plank, 'S': {'item': 'minecraft:stick'}})
     recipe('spring_heater', [' I ', 'CCC', 'BFB'], {'I': iron, 'C': {'item': 'minecraft:copper_ingot'},
         'B': {'item': 'minecraft:bricks'}, 'F': {'item': 'minecraft:furnace'}})
-    mining_tag('axe', ['flume', 'sluice_gate'])
+    full = 'sloped_flume'
+    half = 'half_sloped_flume'
+    for device, name, rise, base in ((full, full, 16, 0), (half, half, 8, 0), (half, half + '_upper', 8, 8)):
+        elements = slope(rise, base)
+        write_model(device, name, elements, 'wood')
+        preview(ART / device / (name + '.png'), elements)
+    variants(full, None, {'': full})
+    variants(half, 'upper', {'false': half, 'true': half + '_upper'})
+    recipe(full, ['F'], {'F': {'item': f'{MOD}:flume'}})
+    recipe(half, ['S'], {'S': {'item': f'{MOD}:{full}'}}, 2)
+    dump(DATA / 'recipe/flume_from_halves.json', {
+        'type': 'minecraft:crafting_shapeless', 'category': 'misc',
+        'ingredients': [{'item': f'{MOD}:{half}'}] * 2,
+        'result': {'id': f'{MOD}:flume', 'count': 1},
+    })
+    mining_tag('axe', ['flume', 'sluice_gate', full, half])
     mining_tag('pickaxe', ['spring_heater'])
 
 

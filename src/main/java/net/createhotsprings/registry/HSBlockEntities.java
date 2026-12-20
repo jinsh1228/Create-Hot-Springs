@@ -49,7 +49,7 @@ public final class HSBlockEntities {
     public static final Supplier<BlockEntityType<ChannelEntity>> CHANNEL = TYPES.register("channel",
         () -> BlockEntityType.Builder.<ChannelEntity>of((pos, state) -> CreateHotSprings.hasCreate()
             ? Goggles.channel(pos, state) : new ChannelEntity(pos, state),
-            HSBlocks.FLUME.get(), HSBlocks.SLUICE_GATE.get(), HSBlocks.SPRING_HEATER.get()).build(null));
+            HSBlocks.FLUME.get(), HSBlocks.SLOPED_FLUME.get(), HSBlocks.HALF_SLOPED_FLUME.get(), HSBlocks.SLUICE_GATE.get(), HSBlocks.SPRING_HEATER.get()).build(null));
 
     private HSBlockEntities() { }
 

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_hot_springs:block/sloped_flume"
+    },
+    "facing=east": {
+      "model": "create_hot_springs:block/sloped_flume",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_hot_springs:block/sloped_flume",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_hot_springs:block/sloped_flume",
+      "y": 270
+    }
+  }
+}

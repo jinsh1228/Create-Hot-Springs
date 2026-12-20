@@ -53,7 +53,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.CHANNEL.get(), (channel, side) ->
-            channel.gate() || side == Direction.DOWN || side == channel.facing() ? null : channel.inlet);
+            channel.gate() || side == Direction.DOWN || side == channel.facing()
+                || (channel.slope() && side != null && side != Direction.UP && side != channel.facing().getOpposite())
+                ? null : channel.inlet);
     }
 
     public boolean gate() {
@@ -66,6 +68,18 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     public Direction facing() {
         return getBlockState().getValue(ChannelBlock.FACING);
+    }
+
+    public boolean slope() {
+        return ChannelBlock.isSlope(getBlockState());
+    }
+
+    public float inletOffset() {
+        return ChannelBlock.inletOffset(getBlockState()) * .5f;
+    }
+
+    public float outletOffset() {
+        return ChannelBlock.outletOffset(getBlockState()) * .5f;
     }
 
     public int grade() {
@@ -93,7 +107,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     public int settingIndex() {
-        return getBlockState().getValue(gate() ? ChannelBlock.OPENING : ChannelBlock.BRANCH);
+        return slope() ? 0 : getBlockState().getValue(gate() ? ChannelBlock.OPENING : ChannelBlock.BRANCH);
     }
 
     public Component setting() {
@@ -102,6 +116,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         }
         if (gate()) {
             return Component.translatable(KEY + "opening", settingIndex() * 25, settingIndex() * 20);
+        }
+        if (slope()) {
+            String key = getBlockState().hasProperty(ChannelBlock.UPPER)
+                ? (getBlockState().getValue(ChannelBlock.UPPER) ? "upper" : "lower") : "slope";
+            return Component.translatable(KEY + key);
         }
         return Component.translatable(KEY + "branch." + settingIndex());
     }
@@ -118,6 +137,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     public int fill(FluidStack stack, int incomingGrade, boolean simulate) {
+        if (slope()) {
+            incomingGrade = 0;
+        }
         if (gate() || incomingGrade > MAX_GRADE || incomingGrade < 0 || stack.isEmpty()) {
             return 0;
         }
@@ -217,8 +239,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private int send(ServerLevel server, FluidStack stack, Direction direction, int index) {
-        var landing = Landing.trace(server, worldPosition.relative(direction));
-        if (landing == null || stack.isEmpty() || landing.drop() == 0 && grade >= MAX_GRADE && !landing.open()) {
+        var landing = Landing.trace(server, worldPosition.relative(direction), getBlockState(), direction);
+        if (landing == null || stack.isEmpty() || landing.drop() == 0 && grade >= MAX_GRADE && !landing.open()
+            && !landing.resetsGrade()) {
             return 0;
         }
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());

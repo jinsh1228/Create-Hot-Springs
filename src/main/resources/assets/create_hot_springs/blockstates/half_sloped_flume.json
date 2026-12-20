@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,upper=false": {
+      "model": "create_hot_springs:block/half_sloped_flume"
+    },
+    "facing=north,upper=true": {
+      "model": "create_hot_springs:block/half_sloped_flume_upper"
+    },
+    "facing=east,upper=false": {
+      "model": "create_hot_springs:block/half_sloped_flume",
+      "y": 90
+    },
+    "facing=east,upper=true": {
+      "model": "create_hot_springs:block/half_sloped_flume_upper",
+      "y": 90
+    },
+    "facing=south,upper=false": {
+      "model": "create_hot_springs:block/half_sloped_flume",
+      "y": 180
+    },
+    "facing=south,upper=true": {
+      "model": "create_hot_springs:block/half_sloped_flume_upper",
+      "y": 180
+    },
+    "facing=west,upper=false": {
+      "model": "create_hot_springs:block/half_sloped_flume",
+      "y": 270
+    },
+    "facing=west,upper=true": {
+      "model": "create_hot_springs:block/half_sloped_flume_upper",
+      "y": 270
+    }
+  }
+}

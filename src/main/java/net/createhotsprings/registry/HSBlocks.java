@@ -43,6 +43,10 @@ public final class HSBlocks {
 
     public static final DeferredBlock<ChannelBlock> FLUME = BLOCKS.register("flume", () ->
         new ChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<ChannelBlock.Slope> SLOPED_FLUME = BLOCKS.register("sloped_flume", () ->
+        new ChannelBlock.Slope(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<ChannelBlock.HalfSlope> HALF_SLOPED_FLUME = BLOCKS.register("half_sloped_flume", () ->
+        new ChannelBlock.HalfSlope(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<ChannelBlock.Gate> SLUICE_GATE = BLOCKS.register("sluice_gate", () ->
         new ChannelBlock.Gate(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<ChannelBlock.Heater> SPRING_HEATER = BLOCKS.register("spring_heater", () ->

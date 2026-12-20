@@ -6,6 +6,7 @@ import java.util.Set;
 
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -72,8 +73,52 @@ public enum SpringRegion {
         return Map.copyOf(weights);
     }
 
+    /** Key-based so the same mapping works for the mod and the data pack, without loading either. */
+    public static SpringRegion terrainRegion(ResourceLocation id, SpringRegion fallback) {
+        if (!id.getNamespace().equals("terralith")) {
+            return fallback;
+        }
+        String path = id.getPath();
+        if (path.startsWith("cave/") || path.startsWith("skylands_")) {
+            return NONE;
+        }
+        return switch (path) {
+            case "volcanic_crater", "volcanic_peaks", "caldera", "yellowstone", "emerald_peaks",
+                "haze_mountain", "scarlet_mountains", "frozen_cliffs" -> PEAKS;
+            case "rocky_mountains", "granite_cliffs", "stony_spires", "yosemite_cliffs", "basalt_cliffs",
+                "windswept_spires", "white_cliffs" -> STONY_PEAKS;
+            case "alpine_grove", "alpine_highlands", "forested_highlands", "highlands", "jungle_mountains",
+                "sakura_grove", "snowy_cherry_grove", "temperate_highlands", "yosemite_lowlands",
+                "blooming_plateau", "sakura_valley", "savanna_slopes" -> FOOTHILLS;
+            case "gravel_beach" -> STONY_SHORE;
+            case "orchid_swamp", "ice_marsh" -> SWAMP;
+            case "deep_warm_ocean", "warm_river" -> NONE;
+            case "amethyst_canyon", "bryce_canyon", "painted_mountains", "savanna_badlands", "snowy_badlands",
+                "warped_mesa", "white_mesa" -> BADLANDS;
+            case "arid_highlands", "ancient_sands", "desert_canyon", "desert_oasis", "desert_spires",
+                "gravel_desert", "lush_desert", "red_oasis", "sandstone_valley" -> ARID;
+            case "glacial_chasm", "snowy_maple_forest", "snowy_shield", "siberian_grove", "siberian_taiga",
+                "wintry_forest", "wintry_lowlands" -> SNOWY;
+            default -> fallback;
+        };
+    }
+
+    /** Tectonic can lift ordinarily lowland biomes well above the tree line. */
+    public SpringRegion atElevation(int aboveSea, boolean tectonic) {
+        if (tectonic && aboveSea >= 96 && (this == LOWLAND || this == SNOWY)) {
+            return FOOTHILLS;
+        }
+        return this;
+    }
+
     /** The region of a surface biome. Overworld land biomes the table does not name count as lowland. */
     public static SpringRegion of(Holder<Biome> biome) {
+        var key = biome.unwrapKey();
+        var fallback = classify(biome);
+        return key.isPresent() ? terrainRegion(key.get().location(), fallback) : fallback;
+    }
+
+    private static SpringRegion classify(Holder<Biome> biome) {
         if (biome.is(Biomes.STONY_PEAKS)) {
             return STONY_PEAKS;
         }

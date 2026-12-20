@@ -15,10 +15,10 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** A bounded vertical ray. A blocked outlet retains its water, an open cliff spills it. */
-record Landing(BlockPos pos, int drop, boolean open) {
+record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
     static final int MAX_FALL = 256;
 
-    static Landing trace(ServerLevel level, BlockPos start) {
+    static Landing trace(ServerLevel level, BlockPos start, BlockState source, Direction direction) {
         if (!level.hasChunkAt(start)) {
             return null;
         }
@@ -28,11 +28,27 @@ record Landing(BlockPos pos, int drop, boolean open) {
             pos = pos.below();
             drop++;
         }
-        if (level.getBlockEntity(pos) instanceof ChannelEntity || BathShape.spout(level.getBlockState(pos))
-            || level.getBlockEntity(pos) != null) {
-            return new Landing(pos, drop, false);
+        int outlet = ChannelBlock.outletOffset(source);
+        boolean slope = ChannelBlock.isSlope(source);
+        if (level.getBlockEntity(pos) instanceof ChannelEntity channel) {
+            int inlet = ChannelBlock.inletOffset(channel.getBlockState());
+            int difference = 2 * drop + outlet - inlet;
+            if (difference < 0 || difference % 2 != 0) {
+                return null;
+            }
+            if ((channel.slope() && channel.facing() != direction)
+                || (slope && channel.facing() == direction.getOpposite())) {
+                return null;
+            }
+            return new Landing(pos, difference / 2, false, slope || channel.slope());
         }
-        return drop == 0 ? null : new Landing(pos.above(), drop - 1, true);
+        if (outlet != 0) {
+            return null;
+        }
+        if (BathShape.spout(level.getBlockState(pos)) || level.getBlockEntity(pos) != null) {
+            return new Landing(pos, drop, false, slope);
+        }
+        return drop == 0 ? null : new Landing(pos.above(), drop - 1, true, slope);
     }
 
     int receive(ServerLevel level, Direction direction, FluidStack stack, int grade) {
@@ -44,7 +60,7 @@ record Landing(BlockPos pos, int drop, boolean open) {
             if (drop == 0 && direction == channel.facing().getOpposite()) {
                 return 0;
             }
-            return channel.fill(stack, drop == 0 ? grade + 1 : 0, false);
+            return channel.fill(stack, drop == 0 && !resetsGrade ? grade + 1 : 0, false);
         }
         if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
             return bath.pour(stack, FluidAction.EXECUTE);

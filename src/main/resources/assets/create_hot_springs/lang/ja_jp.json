@@ -344,5 +344,13 @@
   "create_hot_springs.ponder.heater.header": "源泉加熱器で温める",
   "create_hot_springs.ponder.heater.text_1": "流れと直交する向きに、レンガブロック・かまど・レンガブロックを並べる。",
   "create_hot_springs.ponder.heater.text_2": "かまどの上に下流向きで源泉加熱器を載せ、石炭か木炭を持って加熱器を右クリックする。",
-  "create_hot_springs.ponder.heater.text_3": "素手で右クリックして設定温度を選ぶ。その温度に達すると湯が出る。入浴前に湯温を確認しよう。"
+  "create_hot_springs.ponder.heater.text_3": "素手で右クリックして設定温度を選ぶ。その温度に達すると湯が出る。入浴前に湯温を確認しよう。",
+  "block.create_hot_springs.sloped_flume": "斜め湯どい",
+  "block.create_hot_springs.half_sloped_flume": "ハーフ斜め湯どい",
+  "create_hot_springs.ponder.slopes.header": "勾配をつけて湯を引く",
+  "create_hot_springs.ponder.slopes.text_1": "上流から1段下げ、下流を向いて斜め湯どいを置く。1本で1ブロック下がる。",
+  "create_hot_springs.ponder.slopes.text_2": "ハーフは1段下の同じ高さに上流から2本並べる。素手の右クリックで上半分と下半分を切り替えられる。",
+  "create_hot_springs.flow.slope": "1段下り",
+  "create_hot_springs.flow.upper": "半段下り（上側）",
+  "create_hot_springs.flow.lower": "半段下り（下側）"
 }

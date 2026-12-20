@@ -29,6 +29,30 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class NaturalPoolGameTests {
+    @GameTest(template = "empty")
+    public static void terrainRegions(GameTestHelper h) {
+        var low = SpringRegion.LOWLAND;
+        var access = h.getLevel().registryAccess();
+        var biomes = access.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        if (net.neoforged.fml.ModList.get().isLoaded("tectonic")) {
+            h.assertTrue(SpringSources.tectonic(access), "Detect the Tectonic terrain pack");
+        }
+        for (var entry : Map.of("volcanic_crater", SpringRegion.PEAKS, "granite_cliffs", SpringRegion.STONY_PEAKS,
+            "alpine_highlands", SpringRegion.FOOTHILLS, "cave/thermal_caves", SpringRegion.NONE,
+            "skylands_summer", SpringRegion.NONE, "unknown", low).entrySet()) {
+            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("terralith", entry.getKey());
+            h.assertTrue(SpringRegion.terrainRegion(id, low) == entry.getValue(), id.toString());
+            if (net.neoforged.fml.ModList.get().isLoaded("terralith") && !id.getPath().equals("unknown")) {
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, id);
+                h.assertTrue(SpringRegion.of(biomes.getHolderOrThrow(key)) == entry.getValue(), "Loaded biome " + id);
+            }
+        }
+        h.assertTrue(low.atElevation(96, true) == SpringRegion.FOOTHILLS && low.atElevation(95, true) == low
+            && low.atElevation(170, false) == low && SpringRegion.NONE.atElevation(200, true) == SpringRegion.NONE,
+            "Elevation only changes eligible Tectonic highlands");
+        h.succeed();
+    }
+
     /** The middle of the pool, at the height of the water. */
     private static final BlockPos CENTRE = new BlockPos(3, 2, 2);
 

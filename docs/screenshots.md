@@ -63,6 +63,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、湯けむり、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |
+| `docs/shots/slopes.json` | 分岐の先で1段と半段の坂を比較。横からの勾配とPonderも撮影（Createあり） |
+| `docs/shots/terrain.json` | `-Pstandalone` でTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れ、シード1の通常地形に自然生成された野湯を撮影 |
 | `docs/shots/flumes.json` | Createなしの水門、分岐、落水、加熱器（`-Pstandalone`） |
 | `docs/shots/pool.json` | 通常のワールド（シード1）で見つけた野湯の全景、湧出口のゴーグル、湧出口・湯どい・加熱器のPonder |
 | `docs/shots/extras.json` | 湯畑（湯樋）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯樋のゴーグル、湯樋と循環ろ過器のPonder |

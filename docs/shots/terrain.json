@@ -1,0 +1,39 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "radius": 80,
+    "regions": [
+      "peaks",
+      "stony_peaks",
+      "foothills"
+    ]
+  },
+  "setup": [
+    "time set 1400"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "terrain-pool",
+      "poolCamera": [
+        2,
+        5,
+        0,
+        -2
+      ],
+      "commandWait": 240,
+      "wait": 100,
+      "output": "docs/images/terrain-pool.png",
+      "crop": [
+        60,
+        10,
+        1160,
+        680
+      ],
+      "width": 800
+    }
+  ]
+}

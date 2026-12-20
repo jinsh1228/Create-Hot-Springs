@@ -31,11 +31,18 @@ public class ChannelBlock extends BaseEntityBlock {
     public static final IntegerProperty BRANCH = IntegerProperty.create("branch", 0, 4);
     public static final IntegerProperty OPENING = IntegerProperty.create("opening", 0, 4);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final BooleanProperty UPPER = BooleanProperty.create("upper");
     private static final MapCodec<ChannelBlock> CODEC = simpleCodec(ChannelBlock::new);
 
     public ChannelBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(control(), 0));
+        var state = stateDefinition.any().setValue(FACING, Direction.NORTH);
+        if (this instanceof HalfSlope) {
+            state = state.setValue(UPPER, true);
+        } else if (!(this instanceof Slope)) {
+            state = state.setValue(control(), 0);
+        }
+        registerDefaultState(state);
     }
 
     public static final class Gate extends ChannelBlock {
@@ -51,6 +58,48 @@ public class ChannelBlock extends BaseEntityBlock {
         }
     }
 
+    public static class Slope extends ChannelBlock {
+        private static final MapCodec<Slope> CODEC = simpleCodec(Slope::new);
+
+        public Slope(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<? extends BaseEntityBlock> codec() {
+            return CODEC;
+        }
+    }
+
+    public static final class HalfSlope extends Slope {
+        private static final MapCodec<HalfSlope> CODEC = simpleCodec(HalfSlope::new);
+
+        public HalfSlope(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<? extends BaseEntityBlock> codec() {
+            return CODEC;
+        }
+    }
+
+    public static boolean isSlope(BlockState state) {
+        return state.getBlock() instanceof Slope;
+    }
+
+    /** Heights above the ordinary trough, in half-block units. */
+    public static int inletOffset(BlockState state) {
+        if (state.getBlock() instanceof HalfSlope) {
+            return state.getValue(UPPER) ? 2 : 1;
+        }
+        return isSlope(state) ? 2 : 0;
+    }
+
+    public static int outletOffset(BlockState state) {
+        return state.getBlock() instanceof HalfSlope && state.getValue(UPPER) ? 1 : 0;
+    }
+
     private IntegerProperty control() {
         return this instanceof Gate ? OPENING : BRANCH;
     }
@@ -62,7 +111,12 @@ public class ChannelBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, control());
+        builder.add(FACING);
+        if (this instanceof HalfSlope) {
+            builder.add(UPPER);
+        } else if (!(this instanceof Slope)) {
+            builder.add(control());
+        }
         if (this instanceof Heater) {
             builder.add(LIT);
         }
@@ -70,7 +124,15 @@ public class ChannelBlock extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
+        Direction facing = context.getHorizontalDirection();
+        var state = defaultBlockState().setValue(FACING, facing);
+        if (this instanceof HalfSlope) {
+            var previous = context.getLevel().getBlockState(context.getClickedPos().relative(facing.getOpposite()));
+            if (previous.getBlock() instanceof HalfSlope && previous.getValue(FACING) == facing && previous.getValue(UPPER)) {
+                state = state.setValue(UPPER, false);
+            }
+        }
+        return state;
     }
 
     @Override
@@ -81,7 +143,7 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         var result = state.rotate(mirror.getRotation(state.getValue(FACING)));
-        if (!(this instanceof Gate) && mirror != Mirror.NONE) {
+        if (!(this instanceof Gate) && !(this instanceof Slope) && mirror != Mirror.NONE) {
             int branch = state.getValue(BRANCH);
             if (branch == 1 || branch == 2) {
                 return result.setValue(BRANCH, 3 - branch);
@@ -103,6 +165,22 @@ public class ChannelBlock extends BaseEntityBlock {
         if (this instanceof Gate) {
             return state.getValue(FACING).getAxis() == Direction.Axis.Z ? box(0, 0, 3, 16, 16, 13) : box(3, 0, 0, 13, 16, 16);
         }
+        if (this instanceof Slope) {
+            VoxelShape shape = Shapes.empty();
+            int high = inletOffset(state) * 8;
+            int low = outletOffset(state) * 8;
+            for (int step = 0; step < 16; step++) {
+                double offset = high + (low - high) * (step + .5) / 16;
+                var slice = switch (state.getValue(FACING)) {
+                    case NORTH -> box(0, offset, 15 - step, 16, offset + 9, 16 - step);
+                    case SOUTH -> box(0, offset, step, 16, offset + 9, step + 1);
+                    case EAST -> box(step, offset, 0, step + 1, offset + 9, 16);
+                    default -> box(15 - step, offset, 0, 16 - step, offset + 9, 16);
+                };
+                shape = Shapes.or(shape, slice);
+            }
+            return shape;
+        }
         return box(0, 0, 0, 16, 9, 16);
     }
 
@@ -119,6 +197,14 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChannelEntity entity) {
+            if (this instanceof HalfSlope) {
+                level.setBlockAndUpdate(pos, state.cycle(UPPER));
+                level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .6f, 1);
+                return InteractionResult.SUCCESS;
+            }
+            if (this instanceof Slope) {
+                return InteractionResult.SUCCESS;
+            }
             int next = Math.floorMod(state.getValue(control()) + (player.isShiftKeyDown() ? -1 : 1), 5);
             level.setBlockAndUpdate(pos, state.setValue(control(), next));
             level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .6f, .75f + next * .1f);

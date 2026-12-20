@@ -9,6 +9,7 @@ import java.util.Set;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringRegion;
+import net.createhotsprings.spring.SpringSources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -54,12 +55,33 @@ public final class MountainPool {
                 best = candidate;
             }
         }
+        // A narrow shelf along a contour can fit where a normal bowl would cut through the cliff.
+        if (best == null && SpringSources.tectonic(level.registryAccess())) {
+            for (int attempt = 0; attempt < 12 && best == null; attempt++) {
+                var centre = new BlockPos(chunk.getMinBlockX() + 3 + rng.nextInt(10), 0,
+                    chunk.getMinBlockZ() + 3 + rng.nextInt(10));
+                var downhill = Direction.Plane.HORIZONTAL.getRandomDirection(rng);
+                int lowest = Integer.MAX_VALUE;
+                for (var side : Direction.Plane.HORIZONTAL) {
+                    int h = height(level, centre.relative(side, 2));
+                    if (h < lowest) {
+                        lowest = h;
+                        downhill = side;
+                    }
+                }
+                best = survey(level, centre, downhill, 1, 2, rng);
+            }
+        }
         if (best == null) {
             return false;
         }
         var rocks = SpringPool.Materials.of(region);
         for (var ground : best.footprint()) {
             var pos = ground.pos();
+            var over = pos.atY(ground.top() + 2);
+            if (level.getBlockState(over).is(Blocks.TALL_GRASS)) {
+                level.setBlock(over, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
             for (int y = ground.top() + 1; y > pos.getY(); y--) {
                 level.setBlock(pos.atY(y), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }

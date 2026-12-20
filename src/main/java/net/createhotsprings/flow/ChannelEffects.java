@@ -38,7 +38,7 @@ public final class ChannelEffects {
         var pos = channel.getBlockPos();
         long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
         if (channel.kelvin() > 0 && now % 4 == 0) {
-            mist(level, pos, pos.getY() + (channel.heater() ? 1 : .4), channel.kelvin(), .55, level.random);
+            mist(level, pos, pos.getY() + (channel.heater() ? 1 : .4 + (channel.inletOffset() + channel.outletOffset()) / 2), channel.kelvin(), .55, level.random);
         }
         if (channel.flow() == 0) {
             return;

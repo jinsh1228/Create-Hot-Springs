@@ -24,6 +24,27 @@ public final class FlowScenes {
         });
     }
 
+    public static void slopes(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("slopes", "Descending flumes");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        for (int z : new int[]{2, 4}) {
+            for (int x = 1; x <= 5; x++) {
+                scene.world().showSection(util.select().fromTo(x, 1, z, x, 3, z), Direction.DOWN);
+                var pos = new BlockPos(x, x == 1 ? 3 : 2, z);
+                scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(328, 15, 0, -1, -1));
+                scene.idle(8);
+            }
+            String instruction = z == 2 ? "Place a sloped flume one block lower, facing downstream."
+                : "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.";
+            scene.overlay().showText(125).text(instruction)
+                .pointAt(util.vector().topOf(new BlockPos(2, 2, z))).placeNearTarget().attachKeyFrame();
+            scene.idle(135);
+        }
+        scene.markAsFinished();
+    }
+
     public static void flumes(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         var gate = new BlockPos(3, 4, 5);

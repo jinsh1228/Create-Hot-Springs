@@ -34,7 +34,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         int color = channel.kelvin() > 318 ? 0xd350c8bf : 0xd34baac2;
         pose.pushPose();
         pose.translate(.5, 0, .5);
-        if (!channel.heater()) {
+        if (channel.slope()) {
+            sheet(pose, out, sprite, light, color, channel.facing(), .5f, y + channel.inletOffset(),
+                width, -.5f, y + channel.outletOffset(), width);
+            y += channel.outletOffset();
+        } else if (!channel.heater()) {
             sheet(pose, out, sprite, light, color, channel.facing(), .5f, y + .02f, width, -.14f, y, width);
         }
         for (int i = 0; i < 3; i++) {
@@ -48,7 +52,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 default -> channel.facing();
             };
             float end = drop == 0 ? -.5f : -.535f;
-            sheet(pose, out, sprite, light, color, side, 0, y, width, end, y - .012f, width);
+            if (!channel.slope()) {
+                sheet(pose, out, sprite, light, color, side, 0, y, width, end, y - .012f, width);
+            }
             if (drop == 0) {
                 continue;
             }
@@ -97,6 +103,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     @Override
     public AABB getRenderBoundingBox(ChannelEntity channel) {
         int drop = Math.max(0, Math.max(channel.fall(0), Math.max(channel.fall(1), channel.fall(2))));
-        return new AABB(channel.getBlockPos()).inflate(1, 0, 1).expandTowards(0, -drop, 0);
+        return new AABB(channel.getBlockPos()).inflate(1, 0, 1).expandTowards(0, -drop, 0)
+            .expandTowards(0, channel.inletOffset(), 0);
     }
 }

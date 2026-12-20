@@ -4,6 +4,8 @@
     "create_hot_springs:notice_board",
     "create_hot_springs:yubatake",
     "create_hot_springs:flume",
-    "create_hot_springs:sluice_gate"
+    "create_hot_springs:sluice_gate",
+    "create_hot_springs:sloped_flume",
+    "create_hot_springs:half_sloped_flume"
   ]
 }
