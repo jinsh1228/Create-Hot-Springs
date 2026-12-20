@@ -3,7 +3,7 @@ package net.createhotsprings.bath;
 import java.util.List;
 import java.util.Locale;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.createhotsprings.Inspectable;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
@@ -30,7 +30,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * fuller it is, and from half full the dirt in it breeds bacteria into the water passing through, until it is backwashed. Water that never
  * was in a bath (no treatment) passes as it is.
  */
-public class BathFilterBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
     /** Millibuckets of filtered water held for the pump. */
     public static final int BUFFER = 1000;
     /** Share of the dirt clean sand holds back in one pass. */

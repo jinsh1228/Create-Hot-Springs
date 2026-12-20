@@ -9,23 +9,24 @@ import java.util.Optional;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.createhotsprings.compat.KombinatFluids;
+import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringSource;
-import net.createkombinat.api.fluid.FluidStates;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.createhotsprings.spring.WaterTemperature;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
- * The water in a bath: how much, how warm, what is dissolved in it and which springs it came from. Water poured in mixes by amount, as
- * Kombinat mixes the state of two fluids: dissolved matter is averaged by weight and heat is kept (all water has the same specific heat).
+ * The water in a bath: how much, how warm, what is dissolved in it and which springs it came from. Water poured in mixes by amount:
+ * dissolved matter is averaged by weight and heat is kept (all water has the same specific heat).
  * Plain water dilutes the springs and is counted as the added-water share.
  */
 public final class BathWater {
@@ -50,18 +51,18 @@ public final class BathWater {
      */
     public record Incoming(Optional<SpringData> spring, double kelvin, double addedWater, double heated, boolean circulated, double dirt,
         double bacteria, double chlorine, boolean disinfectant, double additive) {
-        /** Hot spring water with its spring, plain water or Kombinat's sodium hypochlorite solution; anything else cannot go into a bath. */
+        /** Hot spring water with its spring, plain water or a tagged disinfectant; anything else cannot go into a bath. */
         public static Optional<Incoming> of(FluidStack stack) {
             if (stack.isEmpty()) {
                 return Optional.empty();
             }
-            double kelvin = FluidStates.kelvin(stack);
+            double kelvin = WaterTemperature.kelvin(stack);
             var treatment = stack.get(HSComponents.TREATMENT.get());
             if (stack.getFluid().isSame(Fluids.WATER)) {
                 double heated = treatment == null ? (kelvin > PLAIN_WATER_HEATED_KELVIN ? 1 : 0) : rewarmed(treatment, kelvin);
                 return Optional.of(carrying(Optional.empty(), kelvin, 1, heated, treatment));
             }
-            if (BuiltInRegistries.FLUID.getKey(stack.getFluid()).equals(DISINFECTANT)) {
+            if (stack.is(DISINFECTANTS)) {
                 return Optional.of(new Incoming(Optional.empty(), kelvin, 1, 0, false, 0, 0, CHLORINE_PER_DISINFECTANT, true, 0));
             }
             for (var fluid : HSFluids.all()) {
@@ -93,8 +94,7 @@ public final class BathWater {
         }
     }
 
-    /** Kombinat's sodium hypochlorite solution, the disinfectant a bath takes. */
-    public static final ResourceLocation DISINFECTANT = ResourceLocation.fromNamespaceAndPath("create_kombinat", "sodium_hypochlorite_solution");
+    public static final TagKey<Fluid> DISINFECTANTS = TagKey.create(Registries.FLUID, CreateHotSprings.id("disinfectants"));
     /**
      * mg of available chlorine one millibucket of the solution adds to a kilogram of water per millibucket of it: the solution counts as
      * 0.1% available chlorine, so that a millibucket at a time doses a bath (a real 12% solution would need fractions of a millibucket).
@@ -183,9 +183,9 @@ public final class BathWater {
         return BathHygiene.Quality.of(dirt, bacteria);
     }
 
-    /** The heat capacity of the water, J/K, as Kombinat counts it (4180 J/K per 1000 mB). */
+    /** The heat capacity of the water, J/K (4180 J/K per 1000 mB). */
     public double heatCapacity() {
-        return amount * KombinatFluids.KILOGRAMS_PER_LITRE * KombinatFluids.JOULES_PER_KILOGRAM_KELVIN / 1000.0;
+        return amount * 4180.0 / 1000.0;
     }
 
     /** Adds heat (negative cools) and returns how much was moved; the water stays liquid, between 1 °C and 99 °C. */
@@ -198,6 +198,9 @@ public final class BathWater {
         double moved = (next - kelvin) * capacity;
         if (!simulate) {
             kelvin = next;
+            if (moved > 0) {
+                heated = 1;
+            }
         }
         return moved;
     }
@@ -370,13 +373,13 @@ public final class BathWater {
         if (analysis.isEmpty()) {
             var water = new FluidStack(Fluids.WATER, size);
             water.set(HSComponents.TREATMENT.get(), treatment);
-            return FluidStates.with(water, rounded, FluidStates.pascal(water));
+            return WaterTemperature.with(water, rounded);
         }
         var fluid = analysis.get().ph() < SpringSource.ACIDIC_PH ? HSFluids.ACIDIC_HOT_SPRING_WATER : HSFluids.HOT_SPRING_WATER;
         var stack = new FluidStack(fluid.source().get(), size);
         stack.set(HSComponents.SPRING.get(), analysis.get());
         stack.set(HSComponents.TREATMENT.get(), treatment);
-        return FluidStates.with(stack, rounded, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, rounded);
     }
 
     public CompoundTag save() {

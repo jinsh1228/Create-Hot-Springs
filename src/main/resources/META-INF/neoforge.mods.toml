@@ -25,15 +25,7 @@ side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "create"
-type = "required"
+type = "optional"
 versionRange = "[${create_version},)"
-ordering = "AFTER"
-side = "BOTH"
-
-# Create: Kombinat (formerly Create: Refinery 'n' Reactors). Its own requirements, Electro Energetics and Diesel Generators, come with it.
-[[dependencies."${mod_id}"]]
-modId = "create_kombinat"
-type = "required"
-versionRange = "[${kombinat_version},)"
 ordering = "AFTER"
 side = "BOTH"

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.createhotsprings.Inspectable;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * What a notice board shows: the analysis sheet put on it, and the nearest bath's notices, temperature and state, looked at every
  * {@link #CHECK_INTERVAL} ticks.
  */
-public class NoticeBoardBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     /** Blocks around the board in which it looks for a bath's spout. */
     public static final int RANGE = 8;
     public static final int CHECK_INTERVAL = 40;

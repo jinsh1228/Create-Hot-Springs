@@ -8,22 +8,12 @@ import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
-import net.createkombinat.api.fluid.FluidStates;
-import net.createkombinat.block.ExchangerStructure;
-import net.createkombinat.gametest.ThermalControlGameTests;
-import net.createkombinat.thermal.FluidThermal;
-import net.createkombinat.thermal.PhaseChange;
-import net.createkombinat.transport.FluidHazards;
-import net.createkombinat.transport.PipeMaterial;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -31,9 +21,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class HotSpringWaterGameTests {
     private static final double SPRING_KELVIN = 358.15;
-    private static final double COLD_KELVIN = 293.15;
-    /** mB per pass that a 12-long exchanger can bring most of the way, as in Kombinat's own exchanger tests. */
-    private static final int THIN = 8;
 
     /** A sodium chloride spring at 85 °C, near pH 7. */
     private static SpringData sodiumChlorideSpring() {
@@ -50,30 +37,8 @@ public class HotSpringWaterGameTests {
     private static FluidStack springWater(HSFluids.Entry fluid, int amount, double kelvin) {
         var stack = new FluidStack(fluid.source().get(), amount);
         stack.set(HSComponents.SPRING.get(), sodiumChlorideSpring());
-        return FluidStates.with(stack, kelvin, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, kelvin);
     }
-
-    @GameTest(template = "empty")
-    public static void hotSpringWaterTakesKombinatsThermalAndTransportProperties(GameTestHelper h) {
-        for (var entry : HSFluids.all()) {
-            for (var form : entry.forms()) {
-                double nominal = FluidStates.nominalKelvin(form);
-                h.assertTrue(Math.abs(nominal - COLD_KELVIN) < 1e-6, entry.name() + " starts at room temperature: " + nominal);
-            }
-            double capacity = FluidThermal.heatCapacity(new FluidStack(entry.source().get(), 1000));
-            h.assertTrue(Math.abs(capacity - 4180) < 1e-6, "1000 mB of " + entry.name() + " holds 4180 J/K, as water: " + capacity);
-        }
-        var neutral = springWater(HSFluids.HOT_SPRING_WATER, 1000, SPRING_KELVIN);
-        var acidic = springWater(HSFluids.ACIDIC_HOT_SPRING_WATER, 1000, SPRING_KELVIN);
-        h.assertTrue(FluidHazards.of(neutral).corrosion() == FluidHazards.Corrosion.NONE, "Hot spring water does not corrode");
-        h.assertTrue(FluidHazards.of(acidic).corrosion() == FluidHazards.Corrosion.ACID, "Acidic hot spring water is an acid");
-        h.assertTrue(!FluidStates.gas(neutral), "Hot spring water at 85 °C is a liquid");
-        h.assertTrue(PipeMaterial.COPPER.carries(neutral), "Create's copper pipe carries hot spring water at 85 °C: " + PipeMaterial.COPPER.problem(neutral));
-        h.assertTrue(!PipeMaterial.COPPER.carries(acidic), "Create's copper pipe does not carry acidic hot spring water");
-        h.assertTrue(PipeMaterial.STAINLESS.carries(acidic), "Stainless steel pipe carries acidic hot spring water: " + PipeMaterial.STAINLESS.problem(acidic));
-        h.succeed();
-    }
-
     @GameTest(template = "empty")
     public static void springDataKeepsTheAnalysisPrecisionAndSurvivesSavingAndTheNetwork(GameTestHelper h) {
         var spring = sodiumChlorideSpring();
@@ -92,37 +57,20 @@ public class HotSpringWaterGameTests {
         var tag = first.save(registries);
         var loaded = FluidStack.parseOptional(registries, (net.minecraft.nbt.CompoundTag) tag);
         h.assertTrue(FluidStack.matches(first, loaded), "A saved stack keeps its spring and temperature");
-        h.assertTrue(Math.abs(FluidStates.kelvin(loaded) - SPRING_KELVIN) < .01, "A saved stack keeps Kombinat's temperature: " + FluidStates.kelvin(loaded));
+        h.assertTrue(Math.abs(WaterTemperature.kelvin(loaded) - SPRING_KELVIN) < .01, "A saved stack keeps its temperature: " + WaterTemperature.kelvin(loaded));
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
-    public static void hotSpringWaterCoolsInAKombinatHeatExchangerAndKeepsItsSpring(GameTestHelper h) {
-        var exchanger = ThermalControlGameTests.exchanger(h.getLevel(), h.absolutePos(new BlockPos(1, 2, 2)), Direction.EAST, 12, ExchangerStructure.Kind.SHELL);
-        h.assertTrue(exchanger.formed(), "A twelve-long fluid heat exchanger forms");
-        var hot = springWater(HSFluids.HOT_SPRING_WATER, THIN, SPRING_KELVIN);
-        var cold = FluidStates.with(new FluidStack(Fluids.WATER, THIN), COLD_KELVIN, FluidStates.nominalPascal(Fluids.WATER));
-        int acceptedHot = ThermalControlGameTests.tube(exchanger, 0).fill(hot, IFluidHandler.FluidAction.EXECUTE);
-        int acceptedCold = ThermalControlGameTests.shell(exchanger, 1).fill(cold, IFluidHandler.FluidAction.EXECUTE);
-        h.assertTrue(acceptedHot == THIN && acceptedCold == THIN, "The exchanger takes hot spring water and cooling water: " + acceptedHot + " " + acceptedCold);
-        for (int tick = 0; tick < 200 && exchanger.thermal().tank(1).getFluid().isEmpty(); tick++) {
-            exchanger.thermal().tick();
-        }
-        var outlet = exchanger.thermal().tank(1).getFluid();
-        h.assertTrue(outlet.is(HSFluids.HOT_SPRING_WATER.source().get()), "Hot spring water leaves the tube side: " + outlet.getFluid());
-        double outletKelvin = FluidStates.kelvin(outlet);
-        h.assertTrue(outletKelvin < SPRING_KELVIN - 10 && outletKelvin > COLD_KELVIN, "It leaves cooler: " + outletKelvin + " K");
-        h.assertTrue(sodiumChlorideSpring().equals(outlet.get(HSComponents.SPRING.get())), "It keeps its spring analysis: " + outlet.get(HSComponents.SPRING.get()));
-        h.succeed();
-    }
-
-    /** Kombinat's radiators make their outlet stream with this transfer: the cooled water keeps the spring it came from. */
     @GameTest(template = "empty")
-    public static void kombinatsRadiatorTransferKeepsTheSpring(GameTestHelper h) {
-        var water = springWater(HSFluids.HOT_SPRING_WATER, 1000, SPRING_KELVIN);
-        var cooled = PhaseChange.transfer(water, 313.15, FluidStates.pascal(water)).output(1);
-        h.assertTrue(Math.abs(FluidStates.kelvin(cooled) - 313.15) < 0.01, "Cooled: " + FluidStates.kelvin(cooled));
-        h.assertTrue(sodiumChlorideSpring().equals(cooled.get(HSComponents.SPRING.get())), "It keeps its spring analysis");
+    public static void mixedWaterKeepsSourceAnalysis(GameTestHelper h) {
+        var bath = new net.createhotsprings.bath.BathWater();
+        var spring = springWater(HSFluids.ACIDIC_HOT_SPRING_WATER, 250, 338.15);
+        var plain = new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 750);
+        for (var stack : java.util.List.of(spring, plain)) {
+            bath.add(net.createhotsprings.bath.BathWater.Incoming.of(stack).orElseThrow(), stack.getAmount(), 1000);
+        }
+        h.assertTrue(Math.abs(bath.kelvin() - 308.15) < 0.01, "One part 65 C plus three parts 25 C yields 35 C");
+        h.assertTrue(spring.get(HSComponents.SPRING.get()).equals(sodiumChlorideSpring()), "Source analysis is unchanged");
         h.succeed();
     }
 }

@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * The spring a stack of hot spring water came from, as its analysis gives it: where it rises, its temperature at the wellhead, its pH and
- * what is dissolved in each kilogram. The temperature the water has now is Kombinat's own state on the stack, not this.
+ * what is dissolved in each kilogram. The water’s current temperature is a separate component on the stack.
  * Values are rounded to the analysis precision so that water from one spring always stacks.
  */
 public record SpringData(ResourceKey<Level> dimension, int chunkX, int chunkZ, float sourceKelvin, float ph, Map<Constituent, Float> constituents) {

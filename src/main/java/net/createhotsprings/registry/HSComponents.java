@@ -2,20 +2,27 @@ package net.createhotsprings.registry;
 
 import java.util.function.Supplier;
 
+import com.mojang.serialization.Codec;
+
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.Treatment;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Data components on hot spring water stacks. Kombinat's temperature and pressure sit next to these. */
+/** Data components on water stacks. */
 public final class HSComponents {
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, CreateHotSprings.MOD_ID);
 
     public static final Supplier<DataComponentType<SpringData>> SPRING = COMPONENTS.registerComponentType("spring",
         builder -> builder.persistent(SpringData.CODEC).networkSynchronized(SpringData.STREAM_CODEC));
+
+    /** The current water temperature in kelvin. */
+    public static final Supplier<DataComponentType<Double>> TEMPERATURE_K = COMPONENTS.registerComponentType("temperature_k",
+        builder -> builder.persistent(Codec.DOUBLE).networkSynchronized(ByteBufCodecs.DOUBLE));
 
     /** On water drained from a bath: what was done to it and how clean it is. */
     public static final Supplier<DataComponentType<Treatment>> TREATMENT = COMPONENTS.registerComponentType("treatment",

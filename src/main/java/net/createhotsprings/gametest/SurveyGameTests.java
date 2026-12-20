@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.simibubi.create.AllBlocks;
+
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlocks;
@@ -42,7 +42,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class SurveyGameTests {
-    private static SpringSource spring(ResourceKey<Level> dimension, ChunkPos chunk, double celsius, boolean artesian) {
+    static SpringSource spring(ResourceKey<Level> dimension, ChunkPos chunk, double celsius, boolean artesian) {
         var data = new SpringData(dimension, chunk.x, chunk.z, (float) (celsius + 273.15), 6.8f,
             Map.of(Constituent.CALCIUM, 420f, Constituent.SODIUM, 300f, Constituent.SULFATE, 1500f, Constituent.METASILICIC_ACID, 60f));
         return new SpringSource(data, 4, artesian, SpringRegion.ARID, SpringArchetype.SULFATE);
@@ -107,7 +107,7 @@ public class SurveyGameTests {
         var source = spring(level.dimension(), chunk, 52, false);
         SpringSources.get(level).place(chunk, Optional.of(source));
         h.setBlock(new BlockPos(2, 1, 2), Blocks.BEDROCK);
-        h.setBlock(new BlockPos(2, 2, 2), AllBlocks.FLUID_PIPE.get().getAxisState(Direction.Axis.Y));
+        h.setBlock(new BlockPos(2, 2, 2), Blocks.LIGHTNING_ROD.defaultBlockState());
         h.setBlock(wellheadPos, HSBlocks.WELLHEAD.get());
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(wellheadPos)), Direction.EAST, h.absolutePos(wellheadPos), false);

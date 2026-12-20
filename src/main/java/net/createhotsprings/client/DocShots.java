@@ -26,13 +26,12 @@ import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.createhotsprings.yubatake.YubatakeBlockEntity;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
@@ -145,7 +144,7 @@ public final class DocShots {
     /**
      * "baths": [{"spout": [x, y, z], "celsius": 41, "amount": 9000, "analyzed": true}] fills the bath of that spout with the water of the
      * spring under the spout's chunk, at that temperature, and posts its analysis. Optional: "water" (mB of plain water then added),
-     * "disinfectant" (mB of sodium hypochlorite solution then added), "overflow" (mB of spring water poured into the full bath, so that it
+     * "overflow" (mB of spring water poured into the full bath, so that it
      * flows through), "dirt" and "bacteria" (as standing would leave them), "footBath" (true makes it a foot bath) and "yunohana" (that many
      * dissolved at the spout).
      */
@@ -169,15 +168,11 @@ public final class DocShots {
                 spout.refreshShape();
                 var water = new FluidStack(source.get().fluid().source().get(), entry.get("amount").getAsInt());
                 water.set(HSComponents.SPRING.get(), source.get().data());
-                water = FluidStates.with(water, entry.get("celsius").getAsDouble() + 273.15, FluidStates.pascal(water));
+                water = WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
                 spout.pour(water.copy(), IFluidHandler.FluidAction.EXECUTE);
                 if (entry.has("water")) {
                     var plain = new FluidStack(Fluids.WATER, entry.get("water").getAsInt());
-                    spout.pour(FluidStates.with(plain, 298.15, FluidStates.pascal(plain)), IFluidHandler.FluidAction.EXECUTE);
-                }
-                if (entry.has("disinfectant")) {
-                    var solution = new FluidStack(BuiltInRegistries.FLUID.get(BathWater.DISINFECTANT), entry.get("disinfectant").getAsInt());
-                    spout.pour(FluidStates.with(solution, 298.15, FluidStates.pascal(solution)), IFluidHandler.FluidAction.EXECUTE);
+                    spout.pour(WaterTemperature.with(plain, 298.15), IFluidHandler.FluidAction.EXECUTE);
                 }
                 if (entry.has("overflow")) {
                     spout.pour(water.copyWithAmount(entry.get("overflow").getAsInt()), IFluidHandler.FluidAction.EXECUTE);
@@ -221,7 +216,7 @@ public final class DocShots {
                     }
                     var water = new FluidStack(source.get().fluid().source().get(), YubatakeBlockEntity.CAPACITY);
                     water.set(HSComponents.SPRING.get(), source.get().data());
-                    water = FluidStates.with(water, entry.get("celsius").getAsDouble() + 273.15, FluidStates.pascal(water));
+                    water = WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
                     int gather = entry.has("gather") ? entry.get("gather").getAsInt() : 0;
                     for (int i = 0; i < entry.get("count").getAsInt(); i++) {
                         if (!(level.getBlockEntity(pos) instanceof YubatakeBlockEntity trough)) {
@@ -506,14 +501,7 @@ public final class DocShots {
                 }
                 if (current.has("ponder")) {
                     var p = current.getAsJsonObject("ponder");
-                    var ui = net.createmod.ponder.foundation.ui.PonderUI.of(ResourceLocation.parse(p.get("id").getAsString()));
-                    mc.setScreen(ui);
-                    for (int i = 0; i < (p.has("scene") ? p.get("scene").getAsInt() : 0); i++) {
-                        ui.mouseScrolled(0, 0, 0, -1);
-                    }
-                    if (p.has("time")) {
-                        ui.seekToTime(p.get("time").getAsInt());
-                    }
+                    CreatePonder.open(mc, p);
                 }
                 delay = current.has("openWait") ? current.get("openWait").getAsInt() : 20;
             }
@@ -538,7 +526,7 @@ public final class DocShots {
             }
             case 3 -> {
                 mc.getToasts().clear();
-                if (mc.gui != null) {
+                if (mc.gui != null && !current.has("keepChat")) {
                     mc.gui.getChat().clearMessages(false);
                 }
                 delay = 2;

@@ -11,13 +11,13 @@
       "item": "minecraft:glass"
     },
     "P": {
-      "item": "create:fluid_pipe"
+      "item": "minecraft:lightning_rod"
     },
     "S": {
       "item": "minecraft:sand"
     },
     "C": {
-      "item": "create:copper_casing"
+      "item": "minecraft:copper_block"
     }
   },
   "result": {

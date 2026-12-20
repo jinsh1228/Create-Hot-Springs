@@ -8,7 +8,7 @@ import net.createhotsprings.registry.HSFluids;
  * pool (野湯) that the world generator digs over it.
  */
 public record SpringSource(SpringData data, int yield, boolean artesian, SpringRegion region, SpringArchetype archetype, boolean exposed) {
-    /** Springs below this pH are acidic water, which Kombinat lets corrode copper. */
+    /** Springs below this pH use the acidic water fluid. */
     public static final float ACIDIC_PH = 3;
     /** The most a full spring gives, as a multiple of its yield. */
     public static final int MAX_RATE_FACTOR = 2;

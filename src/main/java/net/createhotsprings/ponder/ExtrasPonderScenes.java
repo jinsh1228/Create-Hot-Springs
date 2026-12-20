@@ -16,7 +16,7 @@ import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.yubatake.YubatakeBlock;
 import net.createhotsprings.yubatake.YubatakeBlockEntity;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -55,7 +55,7 @@ public final class ExtrasPonderScenes {
     private static FluidStack water(SpringData spring, int amount, double kelvin) {
         var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
         stack.set(HSComponents.SPRING.get(), spring);
-        return FluidStates.with(stack, kelvin, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, kelvin);
     }
 
     private static void pour(CreateSceneBuilder scene, int amount, double kelvin) {

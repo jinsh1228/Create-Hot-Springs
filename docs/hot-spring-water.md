@@ -4,16 +4,16 @@
 
 ## 流体
 
-| ID | 表示名 | 腐食の分類（Kombinat） | 用途 |
-| --- | --- | --- | --- |
-| `create_hot_springs:hot_spring_water` | 温泉水 | なし | 酸性泉以外の温泉水 |
-| `create_hot_springs:acidic_hot_spring_water` | 酸性の温泉水 | 酸 | pH 3未満の酸性泉 |
+| ID | 表示名 | 用途 |
+| --- | --- | --- |
+| `create_hot_springs:hot_spring_water` | 温泉水 | 酸性泉以外の温泉水 |
+| `create_hot_springs:acidic_hot_spring_water` | 酸性の温泉水 | pH 3未満の酸性泉 |
 
-- どちらも密度1.0 kg/L、比熱4180 J/(kg·K)で、Kombinatへ登録しています（`FluidStates.registerThermal`。温度・圧力の情報がない温泉水は20 ℃・1気圧）。
-- 腐食の分類は `FluidStates.registerTransport` で登録しています。酸性の温泉水はCreateの銅管・流体タンクを傷めるので、Kombinatのステンレス鋼管など酸に耐える配管とタンクで運びます。温泉水（酸性でないもの）は、85 ℃でもCreateの銅管で運べます。
+- どちらもCreateの配管・タンクで扱えます。このMODでは配管の腐食を計算しません。
+- 現在の湯温は `create_hot_springs:temperature_k` に保存し、通信でも同期します。値がないときは源泉の泉温、普通の水は25 ℃です。
 - 浴槽の排水口から出た温泉水と水は、`create_hot_springs:treatment`（加水・加温の割合、汚れ・細菌・残留塩素、出たときの湯温）も持ちます（[湯の劣化と手入れ](bath-care.md#掲示)）。値が違うスタックはタンクの中で合流しません。
-- 温泉水の温度・圧力はKombinatの `create_kombinat:temperature_k`・`pressure_pa` に持ちます。Kombinatの熱交換器やラジエーターで冷やすと、温度が下がり、源泉のデータはそのまま残ります。湯温は、浴槽へ注ぐ前にこうして整えます（[入浴と効能](bathing.md#湯温)）。
-- 相変化の物性（沸点・蒸発熱）は登録していないので、Kombinatの中で温泉水は沸騰しません。源泉は最高98 ℃です（[源泉の分布](../DESIGN.md#sources)）。
+- 浴槽では水量で重み付けして混ぜます。65 ℃の湯250 mBと25 ℃の水750 mBなら35 ℃です。加水では成分も薄まります。薄めずに冷ますには湯畑を使います。
+- 冷鉱泉は[追い焚き](bath-care.md#熱のやり取り)で温めます。配管やタンクでは自然放熱しません。
 - 色は水のテクスチャに薄い青（酸性は薄い緑）を重ねたものです。泉質ごとの色（硫黄泉の白濁など）は後の段階で付けます。
 
 ## 源泉のデータ（`create_hot_springs:spring`）
@@ -23,7 +23,7 @@
 | 項目 | 内容 |
 | --- | --- |
 | `dimension`・`chunk_x`・`chunk_z` | 源泉のある次元とチャンク |
-| `source_kelvin` | 井戸頭で湧き出たときの温度（K）。今の温度はKombinatの温度の方 |
+| `source_kelvin` | 井戸頭で湧き出たときの温度（K）。今の温度は temperature_k |
 | `ph` | 湧出時のpH（0〜14） |
 | `constituents` | 成分ごとの量。温泉水1 kgあたりのmg（ラドンだけBq） |
 
@@ -46,7 +46,5 @@ GameTest `HotSpringWaterGameTests`（`./gradlew runGameTestServer`）で次を�
 
 | テスト | 確かめること |
 | --- | --- |
-| `hotSpringWaterTakesKombinatsThermalAndTransportProperties` | 標準の温度、熱容量（1000 mBで4180 J/K）、腐食の分類、銅管とステンレス鋼管で運べるか |
+| `mixedWaterKeepsSourceAnalysis` | 加水後の湯温と元の源泉分析値 |
 | `springDataKeepsTheAnalysisPrecisionAndSurvivesSavingAndTheNetwork` | 0.01単位の丸め、保存・通信で分析値が変わらないこと、同じ源泉のスタックが合流すること |
-| `hotSpringWaterCoolsInAKombinatHeatExchangerAndKeepsItsSpring` | 85 ℃の温泉水8 mBを、Kombinatの熱交換器（長さ12）で20 ℃の水8 mBと熱交換すると、10 ℃以上冷えて出口に出て、源泉のデータが残ること |
-| `kombinatsRadiatorTransferKeepsTheSpring` | Kombinatのラジエーターと同じ温度の移し方（`PhaseChange.transfer`）で温泉水を40 ℃にすると、源泉のデータが残ること |

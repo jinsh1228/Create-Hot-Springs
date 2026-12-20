@@ -72,22 +72,17 @@ configurations {
     createDistribution {
         canBeConsumed = false
     }
-    implementation.extendsFrom(createDistribution)
+    compileOnly.extendsFrom(createDistribution)
+    if (!providers.gradleProperty("standalone").isPresent()) {
+        runtimeOnly.extendsFrom(createDistribution)
+    }
 }
 
-def kombinatDir = file(providers.gradleProperty("kombinatDir").getOrElse("../chemicreate-sub"))
-def kombinatBuild = gradle.includedBuilds.find { it.projectDir.canonicalFile == kombinatDir.canonicalFile }
-// Kombinat's public API (net.createkombinat.api) is its own source set: the Kombinat jar carries it at runtime, this jar at compile time.
-def kombinatApiJar = new File(kombinatDir, "build/libs/create_kombinat-api-${kombinat_version}.jar")
 tasks.withType(JavaCompile).configureEach {
-    dependsOn kombinatBuild.task(":apiJar")
     options.encoding = "UTF-8"
 }
 
 dependencies {
-    // Substituted by the included build of ../chemicreate-sub (settings.gradle).
-    implementation("net.createkombinat:create-kombinat:${kombinat_version}") { transitive = false }
-    compileOnly(files(kombinatApiJar))
     createDistribution("maven.modrinth:create:${create_version_id}") { transitive = false }
     // Compile against the same Ponder, Flywheel and Registrate bundled at runtime.
     compileOnly(files(provider {
@@ -95,9 +90,6 @@ dependencies {
             include "META-INF/jarjar/*.jar"
         }.files
     }))
-    // Kombinat needs these at runtime; Hot Springs does not use them directly.
-    runtimeOnly("maven.modrinth:create-electro-energetics:${electroenergetics_version}") { transitive = false }
-    runtimeOnly("maven.modrinth:create-diesel-generators:${cdg_version_id}") { transitive = false }
 }
 
 tasks.named("processResources", ProcessResources).configure {
@@ -111,7 +103,6 @@ tasks.named("processResources", ProcessResources).configure {
         minecraft_version: minecraft_version,
         neo_version: neo_version,
         create_version: create_version,
-        kombinat_version: kombinat_version
     ]
     inputs.properties replaceProperties
     filesMatching("META-INF/neoforge.mods.toml") {

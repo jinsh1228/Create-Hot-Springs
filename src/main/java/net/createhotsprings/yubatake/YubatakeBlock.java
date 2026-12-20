@@ -91,7 +91,7 @@ public class YubatakeBlock extends BaseEntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new YubatakeBlockEntity(pos, state);
+        return HSBlockEntities.YUBATAKE.get().create(pos, state);
     }
 
     @Override

@@ -1,10 +1,8 @@
 package net.createhotsprings.client;
 
 import net.createhotsprings.CreateHotSprings;
-import net.createhotsprings.ponder.HotSpringsPonderPlugin;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSFluids;
-import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -28,7 +26,9 @@ public class HotSpringsClient {
     }
 
     private static void setup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> PonderIndex.addPlugin(new HotSpringsPonderPlugin()));
+        if (CreateHotSprings.hasCreate()) {
+            event.enqueueWork(CreatePonder::register);
+        }
     }
 
     private static void renderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -37,7 +37,7 @@ public class HotSpringsClient {
         event.registerBlockEntityRenderer(HSBlockEntities.YUBATAKE.get(), YubatakeRenderer::new);
     }
 
-    /** Hot spring water is drawn with the tinted water textures, as Kombinat's process liquids are. */
+    /** Hot spring water is drawn with the tinted water textures. */
     private static void fluids(RegisterClientExtensionsEvent event) {
         for (var fluid : HSFluids.all()) {
             event.registerFluidType(new IClientFluidTypeExtensions() {

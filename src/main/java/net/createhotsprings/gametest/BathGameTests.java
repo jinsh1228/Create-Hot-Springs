@@ -4,9 +4,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
-import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
@@ -24,7 +21,7 @@ import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringType;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,7 +30,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -50,10 +46,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class BathGameTests {
     /** The spout in the west rim of a 3×3 bath one block deep: inside x 2..4, z 1..3 at y 2, floor at y 1. */
-    private static final BlockPos SPOUT = new BlockPos(1, 2, 2);
-    private static final BlockPos DRAIN = new BlockPos(3, 1, 2);
+    static final BlockPos SPOUT = new BlockPos(1, 2, 2);
+    static final BlockPos DRAIN = new BlockPos(3, 1, 2);
 
-    private static void buildBath(GameTestHelper h) {
+    static void buildBath(GameTestHelper h) {
         for (int x = 1; x <= 5; x++) {
             for (int z = 0; z <= 4; z++) {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.SMOOTH_STONE);
@@ -72,29 +68,29 @@ public class BathGameTests {
     static FluidStack hotSpringWater(SpringData spring, int amount, double kelvin) {
         var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
         stack.set(HSComponents.SPRING.get(), spring);
-        return FluidStates.with(stack, kelvin, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, kelvin);
     }
 
     static FluidStack water(int amount, double kelvin) {
         var stack = new FluidStack(Fluids.WATER, amount);
-        return FluidStates.with(stack, kelvin, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, kelvin);
     }
 
-    private static BathSpoutBlockEntity spout(GameTestHelper h) {
+    static BathSpoutBlockEntity spout(GameTestHelper h) {
         return (BathSpoutBlockEntity) h.getBlockEntity(SPOUT);
     }
 
-    private static IFluidHandler inlet(GameTestHelper h, Direction side) {
+    static IFluidHandler inlet(GameTestHelper h, Direction side) {
         return h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(SPOUT), side);
     }
 
-    private static void assertBalanced(GameTestHelper h, BathSpoutBlockEntity spout) {
+    static void assertBalanced(GameTestHelper h, BathSpoutBlockEntity spout) {
         var ledger = spout.ledger();
         long accounted = spout.water().amount() + ledger.drained() + ledger.toDrains() + ledger.spilled();
         h.assertTrue(ledger.poured() == accounted, "Every millibucket is accounted for: " + ledger + " holding " + spout.water().amount());
     }
 
-    private static void near(GameTestHelper h, double actual, double expected, double tolerance, String what) {
+    static void near(GameTestHelper h, double actual, double expected, double tolerance, String what) {
         h.assertTrue(Math.abs(actual - expected) <= tolerance, what + ": " + actual + " (expected " + expected + ")");
     }
 
@@ -150,6 +146,7 @@ public class BathGameTests {
                 out = below.drain(2000, IFluidHandler.FluidAction.EXECUTE);
                 h.assertTrue(out.getAmount() == 2000 && spout.water().amount() == 7000, "Set to drain, the bath water itself: " + spout.water().amount());
                 h.assertTrue(spout.ledger().drained() == 2000, "counted as drained");
+                drain.setMode(DrainMode.CLOSED); // Keep gravity drainage off during the resizing checks.
                 assertBalanced(h, spout);
                 // A block set into the bath makes it smaller: 8 cells hold 8000 mB.
                 h.setBlock(new BlockPos(3, 2, 3), Blocks.STONE);
@@ -312,29 +309,56 @@ public class BathGameTests {
             .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = "bath_create_pump", timeoutTicks = 400)
-    public static void aCreatePumpFillsTheBathThroughTheSpout(GameTestHelper h) {
+    @GameTest(template = "empty", batch = "standalone_well", timeoutTicks = 120)
+    public static void poweredWellFeedsBathAndStops(GameTestHelper h) {
         buildBath(h);
-        var spring = chloride(h, 68);
-        var pump = SPOUT.above();
-        var tank = pump.above();
-        var cog = SPOUT.west().above();
-        var motor = SPOUT.west();
-        h.setBlock(tank, AllBlocks.FLUID_TANK.get());
-        h.setBlock(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(BlockStateProperties.FACING, Direction.DOWN));
-        h.setBlock(cog, AllBlocks.COGWHEEL.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
-        h.setBlock(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP));
-        h.runAfterDelay(4, () -> {
-            ((FluidTankBlockEntity) h.getBlockEntity(tank)).getTankInventory()
-                .fill(hotSpringWater(spring, 4000, 314.15), IFluidHandler.FluidAction.EXECUTE);
-            ((CreativeMotorBlockEntity) h.getBlockEntity(motor)).generatedSpeed.setValue(256);
+        var well = SPOUT.west();
+        var level = h.getLevel();
+        var chunk = new net.minecraft.world.level.ChunkPos(h.absolutePos(well));
+        var spring = SurveyGameTests.spring(level.dimension(), chunk, 41, false);
+        net.createhotsprings.spring.SpringSources.get(level).place(chunk, java.util.Optional.of(spring));
+        h.setBlock(well.below(2), Blocks.BEDROCK);
+        h.setBlock(well.below(), Blocks.LIGHTNING_ROD);
+        h.setBlock(well, HSBlocks.WELLHEAD.get());
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(spout(h).water().amount() == 0, "An unpowered non-artesian well is idle");
+            h.setBlock(well.above(), Blocks.REDSTONE_BLOCK);
         });
-        h.succeedWhen(() -> {
-            var spout = spout(h);
-            h.assertTrue(spout.water().amount() >= 1000, "The pump fills the bath: " + spout.water().amount());
-            h.assertTrue(spout.water().mainSpring().isPresent(), "with the spring's water");
-            near(h, spout.water().kelvin(), 314.15, 0.2, "at its temperature");
-            assertBalanced(h, spout);
+        h.runAfterDelay(25, () -> {
+            var bath = spout(h);
+            int amount = bath.water().amount();
+            h.assertTrue(amount > 0 && amount <= 21 * spring.yield(), "Flow bounded by natural yield: " + amount);
+            near(h, bath.water().kelvin(), 314.15, 0.25, "Water reaches the bath at spring temperature");
+            h.setBlock(well.above(), Blocks.AIR);
+            h.runAfterDelay(10, () -> {
+                h.assertTrue(bath.water().amount() == amount, "Removing signal stops the well");
+                assertBalanced(h, bath);
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "standalone_filter", timeoutTicks = 120)
+    public static void filterUnderDrainCirculatesWithoutLoss(GameTestHelper h) {
+        buildBath(h);
+        h.setBlock(DRAIN, HSBlocks.BATH_DRAIN.get());
+        h.setBlock(DRAIN.below(), HSBlocks.BATH_FILTER.get());
+        h.runAfterDelay(5, () -> {
+            var bath = spout(h);
+            bath.pour(hotSpringWater(chloride(h, 41), 2000, 314.15), IFluidHandler.FluidAction.EXECUTE);
+            bath.soil(50, 0);
+            var drain = (BathDrainBlockEntity) h.getBlockEntity(DRAIN);
+            drain.setMode(DrainMode.DRAIN);
+            h.runAfterDelay(25, () -> {
+                h.assertTrue(bath.water().amount() == 2000 && bath.water().dirt() < 50, "Filter removes dirt without losing water");
+                assertBalanced(h, bath);
+                h.setBlock(DRAIN.below(), Blocks.AIR);
+                h.runAfterDelay(12, () -> {
+                    h.assertTrue(bath.water().amount() < 2000, "Open outlet drains by gravity");
+                    assertBalanced(h, bath);
+                    h.succeed();
+                });
+            });
         });
     }
 }

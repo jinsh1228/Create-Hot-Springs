@@ -47,7 +47,8 @@ public final class SpringSources extends SavedData {
     private record Pumped(long tick, int amount) {
     }
 
-    private SpringSources(ServerLevel level) {
+    /** Creates isolated state for tests. Live worlds use get(level). */
+    public SpringSources(ServerLevel level) {
         this.level = level;
     }
 

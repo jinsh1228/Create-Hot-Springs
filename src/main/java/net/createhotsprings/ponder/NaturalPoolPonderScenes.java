@@ -9,7 +9,7 @@ import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
@@ -35,7 +35,7 @@ public final class NaturalPoolPonderScenes {
             vent.refreshShape();
             var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
             stack.set(HSComponents.SPRING.get(), SULFUR);
-            vent.pour(FluidStates.with(stack, kelvin, FluidStates.pascal(stack)), IFluidHandler.FluidAction.EXECUTE);
+            vent.pour(WaterTemperature.with(stack, kelvin), IFluidHandler.FluidAction.EXECUTE);
         });
     }
 

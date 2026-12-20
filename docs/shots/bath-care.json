@@ -55,7 +55,6 @@
       "amount": 13000,
       "analyzed": true,
       "water": 1500,
-      "disinfectant": 3,
       "dirt": 38,
       "bacteria": 24
     },
@@ -144,7 +143,7 @@
         68,
         68
       ],
-      "wait": 330,
+      "wait": 805,
       "output": "docs/images/ponder-bath-care.png",
       "width": 800
     }

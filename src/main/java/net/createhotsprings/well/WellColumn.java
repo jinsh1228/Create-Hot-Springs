@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The well's casing: Create pipes stacked straight from the block above bedrock to the block under the wellhead (DESIGN.md 5.1). Water does
+ * The well's casing: Vertical lightning rods or Create pipes stacked straight from the block above bedrock to the block under the wellhead (DESIGN.md 5.1). Water does
  * not flow through it, so it only has to be whole.
  */
 public final class WellColumn {
@@ -70,20 +70,30 @@ public final class WellColumn {
 
     /**
      * Whether a block is a straight vertical length of Create pipe: a copper pipe or an encased pipe with no sideways connection, or a glass
-     * pipe standing upright. Kombinat's pipes inherit these. Pumps, valves and tanks are not pipes here.
+     * pipe standing upright. Pumps, valves and tanks are not pipes here.
      */
     public static Problem pipe(BlockState state) {
-        var block = state.getBlock();
-        if (block instanceof FluidPipeBlock) {
-            return sideways(state, PipeBlock.PROPERTY_BY_DIRECTION) ? Problem.BRANCHED : Problem.WHOLE;
+        if (state.is(Blocks.LIGHTNING_ROD)) {
+            return state.getValue(net.minecraft.world.level.block.LightningRodBlock.FACING).getAxis() == Direction.Axis.Y
+                ? Problem.WHOLE : Problem.BRANCHED;
         }
-        if (block instanceof EncasedPipeBlock) {
-            return sideways(state, EncasedPipeBlock.FACING_TO_PROPERTY_MAP) ? Problem.BRANCHED : Problem.WHOLE;
+        return net.createhotsprings.CreateHotSprings.hasCreate() ? CreatePipes.check(state) : Problem.NOT_A_PIPE;
+    }
+
+    private static final class CreatePipes {
+        static Problem check(BlockState state) {
+            var block = state.getBlock();
+            if (block instanceof FluidPipeBlock) {
+                return sideways(state, PipeBlock.PROPERTY_BY_DIRECTION) ? Problem.BRANCHED : Problem.WHOLE;
+            }
+            if (block instanceof EncasedPipeBlock) {
+                return sideways(state, EncasedPipeBlock.FACING_TO_PROPERTY_MAP) ? Problem.BRANCHED : Problem.WHOLE;
+            }
+            if (block instanceof GlassFluidPipeBlock) {
+                return state.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y ? Problem.WHOLE : Problem.BRANCHED;
+            }
+            return Problem.NOT_A_PIPE;
         }
-        if (block instanceof GlassFluidPipeBlock) {
-            return state.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y ? Problem.WHOLE : Problem.BRANCHED;
-        }
-        return Problem.NOT_A_PIPE;
     }
 
     private static boolean sideways(BlockState state, java.util.Map<Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> properties) {

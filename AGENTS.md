@@ -1,6 +1,6 @@
-# Create: Hot Springs 開発規約
+# Japanese Hot Springs 開発規約
 
-Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery 'n' Reactors／RnR）](https://github.com/Chemi-Create-Team/chemicreate-sub) のアドオンです。機能を変更する前に、本書と [DESIGN.md](DESIGN.md)、隣の `../chemicreate-sub/AGENTS.md` と `DESIGN.md` を読みます。ユーザー指定を優先し、親の規約から外れる場合は DESIGN.md の該当節へ理由を残します。
+Japanese Hot Springs（CHS）はNeoForge単体で動く温泉MODです。Createは任意連携です。機能の変更前に本書と[DESIGN.md](DESIGN.md)を読みます。
 
 本書の構成は Create: Frontier Science（CFS）の `AGENTS.md` に合わせています。
 
@@ -12,9 +12,6 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 | 今後の計画 | [DESIGN.mdのロードマップ](DESIGN.md#roadmap)。規模が大きくなったら `ROADMAP.md` へ分ける |
 | 履歴・引き継ぎ | `CHANGELOG.md`（最初の機能追加で作成）、`docs/archive/`。当時の未実装・旧数値を現行仕様と混同しない |
 | ID・版 | `gradle.properties` と `CreateHotSprings.MOD_ID`。mod ID `create_hot_springs`、Java `net.createhotsprings`、作者 jin、ライセンスMIT（2026-12-19決定）。[版の管理](#版の管理) |
-| 親MOD | mod ID `create_kombinat`、Java `net.createkombinat`、公開APIは `net.createkombinat.api`（API JAR `create_kombinat-api-<版>.jar`）。ユーザーは「Create: RnR」と呼ぶ。旧mod ID `create_refinery_n_reactors` は親の互換処理が新IDへ読み替えるので、CHSは新IDだけを参照する |
-| 親の取り込み | 隣の `../chemicreate-sub` の複合ビルド（`-PkombinatDir=<パス>` で変更可）。ビルドは `gradle.properties` の `kombinat_ref` の親コミットで行う。Kombinatは変更しない（公開APIの追加も含む。2026-12-20のユーザー指示で、2026-12-19の「公開APIを追加してよい」を取り消した）。CHSはKombinatの既存の公開API（`net.createkombinat.api`）とCHS側の実装だけで作り、Kombinatの変更が要る機能は作らないか、CHSだけでできる形に変える（[DESIGN.md](DESIGN.md#open-questions)） |
-| 温度の扱い | 流体の温度・圧力は親の `FluidStates`（`create_kombinat:temperature_k`・`pressure_pa`）を使う。CHS独自の温度コンポーネントや段階を作らない |
 | 登録・整形 | `registry/HS*`。通常の整形、1文1行、波括弧を省略しない。親の詰めた書き方へ合わせない |
 | 生成物 | GameTestの構造（`data/create_hot_springs/structure/*.nbt`）は `tools/make_test_structure.py`、Ponderの構造（`assets/create_hot_springs/ponder/*.nbt`）は `tools/make_ponder_structures.py`、テクスチャ（`textures/**/*.png` と `art/*/` の写し）は `tools/generate_textures.py`、文書の画像は `docs/shots/*.json` と `tools/doc_shots.py` が正本。言語ファイルは今は `assets/create_hot_springs/lang/*.json` を直接編集し、ブロック・アイテムが増えたら `tools/generate_assets.py` と `tools/lang.py` を作って正本を移す。生成済みのリソースを手で直さない |
 
@@ -36,10 +33,10 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 
 詳細と根拠は [DESIGN.md](DESIGN.md) です。ここには、実装の都合で崩してはいけない要点だけを挙げます。
 
-- 親の[開発者の必須方針](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/DESIGN.md#developer-policy)（独自GUI禁止、1ブロック完結禁止、Create標準の搬送、ゴーグルと標準表示、Createらしさ、動き）を引き継ぐ。浴槽・井戸も複数ブロックで組み（井戸は岩盤から垂直に積んだCreateの配管と地上の井戸頭。ユーザー指定）、操作はワールド内の物理操作とCreate標準のValue Settingsで行う。
+- 井戸・浴槽は複数ブロックを組み合わせ、ワールド内で操作します。Createへの参照は任意連携のクラスに分離します。通常構成と `-Pstandalone` の両方でGameTestを実行します。
 - 源泉は世界のシードとチャンク座標から決まる値で、同じワールドなら何度読み込んでも同じ結果になる。チャンク生成時に置くのは、地表に湧く源泉の野湯（湯だまりと湧出口）だけで、そのチャンクの中に収める（2026-12-20のユーザー指定）。ワールドの全面探索を行わない。ワールド生成のスレッドからはレベルの保存データに触れず、`SpringSources.generated` で源泉を計算し直す。採取した源泉の状態（過剰揚湯による水位など）だけを保存する。[源泉の分布](DESIGN.md#sources)
 - 泉質は成分の値（mg/kg）から鉱泉分析法指針（平成26年改訂）の基準で判定し、泉質名も実際の命名規則で作る。泉質を成分と無関係なラベルとして持たない。基準値・適応症を変える場合は、出典を DESIGN.md に示す。[泉質と効能](DESIGN.md#spring-types)
-- 温度はKombinatの共通システムに合わせる。温泉水は親の `FluidStates.registerThermal`・`registerTransport` で登録し、親の熱交換器・ラジエーター・タンクの加熱がそのまま働くようにする（Kombinatは配管・タンクの自然放熱を廃止しているので、湯が冷めるのは浴槽だけ）。CHS専用の加熱器・冷却器は、既存設備で表現できない役割があるときだけ追加する。[温度の調整](DESIGN.md#temperature)
+- 温度はWaterTemperatureで扱い、源泉の分析値から独立させます。[温度の調整](DESIGN.md#temperature)
 - 効能はゲームの効果として表し、病名を効果名やツールチップに使わない。文書と説明文には「ゲーム上の表現であり、医学的な効果を示すものではない」旨を残す。
 - 浴槽の湯は物資として扱う。注いだ量・排水量・かけ流しの溢水量・塩素の投入量を保存し、構造変更・解体・再読み込みで複製・無言の消失・二重処理を起こさない。
 - 劣化と衛生（放熱・汚れ・細菌・残留塩素・成分の老化）は、浴槽ごとに少数の状態量を一定間隔でまとめて更新する。毎tickの全浴槽計算・ブロック単位の流体シミュレーションをしない。
@@ -72,7 +69,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots
 python3 tools/doc_shots.py docs/shots/pool.json
 ```
 
-GameTestは `net.createhotsprings.gametest` に置き、Kombinatの設備を組む補助（`net.createkombinat.gametest.ThermalControlGameTests` など）を使ってよい。構造は `empty`（16×5×5、石の床）を使う。
+GameTestは `net.createhotsprings.gametest` に置き、構造は `empty`（16×5×5、石の床）を使う。
 
 ## アート制作
 

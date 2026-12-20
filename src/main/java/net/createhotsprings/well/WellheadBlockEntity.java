@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.createhotsprings.Inspectable;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
@@ -13,7 +13,7 @@ import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,7 +39,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * spring flow into neighbouring tanks by itself, and shows the well on Create's goggles. It holds no water of its own: what a pump drains is
  * made from the spring as it is that tick, at the temperature the spring's water level gives.
  */
-public class WellheadBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public class WellheadBlockEntity extends BlockEntity implements Inspectable {
     /** Ticks between checks of the column when nothing tells the wellhead it changed (DESIGN.md 5.1). */
     public static final int CHECK_INTERVAL = 100;
     /** Ticks over which the shown rate is averaged and the goggles are brought up to date. */
@@ -141,12 +141,13 @@ public class WellheadBlockEntity extends BlockEntity implements IHaveGoggleInfor
     /** An artesian spring that no pump drew from last tick pushes part of its yield into the tanks beside the wellhead. */
     private void flowByItself(ServerLevel server, long now) {
         var source = flowingSource();
-        if (source.isEmpty() || !source.get().artesian() || lastDrained >= now - 1) {
+        boolean powered = server.hasNeighborSignal(worldPosition);
+        if (source.isEmpty() || (!powered && !source.get().artesian()) || lastDrained >= now - 1) {
             return;
         }
         var sources = SpringSources.get(server);
         var chunk = new ChunkPos(worldPosition);
-        int left = Math.min(source.get().artesianFlow(), sources.available(chunk, source.get()));
+        int left = Math.min(powered ? source.get().yield() : source.get().artesianFlow(), sources.available(chunk, source.get()));
         for (var direction : Direction.values()) {
             if (left <= 0 || direction == Direction.DOWN) {
                 continue;
@@ -174,7 +175,7 @@ public class WellheadBlockEntity extends BlockEntity implements IHaveGoggleInfor
         stack.set(HSComponents.SPRING.get(), source.data());
         // A tenth of a kelvin, so that water drawn a moment apart stacks.
         double kelvin = Math.round(SpringSources.get(server).outletKelvin(new ChunkPos(worldPosition), source) * 10) / 10.0;
-        return FluidStates.with(stack, kelvin, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, kelvin);
     }
 
     private FluidStack take(int max, IFluidHandler.FluidAction action) {

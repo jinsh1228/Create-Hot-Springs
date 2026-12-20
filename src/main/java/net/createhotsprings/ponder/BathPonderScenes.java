@@ -10,7 +10,7 @@ import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -37,7 +37,7 @@ public final class BathPonderScenes {
     private static FluidStack hotSpringWater(int amount) {
         var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
         stack.set(HSComponents.SPRING.get(), SPRING);
-        return FluidStates.with(stack, 315.15, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, 315.15);
     }
 
     /** The water as days of standing would leave it (Ponder's world does not run the days it takes). */
@@ -97,7 +97,7 @@ public final class BathPonderScenes {
 
         scene.overlay().showControls(util.vector().topOf(DRAIN), Pointing.DOWN, 60).rightClick();
         scene.overlay().showText(120)
-            .text("A Bath Drain in the floor lets water out to a pump below or beside it. Set it with Value Settings: closed, drain, or overflow only.")
+            .text("A Bath Drain in the floor lets water out to a pump below or beside it. Right-click with an empty hand to cycle through closed, drain, or overflow only.")
             .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showText(120)
@@ -159,7 +159,7 @@ public final class BathPonderScenes {
         scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 0);
 
         scene.overlay().showText(140)
-            .text("Or dose Kombinat's sodium hypochlorite solution into the spout a little at a time: 0.4 mg/L of residual chlorine stops bacteria. It also takes sulfur and iodide, and too much smells and shortens the Afterglow.")
+            .text("Leave one solid block under the spout, then light a campfire or Blaze Burner below it. More water takes longer to heat. Stop heating at 38–42 °C.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showText(130)

@@ -114,7 +114,7 @@ public class NoticeBoardBlock extends BaseEntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new NoticeBoardBlockEntity(pos, state);
+        return HSBlockEntities.NOTICE_BOARD.get().create(pos, state);
     }
 
     @Override

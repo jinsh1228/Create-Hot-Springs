@@ -29,10 +29,9 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringType;
 import net.createhotsprings.yubatake.YubatakeBlock;
 import net.createhotsprings.yubatake.YubatakeBlockEntity;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
@@ -134,8 +133,8 @@ public class BathExtrasGameTests {
         in.fill(fresh, IFluidHandler.FluidAction.EXECUTE);
         h.assertTrue(FluidStack.isSameFluidSameComponents(out.drain(500, IFluidHandler.FluidAction.EXECUTE), fresh),
             "Water that never was in a bath passes as it is");
-        var disinfectant = new FluidStack(BuiltInRegistries.FLUID.get(BathWater.DISINFECTANT), 10);
-        h.assertTrue(in.fill(disinfectant, IFluidHandler.FluidAction.EXECUTE) == 0, "Disinfectant goes to the spout, not through the sand");
+        var lava = new FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 10);
+        h.assertTrue(in.fill(lava, IFluidHandler.FluidAction.EXECUTE) == 0, "The filter rejects lava");
 
         while (filter.clogging() < BathFilterBlockEntity.BREEDING_LOAD + 0.25) {
             in.fill(drained(1000, 80, 0), IFluidHandler.FluidAction.EXECUTE);
@@ -181,7 +180,7 @@ public class BathExtrasGameTests {
                 water.remove(circulated);
                 var back = filter.filter(out, true);
                 if (water == sterilised) {
-                    back = FluidStates.with(back, 335.15, FluidStates.pascal(back));
+                    back = WaterTemperature.with(back, 335.15);
                 }
                 water.add(BathWater.Incoming.of(back).orElseThrow(), circulated, CAPACITY);
                 if (filter.clogging() > 0.4) {
@@ -281,14 +280,14 @@ public class BathExtrasGameTests {
         h.assertTrue(in.fill(hot, IFluidHandler.FluidAction.EXECUTE) == 500, "The first trough takes the water");
         var trough = (YubatakeBlockEntity) h.getBlockEntity(first);
         var once = trough.pass(hot, false);
-        h.assertTrue(FluidStates.kelvin(once) < 371.15 - 5, "One trough cools it: " + FluidStates.kelvin(once));
+        h.assertTrue(WaterTemperature.kelvin(once) < 371.15 - 5, "One trough cools it: " + WaterTemperature.kelvin(once));
         h.assertTrue(!once.get(HSComponents.SPRING.get()).equals(spring), "and the water loses some of its sulfur");
 
         h.runAfterDelay(40, () -> {
             var last = (YubatakeBlockEntity) h.getBlockEntity(first.east(9));
             var held = last.held();
             h.assertTrue(held.getAmount() == 500, "The water ran down to the last trough: " + held.getAmount());
-            double kelvin = FluidStates.kelvin(held);
+            double kelvin = WaterTemperature.kelvin(held);
             h.assertTrue(kelvin < 273.15 + 60 && kelvin > 273.15 + 5, "Ten troughs cooled 98 °C water to " + (kelvin - 273.15) + " °C");
             var cooled = held.get(HSComponents.SPRING.get());
             double before = SpringClassification.of(spring).totalSulfur();

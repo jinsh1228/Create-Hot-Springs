@@ -4,7 +4,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.createhotsprings.Inspectable;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
@@ -14,7 +14,7 @@ import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,7 +39,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * leaves some of its sulfur on the boards as yunohana. Nothing is added to the water, so it is neither added water nor heated: water cooled
  * this way can still be 源泉かけ流し. The trough passes its water on to the front every tick.
  */
-public class YubatakeBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public class YubatakeBlockEntity extends BlockEntity implements Inspectable {
     /** Millibuckets a trough holds. */
     public static final int CAPACITY = 500;
     /** Share of the difference to the air temperature one trough takes away: ten troughs bring 98 °C water to about 45 °C in 15 °C air. */
@@ -107,7 +107,7 @@ public class YubatakeBlockEntity extends BlockEntity implements IHaveGoggleInfor
 
     /** Whether the water in the trough steams (clients know it from the last update). */
     public boolean steaming() {
-        return !held.isEmpty() && FluidStates.kelvin(held) >= STEAM_KELVIN;
+        return !held.isEmpty() && WaterTemperature.kelvin(held) >= STEAM_KELVIN;
     }
 
     /** The air temperature over the trough and how fast it cools water here: open sky, roof and rain. */
@@ -126,7 +126,7 @@ public class YubatakeBlockEntity extends BlockEntity implements IHaveGoggleInfor
     /** {@code stack} after a pass through this trough; the sulfur it leaves is added to the boards when {@code execute}. */
     public FluidStack pass(FluidStack stack, boolean execute) {
         var air = air();
-        double kelvin = FluidStates.kelvin(stack);
+        double kelvin = WaterTemperature.kelvin(stack);
         double ambient = Math.max(BathHygiene.MIN_KELVIN, air[0]);
         double cooled = kelvin > ambient ? ambient + (kelvin - ambient) * (1 - air[1]) : kelvin;
         var out = stack.copy();
@@ -155,7 +155,7 @@ public class YubatakeBlockEntity extends BlockEntity implements IHaveGoggleInfor
                 deposit = Math.min(MAX_YUNOHANA * SULFUR_PER_YUNOHANA, deposit + settled * stack.getAmount() / 1000.0);
             }
         }
-        return FluidStates.with(out, Math.round(cooled * 10) / 10.0, FluidStates.pascal(out));
+        return WaterTemperature.with(out, Math.round(cooled * 10) / 10.0);
     }
 
     private static int sulfurAtoms(Constituent constituent) {
@@ -237,7 +237,7 @@ public class YubatakeBlockEntity extends BlockEntity implements IHaveGoggleInfor
             tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "empty").withStyle(ChatFormatting.GRAY)));
         } else {
             tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "water",
-                String.format(Locale.ROOT, "%.1f", FluidStates.kelvin(held) - 273.15), held.getAmount(), CAPACITY)));
+                String.format(Locale.ROOT, "%.1f", WaterTemperature.kelvin(held) - 273.15), held.getAmount(), CAPACITY)));
         }
         var air = air();
         tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "cooling", Math.round(air[1] * 100),

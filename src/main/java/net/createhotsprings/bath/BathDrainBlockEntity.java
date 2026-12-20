@@ -2,13 +2,11 @@ package net.createhotsprings.bath;
 
 import java.util.List;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import com.simibubi.create.foundation.blockEntity.behaviour.CenteredSideValueBoxTransform;
-import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.Inspectable;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -26,13 +24,13 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * A drain in the bath floor. Pumps draw from its sides and bottom: the bath water itself when it is set to drain, or only what the full
  * bath overflowed (held here, up to {@link #BUFFER}) when it is set to overflow.
  */
-public class BathDrainBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
     /** Millibuckets of overflow a drain holds for the pump; more goes over the rim. */
     public static final int BUFFER = 1000;
     private static final String KEY = CreateHotSprings.MOD_ID + ".bath_drain.";
 
     private final IFluidHandler outlet = new Outlet();
-    private ScrollOptionBehaviour<DrainMode> mode;
+    private DrainMode mode = DrainMode.CLOSED;
     private BlockPos spout;
     private FluidStack held = FluidStack.EMPTY;
 
@@ -46,16 +44,25 @@ public class BathDrainBlockEntity extends SmartBlockEntity implements IHaveGoggl
             (drain, side) -> side == Direction.UP ? null : drain.outlet);
     }
 
+    private void sendData() {
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
+    }
+
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        mode = new ScrollOptionBehaviour<>(DrainMode.class, Component.translatable(KEY + "mode"), this,
-            new CenteredSideValueBoxTransform((state, direction) -> direction == Direction.UP));
-        mode.withCallback(value -> {
-            if (spoutEntity() instanceof BathSpoutBlockEntity linked) {
-                linked.requestSync();
-            }
-        });
-        behaviours.add(mode);
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = saveWithoutMetadata(registries);
+        if (spout != null) {
+            tag.putLong("spout", spout.asLong());
+        }
+        return tag;
     }
 
     public IFluidHandler outlet() {
@@ -63,11 +70,16 @@ public class BathDrainBlockEntity extends SmartBlockEntity implements IHaveGoggl
     }
 
     public DrainMode mode() {
-        return mode == null ? DrainMode.CLOSED : mode.get();
+        return mode;
     }
 
     public void setMode(DrainMode value) {
-        mode.setValue(value.ordinal());
+        mode = value;
+        sendData();
+        var linked = spoutEntity();
+        if (linked != null) {
+            linked.requestSync();
+        }
     }
 
     /** Overflow held for the pump. */
@@ -80,6 +92,26 @@ public class BathDrainBlockEntity extends SmartBlockEntity implements IHaveGoggl
         if (spout == null ? this.spout != null : !spout.equals(this.spout)) {
             this.spout = spout;
             sendData();
+        }
+    }
+
+    /** An open outlet discards water. A filter directly below returns it to the same bath. */
+    void gravityFlow() {
+        if (mode == DrainMode.CLOSED || level == null) {
+            return;
+        }
+        var below = worldPosition.below();
+        if (level.isEmptyBlock(below)) {
+            take(250, IFluidHandler.FluidAction.EXECUTE);
+        } else if (mode == DrainMode.DRAIN && level.getBlockEntity(below) instanceof BathFilterBlockEntity filter) {
+            var bath = spoutEntity();
+            if (bath != null && bath.shape().whole()) {
+                var sample = take(50, IFluidHandler.FluidAction.SIMULATE);
+                if (!sample.isEmpty() && bath.pour(filter.filter(sample, false), IFluidHandler.FluidAction.SIMULATE) == sample.getAmount()) {
+                    var drawn = take(sample.getAmount(), IFluidHandler.FluidAction.EXECUTE);
+                    bath.pour(filter.filter(drawn, true), IFluidHandler.FluidAction.EXECUTE);
+                }
+            }
         }
     }
 
@@ -132,21 +164,21 @@ public class BathDrainBlockEntity extends SmartBlockEntity implements IHaveGoggl
     }
 
     @Override
-    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("ScrollValue", mode.ordinal());
         if (!held.isEmpty()) {
             tag.put("held", held.save(registries));
-        }
-        if (clientPacket && spout != null) {
-            tag.putLong("spout", spout.asLong());
         }
     }
 
     @Override
-    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        int index = tag.getInt("ScrollValue");
+        mode = index >= 0 && index < DrainMode.values().length ? DrainMode.values()[index] : DrainMode.CLOSED;
         held = tag.contains("held") ? FluidStack.parseOptional(registries, tag.getCompound("held")) : FluidStack.EMPTY;
-        if (clientPacket) {
+        if (level != null && level.isClientSide) {
             spout = tag.contains("spout") ? BlockPos.of(tag.getLong("spout")) : null;
         }
     }

@@ -5,7 +5,6 @@ import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.client.SteamParticles;
 import net.createhotsprings.compat.HSDisplaySources;
-import net.createhotsprings.compat.KombinatFluids;
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSBlockEntities;
@@ -32,6 +31,10 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public class CreateHotSprings {
     public static final String MOD_ID = "create_hot_springs";
 
+    public static boolean hasCreate() {
+        return net.neoforged.fml.ModList.get().isLoaded("create");
+    }
+
     public CreateHotSprings(IEventBus modEventBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, HSConfig.SPEC);
         HSComponents.register(modEventBus);
@@ -44,13 +47,19 @@ public class CreateHotSprings {
         HSRecipes.register(modEventBus);
         HSMobEffects.register(modEventBus);
         HSAttachments.register(modEventBus);
-        HSDisplaySources.register(modEventBus);
+        if (hasCreate()) {
+            HSDisplaySources.register(modEventBus);
+            modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) -> {
+                event.register(net.createhotsprings.gametest.WellheadGameTests.class);
+                event.register(net.createhotsprings.gametest.CreatePumpGameTests.class);
+            });
+        }
+        NeoForge.EVENT_BUS.addListener(Inspectable::inspect);
         modEventBus.addListener(WellheadBlockEntity::registerCapabilities);
         modEventBus.addListener(BathSpoutBlockEntity::registerCapabilities);
         modEventBus.addListener(BathDrainBlockEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.bath.BathFilterBlockEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.yubatake.YubatakeBlockEntity::registerCapabilities);
-        modEventBus.addListener(KombinatFluids::register);
         modEventBus.addListener(CreateHotSprings::payloads);
         NeoForge.EVENT_BUS.addListener(SpringSteam::onChunkSent);
         NeoForge.EVENT_BUS.addListener(Bathing::onPlayerTick);

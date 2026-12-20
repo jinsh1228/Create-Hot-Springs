@@ -67,7 +67,7 @@ public class WellheadBlock extends BaseEntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new WellheadBlockEntity(pos, state);
+        return HSBlockEntities.WELLHEAD.get().create(pos, state);
     }
 
     @Override

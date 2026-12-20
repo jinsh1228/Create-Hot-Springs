@@ -5,7 +5,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.createhotsprings.Inspectable;
+import net.minecraft.world.level.block.CampfireBlock;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
@@ -16,9 +17,7 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.registry.HSComponents;
-import net.createkombinat.api.fluid.FluidStates;
-import net.createkombinat.api.capability.ChemiCreateCapabilities;
-import net.createkombinat.api.capability.IThermalNode;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,7 +51,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * sides, keeps the bath water and its accounts, sends what overflows to drains set to overflow (or over the rim), and soaks the players
  * in the water.
  */
-public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** Ticks between looks at the bath's shape when nothing next to the spout tells it of a change (DESIGN.md 10.1). */
     public static final int CHECK_INTERVAL = 40;
     /** Ticks between looks for bathers. */
@@ -167,39 +166,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         // From the back, the sides and above; the front faces the water.
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.BATH_SPOUT.get(),
             (spout, side) -> side == spout.facing() ? null : spout.inlet);
-        event.registerBlockEntity(ChemiCreateCapabilities.THERMAL_NODE, HSBlockEntities.BATH_SPOUT.get(),
-            (spout, side) -> spout.shape.whole() && !spout.water.isEmpty() ? spout.thermalNode : null);
     }
 
-    /** The bath water's heat, for Kombinat's thermal network and other mods. */
-    private final IThermalNode thermalNode = new IThermalNode() {
-        @Override
-        public double getTemperatureKelvin() {
-            return water.kelvin();
-        }
-
-        @Override
-        public double getHeatCapacity() {
-            return water.heatCapacity();
-        }
-
-        @Override
-        public double getThermalConductance() {
-            return THERMAL_CONDUCTANCE;
-        }
-
-        @Override
-        public double transferHeat(double joules, boolean simulate) {
-            double moved = water.addHeat(joules, simulate);
-            if (!simulate && moved != 0) {
-                changed();
-            }
-            return moved;
-        }
-    };
-
-    /** W/(m²·K) of the bath water to what heats or cools it: Kombinat's vessel wall value. */
-    public static final double THERMAL_CONDUCTANCE = 25;
+    /** Heat supplied per tick by a kindled blaze burner, in joules; superheating doubles it. */
+    public static final double BURNER_JOULES_PER_TICK = 418;
 
     public IFluidHandler inlet() {
         return inlet;
@@ -329,6 +299,18 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         if (!shape.whole() || water.isEmpty() || level == null) {
             return;
         }
+        if (level instanceof ServerLevel && !vent() && BathShape.wall(level.getBlockState(worldPosition.below()))) {
+            BlockState burner = level.getBlockState(worldPosition.below(2));
+            double joules = 0;
+            if (CampfireBlock.isLitCampfire(burner)) {
+                joules = BURNER_JOULES_PER_TICK / 2;
+            } else if (CreateHotSprings.hasCreate()) {
+                joules = net.createhotsprings.compat.CreateHeat.perTick(burner);
+            }
+            if (joules > 0 && ticks > 0) {
+                water.addHeat(joules * ticks, false);
+            }
+        }
         BathHygiene.step(water, surroundings(), ticks);
         if (level instanceof ServerLevel server) {
             EggCooking.cook(server, shape, shape.surface(water.amount()), water.kelvin(), ticks);
@@ -446,7 +428,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         var stack = new FluidStack(spring.fluid().source().get(), amount);
         stack.set(HSComponents.SPRING.get(), spring.data());
         // A tenth of a kelvin, as a wellhead gives it, so that water poured a moment apart mixes as one.
-        return FluidStates.with(stack, Math.round(kelvin * 10) / 10.0, FluidStates.pascal(stack));
+        return WaterTemperature.with(stack, Math.round(kelvin * 10) / 10.0);
     }
 
     /** Snow that fell into warm bath water melts, so it does not break the bath. */

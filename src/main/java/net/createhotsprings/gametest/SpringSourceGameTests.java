@@ -195,7 +195,7 @@ public class SpringSourceGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void overPumpingLowersASpringWhichRecoversOverADay(GameTestHelper h) {
         var level = h.getLevel();
-        var sources = SpringSources.get(level);
+        var sources = new SpringSources(level);
         var chunk = new ChunkPos(-31000, 27000);
         var spring = new SpringSource(new SpringData(level.dimension(), chunk.x, chunk.z, 333.15f, 7.0f, Map.of(Constituent.SODIUM, 50f)), 4,
             false, SpringRegion.LOWLAND, SpringArchetype.SIMPLE);

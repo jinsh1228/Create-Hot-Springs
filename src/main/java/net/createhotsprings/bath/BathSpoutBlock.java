@@ -87,7 +87,7 @@ public class BathSpoutBlock extends BaseEntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BathSpoutBlockEntity(pos, state);
+        return HSBlockEntities.BATH_SPOUT.get().create(pos, state);
     }
 
     @Override
@@ -122,6 +122,20 @@ public class BathSpoutBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
         BlockHitResult hit) {
+        if (stack.is(Items.WATER_BUCKET) && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
+            if (level.isClientSide) {
+                return ItemInteractionResult.SUCCESS;
+            }
+            var water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000);
+            if (bath.pour(water, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == 1000) {
+                bath.pour(water, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                if (!player.hasInfiniteMaterials()) {
+                    player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+                }
+                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1, 1);
+            }
+            return ItemInteractionResult.CONSUME;
+        }
         if (stack.is(HSItems.YUNOHANA.get()) && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity yunohanaSpout) {
             if (level.isClientSide) {
                 return ItemInteractionResult.SUCCESS;

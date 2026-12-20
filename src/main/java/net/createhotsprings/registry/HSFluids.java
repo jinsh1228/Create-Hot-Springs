@@ -14,7 +14,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * Hot spring water. It lives in pipes, tanks and baths only: a world fluid block cannot keep its temperature and composition.
- * Acidic springs are a separate fluid because Kombinat registers corrosion per fluid.
+ * Acidic springs retain a separate fluid ID.
  */
 public final class HSFluids {
     public record Entry(String name, int color, DeferredHolder<FluidType, FluidType> type, DeferredHolder<Fluid, BaseFlowingFluid.Source> source,

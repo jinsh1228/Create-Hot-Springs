@@ -3,9 +3,9 @@
   "category": "misc",
   "pattern": [" V ", "PCP", " P "],
   "key": {
-    "V": { "item": "create:fluid_valve" },
-    "P": { "item": "create:fluid_pipe" },
-    "C": { "item": "create:copper_casing" }
+    "V": { "item": "minecraft:lever" },
+    "P": { "item": "minecraft:lightning_rod" },
+    "C": { "item": "minecraft:copper_block" }
   },
   "result": { "id": "create_hot_springs:wellhead", "count": 1 }
 }

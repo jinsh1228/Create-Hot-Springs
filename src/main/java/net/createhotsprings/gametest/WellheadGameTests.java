@@ -19,7 +19,7 @@ import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.well.WellColumn;
 import net.createhotsprings.well.WellheadBlockEntity;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -38,7 +38,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * A wellhead on a column of Create pipes standing on bedrock gives its chunk's spring, up to the spring's rate, and nothing once the column
  * breaks. Each test is its own batch, because it puts its own spring under the chunk it stands in.
  */
-@GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class WellheadGameTests {
     private static final BlockPos BEDROCK = new BlockPos(2, 1, 2);
@@ -67,7 +66,7 @@ public class WellheadGameTests {
         return handler;
     }
 
-    @GameTest(template = "empty", batch = "wellhead_pump", timeoutTicks = 200)
+    @GameTest(templateNamespace = CreateHotSprings.MOD_ID, template = "empty", batch = "wellhead_pump", timeoutTicks = 200)
     public static void aPumpDrawsTheSpringUpToItsRateUntilTheColumnBreaks(GameTestHelper h) {
         var spring = placeSpring(h, false, 5);
         buildWell(h);
@@ -85,7 +84,7 @@ public class WellheadGameTests {
                 h.assertTrue(water.getAmount() == 10, "Drains twice the yield: " + water.getAmount());
                 h.assertTrue(water.getFluid() == HSFluids.HOT_SPRING_WATER.source().get(), "Hot spring water");
                 h.assertTrue(spring.data().equals(water.get(HSComponents.SPRING.get())), "Carries its spring");
-                double kelvin = FluidStates.kelvin(water);
+                double kelvin = WaterTemperature.kelvin(water);
                 h.assertTrue(Math.abs(kelvin - 341.15) < 0.11, "Rises at the source temperature: " + kelvin);
                 h.assertTrue(outlet(h, Direction.NORTH).drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "Nothing more this tick, from any side");
                 h.assertTrue(outlet.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0, "Cannot be filled");
@@ -123,7 +122,7 @@ public class WellheadGameTests {
             .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = "wellhead_artesian", timeoutTicks = 200)
+    @GameTest(templateNamespace = CreateHotSprings.MOD_ID, template = "empty", batch = "wellhead_artesian", timeoutTicks = 200)
     public static void anArtesianSpringFillsATankBesideTheWellheadWithoutAPump(GameTestHelper h) {
         var spring = placeSpring(h, true, 8);
         buildWell(h);
@@ -161,7 +160,7 @@ public class WellheadGameTests {
             .thenSucceed();
     }
 
-    @GameTest(template = "empty", batch = "wellhead_create_pump", timeoutTicks = 400)
+    @GameTest(templateNamespace = CreateHotSprings.MOD_ID, template = "empty", batch = "wellhead_create_pump", timeoutTicks = 400)
     public static void aRunningCreatePumpFillsATankFromTheWellheadNoFasterThanTheSpring(GameTestHelper h) {
         var spring = placeSpring(h, false, 3);
         buildWell(h);
@@ -189,7 +188,7 @@ public class WellheadGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(templateNamespace = CreateHotSprings.MOD_ID, template = "empty")
     public static void onlyStraightVerticalCreatePipesMakeACasing(GameTestHelper h) {
         var level = h.getLevel();
         h.assertTrue(WellColumn.pipe(AllBlocks.FLUID_PIPE.get().getAxisState(Direction.Axis.Y)) == WellColumn.Problem.WHOLE, "Copper pipe upright");

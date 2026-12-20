@@ -7,6 +7,8 @@
 python3 tools/doc_shots.py docs/shots/wellhead.json
 ```
 
+Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/shots/standalone.json` と `python3 tools/doc_shots.py docs/shots/standalone.json` を使います。探査計の表示を残すショットには `"keepChat": true` を指定します。
+
 1つ目のコマンドは、新しい平坦ワールドを開いて順に撮影し、`run/screenshots/<name>.png` に保存して終了します。2つ目は、各場面の `output` へ切り抜いて写します。画面のない環境では `xvfb-run -a -s "-screen 0 1280x720x24"` を前に付けます。
 
 ```json
@@ -38,7 +40,7 @@ python3 tools/doc_shots.py docs/shots/wellhead.json
 - `language` は撮影する言語です。`build.gradle` が起動前に `run/options.txt` へ書きます（ゲームの中で切り替えると、全リソースの再読み込みでソフトウェア描画が止まるため）。
 - `springs` は、そのブロックを含むチャンクに、指定した型（`springs.md` の泉質の型）・泉温・適正揚湯量の源泉を置きます。平坦ワールドの平原には源泉がほとんどないためです。湯けむりは、チャンクがプレイヤーへ送られるときに伝わるので、湯けむりを撮る源泉は描画距離の外（例：x=600）に置き、カメラを移します。
 - `analyzed` は、`setup` の後でその井戸頭に分析書を掲示した状態にします。
-- `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。続けて、`water`（mB）の水、`disinfectant`（mB）の消毒液、`overflow`（mB）の源泉の湯（満水の湯船から溢れさせ、かけ流しの状態にする）を入れ、`dirt`・`bacteria` で汚れと細菌を日数が経ったときの値にします。浴槽の縁と床は `setup` で組んでおきます。かけ流しの掲示は溢れてから200 tickしか出ないので、その場面は最初に撮ります。
+- `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。続けて、`water`（mB）の水、`overflow`（mB）の源泉の湯（満水の湯船から溢れさせ、かけ流しの状態にする）を入れ、`dirt`・`bacteria` で汚れと細菌を日数が経ったときの値にします。浴槽の縁と床は `setup` で組んでおきます。かけ流しの掲示は溢れてから200 tickしか出ないので、その場面は最初に撮ります。
 - `baths` の `"footBath": true` は湯船を足湯にし、`"yunohana"`（個数）はその数の湯の花を湯口で溶かします。
 - `troughs` は、`start` の湯樋から向いている方へ `count` 本の湯樋を、最初の湯樋のチャンクの源泉の湯（`celsius` ℃）で満たします。各湯樋には、手前の湯樋を通って冷めた湯が入ります。列の先は湯を受けないブロック（Createの配管など）で終えます（湯を受けるブロックだと流れて行ってしまう）。`gather` は、先にその湯樋へ源泉の湯を何バケツ通したことにするかで、湯の花をためた状態にします。
 - `boards` は、`pos` の掲示板に、`spring` の座標のチャンクの源泉の温泉分析書を貼ります。
@@ -57,6 +59,7 @@ python3 tools/doc_shots.py docs/shots/wellhead.json
 
 | 撮影設定 | 撮るもの |
 | --- | --- |
+| `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、湯けむり、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |

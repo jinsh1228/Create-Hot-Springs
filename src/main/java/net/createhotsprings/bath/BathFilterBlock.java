@@ -72,7 +72,7 @@ public class BathFilterBlock extends BaseEntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BathFilterBlockEntity(pos, state);
+        return HSBlockEntities.BATH_FILTER.get().create(pos, state);
     }
 
     @Override

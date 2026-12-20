@@ -20,11 +20,9 @@ import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringType;
-import net.createkombinat.api.capability.ChemiCreateCapabilities;
-import net.createkombinat.api.fluid.FluidStates;
+import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
@@ -64,9 +62,10 @@ public class BathCareGameTests {
         return water.add(BathWater.Incoming.of(stack).orElseThrow(), stack.getAmount(), CAPACITY);
     }
 
-    private static FluidStack disinfectant(int amount) {
-        var stack = new FluidStack(BuiltInRegistries.FLUID.get(BathWater.DISINFECTANT), amount);
-        return FluidStates.with(stack, 298.15, FluidStates.pascal(stack));
+    private static void dose(BathWater water, int amount) {
+        var solution = new BathWater.Incoming(java.util.Optional.empty(), 298.15, 1, 0, false, 0, 0,
+            BathWater.CHLORINE_PER_DISINFECTANT, true, 0);
+        water.add(solution, amount, CAPACITY);
     }
 
     /** Keeps the water at {@code kelvin}, as a heater would. */
@@ -152,7 +151,7 @@ public class BathCareGameTests {
             h.assertTrue(over == 2 * BathHygiene.INTERVAL, "A full bath overflows what flows in");
             // A millibucket of sodium hypochlorite solution whenever the residual chlorine falls below 0.5 mg/L.
             if (chlorinated.chlorine() < 0.5) {
-                pour(chlorinated, disinfectant(1));
+                dose(chlorinated, 1);
                 disinfectant++;
             }
             if (tick > 0 && tick % 1000 == 0) {
@@ -181,16 +180,16 @@ public class BathCareGameTests {
         var drawn = water.stack(1000);
         var treatment = drawn.get(HSComponents.TREATMENT.get());
         h.assertTrue(treatment != null && treatment.bacteria() > 30, "Drained water carries the bath's bacteria");
-        var cooled = FluidStates.with(drawn.copy(), 314.15, FluidStates.pascal(drawn));
+        var cooled = WaterTemperature.with(drawn.copy(), 314.15);
         h.assertTrue(BathWater.Incoming.of(cooled).orElseThrow().bacteria() > 30, "Warm drained water still does");
-        var heated = FluidStates.with(drawn.copy(), 335.15, FluidStates.pascal(drawn));
+        var heated = WaterTemperature.with(drawn.copy(), 335.15);
         var back = BathWater.Incoming.of(heated).orElseThrow();
         h.assertTrue(back.bacteria() == 0 && back.circulated() && back.heated() == 1, "Water heated to 62 °C carries none, and counts as heated and circulated");
 
         // Circulating it through a heater until the whole bath is at 60 °C sterilises it in a minute.
         for (int tick = 0; water.kelvin() < BathHygiene.STERILISING_KELVIN + 1 && tick < 24000; tick += BathHygiene.INTERVAL) {
             water.remove(400);
-            pour(water, FluidStates.with(water.stack(400).copy(), 363.15, FluidStates.pascal(water.stack(400))));
+            pour(water, WaterTemperature.with(water.stack(400).copy(), 363.15));
             BathHygiene.step(water, outdoors(0), BathHygiene.INTERVAL);
         }
         h.assertTrue(water.kelvin() >= BathHygiene.STERILISING_KELVIN, "The bath reached 60 °C: " + water.kelvin());
@@ -219,7 +218,7 @@ public class BathCareGameTests {
         var untreated = new BathWater();
         pour(untreated, BathGameTests.hotSpringWater(sulfur, CAPACITY, BATH));
         pour(untreated, BathGameTests.water(20, 298.15));
-        pour(water, disinfectant(20));
+        dose(water, 20);
         double chlorine = water.chlorine();
         BathHygiene.step(water, outdoors(0), 1200);
         BathHygiene.step(untreated, outdoors(0), 1200);
@@ -287,7 +286,7 @@ public class BathCareGameTests {
         h.assertTrue(!sick.hasEffect(HSMobEffects.AFTERGLOW), "nor leave an afterglow");
 
         var smelly = fresh(h, CAPACITY, BATH);
-        pour(smelly, disinfectant(40));
+        dose(smelly, 40);
         h.assertTrue(smelly.chlorine() > Bathing.STRONG_CHLORINE_SMELL, "Too much chlorine: " + smelly.chlorine());
         Player stung = h.makeMockPlayer(GameType.SURVIVAL);
         Bathing.soak(stung, Bathing.Conditions.of(smelly), Bathing.FULL_SOAK, now);
@@ -333,28 +332,22 @@ public class BathCareGameTests {
             var treatment = drained.get(HSComponents.TREATMENT.get());
             h.assertTrue(treatment != null && Math.abs(treatment.addedWater() - spout.water().addedWaterShare()) < 0.01,
                 "Drained water carries its added water: " + treatment);
-            var warmed = FluidStates.with(drained.copy(), 320.15, FluidStates.pascal(drained));
+            var warmed = WaterTemperature.with(drained.copy(), 320.15);
             inlet.fill(warmed, IFluidHandler.FluidAction.EXECUTE);
             var labels = spout.labels();
             h.assertTrue(labels.contains(Label.HEATED) && labels.contains(Label.CIRCULATED) && labels.contains(Label.ADDED_WATER),
                 "Warmed and circulated: " + labels);
             near(h, spout.water().addedWaterShare(), 500.0 / 9500, 0.01, "Circulating keeps the added water's share");
 
-            var disinfectant = disinfectant(4);
-            inlet.fill(disinfectant, IFluidHandler.FluidAction.EXECUTE);
-            h.assertTrue(spout.labels().contains(Label.DISINFECTED), "Disinfected: " + spout.labels());
-            near(h, spout.water().chlorine(), 4.0 * BathWater.CHLORINE_PER_DISINFECTANT / CAPACITY, 0.01, "4 mB of solution in 9000 mB");
-            h.assertTrue(spout.ledger().disinfectant() == 4, "The ledger counts the solution: " + spout.ledger());
             var ledger = spout.ledger();
             h.assertTrue(ledger.poured() == spout.water().amount() + ledger.drained() + ledger.toDrains() + ledger.spilled(),
                 "Every millibucket is accounted for: " + ledger);
 
-            var node = h.getLevel().getCapability(ChemiCreateCapabilities.THERMAL_NODE, h.absolutePos(SPOUT), null);
-            h.assertTrue(node != null, "The bath is a thermal node");
-            double kelvin = node.getTemperatureKelvin();
-            near(h, node.getHeatCapacity(), spout.water().amount() * 4.18, 0.01, "Water's heat capacity");
-            node.transferHeat(node.getHeatCapacity() * 2, false);
-            near(h, spout.water().kelvin(), kelvin + 2, 0.001, "Heat warms the water");
+            double before = spout.water().kelvin();
+            near(h, spout.water().heatCapacity(), spout.water().amount() * 4.18, 0.01, "Water heat capacity");
+            h.setBlock(SPOUT.below(2), net.minecraft.world.level.block.Blocks.CAMPFIRE);
+            spout.age(20);
+            h.assertTrue(spout.water().kelvin() > before, "A lit campfire heats the bath");
             h.succeed();
         });
     }

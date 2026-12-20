@@ -14,10 +14,10 @@
       "item": "minecraft:iron_bars"
     },
     "C": {
-      "item": "create:copper_casing"
+      "item": "minecraft:copper_block"
     },
     "P": {
-      "item": "create:fluid_pipe"
+      "item": "minecraft:lightning_rod"
     }
   },
   "result": {

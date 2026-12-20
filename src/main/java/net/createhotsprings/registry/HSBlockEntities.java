@@ -19,24 +19,30 @@ public final class HSBlockEntities {
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<WellheadBlockEntity>> WELLHEAD = TYPES.register("wellhead",
-        () -> BlockEntityType.Builder.of(WellheadBlockEntity::new, HSBlocks.WELLHEAD.get()).build(null));
+        () -> BlockEntityType.Builder.<WellheadBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
+            ? Goggles.makeWellhead(pos, state) : new WellheadBlockEntity(pos, state), HSBlocks.WELLHEAD.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathSpoutBlockEntity>> BATH_SPOUT = TYPES.register("bath_spout",
-        () -> BlockEntityType.Builder.of(BathSpoutBlockEntity::new, HSBlocks.BATH_SPOUT.get(), HSBlocks.SPRING_VENT.get()).build(null));
+        () -> BlockEntityType.Builder.<BathSpoutBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
+            ? Goggles.makeBathSpout(pos, state) : new BathSpoutBlockEntity(pos, state), HSBlocks.BATH_SPOUT.get(), HSBlocks.SPRING_VENT.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathDrainBlockEntity>> BATH_DRAIN = TYPES.register("bath_drain",
-        () -> BlockEntityType.Builder.of(BathDrainBlockEntity::new, HSBlocks.BATH_DRAIN.get()).build(null));
+        () -> BlockEntityType.Builder.<BathDrainBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
+            ? Goggles.makeBathDrain(pos, state) : new BathDrainBlockEntity(pos, state), HSBlocks.BATH_DRAIN.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathFilterBlockEntity>> BATH_FILTER = TYPES.register("bath_filter",
-        () -> BlockEntityType.Builder.of(BathFilterBlockEntity::new, HSBlocks.BATH_FILTER.get()).build(null));
+        () -> BlockEntityType.Builder.<BathFilterBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
+            ? Goggles.makeBathFilter(pos, state) : new BathFilterBlockEntity(pos, state), HSBlocks.BATH_FILTER.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<NoticeBoardBlockEntity>> NOTICE_BOARD = TYPES.register("notice_board",
-        () -> BlockEntityType.Builder.of(NoticeBoardBlockEntity::new, HSBlocks.NOTICE_BOARD.get()).build(null));
+        () -> BlockEntityType.Builder.<NoticeBoardBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
+            ? Goggles.makeNoticeBoard(pos, state) : new NoticeBoardBlockEntity(pos, state), HSBlocks.NOTICE_BOARD.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<YubatakeBlockEntity>> YUBATAKE = TYPES.register("yubatake",
-        () -> BlockEntityType.Builder.of(YubatakeBlockEntity::new, HSBlocks.YUBATAKE.get()).build(null));
+        () -> BlockEntityType.Builder.<YubatakeBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
+            ? Goggles.makeYubatake(pos, state) : new YubatakeBlockEntity(pos, state), HSBlocks.YUBATAKE.get()).build(null));
 
     private HSBlockEntities() { }
 
