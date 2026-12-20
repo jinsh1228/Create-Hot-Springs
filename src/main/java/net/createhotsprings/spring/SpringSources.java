@@ -62,8 +62,7 @@ public final class SpringSources extends SavedData {
 
     /** The spring under a chunk, if it has one. */
     public synchronized Optional<SpringSource> source(ChunkPos chunk) {
-        return cache.computeIfAbsent(chunk.toLong(), key -> SpringGenerator.generate(level.getSeed(), level.dimension(), chunk, region(chunk),
-            geothermal(chunk), HSConfig.settings()));
+        return cache.computeIfAbsent(chunk.toLong(), key -> generated(level, chunk, geothermal(chunk)));
     }
 
     /** The geothermal strength over a chunk, 0 to 1, which the geothermal meter reads. */
@@ -100,8 +99,32 @@ public final class SpringSources extends SavedData {
      * touch a level's saved data. It is the spring {@link #source(ChunkPos)} gives, unless a GameTest placed another.
      */
     public static Optional<SpringSource> generated(ServerLevel level, ChunkPos chunk) {
-        return SpringGenerator.generate(level.getSeed(), level.dimension(), chunk, region(level, chunk), SpringGenerator.geothermal(level.getSeed(), chunk),
-            HSConfig.settings());
+        return generated(level, chunk, SpringGenerator.geothermal(level.getSeed(), chunk));
+    }
+
+    private static Optional<SpringSource> generated(ServerLevel level, ChunkPos chunk, double geothermal) {
+        var settings = HSConfig.settings();
+        var result = SpringGenerator.generate(level.getSeed(), level.dimension(), chunk, region(level, chunk), geothermal, settings);
+        if (result.isEmpty() || result.get().region() != SpringRegion.LOWLAND || result.get().exposed()
+            || result.get().data().sourceKelvin() < 298.15f || !SpringGenerator.lowlandExposure(level.getSeed(), chunk, settings)) {
+            return result;
+        }
+        // Sample noise biomes without requesting adjacent chunks. A dry bank can border a river in the next chunk.
+        int x = chunk.getMiddleBlockX();
+        int z = chunk.getMiddleBlockZ();
+        var gen = level.getChunkSource();
+        int y = gen.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, gen.randomState());
+        boolean forest = level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1), QuartPos.fromBlock(z))
+            .is(net.minecraft.tags.BiomeTags.IS_FOREST);
+        for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            if (forest || level.getUncachedNoiseBiome(QuartPos.fromBlock(x + dir.getStepX() * 12),
+                QuartPos.fromBlock(gen.getGenerator().getSeaLevel()), QuartPos.fromBlock(z + dir.getStepZ() * 12))
+                .is(net.minecraft.tags.BiomeTags.IS_RIVER)) {
+                var spring = result.get();
+                return Optional.of(new SpringSource(spring.data(), spring.yield(), spring.artesian(), spring.region(), spring.archetype(), true));
+            }
+        }
+        return result;
     }
 
     /** Puts a spring under a chunk in place of the seed's until the cache is cleared or the server stops. For GameTests. */

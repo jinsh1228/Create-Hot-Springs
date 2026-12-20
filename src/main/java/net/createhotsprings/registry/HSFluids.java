@@ -13,7 +13,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
- * Hot spring water. It lives in pipes, tanks and baths only: a world fluid block cannot keep its temperature and composition.
+ * Hot spring water. The underground column is static. Only extracted water carries the site data.
  * Acidic springs retain a separate fluid ID.
  */
 public final class HSFluids {
@@ -39,7 +39,14 @@ public final class HSFluids {
         Entry[] entry = new Entry[1];
         var type = TYPES.register(name, () -> new FluidType(FluidType.Properties.create()
             .descriptionId("fluid." + CreateHotSprings.MOD_ID + "." + name).density(1000).temperature(293).supportsBoating(false).canConvertToSource(false)));
-        var source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(properties(entry[0])));
+        DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(properties(entry[0])) {
+            @Override
+            public void tick(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.material.FluidState state) {
+                if (!level.getBlockState(pos).is(HSBlocks.SPRING_COLUMN.get())) {
+                    super.tick(level, pos, state);
+                }
+            }
+        });
         var flowing = FLUIDS.register("flowing_" + name, () -> new BaseFlowingFluid.Flowing(properties(entry[0])));
         entry[0] = new Entry(name, color, type, source, flowing);
         return entry[0];

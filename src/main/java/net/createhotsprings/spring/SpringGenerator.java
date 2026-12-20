@@ -127,6 +127,10 @@ public final class SpringGenerator {
         return Optional.of(new SpringSource(data, yield, artesian, region, archetype, exposed));
     }
 
+    static boolean lowlandExposure(long seed, ChunkPos chunk, Settings settings) {
+        return unit(hash(seed ^ EXPOSED_SALT, chunk)) < settings.region(SpringRegion.LOWLAND).exposedShare() * 8;
+    }
+
     private static Optional<SpringSource> cold(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
         Settings settings) {
         double chance = settings.region(region).coldChance() * settings.chanceMultiplier() * coldFactor(geothermal);

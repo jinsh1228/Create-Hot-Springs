@@ -2,6 +2,7 @@ package net.createhotsprings.worldgen;
 
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -234,6 +235,11 @@ public final class AlpinePool {
         }
         var materials = SpringPool.Materials.of(site.region());
         var vent = site.vent();
+        boolean ventChunk = new ChunkPos(vent).equals(chunk);
+        var bottom = ventChunk ? SpringColumn.bottom(level, vent) : OptionalInt.empty();
+        if (ventChunk && bottom.isEmpty()) {
+            return false;
+        }
         int y = site.centre().getY();
         boolean built = false;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
@@ -279,6 +285,7 @@ public final class AlpinePool {
                 if (cell.equals(vent)) {
                     level.setBlock(cell, HSBlocks.SPRING_VENT.get().defaultBlockState()
                         .setValue(BathSpoutBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS);
+                    SpringColumn.fill(level, vent, bottom.getAsInt());
                 }
             }
         }

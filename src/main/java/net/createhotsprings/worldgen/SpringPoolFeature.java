@@ -30,6 +30,12 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         if (alpine.isPresent()) {
             return false;
         }
+        // Structures have already registered their references, even when their pieces have not been placed yet.
+        var access = level.getChunk(chunk.x, chunk.z);
+        if (access.getAllReferences().values().stream().anyMatch(refs -> !refs.isEmpty())
+            || access.getAllStarts().values().stream().anyMatch(start -> start.isValid())) {
+            return false;
+        }
         var source = SpringSources.generated(level.getLevel(), chunk);
         if (source.isEmpty() || !source.get().exposed()) {
             return false;
@@ -41,11 +47,6 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
             }
             return MountainPool.place(level, chunk, source.get().region(), context.random());
         }
-        var site = SpringPool.find(level, chunk, context.random());
-        if (site.isEmpty()) {
-            return false;
-        }
-        SpringPool.build(level, site.get(), source.get().region(), context.random());
-        return true;
+        return SpringPool.place(level, chunk, source.get().region(), context.random());
     }
 }

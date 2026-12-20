@@ -53,43 +53,68 @@ final class LakeSteam {
         int light = (int) (105 + 145 * Mth.clamp(Mth.cos(level.getTimeOfDay(partial) * Mth.TWO_PI) * 2, 0, 1));
         var out = VAPOUR.getBuffer(MIST);
         var columns = shape.columns();
-        // Elongated sheets fold and climb along the breeze. Anchor positions are stable as the camera moves.
-        for (int i = 0; i < columns.size(); i += 32) {
+        // Dense convection over a few fixed cells interrupts the low drifting banks. Each lobe expands, curls and loses density as it drifts.
+        var view = Minecraft.getInstance().gameRenderer.getMainCamera();
+        var right = view.getLeftVector();
+        var up = view.getUpVector();
+        for (int i = 0; i < columns.size(); i += 24) {
             var cell = columns.get(i);
             if (surface <= shape.bottomY(cell) || pool.covered(cell)) {
                 continue;
             }
-            float phase = (Mth.getSeed(cell) & 65535) * .00096f;
-            boolean plume = i == 0 || (i / 32) % 5 == 2;
-            float strength = heat * (.74f + .26f * Mth.sin(phase + time * .58f));
-            float length = plume ? 8 : 16 + 3 * Mth.cos(phase);
-            float rise = plume ? 5 + 8 * strength : 1.6f + 2 * strength;
-            float x = cell.getX() - origin.getX() + .5f, z = cell.getZ() - origin.getZ() + .5f;
-            float y = (float) (surface - origin.getY()) + .04f;
-            for (int row = 0; row <= 14; row++) {
-                float t = row / 14f;
-                float wave = phase + 7 * t - time;
-                float along = length * (t - (plume ? 0 : .28f)) + .65f * Mth.sin(wave);
-                float cross = 1.4f * Mth.sin(wave * .82f) + 1.1f * Mth.cos(phase + 4 * t);
-                float height = y + t * rise * (.85f + .15f * Mth.sin(wave + phase));
-                float width = (plume ? 1.4f + 4 * t : 4.7f) * (.86f + .14f * Mth.sin(wave + 2));
-                float opacity = (plume ? 166 : 108) * strength * Mth.sin(Mth.PI * t);
-                for (int col = 0; col <= 8; col++) {
-                    float v = col * .25f - 1;
-                    float side = cross + width * v;
-                    float fold = Mth.cos(wave + v * 4);
-                    float a = opacity * (1 - v*v) * (1 - v*v) * (.76f + .24f * fold);
-                    int index = (row % 2 * 9 + col) * 4;
-                    vertices[index] = x + dx * along - dz * side;
-                    vertices[index + 1] = height + t * .65f * fold;
-                    vertices[index + 2] = z + dz * along + dx * side;
-                    vertices[index + 3] = a;
-                    if (row > 0 && col > 0) {
-                        int prev = index + (row % 2 == 0 ? 36 : -36);
-                        vertex(out, pose, prev - 4, light);
-                        vertex(out, pose, prev, light);
-                        vertex(out, pose, index, light);
-                        vertex(out, pose, index - 4, light);
+            float seed = (Mth.getSeed(cell) & 65535) * .00096f;
+            boolean updraft = i % (24 * 16) == 0;
+            int count = updraft ? 15 : 3;
+            float plume = updraft ? 1 : .5f + .5f * Mth.cos(seed * 4);
+            float x = cell.getX() - origin.getX() + .5f;
+            float z = cell.getZ() - origin.getZ() + .5f;
+            float y = (float) (surface - origin.getY());
+            float cycle = time * (updraft ? .23f : .30f + .11f * plume) + seed;
+            for (int age = 0; age < count; age++) {
+                float t = Mth.frac(cycle + age / (float) count);
+                float phase = seed + age * 2.4f;
+                float roll = phase + 5 * t;
+                float drift = t * (6 + 5 * plume) + .6f * Mth.sin(roll);
+                float cross = (1 + 2 * t) * Mth.cos(roll);
+                if (updraft) {
+                    drift = 1.8f * t + 10 * t * t + .8f * Mth.sin(roll);
+                    cross *= .67f;
+                }
+                float cx = x + dx * drift - dz * cross;
+                float cz = z + dz * drift + dx * cross;
+                float cy = y + .2f + t * (2 + heat * (2 + 10 * plume * plume));
+                float span = (2.6f + 4.5f * t) * (.92f + .16f * Mth.cos(roll));
+                float height = span * (.44f + .42f * plume);
+                float opacity = (56 + 110 * heat) * heat * Mth.sin(t * Mth.PI) * (1 - .55f * t);
+                if (updraft) {
+                    cy = y + .15f + t * (5 + 13 * heat);
+                    span *= .78f + t * .52f;
+                    height = span * 1.19f;
+                    opacity = 240 * heat * Math.min(1, t * 9) * (1 - t * t);
+                }
+                for (int row = 0; row <= 10; row++) {
+                    float v = row * .2f - 1;
+                    for (int col = 0; col <= 10; col++) {
+                        float u = col * .2f - 1;
+                        float swirl = roll + v * 5 + u * 3;
+                        float fold = Mth.sin(swirl + 1.4f * Mth.cos(6 * u - roll));
+                        float eddy = Mth.cos(8 * u + 3 * v + roll) * Mth.sin(7 * v - phase + t * 3);
+                        float a = Math.max(0, 1 - u*u - v*v);
+                        float density = Mth.clamp(.62f + .27f * fold + .36f * eddy, .05f, 1);
+                        float side = span * (u + .13f * Mth.sin(roll + 3 * v));
+                        float lift = height * (v + .14f * Mth.cos(5 * u - roll));
+                        int index = (row % 2 * 11 + col) * 4;
+                        vertices[index] = cx + right.x() * side + up.x() * lift;
+                        vertices[index + 1] = cy + right.y() * side + up.y() * lift;
+                        vertices[index + 2] = cz + right.z() * side + up.z() * lift;
+                        vertices[index + 3] = opacity * a * a * density * Mth.clamp((vertices[index + 1] - y) * 2, 0, 1);
+                        if (row > 0 && col > 0) {
+                            int prev = index + (row % 2 == 0 ? 44 : -44);
+                            vertex(out, pose, prev - 4, light);
+                            vertex(out, pose, prev, light);
+                            vertex(out, pose, index, light);
+                            vertex(out, pose, index - 4, light);
+                        }
                     }
                 }
             }
@@ -97,7 +122,7 @@ final class LakeSteam {
     }
 
     // Two rows, reused on the render thread.
-    private static final float[] vertices = new float[72];
+    private static final float[] vertices = new float[88];
 
     private static void vertex(VertexConsumer out, PoseStack pose, int i, int light) {
         out.addVertex(pose.last(), vertices[i], vertices[i + 1], vertices[i + 2])

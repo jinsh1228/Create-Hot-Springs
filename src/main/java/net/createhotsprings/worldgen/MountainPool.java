@@ -65,7 +65,12 @@ public final class MountainPool {
         if (best == null) {
             return false;
         }
+        var bottom = SpringColumn.bottom(level, best.vent());
+        if (bottom.isEmpty()) {
+            return false;
+        }
         build(level, best, region, rng);
+        SpringColumn.fill(level, best.vent(), bottom.getAsInt());
         return true;
     }
 
@@ -112,7 +117,12 @@ public final class MountainPool {
         if (best == null) {
             return false;
         }
+        var bottom = SpringColumn.bottom(level, best.vent());
+        if (bottom.isEmpty()) {
+            return false;
+        }
         build(level, best, region, rng);
+        SpringColumn.fill(level, best.vent(), bottom.getAsInt());
         return true;
     }
 
@@ -194,6 +204,10 @@ public final class MountainPool {
             bench.add(new Ground(column.pos().atY(y), column.top(), column.water()));
         }
         int score = y + Math.min(4, high - low) * 2 + width + length;
-        return new Site(bench, centre.relative(downhill.getOpposite(), length + 1).atY(y), downhill, score);
+        var vent = centre.relative(downhill.getOpposite(), length + 1).atY(y);
+        if (SpringColumn.bottom(level, vent).isEmpty()) {
+            return null;
+        }
+        return new Site(bench, vent, downhill, score);
     }
 }

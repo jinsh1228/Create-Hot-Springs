@@ -409,6 +409,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (time % INTERVAL != 0 || !(level instanceof ServerLevel server)) {
             return;
         }
+        if (time % 40 == Math.floorMod(worldPosition.asLong(), 8) * INTERVAL && (!held.isEmpty() || lastFlow > 0)) {
+            net.createhotsprings.bath.SnowMelt.around(server, worldPosition, kelvin());
+        }
         if (checkConnections || getBlockState().hasProperty(FlumePorts.FRONT)) {
             // Old worlds, commands and structures may lack the derived inlet properties.
             var updated = ChannelBlock.connected(getBlockState(), server, worldPosition);

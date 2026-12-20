@@ -1,0 +1,48 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "radius": 0,
+    "regions": [
+      "lowland"
+    ],
+    "center": [
+      19,
+      22
+    ]
+  },
+  "setup": [
+    "time set 1400",
+    "weather clear",
+    "gamemode spectator @p"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "lowland-arrival",
+      "poolCamera": [
+        1,
+        7,
+        0,
+        0
+      ],
+      "wait": 180,
+      "width": 960,
+      "output": "docs/images/lowland-pool.png"
+    },
+    {
+      "name": "lowland-pool",
+      "poolCamera": [
+        2.6,
+        3.3,
+        2,
+        -0.45
+      ],
+      "commandWait": 145,
+      "wait": 60,
+      "width": 960
+    }
+  ]
+}

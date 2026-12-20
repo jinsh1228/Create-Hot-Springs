@@ -49,16 +49,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y);
         }
         if (channel.spillRate() > 0) {
-            // A closed end throws the water over both side rails instead of making a full waterfall.
-            float lip = .585f + channel.outletOffset();
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
-            pose.translate(0, 0, -.23);
-            for (var side : new Direction[]{Direction.EAST, Direction.WEST}) {
-                float spread = .145f + .023f * Mth.sin(time * 9 + side.ordinal());
-                run(pose, out, water, light, color, side, -.12f, lip - .025f, -.49f, lip + .04f, spread);
-                run(pose, out, water, light, color, side, -.49f, lip + .04f, -.61f, lip, spread);
-                run(pose, out, water, light, color, side, -.61f, lip, -.75f, lip - .34f, spread);
+            float phase = time + (channel.getBlockPos().asLong() & 255) * .17f;
+            for (int sign = -1; sign <= 1; sign += 2) {
+                pose.pushPose();
+                pose.mulPose(Axis.YP.rotationDegrees(-90 * sign));
+                overflow(pose.last(), out, water, atlas.apply(FOAM), light, color, y, phase, sign, channel.spillRate());
+                pose.popPose();
             }
             pose.popPose();
         }
@@ -86,6 +84,39 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             }
         }
         pose.popPose();
+    }
+
+    // Follow the rim in three independently pulsing streams. Wave phase travels down each sheet.
+    private static void overflow(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
+        int light, int color, float y, float time, int side, int rate) {
+        float volume = Mth.sqrt(Math.min(1, rate / 50f));
+        for (int lane = 0; lane < 3; lane++) {
+            float phase = time * (4.7f + lane * .65f) + lane * 2.2f + side * 1.6f;
+            float surge = .5f + .5f * Mth.sin(phase);
+            float head = .03f + .074f * volume + .052f * surge;
+            float width = (.036f + .058f * volume) * (.6f + .4f * surge);
+            float center = -side * (.075f + lane * .13f + .025f * Mth.sin(phase * .7f));
+            var a = new Section(center, y - .008f, -.15f, width, .016f, 0);
+            for (int n = 0; n <= 12; n++) {
+                float t = n / 12f;
+                float pulse = Mth.sin(phase - t * 6);
+                float down = .48f + .39f * volume + .16f * surge;
+                float arc = .06f + volume * .13f;
+                float thick = .025f * (1 - .83f * t);
+                float w = width * (1 - .83f * t) * (1 + .22f * pulse);
+                var b = new Section(center + .045f * t * pulse, y + head + arc * t - down * t * t,
+                    -.5f - t * (.14f + .21f * volume + .079f * surge), w, thick * (1 - t), -thick * t);
+                int tint = (color & 0xffffff) | (int) (208 * (1 - t*t)) << 24;
+                float v = 1 - t;
+                strip(pose, out, water, light, tint, a, b, -1, 0, 1, 0, v, v - .08f);
+                strip(pose, out, water, light, tint, a, b, 1, 0, 1, -2, v, v - .08f);
+                strip(pose, out, water, light, tint, a, b, 1, -2, -1, -2, v, v - .08f);
+                strip(pose, out, water, light, tint, a, b, -1, -2, -1, 0, v, v - .08f);
+                int glint = 0xe8ffff | (int) ((100 + 80 * pulse) * (1 - t)) << 24;
+                strip(pose, out, foam, light, glint, a, b, -.93f, .08f, -.56f + .23f * pulse, .08f, v, v - .08f);
+                a = b;
+            }
+        }
     }
 
     private static float width(ChannelEntity part) {
@@ -210,6 +241,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float reach = Math.min(.88f, (.27f + .042f * Mth.sqrt(flow)) * Mth.sqrt(height)) / (1 + .48f * grade);
         reach = Math.min(reach, height / (grade + .1f));
         float bend = height - grade * reach;
+        impact(p, out, foam, light, color, bottom, -.5f - reach, time, flow, height);
         int steps = Math.min(580, 10 + Mth.ceil(height * 2.25f));
         var a = section(0, y, reach, grade, bend, width, time);
         float distance = 0;
@@ -235,6 +267,37 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
     }
 
+    // Fast, broken crowns of aerated water around the point of impact.
+    private static void impact(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite foam, int light, int color,
+        float y, float z, float time, int flow, float fall) {
+        float energy = Mth.clamp(.22f + .09f * Mth.sqrt(flow) + .12f * Mth.sqrt(fall), .28f, 1);
+        for (int band = 0; band < 2; band++) {
+            float cycle = time * 2.9f + band * .5f;
+            float age = Mth.frac(cycle);
+            float crest = 4 * age * (1 - age);
+            float radius = .16f + age * (.13f + .19f * energy);
+            for (int segment = 0; segment < 36; segment++) {
+                float a = segment * Mth.TWO_PI / 36;
+                float b = (segment + 1) * Mth.TWO_PI / 36;
+                float ripple = Mth.sin(a * 7 + time * 6) * Mth.cos(a * 11 - time * 3);
+                float lift = (.21f + .27f * ripple) * energy * crest;
+                if (lift < .015f) {
+                    continue;
+                }
+                float r = radius + .05f * ripple;
+                float edge = r + .1f * crest;
+                float base = y + .07f;
+                int top = 0xeaffff | (int) (204 * crest) << 24;
+                float u = foam.getU(.47f);
+                float v = foam.getV(.42f);
+                out.addVertex(p, r * Mth.cos(a), base, z + r * Mth.sin(a)).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
+                out.addVertex(p, edge * Mth.cos(a), base + lift, z + edge * Mth.sin(a)).setColor(top).setUv(u, foam.getV(.63f)).setLight(light).setNormal(p, 0, 1, 0);
+                out.addVertex(p, edge * Mth.cos(b), base + .73f * lift, z + edge * Mth.sin(b)).setColor(top).setUv(foam.getU(.58f), foam.getV(.63f)).setLight(light).setNormal(p, 0, 1, 0);
+                out.addVertex(p, r * Mth.cos(b), base, z + r * Mth.sin(b)).setColor(color).setUv(foam.getU(.58f), v).setLight(light).setNormal(p, 0, 1, 0);
+            }
+        }
+    }
+
     private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int color,
         Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
         float nx = (h0 - h1) * .5f;
@@ -257,13 +320,13 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     @Override
     public boolean shouldRenderOffScreen(ChannelEntity channel) {
-        return channel.flow() > 0;
+        return channel.flow() > 0 || channel.spillRate() > 0;
     }
 
     @Override
     public AABB getRenderBoundingBox(ChannelEntity channel) {
         int drop = Math.max(0, Math.max(channel.fall(0), Math.max(channel.fall(1), channel.fall(2))));
-        return new AABB(channel.getBlockPos()).inflate(1, 0, 1).expandTowards(0, -drop, 0)
+        return new AABB(channel.getBlockPos()).inflate(1, 0, 1).expandTowards(0, -Math.max(drop, channel.spillRate() > 0 ? 1 : 0), 0)
             .expandTowards(0, channel.inletOffset(), 0);
     }
 }

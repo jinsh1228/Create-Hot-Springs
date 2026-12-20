@@ -10,6 +10,7 @@ import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.yubatake.YubatakeBlock;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.SpringVentBlock;
+import net.createhotsprings.bath.SpringColumnBlock;
 import net.createhotsprings.well.WellheadBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -54,6 +55,10 @@ public final class HSBlocks {
             .noOcclusion().lightLevel(state -> state.getValue(ChannelBlock.LIT) ? 10 : 0)));
     public static final DeferredBlock<net.createhotsprings.bath.PoolInletBlock> POOL_INLET = BLOCKS.register("pool_inlet", () ->
         new net.createhotsprings.bath.PoolInletBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable().replaceable()));
+
+    public static final DeferredBlock<SpringColumnBlock> SPRING_COLUMN = BLOCKS.register("spring_column", () ->
+        new SpringColumnBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollission().noOcclusion()
+            .liquid().noLootTable().replaceable().strength(100.0f)));
 
     private HSBlocks() { }
 

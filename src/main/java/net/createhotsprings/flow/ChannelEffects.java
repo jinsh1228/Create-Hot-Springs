@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
@@ -126,11 +125,6 @@ public final class ChannelEffects {
                     double lift = .055 + (.16 + .26 * energy) * Math.pow(rng.nextDouble(), 1.6);
                     level.addParticle(SPRAY.get(), hit.getX() + .5 + dx * radius, surface + .04,
                         hit.getZ() + .5 + dz * radius, dx * speed, lift, dz * speed);
-                    if (n % 3 == 0) {
-                        level.addParticle(ParticleTypes.BUBBLE_POP, hit.getX() + .5 + dx * radius * 1.6,
-                            surface + .065 + rng.nextDouble() * .12, hit.getZ() + .5 + dz * radius * 1.6,
-                            .04 * dx, .04, .04 * dz);
-                    }
                 }
                 // Atomised water drifts away even when the falling water is cold.
                 for (int n = 0; n < spray / 13; n++) {

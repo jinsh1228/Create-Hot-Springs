@@ -53,6 +53,10 @@ public class AlpinePoolGameTests {
         h.assertTrue(first.get(site.vent()).is(HSBlocks.SPRING_VENT.get()), "The source vent is at the west shore");
         h.assertTrue(first.values().stream().filter(state -> state.is(HSBlocks.SPRING_VENT.get())).count() == 1,
             "Exactly one vent");
+        for (int y = site.vent().getY() - 1; y > -60; y--) {
+            h.assertTrue(first.get(site.vent().atY(y)).is(HSBlocks.SPRING_COLUMN.get()), "Continuous alpine shaft at " + y);
+        }
+        h.assertTrue(!first.containsKey(site.vent().atY(-60)), "Bedrock stays intact");
         var shape = BathShape.find(terrain(null, first), site.vent(), Direction.EAST);
         h.assertTrue(shape.whole() && shape.depth() >= 6 && shape.depth() <= 8, "The entire connected basin has a continuous sealed floor and rim");
         h.assertTrue(shape.columns().size() >= 2500 && shape.bounds().getXsize() >= 65 && shape.bounds().getZsize() >= 55,
@@ -132,7 +136,8 @@ public class AlpinePoolGameTests {
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
                         requireChunk(chunk, pos);
-                        return writes.getOrDefault(pos, (pos.getY() <= top(pos.getX(), pos.getZ()) ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+                        var block = pos.getY() <= -60 ? Blocks.BEDROCK : pos.getY() <= top(pos.getX(), pos.getZ()) ? Blocks.STONE : Blocks.AIR;
+                        return writes.getOrDefault(pos, block.defaultBlockState());
                     }
                     case "setBlock": {
                         var pos = (BlockPos) args[0];

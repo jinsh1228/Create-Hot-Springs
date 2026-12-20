@@ -51,6 +51,10 @@ public class LargePoolGameTests {
             var vents = writes.entrySet().stream().filter(e -> e.getValue().is(HSBlocks.SPRING_VENT.get())).toList();
             h.assertTrue(vents.size() == 1, "Exactly one spring vent");
             var vent = vents.getFirst();
+            for (int y = vent.getKey().getY() - 1; y > -60; y--) {
+                h.assertTrue(writes.get(vent.getKey().atY(y)).is(HSBlocks.SPRING_COLUMN.get()), "Continuous shaft at " + y);
+            }
+            h.assertTrue(!writes.containsKey(vent.getKey().atY(-60)), "Bedrock stays intact");
             var facing = vent.getValue().getValue(BathSpoutBlock.FACING);
             var shape = BathShape.find(level, vent.getKey(), facing);
             h.assertTrue(shape.whole() && shape.depth() == 1, "A whole, one-block-deep bath: " + shape);
@@ -90,7 +94,7 @@ public class LargePoolGameTests {
                         var pos = (BlockPos) args[0];
                         requireChunk(chunk, pos);
                         int top = 100 + (pos.getX() - chunk.getMinBlockX()) / 4;
-                        var ground = flooded && pos.getY() == top ? Blocks.WATER : Blocks.STONE;
+                        var ground = pos.getY() <= -60 ? Blocks.BEDROCK : flooded && pos.getY() == top ? Blocks.WATER : Blocks.STONE;
                         return writes.getOrDefault(pos, pos.getY() <= top ? ground.defaultBlockState() : Blocks.AIR.defaultBlockState());
                     }
                     case "setBlock": {

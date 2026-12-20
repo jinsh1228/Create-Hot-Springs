@@ -153,6 +153,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private double ventCarry;
     /** Whether a spring vent has filled its pool the first time. */
     private boolean ventFilled;
+    private int initialArea;
+    private int thawCursor;
+
+    public boolean unlimitedVent() {
+        return vent() && (initialArea > 0 ? initialArea : shape.columns().size()) >= 90;
+    }
     /** Ticks between a spring vent's pours. */
     public static final int VENT_INTERVAL = 20;
     /** Bath water warmer than this melts snow that falls into the bath. */
@@ -378,6 +384,17 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             reshape(BathShape.find(server, worldPosition, facing()));
             lookAtSky();
         }
+        if (now % 10 == Math.floorMod(worldPosition.asLong(), 10) && shape.whole() && !water.isEmpty() && water.kelvin() >= 313.15) {
+            var cells = shape.columns();
+            double surface = shape.surface(water.amount());
+            for (int i = 0; i < Math.min(96, cells.size()); i++) {
+                thawCursor = (thawCursor + 1) % cells.size();
+                var cell = cells.get(thawCursor);
+                if (!covered(cell) && surface > shape.bottomY(cell)) {
+                    SnowMelt.around(server, cell.atY((int) Math.ceil(surface) - 1), water.kelvin());
+                }
+            }
+        }
         if (getBlockState().is(HSBlocks.POOL_INLET.get()) && water.isEmpty()) {
             server.removeBlock(worldPosition, false);
             return;
@@ -411,7 +428,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return;
         }
         var spring = source.get();
-        if (!ventFilled) {
+        if (initialArea == 0) {
+            initialArea = shape.columns().size();
+            setChanged();
+        }
+        if (!ventFilled || unlimitedVent() && water.amount() < capacity()) {
             ventFilled = true;
             int room = capacity() - water.amount();
             if (room > 0) {
@@ -562,6 +583,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (action.execute()) {
             water.remove(amount);
             ledger = ledger.drain(amount);
+            if (unlimitedVent() && level instanceof ServerLevel server) {
+                SpringSources.get(server).source(new ChunkPos(worldPosition)).ifPresent(spring ->
+                    pour(ventWater(spring, amount), IFluidHandler.FluidAction.EXECUTE));
+            }
             changed();
         }
         return stack;
@@ -647,6 +672,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         tag.putBoolean("foot_bath", footBath);
         tag.putDouble("vent_carry", ventCarry);
         tag.putBoolean("vent_filled", ventFilled);
+        tag.putInt("vent_area", initialArea);
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
 
@@ -661,6 +687,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         footBath = tag.getBoolean("foot_bath");
         ventCarry = tag.getDouble("vent_carry");
         ventFilled = tag.getBoolean("vent_filled");
+        initialArea = tag.getInt("vent_area");
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         if (tag.contains("shape")) {
             shape = BathShape.load(tag.getCompound("shape"));
@@ -729,7 +756,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         int capacity = capacity();
         tooltip.add(line(Component.translatable(KEY + "size", shape.columns().size(), shape.depth(), capacity)));
-        if (vent() && ventShownFlow > 0) {
+        if (unlimitedVent() && ventKelvin > 0) {
+            tooltip.add(line(Component.translatable(KEY + "unlimited", format(ventKelvin - 273.15)).withStyle(ChatFormatting.AQUA)));
+        } else if (vent() && ventShownFlow > 0) {
             tooltip.add(line(Component.translatable(KEY + "vent", format(ventShownFlow * 20), format(ventKelvin - 273.15))
                 .withStyle(ChatFormatting.AQUA)));
         }

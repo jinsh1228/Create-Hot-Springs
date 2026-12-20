@@ -332,6 +332,11 @@ public final class DocShots {
                                         }
                                         LOG.info("DOC SHOTS: large basin {} columns", shape.columns().size());
                                     }
+                                    var bottom = pos.below();
+                                    while (bottom.getY() > level.getMinBuildHeight() && loaded.getBlockState(bottom).is(HSBlocks.SPRING_COLUMN.get())) {
+                                        bottom = bottom.below();
+                                    }
+                                    LOG.info("DOC SHOTS: shaft depth {}, bottom {}", pos.getY() - bottom.getY() - 1, loaded.getBlockState(bottom));
                                     poolVent = pos.immutable();
                                     LOG.info("DOC SHOTS: biome {}, Tectonic terrain {}",
                                         level.getBiome(poolVent).unwrapKey(), SpringSources.tectonic(level.registryAccess()));

@@ -113,6 +113,9 @@ public class NaturalPoolGameTests {
                     "Cold water still dilutes the constituents");
                 vent.age(24000);
                 BathGameTests.near(h, vent.water().kelvin(), source, 0, "A full day of aging cannot change the source temperature");
+                h.assertTrue(!vent.unlimitedVent(), "A nine-cell pool has a limited supply");
+                vent.drain(1000, IFluidHandler.FluidAction.EXECUTE);
+                h.assertTrue(vent.water().amount() == vent.capacity() - 1000, "Small pools need time to refill");
                 BathGameTests.assertBalanced(h, vent);
                 h.succeed();
             });
@@ -138,6 +141,53 @@ public class NaturalPoolGameTests {
             sources.clearCache();
             h.assertTrue(SpringSources.generated(h.getLevel(), chunk).equals(sources.source(chunk)), "The same spring at " + chunk);
         }
+        h.succeed();
+    }
+
+    @GameTest(template = "spring_basin", batch = "large_supply")
+    public static void largeVentReplenishesDraws(GameTestHelper h) {
+        for (int x = 0; x < 12; x++) {
+            for (int z = 0; z < 11; z++) {
+                h.setBlock(new BlockPos(x, 1, z), Blocks.CALCITE);
+                if (x == 0 || x == 11 || z == 0 || z == 10) {
+                    h.setBlock(new BlockPos(x, 2, z), Blocks.CALCITE);
+                }
+            }
+        }
+        var pos = new BlockPos(0, 2, 4);
+        placeSpring(h, pos, 73, 1);
+        h.setBlock(pos, HSBlocks.SPRING_VENT.get().defaultBlockState()
+            .setValue(net.createhotsprings.bath.BathSpoutBlock.FACING, Direction.EAST));
+        h.runAfterDelay(25, () -> {
+            var vent = (BathSpoutBlockEntity) h.getBlockEntity(pos);
+            h.assertTrue(vent.unlimitedVent() && vent.capacity() == 90000, "A 90-cell basin is large: " + vent.shape());
+            for (int i = 0; i < 4; i++) {
+                var stack = vent.drain(80000, IFluidHandler.FluidAction.EXECUTE);
+                h.assertTrue(stack.getAmount() == 80000 && vent.water().amount() == 90000, "Immediate replenishment");
+            }
+            BathGameTests.assertBalanced(h, vent);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void snowMeltsGraduallyNearHotWater(GameTestHelper h) {
+        var cell = new BlockPos(4, 1, 2);
+        h.setBlock(cell.east(2).below(), Blocks.STONE);
+        h.setBlock(cell.east(3).below(), Blocks.STONE);
+        h.setBlock(cell.east(2), Blocks.SNOW_BLOCK);
+        h.setBlock(cell.east(3), Blocks.SNOW);
+        var pos = h.absolutePos(cell);
+        net.createhotsprings.bath.SnowMelt.around(h.getLevel(), pos, 309);
+        h.assertBlockPresent(Blocks.SNOW_BLOCK, cell.east(2));
+        net.createhotsprings.bath.SnowMelt.around(h.getLevel(), pos, 335);
+        h.assertBlockPresent(Blocks.SNOW, cell.east(2));
+        h.assertBlockPresent(Blocks.SNOW, cell.east(3));
+        for (int i = 0; i < 7; i++) {
+            net.createhotsprings.bath.SnowMelt.around(h.getLevel(), pos, 350);
+        }
+        h.assertBlockPresent(Blocks.AIR, cell.east(2));
+        h.assertBlockPresent(Blocks.AIR, cell.east(3));
         h.succeed();
     }
 }
