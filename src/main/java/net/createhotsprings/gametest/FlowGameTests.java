@@ -27,6 +27,23 @@ public class FlowGameTests {
         return (ChannelEntity) h.getBlockEntity(pos);
     }
 
+    @GameTest(template = "empty", batch = "flume_spill")
+    public static void excessWaterSpillsAtAClosedRim(GameTestHelper h) {
+        var pos = new BlockPos(3, 3, 2);
+        var rim = flume(h, pos, Direction.EAST, 0);
+        rim.fill(BathGameTests.water(ChannelEntity.CAPACITY, 333), 0, false);
+        var extra = BathGameTests.water(20, 333);
+        h.assertTrue(rim.fill(extra, 0, true) == 20 && rim.spillRate() == 0, "Simulation has no spray");
+        h.assertTrue(rim.fill(extra, 0, false) == 20 && rim.amount() == ChannelEntity.CAPACITY
+            && rim.spillRate() == 20, "Only excess water spills over the rim");
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(rim.spillRate() == 0 && rim.amount() == ChannelEntity.CAPACITY, "No ongoing leak");
+            rim.togglePort(Direction.EAST);
+            h.assertTrue(rim.fill(extra, 0, false) == 0, "An open waterfall must drain normally first");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "steam_climate")
     public static void coldBiomesCondenseMoreSteam(GameTestHelper h) {
         h.assertTrue(ChannelEffects.cloudDensity(345, -.5f) == 1 && ChannelEffects.cloudDensity(345, .8f) < .4

@@ -46,6 +46,10 @@ public final class FlowScenes {
             .pointAt(util.vector().topOf(new BlockPos(2, 4, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(145);
         var end = new BlockPos(4, 4, 3);
+        scene.world().modifyBlockEntity(end, ChannelEntity.class, ChannelEntity::previewRim);
+        scene.overlay().showText(96).text("A closed end holds 2,000 mB. Any excess splashes over the rim and is lost.")
+            .pointAt(util.vector().topOf(end)).placeNearTarget().attachKeyFrame();
+        scene.idle(106);
         scene.world().modifyBlock(end, state -> state.setValue(net.createhotsprings.flow.FlumePorts.FRONT, true), false);
         scene.world().modifyBlockEntity(end, ChannelEntity.class, channel -> channel.preview(343, 16, 3, -1, -1));
         scene.world().modifyBlockEntity(new BlockPos(5, 1, 3), ChannelEntity.class,

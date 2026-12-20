@@ -24,6 +24,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
         NeoForge.EVENT_BUS.addListener(PoolMist::colour);
+        NeoForge.EVENT_BUS.addListener(LakeSteam::finish);
         NeoForge.EVENT_BUS.addListener(PoolMist::distance);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);

@@ -275,12 +275,19 @@ public final class DocShots {
                 var level = server.overworld();
                 if (find.has("alpine") && find.get("alpine").getAsBoolean()) {
                     for (int ring = 0; ring <= radius; ring++) {
+                        if (ring % 5 == 0) {
+                            LOG.info("DOC SHOTS: checking alpine ring {}", ring);
+                        }
                         for (int dx = -ring; dx <= ring; dx++) {
                             for (int dz = -ring; dz <= ring; dz++) {
                                 if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                                 var site = net.createhotsprings.worldgen.AlpinePool.site(level, cx + dx, cz + dz);
                                 if (site.isEmpty()) continue;
                                 var lake = site.get();
+                                if (find.has("summit") && find.get("summit").getAsBoolean() && !lake.summit()) {
+                                    continue;
+                                }
+                                LOG.info("DOC SHOTS: summit {}, tectonic {}, biome {}", lake.summit(), SpringSources.tectonic(level.registryAccess()), level.getBiome(lake.centre()).unwrapKey());
                                 LOG.info("DOC SHOTS: alpine site grid {},{} {}, source K {}", cx + dx, cz + dz, lake,
                                     SpringSources.generated(level, new ChunkPos(lake.vent())).map(source -> source.data().sourceKelvin()));
                                 poolVent = lake.centre();

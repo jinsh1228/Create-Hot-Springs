@@ -74,6 +74,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             consumer.addVertex(pose, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x1, y, z0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
         }
+        LakeSteam.draw(spout, surface, partialTick, poseStack);
     }
 
     /** Red light attenuates faster than blue. Preserve the mineral tint at every depth. */

@@ -31,6 +31,7 @@ public class SpringSourceGameTests {
     public static void theSameSeedAlwaysGivesTheSameSprings(GameTestHelper h) {
         int springs = 0;
         int differ = 0;
+        var exposedTemperatures = new java.util.HashSet<Float>();
         for (int x = -40; x < 40; x++) {
             for (int z = -40; z < 40; z++) {
                 var chunk = new ChunkPos(x, z);
@@ -41,6 +42,9 @@ public class SpringSourceGameTests {
                 var other = SpringGenerator.generate(SEED + 1, Level.OVERWORLD, chunk, SpringRegion.PEAKS, geothermal, DEFAULTS);
                 if (first.isPresent()) {
                     springs++;
+                    if (first.get().exposed()) {
+                        exposedTemperatures.add(first.get().data().sourceKelvin());
+                    }
                 }
                 if (!first.equals(other)) {
                     differ++;
@@ -48,6 +52,7 @@ public class SpringSourceGameTests {
             }
         }
         h.assertTrue(springs > 300, "Peaks have springs: " + springs);
+        h.assertTrue(exposedTemperatures.size() > 1, "Natural pools at different chunks have different source temperatures");
         h.assertTrue(differ > springs / 2, "Another seed gives other springs: " + differ);
 
         // The level's springs are the seed's, and stay so when worked out again.

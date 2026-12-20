@@ -147,6 +147,37 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return true;
     }
 
+    // Transient spray lasts just long enough to bridge the five-tick transfer batches.
+    private int spillTicks;
+    private int spillRate;
+
+    public int spillRate() {
+        return spillTicks > 0 ? spillRate : 0;
+    }
+
+    private boolean endsAtRim() {
+        if (heater() || gate() || level == null) {
+            return false;
+        }
+        var state = getBlockState();
+        int outlets = (ChannelBlock.outputs(settingIndex()) | manualPorts) & 7;
+        for (int bit = 1; bit <= 4; bit <<= 1) {
+            if ((outlets & bit) == 0) {
+                continue;
+            }
+            Direction side = bit == 1 ? facing() : bit == 2 ? facing().getCounterClockWise() : facing().getClockWise();
+            var next = worldPosition.relative(side);
+            if (!level.hasChunkAt(next)) {
+                return false;
+            }
+            if (FlumePorts.open(state, bit) && (level.getBlockEntity(next) != null
+                || !level.getBlockState(next).isSolidRender(level, next))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public int fill(FluidStack stack, int incomingGrade, boolean simulate) {
         if (slope()) {
             incomingGrade = 0;
@@ -155,19 +186,28 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             return 0;
         }
         var incoming = BathWater.Incoming.of(stack);
-        int accepted = Math.min(CAPACITY - amount(), stack.getAmount());
+        int room = CAPACITY - amount();
+        int accepted = Math.min(room, stack.getAmount());
+        if (stack.getAmount() > room && endsAtRim()) {
+            accepted += Math.min(stack.getAmount() - room, INTERVAL * 16);
+        }
         if (incoming.isEmpty() || incoming.get().disinfectant() || accepted <= 0) {
             return 0;
         }
         if (!simulate) {
+            int excess = Math.max(0, accepted - room);
+            if (excess > 0) {
+                spillTicks = INTERVAL * 3;
+                spillRate = excess;
+            }
             if (held.isEmpty()) {
-                held = stack.copyWithAmount(accepted);
+                held = stack.copyWithAmount(Math.min(accepted, CAPACITY));
                 grade = incomingGrade;
                 nextMove = level == null ? 0 : level.getGameTime() + INTERVAL;
             } else {
                 grade = Math.max(grade, incomingGrade);
                 if (FluidStack.isSameFluidSameComponents(held, stack)) {
-                    held.grow(accepted);
+                    held.grow(accepted - excess);
                 } else {
                     var blend = new BathWater();
                     blend.add(BathWater.Incoming.of(held).orElseThrow(), amount(), CAPACITY);
@@ -313,11 +353,18 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     /** Display only, for scenes without a ticking server. */
     public void preview(double kelvin, int millibucketsPerFiveTicks, int frontDrop, int leftDrop, int rightDrop) {
+        spillTicks = 0;
         lastKelvin = kelvin;
         lastFlow = millibucketsPerFiveTicks;
         falls[0] = frontDrop;
         falls[1] = leftDrop;
         falls[2] = rightDrop;
+    }
+
+    public void previewRim() {
+        preview(343, 16, -1, -1, -1);
+        spillTicks = 120;
+        spillRate = 16;
     }
 
     private int manualPorts;
@@ -346,6 +393,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public void tick() {
         if (level == null) {
             return;
+        }
+        if (spillTicks > 0) {
+            spillTicks--;
         }
         if (level.isClientSide) {
             if (visibleTicks > 0 && --visibleTicks == 0) {
@@ -416,6 +466,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         fuel = tag.getInt("Fuel");
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
+        spillRate = tag.getInt("Spill");
+        spillTicks = spillRate > 0 ? INTERVAL * 3 : 0;
         lastFlow = tag.getInt("Flow");
         lastKelvin = tag.getDouble("Temperature");
         if (tag.contains("FlowColor")) {
@@ -435,6 +487,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = saveWithoutMetadata(registries);
+        tag.putInt("Spill", spillRate());
         tag.putInt("Flow", lastFlow);
         tag.putInt("FlowColor", outgoingColor);
         tag.putDouble("Temperature", lastKelvin);

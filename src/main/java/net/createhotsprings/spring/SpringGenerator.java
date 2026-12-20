@@ -86,6 +86,22 @@ public final class SpringGenerator {
         return 2 * (1 - geothermal);
     }
 
+    /** Cheap upper bound before a summit survey samples the biome and terrain height. */
+    public static boolean possibleExposedMountain(long seed, ChunkPos chunk, Settings settings) {
+        double roll = unit(hash(seed ^ CHANCE_SALT, chunk));
+        double exposure = unit(hash(seed ^ EXPOSED_SALT, chunk));
+        for (var region : MOUNTAINS) {
+            var values = settings.region(region);
+            if (exposure < values.exposedShare()
+                && roll < values.chance() * settings.chanceMultiplier() * geothermalFactor(geothermal(seed, chunk))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final SpringRegion[] MOUNTAINS = { SpringRegion.PEAKS, SpringRegion.STONY_PEAKS, SpringRegion.FOOTHILLS };
+
     /**
      * A chunk's spring: a hot spring by its region's chance, or else, by a roll of its own, a cold mineral spring (DESIGN.md 3.2). The cold roll
      * only fills chunks without a hot spring, so adding cold springs left every hot spring of a seed as it was. Whether a hot spring wells up

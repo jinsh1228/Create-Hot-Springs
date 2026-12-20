@@ -78,6 +78,25 @@ public final class ChannelEffects {
         if (channel.kelvin() > 0 && now % 5 == 0) {
             mist(level, pos, pos.getY() + (channel.heater() ? 1 : .4 + (channel.inletOffset() + channel.outletOffset()) / 2), channel.kelvin(), .38, level.random);
         }
+        int spill = channel.spillRate();
+        if (spill > 0 && now % 2 == 0) {
+            var front = channel.facing();
+            var side = front.getClockWise();
+            var rng = level.random;
+            for (int i = 0; i < 5 + Math.min(13, spill / 2); i++) {
+                double sign = rng.nextBoolean() ? 1 : -1;
+                double along = .13 + rng.nextDouble() * .32;
+                double out = sign * (.045 + rng.nextDouble() * .12);
+                double x = pos.getX() + .5 + front.getStepX() * along + side.getStepX() * sign * .38;
+                double z = pos.getZ() + .5 + front.getStepZ() * along + side.getStepZ() * sign * .38;
+                level.addParticle(SPRAY.get(), x, pos.getY() + .59 + channel.outletOffset(), z,
+                    side.getStepX() * out, .07 + rng.nextDouble() * .19, side.getStepZ() * out);
+            }
+            if (now % 12 == 0) {
+                level.playLocalSound(pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5,
+                    net.minecraft.sounds.SoundEvents.WATER_AMBIENT, SoundSource.BLOCKS, .35f, 1.18f, false);
+            }
+        }
         if (channel.flow() == 0) {
             return;
         }

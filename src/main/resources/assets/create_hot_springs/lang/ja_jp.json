@@ -155,7 +155,7 @@
   "create_hot_springs.bath.shape.second_spout": "%s, %s, %s にも湯口がある。湯口は浴槽に1つ",
   "create_hot_springs.bath.kept": "直るまで %s mB の湯を保っている",
   "create_hot_springs.bath.size": "内側：%sマス×深さ%s（%s mB）",
-  "create_hot_springs.bath.vent": "湧出口：毎秒 %s mB 湧く（湯温はおよそ %s ℃ に落ち着く）",
+  "create_hot_springs.bath.vent": "湧出口：毎秒 %s mB 湧く（湯温は源泉の %s ℃ に保たれる）",
   "create_hot_springs.bath.empty": "空",
   "create_hot_springs.bath.type": "泉質：%s",
   "create_hot_springs.bath.plain_water": "ただの水",
@@ -317,8 +317,8 @@
   "create_hot_springs.ponder.spring_vent.header": "地表に湧く温泉と湧出口",
   "create_hot_springs.ponder.spring_vent.text_1": "高い山にはまれに湖のような野湯がある。寒い場所で高温の湯が湧くと、濃い湯気で対岸が見えなくなる。",
   "create_hot_springs.ponder.spring_vent.text_2": "縁の湧出口から、そのチャンクの源泉が源泉の温度のまま少しずつ湧く。量は山では湧出量の半分、その他では25分の1。",
-  "create_hot_springs.ponder.spring_vent.text_3": "湯温は、湧く湯が運ぶ熱と水面から逃げる熱がつり合うところに落ち着く。熱く湧出量の多い源泉ほど熱く、寒い山の上ほどぬるい。ゴーグルで湧出口を見ると両方が分かる。",
-  "create_hot_springs.ponder.spring_vent.text_4": "湧いた分だけ縁から溢れるので「源泉かけ流し」。ふつうの浴槽と同じく入浴でき、パイプで水を入れてうめたり、底に排水口を据えたりもできる。",
+  "create_hot_springs.ponder.spring_vent.text_3": "湯温は常にその地点の源泉の温度に保たれる。源泉ごとに湯温は異なり、ゴーグルで湧出口を見ると泉温が分かる。",
+  "create_hot_springs.ponder.spring_vent.text_4": "湧いた分だけ縁から溢れるので「源泉かけ流し」。入浴したり、パイプで加水して成分を薄めたり、底に排水口を据えたりできる。",
   "create_hot_springs.ponder.spring_vent.text_5": "湧出口は作れず、壊しても何も残らない。",
   "block.create_hot_springs.flume": "湯どい",
   "block.create_hot_springs.sluice_gate": "水門",
@@ -362,5 +362,6 @@
   "create_hot_springs.flow.port.closed": "湯どいの板を戻しました",
   "create_hot_springs.flow.port.connected": "接続中の板は外せません",
   "create_hot_springs.flow.port.end_only": "斜め湯どいは前後の板だけを開閉できます",
-  "create_hot_springs.ponder.pressure.text_3": "未接続の端は板で閉じる。湯どい用へらで端を右クリックして、滝の落とし口を開こう。"
+  "create_hot_springs.ponder.pressure.text_3": "端が閉じていると2,000 mBで満水になり、余分な湯は縁から飛び散って失われる。",
+  "create_hot_springs.ponder.pressure.text_4": "未接続の端は板で閉じる。湯どい用へらで端を右クリックして、滝の落とし口を開こう。"
 }

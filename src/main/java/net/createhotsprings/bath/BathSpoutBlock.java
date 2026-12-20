@@ -99,13 +99,13 @@ public class BathSpoutBlock extends BaseEntityBlock {
                 var columns = spout.shape().columns();
                 double surface = spout.shape().surface(spout.water().amount());
                 net.createhotsprings.flow.ChannelEffects.localMist.accept(spout, surface);
-                if (spout.vent() && spout.ventKelvin() > spout.water().kelvin()) {
+                if (columns.size() <= 256 && spout.vent() && spout.ventKelvin() > 0) {
                     var mouth = pos.relative(spout.facing());
                     if (surface > spout.shape().bottomY(mouth) && !spout.covered(mouth)) {
                         net.createhotsprings.flow.ChannelEffects.mist(world, mouth, surface, spout.ventKelvin(), 1.75, world.random);
                     }
                 }
-                int samples = Math.min(columns.size() > 256 ? 92 : 20, (columns.size() + 4) / 5);
+                int samples = Math.min(columns.size() > 256 ? 0 : 20, (columns.size() + 4) / 5);
                 for (int i = 0; i < samples; i++) {
                     var cell = columns.get(world.random.nextInt(columns.size()));
                     if (surface > spout.shape().bottomY(cell) && !spout.covered(cell)) {

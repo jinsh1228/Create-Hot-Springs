@@ -19,35 +19,6 @@ final class PoolMist {
     static void sample(BathSpoutBlockEntity pool, double surface) {
         var mc = Minecraft.getInstance();
         var eye = mc.gameRenderer.getMainCamera().getPosition();
-        // Ordinary particles disappear beyond 32 blocks. Retain a sparse layer of steam across the far shore.
-        var columns = pool.shape().columns();
-        if (columns.size() > 256 && mc.level != null && eye.distanceToSqr(pool.getBlockPos().getCenter()) < 144 * 144) {
-            var level = mc.level;
-            int budget = switch (mc.options.particles().get()) {
-                case ALL -> 26;
-                case DECREASED -> 11;
-                default -> 0;
-            };
-            for (int i = 0; i < budget; i++) {
-                // Keep a few rising columns together among lower wind-blown sheets.
-                boolean jet = i % 3 == 0;
-                var cell = jet ? columns.get(i == 0 ? 0 : i * columns.size() / budget)
-                    : columns.get(level.random.nextInt(columns.size()));
-                double dist = eye.distanceToSqr(cell.getCenter());
-                if (dist < 32 * 32 || dist > 108 * 108 || surface <= pool.shape().bottomY(cell) || pool.covered(cell)) continue;
-                float climate = level.getBiome(cell).value().getBaseTemperature();
-                double temperature = i == 0 ? Math.max(pool.ventKelvin(), pool.water().kelvin()) : pool.water().kelvin();
-                double contrast = temperature - net.createhotsprings.bath.BathHygiene.ambientKelvin(climate);
-                double density = Mth.clamp((contrast - 9) / 62, 0, 1) * Mth.clamp((temperature - 286) / 22, 0, 1);
-                if (level.random.nextDouble() >= density) continue;
-                double wind = level.getGameTime() * .004 + cell.getZ() * .025;
-                double speed = .06 + .03 * Math.sin(.023 * level.getGameTime() + cell.getX() * .08);
-                double lift = jet ? .12 + .18 * level.random.nextDouble() : .023 + .042 * level.random.nextDouble();
-                level.addParticle(ChannelEffects.PLUME.get(), true, cell.getX() + .5, surface + .1, cell.getZ() + .5,
-                    speed * Math.cos(wind) + level.random.nextGaussian() * .023, lift,
-                    speed * Math.sin(wind) + level.random.nextGaussian() * .023);
-            }
-        }
         double above = eye.y - surface;
         if (above < 0 && !pool.shape().columnDepths().isEmpty()
             && eye.y >= pool.shape().bottomY(Mth.floor(eye.x), Mth.floor(eye.z))) {

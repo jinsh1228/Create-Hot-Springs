@@ -1,0 +1,63 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "alpine": true,
+    "summit": true,
+    "radius": 0,
+    "center": [
+      14,
+      16
+    ]
+  },
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p 2806 299 3160"
+  ],
+  "setupWait": 250,
+  "shots": [
+    {
+      "name": "arrival",
+      "poolCamera": [
+        0,
+        18,
+        1,
+        0,
+        35
+      ],
+      "wait": 1100,
+      "width": 1080
+    },
+    {
+      "name": "summit-overview",
+      "poolCamera": [
+        -5,
+        56,
+        19,
+        195,
+        71
+      ],
+      "wait": 90,
+      "width": 1080,
+      "output": "docs/images/summit-overview.png",
+      "commandWait": 360
+    },
+    {
+      "name": "summit-shore",
+      "poolCamera": [
+        28,
+        8,
+        -7,
+        72,
+        17
+      ],
+      "wait": 180,
+      "width": 1080,
+      "output": "docs/images/summit-shore.png"
+    }
+  ]
+}

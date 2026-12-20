@@ -101,6 +101,23 @@
       "output": "docs/images/flume-closed.png"
     },
     {
+      "name": "rim-spill",
+      "commands": [
+        "data merge block 11 -55 5 {Water:{id:\"minecraft:water\",amount:1980}}"
+      ],
+      "camera": [
+        13.2,
+        -54.1,
+        7.4,
+        134,
+        27
+      ],
+      "commandWait": 60,
+      "wait": 32,
+      "width": 960,
+      "output": "docs/images/rim-spill.png"
+    },
+    {
       "name": "flume-open",
       "camera": [
         13,

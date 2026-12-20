@@ -52,7 +52,7 @@ public final class NaturalPoolPonderScenes {
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         for (int step = 1; step <= 6; step++) {
-            pour(scene, 1500, 315.15);
+            pour(scene, 1500, SULFUR.sourceKelvin());
             scene.idle(6);
         }
         scene.overlay().showText(130)
@@ -60,11 +60,11 @@ public final class NaturalPoolPonderScenes {
             .pointAt(util.vector().blockSurface(VENT, Direction.EAST)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(150)
-            .text("The pool settles where the heat the trickle brings meets the heat its surface gives off: hotter over a hot, strong spring, cooler on a cold mountainside. Goggles on the vent show both.")
+            .text("The pool always stays at its local spring's source temperature. Different springs can have different temperatures. Goggles on the vent show the source temperature.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(160);
         scene.overlay().showText(150)
-            .text("As much runs over the rim as wells up, so the pool is source flowing. It is a bath like any other: bathe in it, pipe water in to cool it, or set a drain in its floor.")
+            .text("As much runs over the rim as wells up, so the pool is source flowing. You can bathe in it, add water to dilute the minerals, or set a drain in its floor.")
             .pointAt(util.vector().topOf(new BlockPos(5, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(160);
         scene.overlay().showText(100)

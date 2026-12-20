@@ -311,12 +311,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 water.addHeat(joules * ticks, false);
             }
         }
-        double geothermalKelvin = 0;
-        if (alpinePool() && level instanceof ServerLevel server) {
-            geothermalKelvin = SpringSources.get(server).source(new ChunkPos(worldPosition))
-                .map(spring -> (double) spring.data().sourceKelvin()).orElse(0.0);
-        }
-        BathHygiene.step(water, surroundings(), ticks, geothermalKelvin);
+        BathHygiene.step(water, surroundings(), ticks, sourceKelvin());
         if (level instanceof ServerLevel server) {
             EggCooking.cook(server, shape, shape.surface(water.amount()), water.kelvin(), ticks);
         }
@@ -371,6 +366,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return;
         }
         long now = server.getGameTime();
+        keepSourceTemperature();
         if (!shape.loaded(server)) {
             reshape(BathShape.NONE);
             checkRequested = true;
@@ -407,8 +403,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     /**
-     * A spring vent's pour: the first time, it fills the pool at the temperature its trickle keeps it at; after that, the trickle of the
-     * chunk's spring at its source temperature, which overflows over the rim (or to drains) as much as it brings.
+     * A spring vent's pour: fills the pool at its source temperature, then keeps the same spring flowing over the rim (or to drains).
      */
     void well(ServerLevel server) {
         var source = SpringSources.get(server).source(new ChunkPos(worldPosition));
@@ -420,7 +415,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             ventFilled = true;
             int room = capacity() - water.amount();
             if (room > 0) {
-                pour(ventWater(spring, room, settledKelvin(spring)), IFluidHandler.FluidAction.EXECUTE);
+                pour(ventWater(spring, room), IFluidHandler.FluidAction.EXECUTE);
             }
             return;
         }
@@ -428,25 +423,33 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         int amount = (int) ventCarry;
         if (amount > 0) {
             ventCarry -= amount;
-            pour(ventWater(spring, amount, spring.data().sourceKelvin()), IFluidHandler.FluidAction.EXECUTE);
+            pour(ventWater(spring, amount), IFluidHandler.FluidAction.EXECUTE);
         }
     }
 
-    /** The temperature this pool settles at under its vent's trickle alone. */
-    public double settledKelvin(SpringSource spring) {
-        return BathHygiene.settledKelvin(spring.ventFlow(), spring.data().sourceKelvin(), surroundings(), Math.max(1, shape.depth()),
-            alpinePool() ? spring.data().sourceKelvin() : 0);
+    /** The local spring fixes a natural pool's temperature. Other baths exchange heat with the air. */
+    private double sourceKelvin() {
+        if (vent() && level instanceof ServerLevel server) {
+            return SpringSources.get(server).source(new ChunkPos(worldPosition))
+                .map(spring -> (double) spring.data().sourceKelvin()).orElse(0.0);
+        }
+        return 0;
     }
 
-    private boolean alpinePool() {
-        return vent() && shape.columns().size() > BathShape.MAX_SIZE * BathShape.MAX_SIZE;
+    private void keepSourceTemperature() {
+        if (!water.isEmpty()) {
+            double kelvin = sourceKelvin();
+            if (kelvin > 0 && water.kelvin() != kelvin) {
+                water.setKelvin(kelvin);
+                changed();
+            }
+        }
     }
 
-    private static FluidStack ventWater(SpringSource spring, int amount, double kelvin) {
+    private static FluidStack ventWater(SpringSource spring, int amount) {
         var stack = new FluidStack(spring.fluid().source().get(), amount);
         stack.set(HSComponents.SPRING.get(), spring.data());
-        // A tenth of a kelvin, as a wellhead gives it, so that water poured a moment apart mixes as one.
-        return WaterTemperature.with(stack, Math.round(kelvin * 10) / 10.0);
+        return WaterTemperature.with(stack, spring.data().sourceKelvin());
     }
 
     /** Snow that fell into warm bath water melts, so it does not break the bath. */
@@ -514,6 +517,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return stack.getAmount();
         }
         int overflow = water.add(incoming.get(), stack.getAmount(), capacity());
+        keepSourceTemperature();
         ledger = ledger.pour(stack.getAmount(), incoming.get().disinfectant());
         if (overflow > 0) {
             overflow(overflow);
@@ -664,17 +668,15 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         bathers = tag.getInt("bathers");
         drainModes = tag.getIntArray("drain_modes");
         ventShownFlow = tag.getDouble("vent_flow");
-        ventShownSettled = tag.getDouble("vent_settled");
         ventKelvin = tag.getDouble("vent_kelvin");
         conditions = null;
     }
 
     /** A spring vent's trickle in mB per tick and the temperature it keeps the pool at, as clients last heard them (for the goggles). */
     private double ventShownFlow;
-    private double ventShownSettled;
     private double ventKelvin;
 
-    /** Water emerging at the vent can be hotter than the mixed pool. */
+    /** Source temperature maintained throughout the natural pool. */
     public double ventKelvin() {
         return ventKelvin;
     }
@@ -697,7 +699,6 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (vent() && level instanceof ServerLevel server && shape.whole()) {
             SpringSources.get(server).source(new ChunkPos(worldPosition)).ifPresent(spring -> {
                 tag.putDouble("vent_flow", spring.ventFlow());
-                tag.putDouble("vent_settled", settledKelvin(spring));
                 tag.putDouble("vent_kelvin", spring.data().sourceKelvin());
             });
         }
@@ -729,7 +730,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         int capacity = capacity();
         tooltip.add(line(Component.translatable(KEY + "size", shape.columns().size(), shape.depth(), capacity)));
         if (vent() && ventShownFlow > 0) {
-            tooltip.add(line(Component.translatable(KEY + "vent", format(ventShownFlow * 20), format(ventShownSettled - 273.15))
+            tooltip.add(line(Component.translatable(KEY + "vent", format(ventShownFlow * 20), format(ventKelvin - 273.15))
                 .withStyle(ChatFormatting.AQUA)));
         }
         if (footBath()) {

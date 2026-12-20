@@ -48,6 +48,20 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         } else {
             surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y);
         }
+        if (channel.spillRate() > 0) {
+            // A closed end throws the water over both side rails instead of making a full waterfall.
+            float lip = .585f + channel.outletOffset();
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+            pose.translate(0, 0, -.23);
+            for (var side : new Direction[]{Direction.EAST, Direction.WEST}) {
+                float spread = .145f + .023f * Mth.sin(time * 9 + side.ordinal());
+                run(pose, out, water, light, color, side, -.12f, lip - .025f, -.49f, lip + .04f, spread);
+                run(pose, out, water, light, color, side, -.49f, lip + .04f, -.61f, lip, spread);
+                run(pose, out, water, light, color, side, -.61f, lip, -.75f, lip - .34f, spread);
+            }
+            pose.popPose();
+        }
         for (int i = 0; i < 3; i++) {
             int drop = channel.fall(i);
             if (drop < 0 || !FlumePorts.open(channel.getBlockState(), 1 << i)) {
@@ -79,10 +93,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     }
 
     private static float depth(ChannelEntity part) {
+        if (part.spillRate() > 0) {
+            return .56f;
+        }
         if (part.gate()) {
             return Math.min(.39f, .11f + part.settingIndex() * .125f);
         }
-        return .34f - .018f * part.grade() + Math.min(.10f, part.flow() * .002f);
+        float running = .34f - .018f * part.grade() + Math.min(.10f, part.flow() * .002f);
+        return part.heater() ? running : Math.max(running, .55f * part.amount() / ChannelEntity.CAPACITY);
     }
 
     /** One central patch and non-overlapping arms. Each end is shared by the two adjacent channels.

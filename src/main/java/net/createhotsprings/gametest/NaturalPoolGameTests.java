@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.createhotsprings.CreateHotSprings;
-import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.registry.HSBlocks;
@@ -22,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -67,12 +67,21 @@ public class NaturalPoolGameTests {
 
     @GameTest(template = "empty", batch = "natural_pool", timeoutTicks = 200)
     public static void aNaturalPoolIsAWholeBathThatItsVentFillsAndKeepsFlowing(GameTestHelper h) {
+        checkPoolTemperature(h, 70);
+    }
+
+    @GameTest(template = "empty", batch = "natural_pool_cool", timeoutTicks = 200)
+    public static void anotherLocationKeepsItsOwnSourceTemperature(GameTestHelper h) {
+        checkPoolTemperature(h, 35);
+    }
+
+    private static void checkPoolTemperature(GameTestHelper h, double celsius) {
         var level = h.getLevel();
         var site = new SpringPool.Site(h.absolutePos(CENTRE), Direction.WEST);
         SpringPool.build(level, site, SpringRegion.PEAKS, RandomSource.create(7));
         var ventPos = CENTRE.relative(Direction.WEST, 2);
         h.assertBlockPresent(HSBlocks.SPRING_VENT.get(), ventPos);
-        var spring = placeSpring(h, ventPos, 70, 6);
+        var spring = placeSpring(h, ventPos, celsius, 6);
         h.runAfterDelay(25, () -> {
             var vent = (BathSpoutBlockEntity) h.getBlockEntity(ventPos);
             h.assertTrue(vent.vent() && vent.shape().whole(), "The pool is a whole bath: " + vent.shape());
@@ -80,11 +89,8 @@ public class NaturalPoolGameTests {
             h.assertTrue(vent.water().amount() == vent.capacity(), "The vent filled the pool: " + vent.water().amount());
             h.assertTrue(vent.water().mainSpring().isPresent() && vent.water().mainSpring().get().equals(spring.data()),
                 "With its chunk's spring water");
-            double settled = vent.settledKelvin(spring);
-            double ambient = vent.surroundings().ambientKelvin();
-            h.assertTrue(settled > ambient + 5 && settled < spring.data().sourceKelvin() - 1,
-                "It settles between the air and the source: " + (settled - 273.15) + " °C");
-            h.assertTrue(Math.abs(vent.water().kelvin() - settled) < 0.5, "Filled at the settled temperature: " + (vent.water().kelvin() - 273.15));
+            double source = spring.data().sourceKelvin();
+            BathGameTests.near(h, vent.water().kelvin(), source, 0, "Initially filled at this chunk's source temperature");
             long poured = vent.ledger().poured();
             // Snow falling into warm water melts rather than breaking the pool.
             h.setBlock(CENTRE, Blocks.SNOW);
@@ -97,26 +103,20 @@ public class NaturalPoolGameTests {
                 h.assertTrue(trickle == 300, "The vent trickles on: " + trickle + " mB");
                 h.assertTrue(ledger.spilled() > 0 && vent.water().amount() == vent.capacity(), "And as much runs over the rim: " + ledger);
                 h.assertTrue(vent.labels().contains(BathSpoutBlockEntity.Label.SOURCE_FLOWING), "源泉かけ流し: " + vent.labels());
+                BathGameTests.near(h, vent.water().kelvin(), source, 0, "Still at the same source temperature after flowing");
+                double sulfate = vent.water().amount(Constituent.SULFATE);
+                int original = vent.water().amount();
+                int added = 1000;
+                h.assertTrue(vent.pour(BathGameTests.water(added, 280.15), IFluidHandler.FluidAction.EXECUTE) == added, "Accepts cold water");
+                BathGameTests.near(h, vent.water().kelvin(), source, 0, "Cold inflow cannot change the source temperature");
+                BathGameTests.near(h, vent.water().amount(Constituent.SULFATE), sulfate * original / (original + added), 1e-6,
+                    "Cold water still dilutes the constituents");
+                vent.age(24000);
+                BathGameTests.near(h, vent.water().kelvin(), source, 0, "A full day of aging cannot change the source temperature");
+                BathGameTests.assertBalanced(h, vent);
                 h.succeed();
             });
         });
-    }
-
-    @GameTest(template = "empty")
-    public static void theTrickleSettlesWhereItsHeatMeetsTheCooling(GameTestHelper h) {
-        var around = new BathHygiene.Surroundings(288.15, 1, false, 9, 0);
-        double hot = BathHygiene.settledKelvin(0.4, 363.15, around, 1);
-        double trickle = BathHygiene.settledKelvin(0.04, 363.15, around, 1);
-        double none = BathHygiene.settledKelvin(0, 363.15, around, 1);
-        h.assertTrue(hot > trickle && trickle > none && Math.abs(none - 288.15) < 1e-6,
-            "More inflow keeps it hotter: " + hot + " " + trickle + " " + none);
-        // At balance the inflow's heat equals what the surface gives off.
-        double renewal = 0.4 / 9000;
-        double cooling = BathHygiene.coolingRate(around, 1);
-        h.assertTrue(Math.abs(renewal * (363.15 - hot) - cooling * (hot - 288.15)) < 1e-9, "Balanced at " + hot);
-        var covered = new BathHygiene.Surroundings(288.15, 0, 1, false, 9, 0);
-        h.assertTrue(BathHygiene.settledKelvin(0.4, 363.15, covered, 1) > hot, "A cover keeps it hotter");
-        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "natural_pool_vent")

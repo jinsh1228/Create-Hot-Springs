@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
 
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.config.HSConfig;
@@ -36,7 +37,11 @@ public final class AlpinePool {
 
     private AlpinePool() { }
 
-    public record Site(BlockPos centre, int radiusX, int radiusZ, double phase, SpringRegion region) {
+    public record Site(BlockPos centre, int radiusX, int radiusZ, double phase, SpringRegion region, boolean summit) {
+        public Site(BlockPos centre, int radiusX, int radiusZ, double phase, SpringRegion region) {
+            this(centre, radiusX, radiusZ, phase, region, false);
+        }
+
         public double distance(int x, int z) {
             double dx = (x - centre.getX()) / (double) radiusX;
             double dz = (z - centre.getZ()) / (double) radiusZ;
@@ -69,8 +74,9 @@ public final class AlpinePool {
         }
 
         public boolean intersects(ChunkPos chunk) {
-            int extentX = (int) Math.ceil(radiusX * 1.19) + APRON + 2;
-            int extentZ = (int) Math.ceil(radiusZ * 1.19) + APRON + 2;
+            double extent = 1.19 + APRON / (double) Math.min(radiusX, radiusZ);
+            int extentX = (int) Math.ceil(radiusX * extent) + 2;
+            int extentZ = (int) Math.ceil(radiusZ * extent) + 2;
             return chunk.getMaxBlockX() >= centre.getX() - extentX && chunk.getMinBlockX() <= centre.getX() + extentX
                 && chunk.getMaxBlockZ() >= centre.getZ() - extentZ && chunk.getMinBlockZ() <= centre.getZ() + extentZ;
         }
@@ -92,6 +98,83 @@ public final class AlpinePool {
     }
 
     private static Optional<Site> survey(ServerLevel level, int gridX, int gridZ) {
+        var summit = surveySummit(level, gridX, gridZ);
+        return summit.isPresent() ? summit : surveySlope(level, gridX, gridZ);
+    }
+
+    /** The vent must lie on a genuine exposed spring. Survey a bounded grid of source chunks
+     * and prefer bowls on high ground that falls away on all sides. */
+    private static Optional<Site> surveySummit(ServerLevel level, int gridX, int gridZ) {
+        var chunks = level.getChunkSource();
+        var generator = chunks.getGenerator();
+        IntBinaryOperator terrain = (x, z) -> generator.getBaseHeight(x, z,
+            Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
+        int minimum = Math.max(140, generator.getSeaLevel() + 77);
+        Site best = null;
+        // These interior slots leave room for the entire lake and apron within the grid cell.
+        for (int dz = 3; dz <= 8; dz++) {
+            for (int dx = 2; dx <= 5; dx++) {
+                var anchor = new ChunkPos(gridX * GRID_CHUNKS + dx, gridZ * GRID_CHUNKS + dz);
+                if (!SpringGenerator.possibleExposedMountain(level.getSeed(), anchor, HSConfig.settings())) {
+                    continue;
+                }
+                var source = SpringSources.generated(level, anchor);
+                if (source.isEmpty() || !source.get().exposed() || source.get().data().sourceKelvin() < 321.15
+                    || !MountainPool.mountain(source.get().region())) {
+                    continue;
+                }
+                var random = RandomSource.create(level.getSeed() ^ anchor.toLong() ^ 0x58B064AED19275C3L);
+                int rx = 30 + random.nextInt(5);
+                int rz = 25 + random.nextInt(6);
+                int x = anchor.getMiddleBlockX() + rx;
+                int z = anchor.getMiddleBlockZ();
+                if (terrain.applyAsInt(x, z) < minimum) {
+                    continue;
+                }
+                int[] heights = new int[25];
+                int index = 0;
+                for (int iz = -2; iz <= 2; iz++) {
+                    for (int ix = -2; ix <= 2; ix++) {
+                        heights[index++] = terrain.applyAsInt(x + ix * rx / 2, z + iz * rz / 2);
+                    }
+                }
+                Arrays.sort(heights);
+                int height = heights[12];
+                if (height < minimum || height >= level.getMaxBuildHeight() - 8
+                    || heights[0] < height - 30 || heights[24] > height + 35
+                    || best != null && height <= best.centre().getY()
+                    || !summitTerrain(x, z, rx, rz, height, terrain)) {
+                    continue;
+                }
+                best = new Site(new BlockPos(x, height, z), rx, rz, random.nextDouble() * Math.PI,
+                    source.get().region(), true);
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** A lake on a local summit has lower terrain beyond the shore in every direction,
+     * with appreciable relief rather than merely a high plateau or a mountainside. */
+    public static boolean summitTerrain(int x, int z, int rx, int rz, int height, IntBinaryOperator terrain) {
+        int lower = 0;
+        int relief = 0;
+        for (int i = 0; i < 8; i++) {
+            double angle = i * Math.PI / 4;
+            int east = (int) Math.round((rx + 32) * Math.cos(angle));
+            int south = (int) Math.round((rz + 32) * Math.sin(angle));
+            int delta = height - terrain.applyAsInt(x + east, z + south);
+            if (delta < -5) {
+                return false;
+            }
+            if (delta >= 8) {
+                lower++;
+            }
+            relief += delta;
+        }
+        return lower >= 6 && relief >= 8 * 12;
+    }
+
+    private static Optional<Site> surveySlope(ServerLevel level, int gridX, int gridZ) {
         long seed = level.getSeed() ^ ChunkPos.asLong(gridX, gridZ) ^ 0x6D2CE591AFB36741L;
         var random = RandomSource.create(seed);
         int offset = random.nextInt(6);
@@ -100,6 +183,9 @@ public final class AlpinePool {
         for (int i = 0; i < 6; i++) {
             int slot = (i + offset) % 6;
             var anchor = new ChunkPos(gridX * GRID_CHUNKS + 1 + slot % 2, gridZ * GRID_CHUNKS + 4 + 2 * (slot / 2));
+            if (!SpringGenerator.possibleExposedMountain(level.getSeed(), anchor, HSConfig.settings())) {
+                continue;
+            }
             var source = SpringSources.generated(level, anchor);
             if (source.isEmpty() || !source.get().exposed() || source.get().data().sourceKelvin() < 321.15
                 || !MountainPool.mountain(source.get().region())) {

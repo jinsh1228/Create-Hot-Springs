@@ -155,7 +155,7 @@
   "create_hot_springs.bath.shape.second_spout": "Another spout at %s, %s, %s: a bath has one spout",
   "create_hot_springs.bath.kept": "Holding %s mB until the bath is mended",
   "create_hot_springs.bath.size": "Inside: %s blocks × %s deep (%s mB)",
-  "create_hot_springs.bath.vent": "Spring vent: wells up %s mB/s; the pool settles at about %s °C",
+  "create_hot_springs.bath.vent": "Spring vent: wells up %s mB/s; the pool stays at the source temperature of %s °C",
   "create_hot_springs.bath.empty": "Empty",
   "create_hot_springs.bath.type": "Spring type: %s",
   "create_hot_springs.bath.plain_water": "Plain water",
@@ -317,8 +317,8 @@
   "create_hot_springs.ponder.spring_vent.header": "Natural pools and spring vents",
   "create_hot_springs.ponder.spring_vent.text_1": "Look high in the mountains for rare hot spring lakes. Hot springs in freezing air can disappear behind thick steam.",
   "create_hot_springs.ponder.spring_vent.text_2": "Its Spring Vent is where the water rises: a trickle of the chunk's spring at the source temperature, half its yield in mountain regions and a twenty-fifth elsewhere.",
-  "create_hot_springs.ponder.spring_vent.text_3": "The pool settles where the heat the trickle brings meets the heat its surface gives off: hotter over a hot, strong spring, cooler on a cold mountainside. Goggles on the vent show both.",
-  "create_hot_springs.ponder.spring_vent.text_4": "As much runs over the rim as wells up, so the pool is source flowing. It is a bath like any other: bathe in it, pipe water in to cool it, or set a drain in its floor.",
+  "create_hot_springs.ponder.spring_vent.text_3": "The pool always stays at its local spring's source temperature. Different springs can have different temperatures. Goggles on the vent show the source temperature.",
+  "create_hot_springs.ponder.spring_vent.text_4": "As much runs over the rim as wells up, so the pool is source flowing. You can bathe in it, add water to dilute the minerals, or set a drain in its floor.",
   "create_hot_springs.ponder.spring_vent.text_5": "A Spring Vent cannot be crafted, and gives nothing back when broken.",
   "block.create_hot_springs.flume": "Hot Spring Flume",
   "block.create_hot_springs.sluice_gate": "Sluice Gate",
@@ -362,5 +362,6 @@
   "create_hot_springs.flow.port.closed": "Flume closed",
   "create_hot_springs.flow.port.connected": "This face is connected",
   "create_hot_springs.flow.port.end_only": "Only the ends of a sloped flume can be opened",
-  "create_hot_springs.ponder.pressure.text_3": "Free ends close automatically. Right-click an end with a Flume Paddle to start a waterfall."
+  "create_hot_springs.ponder.pressure.text_3": "A closed end holds 2,000 mB. Any excess splashes over the rim and is lost.",
+  "create_hot_springs.ponder.pressure.text_4": "Free ends close automatically. Right-click an end with a Flume Paddle to start a waterfall."
 }

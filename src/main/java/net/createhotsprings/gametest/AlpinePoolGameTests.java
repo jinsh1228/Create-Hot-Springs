@@ -9,6 +9,7 @@ import java.util.Map;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathShape;
+import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.worldgen.AlpinePool;
@@ -92,13 +93,20 @@ public class AlpinePoolGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void alpineMineralBedKeepsTheWaterWarm(GameTestHelper h) {
+    public static void alpineLakeStaysAtItsSourceTemperature(GameTestHelper h) {
         var air = new BathHygiene.Surroundings(273.15, 1, false, 3500, 0);
+        int volume = 10000000;
+        var incoming = BathWater.Incoming.of(BathGameTests.water(volume, 310.15)).orElseThrow();
+        var lake = new BathWater();
+        var ordinary = new BathWater();
+        lake.add(incoming, volume, volume);
+        ordinary.add(incoming, volume, volume);
         double source = 333.15;
-        double settled = BathHygiene.settledKelvin(3, source, air, 1, source);
-        double ordinary = BathHygiene.settledKelvin(3, source, air, 1);
-        h.assertTrue(settled > 313.15 && settled < source && ordinary < settled,
-            "Geothermal heat keeps a large pool warm without changing spring-water flow");
+        BathHygiene.step(lake, air, 24000, source);
+        BathHygiene.step(ordinary, air, 24000);
+        BathGameTests.near(h, lake.kelvin(), source, 0, "Even the large lake remains at the source temperature");
+        h.assertTrue(ordinary.kelvin() < 310.15, "An ordinary bath still cools toward the air");
+        h.assertTrue(lake.amount() == volume && ordinary.amount() == volume, "Temperatures do not change water volume");
         h.succeed();
     }
 
