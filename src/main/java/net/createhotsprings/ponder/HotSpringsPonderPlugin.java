@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Every block and item of the well opens its scene; the spout and the drain open building a bath, soaking in it and keeping its water; the
- * spout and the eggs open foot baths, eggs and animals; the filter, the cover, the notice board and the yubatake open their own.
+ * spout and the eggs open foot baths, eggs and animals; the filter, the cover, the notice board, the yubatake and the spring vent open their own.
  */
 public class HotSpringsPonderPlugin implements PonderPlugin {
     @Override
@@ -34,5 +34,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::noticeBoard);
         helper.forComponents(CreateHotSprings.id("yubatake"), CreateHotSprings.id("yunohana"))
             .addStoryBoard("yubatake", ExtrasPonderScenes::yubatake);
+        helper.forComponents(CreateHotSprings.id("spring_vent"))
+            .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
     }
 }

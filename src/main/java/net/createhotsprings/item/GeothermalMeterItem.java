@@ -36,10 +36,13 @@ public class GeothermalMeterItem extends Item {
             player.displayClientMessage(survey.message(), true);
             float pitch = switch (survey.strength()) {
                 case NONE -> 0.6f;
+                case COLD -> 1.2f;
                 case WEAK -> 1.0f;
                 case STRONG -> 1.6f;
             };
-            level.playSound(null, context.getClickedPos(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.5f, pitch);
+            // A cold spring rings a chime rather than the bell, so it is told apart by ear too.
+            var sound = survey.strength() == SpringSurvey.Strength.COLD ? SoundEvents.NOTE_BLOCK_CHIME : SoundEvents.NOTE_BLOCK_BELL;
+            level.playSound(null, context.getClickedPos(), sound.value(), SoundSource.PLAYERS, 0.5f, pitch);
             player.getCooldowns().addCooldown(this, COOLDOWN);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);

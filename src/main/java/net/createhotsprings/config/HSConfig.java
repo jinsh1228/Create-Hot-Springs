@@ -36,7 +36,9 @@ public final class HSConfig {
                 BUILDER.comment("Highest source temperature in °C.")
                     .defineInRange(path + "maxCelsius", region.defaultMaxCelsius(), 25.0, 98.0),
                 BUILDER.comment("Chance of a cold mineral spring (below 25 °C) per chunk without a hot spring, before the geothermal strength.")
-                    .defineInRange(path + "coldChance", region.defaultColdChance(), 0.0, 1.0)));
+                    .defineInRange(path + "coldChance", region.defaultColdChance(), 0.0, 1.0),
+                BUILDER.comment("Share of the hot springs here that well up at the surface into a natural pool when the chunk is generated.")
+                    .defineInRange(path + "exposedShare", region.defaultExposedShare(), 0.0, 1.0)));
         }
     }
 
@@ -50,7 +52,7 @@ public final class HSConfig {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private record Region(ModConfigSpec.DoubleValue chance, ModConfigSpec.DoubleValue minCelsius, ModConfigSpec.DoubleValue maxCelsius,
-        ModConfigSpec.DoubleValue coldChance) {
+        ModConfigSpec.DoubleValue coldChance, ModConfigSpec.DoubleValue exposedShare) {
     }
 
     private HSConfig() {
@@ -65,7 +67,7 @@ public final class HSConfig {
         REGIONS.forEach((region, values) -> {
             double min = values.minCelsius().get();
             double max = Math.max(min, values.maxCelsius().get());
-            regions.put(region, new SpringGenerator.RegionSettings(values.chance().get(), min, max, values.coldChance().get()));
+            regions.put(region, new SpringGenerator.RegionSettings(values.chance().get(), min, max, values.coldChance().get(), values.exposedShare().get()));
         });
         double coldMin = COLD_MIN_CELSIUS.get();
         return new SpringGenerator.Settings(CHANCE_MULTIPLIER.get(), ARTESIAN_SHARE.get(), regions, coldMin, Math.max(coldMin, COLD_MAX_CELSIUS.get()));

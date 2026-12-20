@@ -37,7 +37,7 @@ Create: Hot Springs（以下CHS）は [Create: Kombinat（旧 Create: Refinery '
 詳細と根拠は [DESIGN.md](DESIGN.md) です。ここには、実装の都合で崩してはいけない要点だけを挙げます。
 
 - 親の[開発者の必須方針](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/DESIGN.md#developer-policy)（独自GUI禁止、1ブロック完結禁止、Create標準の搬送、ゴーグルと標準表示、Createらしさ、動き）を引き継ぐ。浴槽・井戸も複数ブロックで組み（井戸は岩盤から垂直に積んだCreateの配管と地上の井戸頭。ユーザー指定）、操作はワールド内の物理操作とCreate標準のValue Settingsで行う。
-- 源泉は世界のシードとチャンク座標から決まる値で、同じワールドなら何度読み込んでも同じ結果になる。チャンク生成時の構造物の配置やワールドの全面探索を行わない。採取した源泉の状態（過剰揚湯による水位など）だけを保存する。[源泉の分布](DESIGN.md#sources)
+- 源泉は世界のシードとチャンク座標から決まる値で、同じワールドなら何度読み込んでも同じ結果になる。チャンク生成時に置くのは、地表に湧く源泉の野湯（湯だまりと湧出口）だけで、そのチャンクの中に収める（2026-12-20のユーザー指定）。ワールドの全面探索を行わない。ワールド生成のスレッドからはレベルの保存データに触れず、`SpringSources.generated` で源泉を計算し直す。採取した源泉の状態（過剰揚湯による水位など）だけを保存する。[源泉の分布](DESIGN.md#sources)
 - 泉質は成分の値（mg/kg）から鉱泉分析法指針（平成26年改訂）の基準で判定し、泉質名も実際の命名規則で作る。泉質を成分と無関係なラベルとして持たない。基準値・適応症を変える場合は、出典を DESIGN.md に示す。[泉質と効能](DESIGN.md#spring-types)
 - 温度はKombinatの共通システムに合わせる。温泉水は親の `FluidStates.registerThermal`・`registerTransport` で登録し、親の熱交換器・ラジエーター・タンクの加熱がそのまま働くようにする（Kombinatは配管・タンクの自然放熱を廃止しているので、湯が冷めるのは浴槽だけ）。CHS専用の加熱器・冷却器は、既存設備で表現できない役割があるときだけ追加する。[温度の調整](DESIGN.md#temperature)
 - 効能はゲームの効果として表し、病名を効果名やツールチップに使わない。文書と説明文には「ゲーム上の表現であり、医学的な効果を示すものではない」旨を残す。
@@ -68,6 +68,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots
 python3 tools/doc_shots.py docs/shots/bath-care.json
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/extras.json
 python3 tools/doc_shots.py docs/shots/extras.json
+xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/pool.json
+python3 tools/doc_shots.py docs/shots/pool.json
 ```
 
 GameTestは `net.createhotsprings.gametest` に置き、Kombinatの設備を組む補助（`net.createkombinat.gametest.ThermalControlGameTests` など）を使ってよい。構造は `empty`（16×5×5、石の床）を使う。

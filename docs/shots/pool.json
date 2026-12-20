@@ -1,0 +1,70 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "radius": 160,
+    "regions": [
+      "peaks",
+      "stony_peaks",
+      "foothills"
+    ]
+  },
+  "setup": [
+    "item replace entity @p armor.head with create:goggles"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "natural-pool",
+      "poolCamera": [
+        4.5,
+        2.5,
+        2.5,
+        0
+      ],
+      "commandWait": 300,
+      "wait": 200,
+      "output": "docs/images/natural-pool.png",
+      "crop": [
+        160,
+        60,
+        960,
+        600
+      ],
+      "width": 800
+    },
+    {
+      "name": "natural-pool-goggles",
+      "hud": true,
+      "poolCamera": [
+        1.2,
+        1.0,
+        0.0,
+        0.5
+      ],
+      "commandWait": 60,
+      "wait": 60,
+      "output": "docs/images/natural-pool-goggles.png",
+      "crop": [
+        340,
+        180,
+        920,
+        420
+      ],
+      "width": 640
+    },
+    {
+      "name": "ponder-spring-vent",
+      "ponder": {
+        "id": "create_hot_springs:spring_vent",
+        "time": 420
+      },
+      "openWait": 40,
+      "wait": 40,
+      "output": "docs/images/ponder-spring-vent.png",
+      "width": 800
+    }
+  ]
+}

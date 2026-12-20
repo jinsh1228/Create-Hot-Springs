@@ -7,10 +7,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * What the geothermal meter reads over a chunk: how strong the reaction is, a band the source temperature lies in, and which way the
- * strongest reaction within two chunks lies. It never tells the spring type: only an analysis of a sample does (DESIGN.md 4).
+ * What the geothermal meter reads over a chunk: how strong the reaction is, a band the source temperature lies in, which way the
+ * strongest geothermal reaction within two chunks lies, and which way the nearest cold mineral spring lies. A cold spring (under 25 °C)
+ * reads as a cold spring, not as a weak reaction, and is never taken for the strongest. The meter never tells the spring type: only
+ * an analysis of a sample does (DESIGN.md 4).
  */
-public record SpringSurvey(Strength strength, Optional<Band> band, Optional<Heading> strongest) {
+public record SpringSurvey(Strength strength, Optional<Band> band, Optional<Heading> strongest, Optional<Heading> cold) {
     /** Chunks around the one read that the meter compares. */
     public static final int RANGE = 2;
     /** Springs this hot react strongly, and send steam up at the surface. */
@@ -19,6 +21,8 @@ public record SpringSurvey(Strength strength, Optional<Band> band, Optional<Head
 
     public enum Strength {
         NONE("none"),
+        /** A cold mineral spring: water under 25 °C, so no geothermal reaction, but a spring all the same. */
+        COLD("cold"),
         WEAK("weak"),
         STRONG("strong");
 
@@ -104,17 +108,34 @@ public record SpringSurvey(Strength strength, Optional<Band> band, Optional<Head
     }
 
     public static Strength strength(Optional<SpringSource> source) {
-        return source.map(spring -> spring.data().sourceKelvin() - 273.15 >= STRONG_CELSIUS ? Strength.STRONG : Strength.WEAK).orElse(Strength.NONE);
+        return source.map(SpringSurvey::strength).orElse(Strength.NONE);
+    }
+
+    private static Strength strength(SpringSource spring) {
+        double kelvin = spring.data().sourceKelvin();
+        if (SpringClassification.Temperature.of(kelvin) == SpringClassification.Temperature.COLD) {
+            return Strength.COLD;
+        }
+        return kelvin - 273.15 >= STRONG_CELSIUS ? Strength.STRONG : Strength.WEAK;
     }
 
     public static SpringSurvey read(SpringSources sources, ChunkPos chunk) {
         var here = sources.source(chunk);
         Heading strongest = null;
         double hottest = Double.NEGATIVE_INFINITY;
+        Heading cold = null;
+        int nearest = Integer.MAX_VALUE;
         for (int dx = -RANGE; dx <= RANGE; dx++) {
             for (int dz = -RANGE; dz <= RANGE; dz++) {
                 var source = dx == 0 && dz == 0 ? here : sources.source(new ChunkPos(chunk.x + dx, chunk.z + dz));
                 if (source.isEmpty()) {
+                    continue;
+                }
+                if (strength(source.get()) == Strength.COLD) {
+                    if (dx * dx + dz * dz < nearest) {
+                        nearest = dx * dx + dz * dz;
+                        cold = Heading.of(dx, dz);
+                    }
                     continue;
                 }
                 double kelvin = source.get().data().sourceKelvin();
@@ -124,17 +145,23 @@ public record SpringSurvey(Strength strength, Optional<Band> band, Optional<Head
                 }
             }
         }
-        return new SpringSurvey(strength(here), here.map(spring -> Band.of(spring.data().sourceKelvin() - 273.15)), Optional.ofNullable(strongest));
+        return new SpringSurvey(strength(here), here.map(spring -> Band.of(spring.data().sourceKelvin() - 273.15)), Optional.ofNullable(strongest),
+            Optional.ofNullable(cold));
     }
 
     /** One line for the action bar. */
     public Component message() {
-        Component reading = Component.translatable(KEY + "here", strength.displayName());
+        Component reading = Component.translatable(KEY + (strength == Strength.COLD ? "here_cold" : "here"), strength.displayName());
         if (band.isPresent()) {
             reading = Component.translatable(KEY + "with_band", reading, band.get().low(), band.get().high());
         }
         Component around = strongest.map(heading -> Component.translatable(KEY + "strongest", heading.displayName()))
             .orElse(Component.translatable(KEY + "nothing_around"));
-        return Component.translatable(KEY + "message", reading, around);
+        Component message = Component.translatable(KEY + "message", reading, around);
+        // Standing on a cold spring already says so; otherwise point to the nearest one.
+        if (cold.isPresent() && cold.get() != Heading.HERE) {
+            message = Component.translatable(KEY + "message", message, Component.translatable(KEY + "cold", cold.get().displayName()));
+        }
+        return message;
     }
 }

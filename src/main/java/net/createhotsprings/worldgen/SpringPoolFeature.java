@@ -1,0 +1,33 @@
+package net.createhotsprings.worldgen;
+
+import net.createhotsprings.spring.SpringSources;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+/**
+ * Digs a natural pool over a chunk's hot spring when the seed has it well up at the surface (DESIGN.md 3.4). It runs once per chunk, after the
+ * trees, and looks the spring up afresh rather than through the level's saved data, which the world generator's threads must not touch.
+ */
+public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
+    public SpringPoolFeature() {
+        super(NoneFeatureConfiguration.CODEC);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        var level = context.level();
+        var chunk = new ChunkPos(context.origin());
+        var source = SpringSources.generated(level.getLevel(), chunk);
+        if (source.isEmpty() || !source.get().exposed()) {
+            return false;
+        }
+        var site = SpringPool.find(level, chunk, context.random());
+        if (site.isEmpty()) {
+            return false;
+        }
+        SpringPool.build(level, site.get(), source.get().region(), context.random());
+        return true;
+    }
+}

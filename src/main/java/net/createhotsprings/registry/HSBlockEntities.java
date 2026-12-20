@@ -23,7 +23,7 @@ public final class HSBlockEntities {
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathSpoutBlockEntity>> BATH_SPOUT = TYPES.register("bath_spout",
-        () -> BlockEntityType.Builder.of(BathSpoutBlockEntity::new, HSBlocks.BATH_SPOUT.get()).build(null));
+        () -> BlockEntityType.Builder.of(BathSpoutBlockEntity::new, HSBlocks.BATH_SPOUT.get(), HSBlocks.SPRING_VENT.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathDrainBlockEntity>> BATH_DRAIN = TYPES.register("bath_drain",
         () -> BlockEntityType.Builder.of(BathDrainBlockEntity::new, HSBlocks.BATH_DRAIN.get()).build(null));

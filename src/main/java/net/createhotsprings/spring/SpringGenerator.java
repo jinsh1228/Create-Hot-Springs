@@ -25,6 +25,7 @@ public final class SpringGenerator {
     private static final long NOISE_SALT = 0x6E07_4E21_A1L;
     private static final long COLD_CHANCE_SALT = 0xC01D_5EED_17L;
     private static final long COLD_VALUE_SALT = 0xC01D_0A1E_33L;
+    private static final long EXPOSED_SALT = 0x0B5E_4ED_9001L;
     /** Source temperatures of cold mineral springs, °C: below the 25 °C of a hot spring by law. */
     public static final double COLD_MIN_CELSIUS = 8;
     public static final double COLD_MAX_CELSIUS = 24;
@@ -36,7 +37,7 @@ public final class SpringGenerator {
     public static final Map<SpringArchetype, Integer> COLD_WEIGHTS = Map.of(SpringArchetype.CARBON_DIOXIDE, 4, SpringArchetype.IRON, 3,
         SpringArchetype.SULFUR, 2, SpringArchetype.RADIOACTIVE, 1);
 
-    public record RegionSettings(double chance, double minCelsius, double maxCelsius, double coldChance) {
+    public record RegionSettings(double chance, double minCelsius, double maxCelsius, double coldChance, double exposedShare) {
     }
 
     public record Settings(double chanceMultiplier, double artesianShare, Map<SpringRegion, RegionSettings> regions, double coldMinCelsius,
@@ -47,13 +48,13 @@ public final class SpringGenerator {
             var regions = new EnumMap<SpringRegion, RegionSettings>(SpringRegion.class);
             for (var region : SpringRegion.values()) {
                 regions.put(region, new RegionSettings(region.defaultChance(), region.defaultMinCelsius(), region.defaultMaxCelsius(),
-                    region.defaultColdChance()));
+                    region.defaultColdChance(), region.defaultExposedShare()));
             }
             return new Settings(1.0, 0.1, Map.copyOf(regions), COLD_MIN_CELSIUS, COLD_MAX_CELSIUS);
         }
 
         public RegionSettings region(SpringRegion region) {
-            return regions.getOrDefault(region, new RegionSettings(0, 25, 25, 0));
+            return regions.getOrDefault(region, new RegionSettings(0, 25, 25, 0, 0));
         }
     }
 
@@ -87,7 +88,8 @@ public final class SpringGenerator {
 
     /**
      * A chunk's spring: a hot spring by its region's chance, or else, by a roll of its own, a cold mineral spring (DESIGN.md 3.2). The cold roll
-     * only fills chunks without a hot spring, so adding cold springs left every hot spring of a seed as it was.
+     * only fills chunks without a hot spring, so adding cold springs left every hot spring of a seed as it was. Whether a hot spring wells up
+     * at the surface is a roll of its own too, so it changes nothing else about the spring.
      */
     public static Optional<SpringSource> generate(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
         Settings settings) {
@@ -105,7 +107,8 @@ public final class SpringGenerator {
         var archetype = pick(region, random.nextInt(total(region)));
         var composition = archetype.compose(random);
         var data = new SpringData(dimension, chunk.x, chunk.z, (float) (celsius + 273.15), (float) composition.ph(), composition.constituents());
-        return Optional.of(new SpringSource(data, yield, artesian, region, archetype));
+        boolean exposed = unit(hash(seed ^ EXPOSED_SALT, chunk)) < regionSettings.exposedShare();
+        return Optional.of(new SpringSource(data, yield, artesian, region, archetype, exposed));
     }
 
     private static Optional<SpringSource> cold(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,

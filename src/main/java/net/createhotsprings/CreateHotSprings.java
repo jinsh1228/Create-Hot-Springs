@@ -10,6 +10,7 @@ import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSFeatures;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSCreativeTabs;
 import net.createhotsprings.registry.HSFluids;
@@ -37,6 +38,7 @@ public class CreateHotSprings {
         HSFluids.register(modEventBus);
         HSBlocks.register(modEventBus);
         HSBlockEntities.register(modEventBus);
+        HSFeatures.register(modEventBus);
         HSItems.register(modEventBus);
         HSCreativeTabs.register(modEventBus);
         HSRecipes.register(modEventBus);

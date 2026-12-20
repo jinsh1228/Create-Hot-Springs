@@ -63,6 +63,21 @@ public class SurveyGameTests {
         h.assertTrue(nothing.strength() == SpringSurvey.Strength.NONE && nothing.band().isEmpty() && nothing.strongest().isEmpty(),
             "Nothing around: " + nothing);
 
+        // A cold mineral spring reads as one, and is pointed to apart from the geothermal reactions, never as the strongest.
+        var cold = new ChunkPos(centre.x - 1, centre.z);
+        var farCold = new ChunkPos(centre.x + 2, centre.z + 2);
+        sources.place(cold, Optional.of(spring(dimension, cold, 15, false)));
+        sources.place(farCold, Optional.of(spring(dimension, farCold, 20, false)));
+        var coldAround = SpringSurvey.read(sources, centre);
+        h.assertTrue(coldAround.strength() == SpringSurvey.Strength.NONE && coldAround.strongest().isEmpty()
+            && coldAround.cold().equals(Optional.of(SpringSurvey.Heading.WEST)), "The nearest cold spring lies west: " + coldAround);
+        var overCold = SpringSurvey.read(sources, cold);
+        h.assertTrue(overCold.strength() == SpringSurvey.Strength.COLD && overCold.band().equals(Optional.of(SpringSurvey.Band.COLD))
+            && overCold.cold().equals(Optional.of(SpringSurvey.Heading.HERE)) && overCold.strongest().isEmpty(),
+            "Over the cold spring itself: " + overCold);
+        h.assertTrue(coldAround.message().getString().contains(SpringSurvey.Heading.WEST.displayName().getString())
+            && !SpringSteam.steams(level, cold), "The message points to it, and it sends up no steam: " + coldAround.message().getString());
+
         sources.place(centre, Optional.of(spring(dimension, centre, 45, false)));
         var hot = new ChunkPos(centre.x + 2, centre.z - 1);
         sources.place(hot, Optional.of(spring(dimension, hot, 85, false)));
@@ -70,6 +85,7 @@ public class SurveyGameTests {
         h.assertTrue(survey.strength() == SpringSurvey.Strength.WEAK, "A 45 °C spring reacts weakly: " + survey);
         h.assertTrue(survey.band().equals(Optional.of(SpringSurvey.Band.HOT)), "In the 40 to 60 °C band: " + survey);
         h.assertTrue(survey.strongest().equals(Optional.of(SpringSurvey.Heading.NORTH_EAST)), "The 85 °C spring lies north-east: " + survey);
+        h.assertTrue(survey.cold().equals(Optional.of(SpringSurvey.Heading.WEST)), "The cold spring is still pointed to: " + survey);
         var there = SpringSurvey.read(sources, hot);
         h.assertTrue(there.strength() == SpringSurvey.Strength.STRONG && there.strongest().equals(Optional.of(SpringSurvey.Heading.HERE)),
             "Over the hot spring itself: " + there);

@@ -108,7 +108,12 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Whether a block may stand around or under the water. The spout and drains are bath walls too. */
     public static boolean wall(BlockState state) {
-        return state.is(WALLS) || state.is(HSBlocks.BATH_SPOUT.get()) || state.is(HSBlocks.BATH_DRAIN.get());
+        return state.is(WALLS) || spout(state) || state.is(HSBlocks.BATH_DRAIN.get());
+    }
+
+    /** A bath spout, or a natural pool's spring vent, which is one too. */
+    public static boolean spout(BlockState state) {
+        return state.getBlock() instanceof BathSpoutBlock;
     }
 
     /** Finds the inside of the bath in front of the spout at {@code spout} facing {@code facing}. */
@@ -138,7 +143,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
                 if (state.isAir()) {
                     seen.add(next);
                     queue.add(next);
-                } else if (state.is(HSBlocks.BATH_SPOUT.get()) && !next.equals(spout)) {
+                } else if (spout(state) && !next.equals(spout)) {
                     return failed(Problem.SECOND_SPOUT, next);
                 } else if (!wall(state)) {
                     return failed(Problem.OPEN, next);
@@ -189,7 +194,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
                         continue;
                     }
                     var state = level.getBlockState(next);
-                    if (state.is(HSBlocks.BATH_SPOUT.get())) {
+                    if (spout(state)) {
                         return failed(Problem.SECOND_SPOUT, next);
                     }
                     if (!wall(state)) {
@@ -199,7 +204,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             }
             var floor = column.below(depth);
             var state = level.getBlockState(floor);
-            if (state.is(HSBlocks.BATH_SPOUT.get())) {
+            if (spout(state)) {
                 return failed(Problem.SECOND_SPOUT, floor);
             }
             if (!wall(state)) {

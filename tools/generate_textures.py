@@ -566,6 +566,66 @@ def effect_lightness():
     ], dict(EFFECT, c=(184, 224, 122), C=(224, 246, 190), b=(120, 150, 70)))
 
 
+SINTER = {"k": (150, 138, 112), "d": (196, 186, 160), "m": (226, 220, 200), "l": (240, 236, 222), "h": (250, 248, 240),
+          "o": (196, 120, 60), "O": (220, 156, 84), "y": (226, 206, 96), "Y": (244, 230, 140)}
+
+
+def sinter(seed=0, stains=True):
+    """Siliceous sinter, the pale crust hot spring water leaves round a vent, in thin layers, streaked with iron (ochre) and sulfur (yellow)."""
+    image = Image.new("RGBA", (16, 16), SINTER["m"] + (255,))
+    for y in range(16):
+        for x in range(16):
+            # Thin wavy layers of crust.
+            layer = (y + (x * 3 + seed) % 5 // 2) % 4
+            shade = "l" if layer == 0 else "d" if layer == 3 and (x + seed) % 3 == 0 else "m"
+            n = (x * 37 + y * 61 + seed * 17) % 29
+            if n == 0:
+                shade = "h"
+            elif n == 11:
+                shade = "k"
+            image.putpixel((x, y), SINTER[shade] + (255,))
+    if stains:
+        # Streaks where the water ran down: ochre from iron, yellow from sulfur.
+        for x, top, length, color in ((3, 0, 9, "o"), (4, 2, 5, "O"), (10, 0, 12, "y"), (11, 1, 6, "Y"), (13, 4, 7, "o")):
+            for y in range(top, min(16, top + length)):
+                if (x * 5 + y * 3 + seed) % 7 != 0:
+                    image.putpixel((x, y), SINTER[color] + (255,))
+    return image
+
+
+def spring_vent_side():
+    return sinter(1)
+
+
+def spring_vent_front():
+    """The face into the pool: a dark cleft the water wells up from, rimmed with yellow sulfur and ochre iron."""
+    image = sinter(2, stains=False)
+    cleft = {(x, y) for y in range(5, 12) for x in range(5, 11) if abs(x - 7.5) + abs(y - 8.5) * 0.8 < 3.6}
+    for x, y in cleft:
+        image.putpixel((x, y), OTHER["x"] + (255,))
+    for x, y in cleft:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            near = (x + dx, y + dy)
+            if near not in cleft and 0 <= near[0] < 16 and 0 <= near[1] < 16:
+                image.putpixel(near, SINTER["Y" if dy < 0 else "y" if dx else "O"] + (255,))
+    # Wet, iron-stained crust below the cleft where the water runs out.
+    for y in range(12, 16):
+        for x in range(6, 10):
+            if (x + y) % 3 != 0:
+                image.putpixel((x, y), SINTER["o"] + (255,))
+    return image
+
+
+def spring_vent_top():
+    image = sinter(3, stains=False)
+    # A crust of sulfur flowers on top.
+    for y in range(16):
+        for x in range(16):
+            if (x * 37 + y * 61 + x * y * 13) % 17 < 3:
+                image.putpixel((x, y), SINTER["Y" if (x + y) % 2 else "y"] + (255,))
+    return image
+
+
 TEXTURES = {
     "block/wellhead_side": ("wellhead", wellhead_side),
     "block/wellhead_flange": ("wellhead", wellhead_flange),
@@ -600,6 +660,9 @@ TEXTURES = {
     "item/yunohana": ("yunohana", yunohana),
     "item/onsen_egg": ("eggs", onsen_egg),
     "item/boiled_egg": ("eggs", boiled_egg),
+    "block/spring_vent_side": ("spring_vent", spring_vent_side),
+    "block/spring_vent_front": ("spring_vent", spring_vent_front),
+    "block/spring_vent_top": ("spring_vent", spring_vent_top),
 }
 
 for path, (art, make) in TEXTURES.items():

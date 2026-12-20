@@ -13,9 +13,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 
+import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
@@ -71,6 +73,9 @@ public final class DocShots {
     private static boolean started;
     private static boolean ready;
     private static boolean done;
+    /** While a natural pool is being looked for; then the vent found, if any. */
+    private static volatile boolean searching;
+    private static volatile BlockPos poolVent;
 
     private DocShots() {
     }
@@ -249,6 +254,91 @@ public final class DocShots {
         });
     }
 
+    /**
+     * "findPool": {"radius": 96, "regions": ["peaks"]} looks for a natural pool the world generator dug, nearest the spawn first, in a chunk
+     * whose spring wells up at the surface and whose region is listed. Shots then place the camera with "poolCamera": [forward, up, right, lookY]
+     * from the middle of the pool in the vent's frame (forward is the way the vent faces), looking at the vent. Only for a normal world ("normalWorld": true).
+     */
+    private static void findPool(Minecraft mc) {
+        if (!spec.has("findPool")) {
+            return;
+        }
+        var find = spec.getAsJsonObject("findPool");
+        int radius = find.has("radius") ? find.get("radius").getAsInt() : 64;
+        var regions = new java.util.HashSet<String>();
+        if (find.has("regions")) {
+            find.getAsJsonArray("regions").forEach(region -> regions.add(region.getAsString()));
+        }
+        searching = true;
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            try {
+                var level = server.overworld();
+                var sources = SpringSources.get(level);
+                int candidates = 0;
+                var counts = new java.util.TreeMap<String, Integer>();
+                for (int ring = 0; ring <= radius && poolVent == null; ring++) {
+                    for (int dx = -ring; dx <= ring && poolVent == null; dx++) {
+                        for (int dz = -ring; dz <= ring && poolVent == null; dz++) {
+                            if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
+                                continue;
+                            }
+                            var chunk = new ChunkPos(dx, dz);
+                            var source = sources.source(chunk);
+                            if (source.isPresent()) {
+                                counts.merge(source.get().region().id() + (source.get().exposed() ? "+pool" : ""), 1, Integer::sum);
+                            }
+                            if (source.isEmpty() || !source.get().exposed() || !regions.isEmpty() && !regions.contains(source.get().region().id())) {
+                                continue;
+                            }
+                            candidates++;
+                            var loaded = level.getChunk(chunk.x, chunk.z);
+                            for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
+                                chunk.getMaxBlockX(), level.getMaxBuildHeight() - 1, chunk.getMaxBlockZ())) {
+                                if (loaded.getBlockState(pos).is(HSBlocks.SPRING_VENT.get())) {
+                                    poolVent = pos.immutable();
+                                    LOG.info("DOC SHOTS: natural pool at {} in {} ({} °C)", poolVent, source.get().region().id(),
+                                        Math.round(source.get().data().sourceKelvin() - 273.15));
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                LOG.info("DOC SHOTS: {} candidate chunks looked at; springs by region {}", candidates, counts);
+                if (poolVent == null) {
+                    LOG.warn("DOC SHOTS: no natural pool within {} chunks", radius);
+                }
+            } finally {
+                searching = false;
+            }
+        });
+    }
+
+    /** The camera for a shot of the pool found: placed from the middle of the pool, looking at the vent. */
+    private static Optional<double[]> poolCamera(Minecraft mc, JsonArray offset) {
+        var vent = poolVent;
+        if (vent == null || mc.level == null) {
+            return Optional.empty();
+        }
+        var facing = mc.level.getBlockState(vent).getOptionalValue(BathSpoutBlock.FACING).orElse(Direction.NORTH);
+        var centre = vent.relative(facing, 2);
+        // The offset runs in the vent's own frame: forward is the way it faces (across the pool), then up, then to its right.
+        double forward = offset.get(0).getAsDouble();
+        double right = offset.get(2).getAsDouble();
+        var side = facing.getClockWise();
+        double x = centre.getX() + 0.5 + facing.getStepX() * forward + side.getStepX() * right;
+        double y = centre.getY() + offset.get(1).getAsDouble();
+        double z = centre.getZ() + 0.5 + facing.getStepZ() * forward + side.getStepZ() * right;
+        double lookY = offset.size() > 3 ? offset.get(3).getAsDouble() : 0.5;
+        double tx = vent.getX() + 0.5 - x;
+        double ty = vent.getY() + lookY - (y + 1.62);
+        double tz = vent.getZ() + 0.5 - z;
+        float yaw = (float) Math.toDegrees(Math.atan2(-tx, tz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(ty, Math.sqrt(tx * tx + tz * tz)));
+        return Optional.of(new double[] {x, y, z, yaw, pitch});
+    }
+
     private static BlockPos position(JsonArray p) {
         return new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
     }
@@ -302,8 +392,12 @@ public final class DocShots {
                     }
                 }
                 var settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
-                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1L, false, false),
-                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                // A normal world when the shots need the world generator's work, such as a natural pool.
+                boolean normal = spec.has("normalWorld") && spec.get("normalWorld").getAsBoolean();
+                long seed = spec.has("seed") ? spec.get("seed").getAsLong() : 1L;
+                var preset = normal ? WorldPresets.NORMAL : WorldPresets.FLAT;
+                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, false, false),
+                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                     mc.screen);
             }
             return;
@@ -332,10 +426,11 @@ public final class DocShots {
             }
             placeSprings(mc);
             run(mc, setup);
+            findPool(mc);
             delay = spec.has("setupWait") ? spec.get("setupWait").getAsInt() : 60;
             return;
         }
-        if (wait < delay) {
+        if (wait < delay || searching) {
             return;
         }
         if (shot < 0 && step == 0) {
@@ -371,13 +466,20 @@ public final class DocShots {
                     mc.player.getInventory().selected = current.get("slot").getAsInt();
                 }
                 run(mc, current.getAsJsonArray("commands"));
-                if (current.has("camera")) {
+                Optional<double[]> camera = Optional.empty();
+                if (current.has("poolCamera")) {
+                    camera = poolCamera(mc, current.getAsJsonArray("poolCamera"));
+                } else if (current.has("camera")) {
                     var c = current.getAsJsonArray("camera");
-                    double x = c.get(0).getAsDouble();
-                    double y = c.get(1).getAsDouble();
-                    double z = c.get(2).getAsDouble();
-                    float yaw = c.get(3).getAsFloat();
-                    float pitch = c.get(4).getAsFloat();
+                    camera = Optional.of(new double[] {c.get(0).getAsDouble(), c.get(1).getAsDouble(), c.get(2).getAsDouble(), c.get(3).getAsDouble(),
+                        c.get(4).getAsDouble()});
+                }
+                if (camera.isPresent()) {
+                    double x = camera.get()[0];
+                    double y = camera.get()[1];
+                    double z = camera.get()[2];
+                    float yaw = (float) camera.get()[3];
+                    float pitch = (float) camera.get()[4];
                     var server = mc.getSingleplayerServer();
                     server.execute(() -> {
                         var player = server.getPlayerList().getPlayers().getFirst();

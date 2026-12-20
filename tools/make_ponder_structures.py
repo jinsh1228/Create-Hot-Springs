@@ -144,7 +144,26 @@ def yubatake():
     return s
 
 
-STORYBOARDS = {"wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake}
+def natural_pool():
+    """A natural pool as the world generator digs one: a 3×3 basin in grass, with a rim of sinter and tuff and a spring vent facing east."""
+    s = Structure(7, 3, 7)
+    for x in range(7):
+        for z in range(7):
+            inside = 2 <= x <= 4 and 2 <= z <= 4
+            s.block(x, 0, z, "minecraft:calcite" if inside else "minecraft:grass_block", **({} if inside else {"snowy": "false"}))
+    rim = ["minecraft:calcite", "minecraft:calcite", "minecraft:tuff"]
+    for x in range(1, 6):
+        for z in range(1, 6):
+            if 2 <= x <= 4 and 2 <= z <= 4:
+                continue
+            if (x, z) == (1, 3):
+                s.block(x, 1, z, "create_hot_springs:spring_vent", facing="east")
+            else:
+                s.block(x, 1, z, rim[(x * 3 + z * 5) % 3])
+    return s
+
+
+STORYBOARDS = {"wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
 
 
 def main():

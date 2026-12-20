@@ -21,6 +21,26 @@
       "celsius": 82,
       "yield": 4,
       "seed": 5
+    },
+    {
+      "block": [
+        -200,
+        200
+      ],
+      "archetype": "carbon_dioxide",
+      "celsius": 14,
+      "yield": 3,
+      "seed": 7
+    },
+    {
+      "block": [
+        -168,
+        184
+      ],
+      "archetype": "simple",
+      "celsius": 47,
+      "yield": 4,
+      "seed": 2
     }
   ],
   "setup": [
@@ -137,6 +157,35 @@
         360
       ],
       "width": 640
+    },
+    {
+      "name": "geothermal-meter-cold",
+      "camera": [
+        -199.5,
+        -60,
+        202.5,
+        180,
+        60
+      ],
+      "slot": 1,
+      "hud": true,
+      "use": [
+        -200,
+        -61,
+        200,
+        "up"
+      ],
+      "openWait": 5,
+      "wait": 10,
+      "output": "docs/images/geothermal-meter-cold.png",
+      "crop": [
+        240,
+        360,
+        800,
+        360
+      ],
+      "width": 640,
+      "commandWait": 40
     },
     {
       "name": "spring-steam",

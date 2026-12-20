@@ -71,6 +71,7 @@ public class SpringSourceGameTests {
             int samples = 20000;
             int found = 0;
             int cold = 0;
+            int exposed = 0;
             for (int index = 0; index < samples; index++) {
                 var chunk = new ChunkPos(index % 200 - 100, index / 200 - 50);
                 var source = SpringGenerator.generate(SEED, Level.OVERWORLD, chunk, region, 0.5, DEFAULTS);
@@ -87,8 +88,12 @@ public class SpringSourceGameTests {
                         region.id() + " has a cold spring at " + celsius + " °C");
                     h.assertTrue(SpringGenerator.COLD_WEIGHTS.containsKey(spring.archetype()), "A cold spring of " + spring.archetype());
                     h.assertTrue(celsius < 25, "Classed as a cold mineral spring below 25 °C");
+                    h.assertTrue(!spring.exposed(), "Only hot springs well up into a natural pool");
                 } else {
                     found++;
+                    if (spring.exposed()) {
+                        exposed++;
+                    }
                     h.assertTrue(celsius >= settings.minCelsius() - 0.01 && celsius <= settings.maxCelsius() + 0.01,
                         region.id() + " rises at " + celsius + " °C");
                     h.assertTrue(region.weights().containsKey(spring.archetype()), region.id() + " gives " + spring.archetype());
@@ -108,7 +113,13 @@ public class SpringSourceGameTests {
             double coldRate = cold / (double) samples;
             h.assertTrue(Math.abs(coldRate - coldExpected) <= coldExpected * 0.25 + 0.001,
                 region.id() + " has cold springs in " + coldRate + " of chunks, not " + coldExpected);
+            // A share of the hot springs wells up at the surface, most in the mountains.
+            double exposedRate = found == 0 ? 0 : exposed / (double) found;
+            h.assertTrue(Math.abs(exposedRate - settings.exposedShare()) <= settings.exposedShare() * 0.35 + 0.005,
+                region.id() + " has natural pools over " + exposedRate + " of its hot springs, not " + settings.exposedShare());
         }
+        h.assertTrue(SpringRegion.PEAKS.defaultChance() > SpringRegion.LOWLAND.defaultChance() * 5
+            && SpringRegion.PEAKS.defaultExposedShare() > SpringRegion.LOWLAND.defaultExposedShare() * 5, "Mountains have the most springs and pools");
         h.assertTrue(Math.abs(SpringGenerator.coldFactor(0) - 2) < 1e-9 && SpringGenerator.coldFactor(1) == 0, "Cold factors");
         // A strong geothermal field doubles the chance, a weak one quarters it.
         h.assertTrue(Math.abs(SpringGenerator.geothermalFactor(0) - 0.25) < 1e-9 && Math.abs(SpringGenerator.geothermalFactor(1) - 2) < 1e-9,
@@ -121,7 +132,7 @@ public class SpringSourceGameTests {
         var regions = new java.util.EnumMap<SpringRegion, SpringGenerator.RegionSettings>(SpringRegion.class);
         for (var region : SpringRegion.values()) {
             var settings = DEFAULTS.region(region);
-            regions.put(region, new SpringGenerator.RegionSettings(settings.chance(), settings.minCelsius(), settings.maxCelsius(), 0));
+            regions.put(region, new SpringGenerator.RegionSettings(settings.chance(), settings.minCelsius(), settings.maxCelsius(), 0, settings.exposedShare()));
         }
         var noCold = new SpringGenerator.Settings(DEFAULTS.chanceMultiplier(), DEFAULTS.artesianShare(), regions, DEFAULTS.coldMinCelsius(),
             DEFAULTS.coldMaxCelsius());

@@ -156,10 +156,30 @@ public final class BathHygiene {
     }
 
     private static void cool(BathWater water, Surroundings around, double height, int ticks) {
-        double cover = around.openShare() + around.roofedShare() * ROOFED_COOLING + around.coveredShare() * COVERED_COOLING;
-        double rate = COOLING * cover / height;
+        double rate = coolingRate(around, height);
         double ambient = Math.max(MIN_KELVIN, around.ambientKelvin());
         water.setKelvin(ambient + (water.kelvin() - ambient) * Math.exp(-rate * ticks));
+    }
+
+    /** The share of its excess heat over the air that water {@code height} blocks deep loses per tick. */
+    public static double coolingRate(Surroundings around, double height) {
+        double cover = around.openShare() + around.roofedShare() * ROOFED_COOLING + around.coveredShare() * COVERED_COOLING;
+        return COOLING * cover / height;
+    }
+
+    /**
+     * The temperature a full bath settles at when {@code inflow} mB of water at {@code inflowKelvin} flow in per tick and as much overflows:
+     * where the heat the inflow brings meets the heat the surface gives to the air. A natural pool's trickle keeps it there.
+     */
+    public static double settledKelvin(double inflow, double inflowKelvin, Surroundings around, int depth) {
+        double ambient = Math.max(MIN_KELVIN, around.ambientKelvin());
+        double capacity = Math.max(1, around.columns() * depth * (double) BathShape.MILLIBUCKETS_PER_CELL);
+        double renewal = inflow / capacity;
+        double cooling = coolingRate(around, depth);
+        if (renewal + cooling <= 0) {
+            return inflowKelvin;
+        }
+        return Math.clamp((renewal * inflowKelvin + cooling * ambient) / (renewal + cooling), MIN_KELVIN, MAX_KELVIN);
     }
 
     private static void soil(BathWater water, Surroundings around, int ticks) {

@@ -13,6 +13,10 @@ import net.createhotsprings.item.YunohanaItem;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
+import net.createhotsprings.spring.SpringSource;
+import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.registry.HSComponents;
+import net.createkombinat.api.fluid.FluidStates;
 import net.createkombinat.api.capability.ChemiCreateCapabilities;
 import net.createkombinat.api.capability.IThermalNode;
 import net.minecraft.ChatFormatting;
@@ -32,7 +36,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -144,6 +150,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     private boolean footBath;
     /** People in the bath, a foot bather counting as half, and animals. */
     private double bathing;
+    /** A spring vent's millibuckets not yet poured, below one. */
+    private double ventCarry;
+    /** Whether a spring vent has filled its pool the first time. */
+    private boolean ventFilled;
+    /** Ticks between a spring vent's pours. */
+    public static final int VENT_INTERVAL = 20;
+    /** Bath water warmer than this melts snow that falls into the bath. */
+    public static final double MELTS_SNOW_KELVIN = 278.15;
 
     public BathSpoutBlockEntity(BlockPos pos, BlockState state) {
         super(HSBlockEntities.BATH_SPOUT.get(), pos, state);
@@ -373,8 +387,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         if (checkRequested || now >= nextCheck) {
             checkRequested = false;
             nextCheck = now + CHECK_INTERVAL;
+            meltSnow(server);
             reshape(BathShape.find(server, worldPosition, facing()));
             lookAtSky();
+        }
+        if (vent() && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
+            well(server);
         }
         if (now % BathHygiene.INTERVAL == Math.floorMod(worldPosition.asLong() + 7, BathHygiene.INTERVAL)) {
             age(BathHygiene.INTERVAL);
@@ -385,6 +403,64 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         if (dirty && now % SYNC_INTERVAL == 0) {
             dirty = false;
             sync();
+        }
+    }
+
+    /** Whether this is a natural pool's spring vent, which pours its chunk's spring by itself. */
+    public boolean vent() {
+        return getBlockState().getBlock() instanceof SpringVentBlock;
+    }
+
+    /**
+     * A spring vent's pour: the first time, it fills the pool at the temperature its trickle keeps it at; after that, the trickle of the
+     * chunk's spring at its source temperature, which overflows over the rim (or to drains) as much as it brings.
+     */
+    void well(ServerLevel server) {
+        var source = SpringSources.get(server).source(new ChunkPos(worldPosition));
+        if (source.isEmpty() || !shape.whole()) {
+            return;
+        }
+        var spring = source.get();
+        if (!ventFilled) {
+            ventFilled = true;
+            int room = capacity() - water.amount();
+            if (room > 0) {
+                pour(ventWater(spring, room, settledKelvin(spring)), IFluidHandler.FluidAction.EXECUTE);
+            }
+            return;
+        }
+        ventCarry += spring.ventFlow() * VENT_INTERVAL;
+        int amount = (int) ventCarry;
+        if (amount > 0) {
+            ventCarry -= amount;
+            pour(ventWater(spring, amount, spring.data().sourceKelvin()), IFluidHandler.FluidAction.EXECUTE);
+        }
+    }
+
+    /** The temperature this pool settles at under its vent's trickle alone. */
+    public double settledKelvin(SpringSource spring) {
+        return BathHygiene.settledKelvin(spring.ventFlow(), spring.data().sourceKelvin(), surroundings(), Math.max(1, shape.depth()));
+    }
+
+    private static FluidStack ventWater(SpringSource spring, int amount, double kelvin) {
+        var stack = new FluidStack(spring.fluid().source().get(), amount);
+        stack.set(HSComponents.SPRING.get(), spring.data());
+        // A tenth of a kelvin, as a wellhead gives it, so that water poured a moment apart mixes as one.
+        return FluidStates.with(stack, Math.round(kelvin * 10) / 10.0, FluidStates.pascal(stack));
+    }
+
+    /** Snow that fell into warm bath water melts, so it does not break the bath. */
+    private void meltSnow(ServerLevel server) {
+        if (!shape.whole() || water.isEmpty() || water.kelvin() < MELTS_SNOW_KELVIN) {
+            return;
+        }
+        for (var column : shape.columns()) {
+            for (int down = 0; down < shape.depth(); down++) {
+                var cell = column.below(down);
+                if (server.getBlockState(cell).is(Blocks.SNOW)) {
+                    server.removeBlock(cell, false);
+                }
+            }
         }
     }
 
@@ -558,6 +634,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         tag.putFloat("open_share", (float) openShare);
         tag.putFloat("covered_share", (float) coveredShare);
         tag.putBoolean("foot_bath", footBath);
+        tag.putDouble("vent_carry", ventCarry);
+        tag.putBoolean("vent_filled", ventFilled);
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
 
@@ -570,14 +648,22 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         openShare = tag.contains("open_share") ? tag.getFloat("open_share") : 1;
         coveredShare = tag.getFloat("covered_share");
         footBath = tag.getBoolean("foot_bath");
+        ventCarry = tag.getDouble("vent_carry");
+        ventFilled = tag.getBoolean("vent_filled");
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         if (tag.contains("shape")) {
             shape = BathShape.load(tag.getCompound("shape"));
         }
         bathers = tag.getInt("bathers");
         drainModes = tag.getIntArray("drain_modes");
+        ventShownFlow = tag.getDouble("vent_flow");
+        ventShownSettled = tag.getDouble("vent_settled");
         conditions = null;
     }
+
+    /** A spring vent's trickle in mB per tick and the temperature it keeps the pool at, as clients last heard them (for the goggles). */
+    private double ventShownFlow;
+    private double ventShownSettled;
 
     /** The modes of the bath's drains, as clients last heard them (for the goggles). */
     private int[] drainModes = new int[0];
@@ -594,6 +680,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
                 ? drain.mode().ordinal() : 0;
         }
         tag.putIntArray("drain_modes", modes);
+        if (vent() && level instanceof ServerLevel server && shape.whole()) {
+            SpringSources.get(server).source(new ChunkPos(worldPosition)).ifPresent(spring -> {
+                tag.putDouble("vent_flow", spring.ventFlow());
+                tag.putDouble("vent_settled", settledKelvin(spring));
+            });
+        }
         return tag;
     }
 
@@ -621,6 +713,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         }
         int capacity = capacity();
         tooltip.add(line(Component.translatable(KEY + "size", shape.columns().size(), shape.depth(), capacity)));
+        if (vent() && ventShownFlow > 0) {
+            tooltip.add(line(Component.translatable(KEY + "vent", format(ventShownFlow * 20), format(ventShownSettled - 273.15))
+                .withStyle(ChatFormatting.AQUA)));
+        }
         if (footBath()) {
             tooltip.add(line(Component.translatable(KEY + "foot_bath", format(FOOT_BATH_LEVEL)).withStyle(ChatFormatting.AQUA)));
         }

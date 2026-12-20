@@ -72,11 +72,24 @@ public final class SpringSources extends SavedData {
 
     /** The region of the biome at the middle of a chunk's surface, as the world generator places it, whether or not the chunk is loaded. */
     public SpringRegion region(ChunkPos chunk) {
+        return region(level, chunk);
+    }
+
+    private static SpringRegion region(ServerLevel level, ChunkPos chunk) {
         var source = level.getChunkSource();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
         int y = source.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, source.randomState());
         return SpringRegion.of(level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1), QuartPos.fromBlock(z)));
+    }
+
+    /**
+     * The seed's spring under a chunk, worked out afresh without the cache or any saved data: for the world generator, whose threads must not
+     * touch a level's saved data. It is the spring {@link #source(ChunkPos)} gives, unless a GameTest placed another.
+     */
+    public static Optional<SpringSource> generated(ServerLevel level, ChunkPos chunk) {
+        return SpringGenerator.generate(level.getSeed(), level.dimension(), chunk, region(level, chunk), SpringGenerator.geothermal(level.getSeed(), chunk),
+            HSConfig.settings());
     }
 
     /** Puts a spring under a chunk in place of the seed's until the cache is cleared or the server stops. For GameTests. */
