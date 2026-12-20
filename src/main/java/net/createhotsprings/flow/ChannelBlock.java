@@ -31,6 +31,8 @@ public class ChannelBlock extends BaseEntityBlock {
     public static final IntegerProperty BRANCH = IntegerProperty.create("branch", 0, 4);
     public static final IntegerProperty OPENING = IntegerProperty.create("opening", 0, 4);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final BooleanProperty INCOMING_LEFT = BooleanProperty.create("incoming_left");
+    public static final BooleanProperty INCOMING_RIGHT = BooleanProperty.create("incoming_right");
     public static final BooleanProperty UPPER = BooleanProperty.create("upper");
     private static final MapCodec<ChannelBlock> CODEC = simpleCodec(ChannelBlock::new);
 
@@ -41,6 +43,12 @@ public class ChannelBlock extends BaseEntityBlock {
             state = state.setValue(UPPER, true);
         } else if (!(this instanceof Slope)) {
             state = state.setValue(control(), 0);
+        }
+        if (state.hasProperty(INCOMING_LEFT)) {
+            state = state.setValue(INCOMING_LEFT, false).setValue(INCOMING_RIGHT, false);
+        }
+        if (state.hasProperty(FlumePorts.FRONT)) {
+            state = state.setValue(FlumePorts.FRONT, false).setValue(FlumePorts.BACK, false);
         }
         registerDefaultState(state);
     }
@@ -112,10 +120,16 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+        if (!(this instanceof Gate) && !(this instanceof Heater)) {
+            builder.add(FlumePorts.FRONT, FlumePorts.BACK);
+        }
         if (this instanceof HalfSlope) {
             builder.add(UPPER);
         } else if (!(this instanceof Slope)) {
             builder.add(control());
+            if (!(this instanceof Heater) && !(this instanceof Gate)) {
+                builder.add(INCOMING_LEFT, INCOMING_RIGHT);
+            }
         }
         if (this instanceof Heater) {
             builder.add(LIT);
@@ -132,7 +146,28 @@ public class ChannelBlock extends BaseEntityBlock {
                 state = state.setValue(UPPER, false);
             }
         }
-        return state;
+        return connected(state, context.getLevel(), context.getClickedPos());
+    }
+
+    public static int outputs(int branch) {
+        return switch (branch) {
+            case 1 -> 3;
+            case 2 -> 5;
+            case 3 -> 7;
+            case 4 -> 6;
+            default -> 1;
+        };
+    }
+
+    static BlockState connected(BlockState state, BlockGetter level, BlockPos pos) {
+        int manual = level.getBlockEntity(pos) instanceof ChannelEntity channel ? channel.manualPorts() : 0;
+        return FlumePorts.connected(state, level, pos, manual);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor,
+        net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return connected(state, level, pos);
     }
 
     @Override
@@ -144,6 +179,10 @@ public class ChannelBlock extends BaseEntityBlock {
     protected BlockState mirror(BlockState state, Mirror mirror) {
         var result = state.rotate(mirror.getRotation(state.getValue(FACING)));
         if (!(this instanceof Gate) && !(this instanceof Slope) && mirror != Mirror.NONE) {
+            if (state.hasProperty(INCOMING_LEFT)) {
+                result = result.setValue(INCOMING_LEFT, state.getValue(INCOMING_RIGHT))
+                    .setValue(INCOMING_RIGHT, state.getValue(INCOMING_LEFT));
+            }
             int branch = state.getValue(BRANCH);
             if (branch == 1 || branch == 2) {
                 return result.setValue(BRANCH, 3 - branch);
@@ -163,7 +202,14 @@ public class ChannelBlock extends BaseEntityBlock {
             return Shapes.block();
         }
         if (this instanceof Gate) {
-            return state.getValue(FACING).getAxis() == Direction.Axis.Z ? box(0, 0, 3, 16, 16, 13) : box(3, 0, 0, 13, 16, 16);
+            int top = 16 + 2 * state.getValue(OPENING);
+            var board = switch (state.getValue(FACING)) {
+                case NORTH -> box(0, 0, 9, 16, top, 11);
+                case SOUTH -> box(0, 0, 5, 16, top, 7);
+                case EAST -> box(5, 0, 0, 7, top, 16);
+                default -> box(9, 0, 0, 11, top, 16);
+            };
+            return Shapes.or(board, box(0, 0, 0, 16, 8, 16));
         }
         if (this instanceof Slope) {
             VoxelShape shape = Shapes.empty();
@@ -198,7 +244,7 @@ public class ChannelBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChannelEntity entity) {
             if (this instanceof HalfSlope) {
-                level.setBlockAndUpdate(pos, state.cycle(UPPER));
+                level.setBlockAndUpdate(pos, connected(state.cycle(UPPER), level, pos));
                 level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .6f, 1);
                 return InteractionResult.SUCCESS;
             }
@@ -206,7 +252,7 @@ public class ChannelBlock extends BaseEntityBlock {
                 return InteractionResult.SUCCESS;
             }
             int next = Math.floorMod(state.getValue(control()) + (player.isShiftKeyDown() ? -1 : 1), 5);
-            level.setBlockAndUpdate(pos, state.setValue(control(), next));
+            level.setBlockAndUpdate(pos, connected(state.setValue(control(), next), level, pos));
             level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .6f, .75f + next * .1f);
             player.displayClientMessage(entity.setting(), true);
         }
@@ -218,6 +264,18 @@ public class ChannelBlock extends BaseEntityBlock {
         InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof ChannelEntity entity)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (state.hasProperty(FlumePorts.FRONT) && stack.is(net.createhotsprings.registry.HSItems.FLUME_PADDLE.get())) {
+            if (!level.isClientSide) {
+                var side = FlumePorts.selected(hit, state);
+                String result = entity.togglePort(side);
+                player.displayClientMessage(Component.translatable("create_hot_springs.flow.port." + result), true);
+                if (result.equals("opened") || result.equals("closed")) {
+                    level.playSound(null, pos, result.equals("opened") ? SoundEvents.WOODEN_TRAPDOOR_OPEN
+                        : SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, .65f, .86f);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (stack.is(Items.WATER_BUCKET) && !(this instanceof Gate)) {
             if (!level.isClientSide && entity.fill(new FluidStack(Fluids.WATER, 1000), 0, true) == 1000) {

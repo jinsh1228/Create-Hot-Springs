@@ -35,13 +35,9 @@
     "fill 10 -60 5 10 -56 5 minecraft:stripped_spruce_log",
     "fill 8 -56 5 11 -56 5 minecraft:spruce_slab[type=top]",
     "setblock 0 -55 0 minecraft:moss_block",
-    "setblock 0 -54 0 minecraft:azalea",
     "setblock 2 -55 8 minecraft:moss_block",
-    "setblock 2 -54 8 minecraft:azalea",
     "setblock 5 -55 8 minecraft:moss_block",
-    "setblock 5 -54 8 minecraft:azalea",
     "setblock 5 -55 0 minecraft:moss_block",
-    "setblock 5 -54 0 minecraft:azalea",
     "fill 7 -60 9 11 -60 11 minecraft:polished_andesite",
     "fill 9 -59 9 9 -59 11 minecraft:bricks",
     "setblock 9 -59 10 minecraft:furnace[facing=east]",
@@ -53,7 +49,30 @@
     "fill 0 -55 8 3 -55 8 minecraft:moss_block",
     "fill 0 -55 0 5 -55 0 minecraft:moss_block",
     "fill 8 -56 3 11 -56 3 minecraft:stripped_spruce_log[axis=x]",
-    "fill 8 -56 5 11 -56 5 minecraft:stripped_spruce_log[axis=x]"
+    "fill 8 -56 5 11 -56 5 minecraft:stripped_spruce_log[axis=x]",
+    "fill -4 -60 -4 20 -60 0 minecraft:grass_block",
+    "fill 0 -59 -4 9 -57 -1 minecraft:tuff",
+    "fill -3 -56 -4 8 -56 -1 minecraft:grass_block",
+    "fill 7 -59 1 10 -59 7 minecraft:mossy_cobblestone",
+    "fill 7 -60 1 10 -60 7 minecraft:tuff",
+    "fill 8 -58 0 8 -55 0 minecraft:spruce_log",
+    "fill 7 -54 -1 9 -53 1 minecraft:spruce_leaves[persistent=true]",
+    "fill 8 -52 0 8 -51 0 minecraft:spruce_leaves[persistent=true]",
+    "fill 3 -55 -2 3 -52 -2 minecraft:spruce_log",
+    "fill 1 -52 -4 5 -51 0 minecraft:spruce_leaves[persistent=true]",
+    "fill 2 -50 -3 4 -49 -1 minecraft:spruce_leaves[persistent=true]",
+    "fill 14 -59 -2 14 -56 -2 minecraft:spruce_log",
+    "fill 12 -55 -4 16 -54 0 minecraft:spruce_leaves[persistent=true]",
+    "fill 13 -53 -3 15 -52 -1 minecraft:spruce_leaves[persistent=true]",
+    "fill 11 -60 1 16 -60 1 minecraft:mossy_cobblestone",
+    "fill 12 -60 1 15 -60 1 minecraft:moss_block",
+    "setblock 14 -59 1 minecraft:fern",
+    "setblock 15 -59 1 minecraft:azalea",
+    "setblock 5 -54 0 minecraft:azalea",
+    "setblock 1 -54 0 minecraft:fern",
+    "setblock 5 -54 8 minecraft:flowering_azalea",
+    "data merge block 11 -55 3 {ManualPorts:1}",
+    "item replace entity @p hotbar.7 with create_hot_springs:flume_paddle"
   ],
   "setupWait": 100,
   "baths": [
@@ -68,6 +87,39 @@
     }
   ],
   "shots": [
+    {
+      "name": "flume-closed",
+      "camera": [
+        13,
+        -53.6,
+        7,
+        134,
+        31
+      ],
+      "wait": 45,
+      "width": 960,
+      "output": "docs/images/flume-closed.png"
+    },
+    {
+      "name": "flume-open",
+      "camera": [
+        13,
+        -53.6,
+        7,
+        134,
+        31
+      ],
+      "wait": 45,
+      "width": 960,
+      "output": "docs/images/flume-open.png",
+      "slot": 7,
+      "use": [
+        11,
+        -55,
+        5,
+        "east"
+      ]
+    },
     {
       "name": "gravity-flumes",
       "camera": [
@@ -97,15 +149,28 @@
     {
       "name": "flume-fall",
       "camera": [
-        16,
-        -56,
-        9,
-        144,
-        12
+        15.9,
+        -57.5,
+        8.1,
+        138,
+        10
       ],
       "wait": 28,
       "width": 960,
       "output": "docs/images/flume-fall.png"
+    },
+    {
+      "name": "flume-junction",
+      "camera": [
+        9.2,
+        -53,
+        5,
+        108,
+        56
+      ],
+      "wait": 32,
+      "width": 960,
+      "output": "docs/images/flume-junction.png"
     },
     {
       "name": "heater-frame",
@@ -146,6 +211,19 @@
         10,
         "east"
       ]
+    },
+    {
+      "name": "gate-side",
+      "camera": [
+        8.3,
+        -55,
+        6.2,
+        133,
+        24
+      ],
+      "wait": 40,
+      "width": 960,
+      "output": "docs/images/gate-side.png"
     }
   ]
 }

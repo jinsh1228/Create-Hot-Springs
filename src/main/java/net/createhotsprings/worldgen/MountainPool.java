@@ -18,6 +18,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 
 /** Carve a bench into the upper slope, supporting the downhill lip with mineral deposits.
  * The entire footprint is surveyed before the first write, entirely within the feature's chunk.
@@ -30,6 +31,42 @@ public final class MountainPool {
 
     public static boolean mountain(SpringRegion region) {
         return region == SpringRegion.PEAKS || region == SpringRegion.STONY_PEAKS || region == SpringRegion.FOOTHILLS;
+    }
+
+    /** Independent of spring generation and terrain suitability; one in twelve exposed mountain springs is a candidate. */
+    public static boolean largeCandidate(ChunkPos chunk, long seed) {
+        return new XoroshiroRandomSource(seed ^ chunk.toLong() ^ 0xE379A2B8C5416F0DL).nextInt(12) == 0;
+    }
+
+    /** Try a broad mineral basin first, with its own randomness so a failed attempt leaves ordinary pools unchanged. */
+    public static boolean placeLarge(LevelAccessor level, ChunkPos chunk, SpringRegion region, long seed) {
+        var rng = new XoroshiroRandomSource(seed ^ chunk.toLong() ^ 0xB9714D5A283CE607L);
+        Site best = null;
+        for (int attempt = 0; attempt < 12; attempt++) {
+            int length = 5 + rng.nextInt(2);
+            int width = 6;
+            int margin = Math.max(length, width) + 1;
+            var centre = new BlockPos(chunk.getMinBlockX() + margin + rng.nextInt(16 - 2 * margin), 0,
+                chunk.getMinBlockZ() + margin + rng.nextInt(16 - 2 * margin));
+            var downhill = Direction.Plane.HORIZONTAL.getRandomDirection(rng);
+            int slope = Integer.MIN_VALUE;
+            for (var side : Direction.Plane.HORIZONTAL) {
+                int delta = height(level, centre.relative(side.getOpposite(), length + 1)) - height(level, centre.relative(side, length + 1));
+                if (delta > slope) {
+                    downhill = side;
+                    slope = delta;
+                }
+            }
+            var candidate = survey(level, centre, downhill, length, width, rng, true);
+            if (candidate != null && (best == null || candidate.score() > best.score())) {
+                best = candidate;
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        build(level, best, region, rng);
+        return true;
     }
 
     public static boolean place(LevelAccessor level, ChunkPos chunk, SpringRegion region, RandomSource rng) {
@@ -50,7 +87,7 @@ public final class MountainPool {
                     slope = delta;
                 }
             }
-            var candidate = survey(level, centre, downhill, along, across, rng);
+            var candidate = survey(level, centre, downhill, along, across, rng, false);
             if (candidate != null && (best == null || candidate.score() > best.score())) {
                 best = candidate;
             }
@@ -69,12 +106,17 @@ public final class MountainPool {
                         downhill = side;
                     }
                 }
-                best = survey(level, centre, downhill, 1, 2, rng);
+                best = survey(level, centre, downhill, 1, 2, rng, false);
             }
         }
         if (best == null) {
             return false;
         }
+        build(level, best, region, rng);
+        return true;
+    }
+
+    private static void build(LevelAccessor level, Site best, SpringRegion region, RandomSource rng) {
         var rocks = SpringPool.Materials.of(region);
         for (var ground : best.footprint()) {
             var pos = ground.pos();
@@ -95,7 +137,6 @@ public final class MountainPool {
         }
         level.setBlock(best.vent(), HSBlocks.SPRING_VENT.get().defaultBlockState()
             .setValue(BathSpoutBlock.FACING, best.downhill()), Block.UPDATE_CLIENTS);
-        return true;
     }
 
     private static int height(LevelAccessor level, BlockPos pos) {
@@ -103,7 +144,7 @@ public final class MountainPool {
         return level.getBlockState(pos.atY(y)).is(Blocks.SNOW) ? y - 1 : y;
     }
 
-    private static Site survey(LevelAccessor level, BlockPos centre, Direction downhill, int length, int width, RandomSource rng) {
+    private static Site survey(LevelAccessor level, BlockPos centre, Direction downhill, int length, int width, RandomSource rng, boolean large) {
         Set<BlockPos> inside = new LinkedHashSet<>();
         for (int i = -length; i <= length; i++) {
             int radius = (int) Math.round(width * Math.sqrt(1 - Math.pow(i / (length + .25), 2)));
@@ -112,6 +153,9 @@ public final class MountainPool {
             for (int j = -left; j <= right; j++) {
                 inside.add(centre.relative(downhill, i).relative(downhill.getClockWise(), j));
             }
+        }
+        if (large && (inside.size() < 90 || inside.size() > 145)) {
+            return null;
         }
         var footprint = new LinkedHashSet<>(inside);
         for (var cell : inside) {

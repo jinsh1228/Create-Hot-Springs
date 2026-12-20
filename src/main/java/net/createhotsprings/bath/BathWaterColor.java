@@ -1,5 +1,10 @@
 package net.createhotsprings.bath;
 
+import java.util.Objects;
+
+import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.spring.SpringData;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringType;
 
@@ -22,7 +27,31 @@ public final class BathWaterColor {
     private BathWaterColor() { }
 
     public static int of(BathWater water) {
-        switch (water.quality()) {
+        return of(water.analysis().orElse(null), water.quality());
+    }
+
+    /** Keep the most recent sample per channel. Flow, volume and temperature change much more often than chemistry. */
+    public static final class Sample {
+        private SpringData spring;
+        private BathHygiene.Quality quality;
+        private int color = CLEAR;
+
+        public int of(FluidStack stack) {
+            var analysis = stack.get(HSComponents.SPRING.get());
+            var treatment = stack.get(HSComponents.TREATMENT.get());
+            var condition = treatment == null ? BathHygiene.Quality.of(0, 0)
+                : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
+            if (condition != quality || !Objects.equals(analysis, spring)) {
+                spring = analysis;
+                quality = condition;
+                color = BathWaterColor.of(analysis, condition);
+            }
+            return color;
+        }
+    }
+
+    private static int of(SpringData analysis, BathHygiene.Quality quality) {
+        switch (quality) {
             case ROTTEN -> {
                 return ROTTEN;
             }
@@ -31,11 +60,10 @@ public final class BathWaterColor {
             }
             default -> { }
         }
-        var analysis = water.analysis();
-        if (analysis.isEmpty()) {
+        if (analysis == null) {
             return CLEAR;
         }
-        var classification = SpringClassification.of(analysis.get());
+        var classification = SpringClassification.of(analysis);
         if (classification.types().contains(SpringType.SULFUR)) {
             return SULFUR;
         }

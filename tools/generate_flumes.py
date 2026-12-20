@@ -43,49 +43,47 @@ def arrow(elements, direction):
         box(elements, (x, 2, z), (x + 1, 2.0625, z + 1), 'iron')
 
 
-def rail(elements, lo, hi, z0, z1):
-    # Flush iron bands at the two ends of the rail.
-    boundaries = sorted({z0, z1, *(z for z in (1, 2, 14, 15) if z0 < z < z1)})
-    for start, end in zip(boundaries, boundaries[1:]):
-        material = 'iron' if start in (1, 14) and end == start + 1 else 'wood'
-        box(elements, (lo, 2, start), (hi, 9, end), material,
-            up='iron' if material == 'iron' else 'end')
+OPENINGS = ('open_front', 'open_back', 'incoming_left', 'incoming_right')
 
 
-def flume(branch):
+def flume(mask):
     elements = []
-    forward = branch != 4
-    left = branch in (1, 3, 4)
-    right = branch in (2, 3, 4)
-    box(elements, (1, 0, 0 if forward else 1), (15, 2, 16), 'planks')
-    for lo, hi, opened in ((1, 3, left), (13, 15, right)):
-        if opened:
-            # Branch mouths extend to the block edge and match the 10-pixel clear channel.
-            outer_lo, outer_hi = (0, 1) if left and lo == 1 else (15, 16)
-            box(elements, (outer_lo, 0, 1), (outer_hi, 2, 15), 'planks')
-            rail_segments = [(0 if forward else 1, 3), (13, 16)]
-            for z0, z1 in rail_segments:
-                rail(elements, lo, hi, z0, z1)
-            for z0, z1 in ((1, 3), (13, 15)):
-                box(elements, (outer_lo, 2, z0), (outer_hi, 9, z1), 'wood', up='end')
-        else:
-            rail(elements, lo, hi, 0 if forward else 1, 16)
-    if not forward:
-        box(elements, (3, 2, 1), (13, 9, 3), 'wood', up='end')
-    for direction, opened in [('north', forward), ('west', left), ('east', right)]:
-        if opened:
+    # A square floor and four solid corner posts give every mouth the same
+    # ten-pixel clear width, including at a bend or four-way junction.
+    box(elements, (0, 0, 0), (16, 2, 16), 'planks')
+    for x in (0, 13):
+        for z in (0, 13):
+            box(elements, (x, 2, z), (x + 3, 9, z + 3), 'wood', up='end')
+    for bit, (start, end) in enumerate((
+            ((3, 2, 0), (13, 9, 3)), ((3, 2, 13), (13, 9, 16)),
+            ((0, 2, 3), (3, 9, 13)), ((13, 2, 3), (16, 9, 13)))):
+        if not mask & (1 << bit):
+            box(elements, start, end, 'wood', up='end')
+    return elements
+
+
+def arrows(branch):
+    elements = []
+    for direction, enabled in (
+            ('north', branch != 4), ('west', branch in (1, 3, 4)),
+            ('east', branch in (2, 3, 4))):
+        if enabled:
             arrow(elements, direction)
     return elements
 
 
-def slope(rise, base):
+def slope(rise, base, mask):
     elements = []
-    # One texel per tread. Explicit side UVs keep the high end inside the sprite.
+    # Both end treads meet the neighboring flat floor at the actual endpoint
+    # height. The in-between treads approximate the incline in one-texel steps.
     for z in range(16):
-        y = base + z * rise / 16
+        y = base + z * rise / 15
         strap = z in (1, 14)
-        for x0, x1, bottom, top, texture in (
-                (1, 15, 0, 2, 'planks'), (1, 3, 2, 9, 'wood'), (13, 15, 2, 9, 'wood')):
+        pieces = [(0, 16, 0, 2, 'planks'), (0, 3, 2, 9, 'wood'),
+                  (13, 16, 2, 9, 'wood')]
+        if (z == 0 and not mask & 1) or (z == 15 and not mask & 2):
+            pieces.append((3, 13, 2, 9, 'wood'))
+        for x0, x1, bottom, top, texture in pieces:
             if bottom and strap:
                 texture = 'iron'
             part = box(elements, (x0, y + bottom, z), (x1, y + top, z + 1), texture)
@@ -98,31 +96,17 @@ def slope(rise, base):
 
 def gate(opening):
     elements = []
-    box(elements, (0, 0, 3), (16, 2, 13), 'planks')
-    for x in (0, 13):
-        for y0, y1 in ((3, 12), (13, 16)):
-            box(elements, (x, y0, 5), (x + 3, y1, 11), 'wood', up='end')
-        for y in (2, 12):
-            box(elements, (x, y, 4.75), (x + 3, y + 1, 11.25), 'iron')
-    # Front and rear lintels leave a vertical slot for the sliding plank.
-    for z in (5, 10):
-        box(elements, (3, 14, z), (13, 16, z + 1), 'wood')
-    lower = 2 + opening * 1.75
-    box(elements, (3, lower, 7), (13, lower + 7, 9), 'planks')
-    for y in (lower, lower + 6):
-        box(elements, (3, y, 6.75), (13, y + 1, 7), 'iron')
-        box(elements, (3, y, 9), (13, y + 1, 9.25), 'iron')
-    # Screw stem, bearing and octagonal handwheel with open quadrants.
-    if lower + 7 < 14:
-        box(elements, (7.5, lower + 7, 7.5), (8.5, 14, 8.5), 'iron')
-    box(elements, (7, 13, 4), (9, 15, 7), 'dark')
-    for x0, y0, x1, y1 in ((6, 10, 10, 11), (6, 15, 10, 16),
-                            (5, 11, 6, 15), (10, 11, 11, 15),
-                            (6, 11, 7, 12), (9, 11, 10, 12),
-                            (6, 14, 7, 15), (9, 14, 10, 15),
-                            (7.5, 11, 8.5, 12.5), (7.5, 13.5, 8.5, 15), (6, 12.5, 10, 13.5)):
-        box(elements, (x0, y0, 3), (x1, y1, 4), 'iron')
-    box(elements, (7, 12, 2.5), (9, 14, 3), 'copper')
+    # A simple wooden stop board spanning a short open trough.
+    box(elements, (0, 0, 0), (16, 2, 16), 'planks')
+    for x in (0, 14):
+        box(elements, (x, 2, 0), (x + 2, 8, 9), 'wood', up='end')
+        box(elements, (x, 2, 9), (x + 2, 16, 16), 'wood', up='end')
+    lower = 2 + opening * 2
+    board = box(elements, (2, lower, 9), (14, lower + 14, 11), 'planks', up='end')
+    for face in ('north', 'south'):
+        board['faces'][face]['uv'] = [2, 2, 14, 16]
+    for face in ('east', 'west'):
+        board['faces'][face]['uv'] = [9, 2, 11, 16]
     return elements
 
 
@@ -214,14 +198,30 @@ PALETTE = {'wood': (137, 98, 57), 'end': (173, 128, 76), 'planks': (158, 111, 65
            'fire_on': (255, 130, 28)}
 
 
-def preview(path, elements):
+def preview(path, elements, fit=False):
     size = 128
     pixels = bytearray([235, 230, 218] * size * size)
     depths = [-1000.0] * (size * size)
     # Camera looking from the northwest above. Rasterize three visible faces.
-    def project(point):
+    def project_raw(point):
         x, y, z = point
         return (64 + (x - z) * 3.4, 79 - (x + z - 16) * 1.7 - y * 3.8, y - x - z)
+
+    scale = 1
+    center_x, center_y = size / 2, size / 2
+    if fit:
+        from itertools import product
+        corners = [project_raw(point) for element in elements
+                   for point in product(*zip(element['from'], element['to']))]
+        left, right = min(p[0] for p in corners), max(p[0] for p in corners)
+        top, bottom = min(p[1] for p in corners), max(p[1] for p in corners)
+        scale = min(1, (size - 12) / max(right - left, bottom - top))
+        center_x, center_y = (left + right) / 2, (top + bottom) / 2
+
+    def project(point):
+        x, y, depth = project_raw(point)
+        return (size / 2 + (x - center_x) * scale,
+                size / 2 + (y - center_y) * scale, depth)
 
     for element in elements:
         x0, y0, z0 = element['from']
@@ -257,9 +257,101 @@ def preview(path, elements):
                      + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
 
 
+def opening_states(mask, properties):
+    return {prop: str(bool(mask & (1 << bit))).lower()
+            for bit, prop in enumerate(properties)}
+
+
+def model_entry(name, angle):
+    entry = {'model': f'{MOD}:block/{name}'}
+    if angle:
+        entry['y'] = angle
+    return entry
+
+
+def generate_straight():
+    parts = []
+    for mask in range(16):
+        name = f'flume_mask_{mask}'
+        elements = flume(mask)
+        write_model('flume', name, elements, 'wood')
+        preview(ART / 'flume' / (name + '.png'), elements)
+        for facing, angle in DIRECTIONS.items():
+            parts.append({'when': {'facing': facing, **opening_states(mask, OPENINGS)},
+                          'apply': model_entry(name, angle)})
+    for branch in range(5):
+        name = f'flume_arrow_{branch}'
+        elements = arrows(branch)
+        write_model('flume', name, elements, 'wood')
+        for facing, angle in DIRECTIONS.items():
+            parts.append({'when': {'facing': facing, 'branch': str(branch)},
+                          'apply': model_entry(name, angle)})
+    # The inventory shows an open, straight trough with its direction inlay.
+    elements = flume(3) + arrows(0)
+    write_model('flume', 'flume', elements, 'wood')
+    preview(ART / 'flume/flume.png', elements)
+    dump(ASSETS / 'blockstates/flume.json', {'multipart': parts})
+    dump(ASSETS / 'models/item/flume.json', {'parent': f'{MOD}:block/flume'})
+
+
+def generate_slopes():
+    full = 'sloped_flume'
+    half = 'half_sloped_flume'
+    for device, configurations in ((full, [(full, 16, 0)]),
+                                   (half, [(half, 8, 0), (half + '_upper', 8, 8)])):
+        states = {}
+        for name, rise, base in configurations:
+            for mask in range(4):
+                model_name = name if mask == 3 else f'{name}_mask_{mask}'
+                elements = slope(rise, base, mask)
+                write_model(device, model_name, elements, 'wood')
+                preview(ART / device / (model_name + '.png'), elements, fit=True)
+                for facing, angle in DIRECTIONS.items():
+                    properties = {'facing': facing, **opening_states(mask, OPENINGS[:2])}
+                    if device == half:
+                        properties['upper'] = str(bool(base)).lower()
+                    key = ','.join(f'{prop}={value}' for prop, value in properties.items())
+                    states[key] = model_entry(model_name, angle)
+        dump(ASSETS / 'blockstates' / (device + '.json'), {'variants': states})
+        dump(ASSETS / 'models/item' / (device + '.json'), {'parent': f'{MOD}:block/{device}'})
+
+
+def generate_paddle():
+    # Original 16-pixel wooden blade, beveled edges, and a narrow angled handle.
+    rows = (
+        '................', '..........dd....', '.........dhld...',
+        '........dhhld...', '.......dhmhld...', '......dhmmld....',
+        '.....dhmmld.....', '.....dhlld......', '......ddm.......',
+        '.....dmd........', '....dmd.........', '...dmd..........',
+        '..dmd...........', '.dmd............', '..d.............',
+        '................',
+    )
+    palette = {'.': (0, 0, 0, 0), 'd': (88, 53, 29, 255),
+               'm': (151, 102, 56, 255), 'h': (204, 155, 91, 255),
+               'l': (173, 120, 65, 255)}
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+    pixels = b''.join(b'\0' + bytes(c for pixel in row for c in palette[pixel]) for row in rows)
+    png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 16, 16, 8, 6, 0, 0, 0))
+           + chunk(b'IDAT', zlib.compress(pixels)) + chunk(b'IEND', b''))
+    path = ASSETS / 'textures/item/flume_paddle.png'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(png)
+    art = ART / 'flume_paddle'
+    art.mkdir(parents=True, exist_ok=True)
+    (art / 'flume_paddle.png').write_bytes(png)
+    dump(ASSETS / 'models/item/flume_paddle.json', {
+        'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'{MOD}:item/flume_paddle'},
+    })
+    dump(DATA / 'recipe/flume_paddle.json', {
+        'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': [' P', 'S '],
+        'key': {'P': {'tag': 'minecraft:planks'}, 'S': {'item': 'minecraft:stick'}},
+        'result': {'id': f'{MOD}:flume_paddle', 'count': 1},
+    })
+
+
 def main():
     for device, property_name, states, geometry, particle in (
-        ('flume', 'branch', {str(i): 'flume' if i == 0 else f'flume_{i}' for i in range(5)}, flume, 'wood'),
         ('sluice_gate', 'opening', {str(i): 'sluice_gate' if i == 0 else f'sluice_gate_{i}' for i in range(5)}, gate, 'wood'),
         ('spring_heater', 'lit', {'false': 'spring_heater', 'true': 'spring_heater_lit'}, heater, 'brick'),
     ):
@@ -274,14 +366,11 @@ def main():
     recipe('sluice_gate', ['IPI', 'PSP', 'PPP'], {'I': iron, 'P': plank, 'S': {'item': 'minecraft:stick'}})
     recipe('spring_heater', [' I ', 'CCC', 'BFB'], {'I': iron, 'C': {'item': 'minecraft:copper_ingot'},
         'B': {'item': 'minecraft:bricks'}, 'F': {'item': 'minecraft:furnace'}})
+    generate_straight()
+    generate_slopes()
+    generate_paddle()
     full = 'sloped_flume'
     half = 'half_sloped_flume'
-    for device, name, rise, base in ((full, full, 16, 0), (half, half, 8, 0), (half, half + '_upper', 8, 8)):
-        elements = slope(rise, base)
-        write_model(device, name, elements, 'wood')
-        preview(ART / device / (name + '.png'), elements)
-    variants(full, None, {'': full})
-    variants(half, 'upper', {'false': half, 'true': half + '_upper'})
     recipe(full, ['F'], {'F': {'item': f'{MOD}:flume'}})
     recipe(half, ['S'], {'S': {'item': f'{MOD}:{full}'}}, 2)
     dump(DATA / 'recipe/flume_from_halves.json', {

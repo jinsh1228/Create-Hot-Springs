@@ -2,7 +2,11 @@ package net.createhotsprings.gametest;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.BathWaterColor;
+import net.createhotsprings.spring.SpringData;
+import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.WaterTemperature;
@@ -21,6 +25,108 @@ public class FlowGameTests {
     private static ChannelEntity flume(GameTestHelper h, BlockPos pos, Direction facing, int branch) {
         h.setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, facing).setValue(ChannelBlock.BRANCH, branch));
         return (ChannelEntity) h.getBlockEntity(pos);
+    }
+
+    @GameTest(template = "empty", batch = "steam_climate")
+    public static void coldBiomesCondenseMoreSteam(GameTestHelper h) {
+        double plain = ChannelEffects.condensation(.8f);
+        double snow = ChannelEffects.condensation(0f);
+        double peaks = ChannelEffects.condensation(-.7f);
+        h.assertTrue(plain > 1 && snow > plain && peaks > snow, "Cold air increases visible mist");
+        h.assertTrue(ChannelEffects.condensation(-3f) == peaks, "Extreme cold must remain bounded");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "closed_ports")
+    public static void closedEndsHoldUntilOpened(GameTestHelper h) {
+        var pos = new BlockPos(4, 4, 2);
+        var ch = flume(h, pos, Direction.EAST, 0);
+        h.setBlock(pos.east().below(3), Blocks.STONE);
+        ch.fill(BathGameTests.water(400, 330), 0, false);
+        h.runAfterDelay(15, () -> {
+            h.assertTrue(ch.amount() == 400, "Closed end must hold water");
+            ch.togglePort(Direction.EAST);
+        });
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(ch.amount() < 400, "Open end releases water");
+            ch.togglePort(Direction.EAST);
+            ch.fill(BathGameTests.water(100, 330), 0, false);
+            int held = ch.amount();
+            h.runAfterDelay(10, () -> {
+                h.assertTrue(held > 0 && ch.amount() == held, "Reclosed end holds again");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_colour")
+    public static void mineralColoursSurviveAnEmptyWaterfallAndChangeOnDilution(GameTestHelper h) {
+        var pos = new BlockPos(3, 4, 2);
+        var channel = flume(h, pos, Direction.EAST, 0);
+        h.setBlock(pos.east().below(3), Blocks.STONE);
+        channel.togglePort(Direction.EAST);
+        var sulfur = new SpringData(h.getLevel().dimension(), 0, 0, 343f, 7f,
+            java.util.Map.of(Constituent.HYDROGEN_SULFIDE, 4f));
+        var packet = BathGameTests.hotSpringWater(sulfur, 20, 343);
+        channel.fill(packet, 0, false);
+        h.assertTrue(channel.waterColor() == BathWaterColor.SULFUR, "Milky sulfur in the channel");
+        h.runAfterDelay(10, () -> {
+            var client = new ChannelEntity(channel.getBlockPos(), channel.getBlockState());
+            client.loadWithComponents(channel.getUpdateTag(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+            h.assertTrue(channel.amount() == 0 && client.outgoingColor() == BathWaterColor.SULFUR,
+                "Last falling batch keeps its colour across the network");
+            channel.fill(packet, 0, false);
+            channel.fill(BathGameTests.water(180, 343), 0, false);
+            h.assertTrue(channel.waterColor() == BathWaterColor.CLEAR, "Dilution below the sulfur threshold changes the tint");
+            var iron = new SpringData(h.getLevel().dimension(), 0, 0, 343f, 6f,
+                java.util.Map.of(Constituent.FERRIC, 45f));
+            var sample = new BathWaterColor.Sample();
+            h.assertTrue(sample.of(BathGameTests.hotSpringWater(iron, 80, 343)) == BathWaterColor.FERRIC,
+                "Oxidised iron is brown at the same temperature");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_side")
+    public static void sideInletsFollowBranchAndTransportWater(GameTestHelper h) {
+        var pos = new BlockPos(4, 2, 2);
+        var split = flume(h, pos, Direction.EAST, 4);
+        var left = flume(h, pos.north(), Direction.EAST, 0);
+        var right = flume(h, pos.south(), Direction.EAST, 0);
+        h.setBlock(pos.north().east(), Blocks.STONE);
+        h.setBlock(pos.south().east(), Blocks.STONE);
+        split.fill(BathGameTests.water(400, 330), 0, false);
+        h.runAfterDelay(40, () -> {
+            h.assertTrue(left.amount() == 200 && right.amount() == 200, "Side runs receive equal shares");
+            h.assertTrue(left.getBlockState().getValue(ChannelBlock.INCOMING_RIGHT)
+                && right.getBlockState().getValue(ChannelBlock.INCOMING_LEFT), "Both receiving rails are open");
+            h.setBlock(pos, split.getBlockState().setValue(ChannelBlock.BRANCH, 0));
+            h.assertTrue(!left.getBlockState().getValue(ChannelBlock.INCOMING_RIGHT)
+                && !right.getBlockState().getValue(ChannelBlock.INCOMING_LEFT), "Removing the split restores the rails");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_pressure")
+    public static void wellFeedsOpenFlumesWithoutPower(GameTestHelper h) {
+        var pos = new BlockPos(4, 2, 2);
+        var chunk = new net.minecraft.world.level.ChunkPos(h.absolutePos(pos));
+        var spring = SurveyGameTests.spring(h.getLevel().dimension(), chunk, 68, false);
+        net.createhotsprings.spring.SpringSources.get(h.getLevel()).place(chunk, java.util.Optional.of(spring));
+        h.setBlock(pos.below(2), Blocks.BEDROCK);
+        h.setBlock(pos.below(), Blocks.LIGHTNING_ROD);
+        h.setBlock(pos, HSBlocks.WELLHEAD.get());
+        var east = flume(h, pos.east(), Direction.EAST, 0);
+        var west = flume(h, pos.west(), Direction.WEST, 0);
+        var reversed = flume(h, pos.south(), Direction.NORTH, 0);
+        h.setBlock(pos.east(2), Blocks.STONE);
+        h.setBlock(pos.west(2), Blocks.STONE);
+        h.runAfterDelay(25, () -> {
+            int total = east.amount() + west.amount();
+            h.assertTrue(east.amount() > 0 && west.amount() > 0 && total <= 26, "Pressure shares one budget: " + total);
+            h.assertTrue(reversed.amount() == 0 && east.kelvin() > 340, "Only outward runs receive hot water");
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty")
@@ -120,6 +226,7 @@ public class FlowGameTests {
         }
         var top = flume(h, new BlockPos(4, 4, 2), Direction.EAST, 0);
         var lower = flume(h, new BlockPos(5, 2, 2), Direction.EAST, 0);
+        top.togglePort(Direction.EAST); lower.togglePort(Direction.EAST);
         top.fill(BathGameTests.hotSpringWater(BathGameTests.chloride(h, 75), 400, 348.15), 0, false);
         h.runAfterDelay(65, () -> {
             var pool = (BathSpoutBlockEntity) h.getBlockEntity(new BlockPos(6, 1, 2));
@@ -140,6 +247,7 @@ public class FlowGameTests {
             h.setBlock(surface.below().relative(side), Blocks.STONE);
         }
         var top = flume(h, surface.above(2).west(), Direction.EAST, 0);
+        top.togglePort(Direction.EAST);
         top.fill(BathGameTests.hotSpringWater(BathGameTests.chloride(h, 75), 400, 348.15), 0, false);
         h.runAfterDelay(65, () -> {
             var pool = (BathSpoutBlockEntity) h.getBlockEntity(surface);

@@ -6,6 +6,7 @@ import java.util.Locale;
 import net.createhotsprings.Inspectable;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathWater;
+import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.WaterTemperature;
@@ -46,6 +47,16 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private int visibleFlow;
     private final int[] visibleDrops = {-1, -1, -1};
     private int visibleTicks;
+    private final BathWaterColor.Sample sample = new BathWaterColor.Sample();
+    private int outgoingColor = BathWaterColor.CLEAR;
+
+    public int waterColor() {
+        return held.isEmpty() ? outgoingColor : sample.of(held);
+    }
+
+    public int outgoingColor() {
+        return outgoingColor;
+    }
 
     public ChannelEntity(BlockPos pos, BlockState state) {
         super(HSBlockEntities.CHANNEL.get(), pos, state);
@@ -253,6 +264,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             falls[index] = landing.drop();
             lastFlow += sent;
             lastKelvin = temp;
+            outgoingColor = sample.of(outgoing);
             changed();
         }
         return sent;
@@ -260,13 +272,15 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     private void distribute(ServerLevel server) {
         int mode = heater() ? 0 : settingIndex();
-        int mask = switch (mode) {
-            case 1 -> 3;
-            case 2 -> 5;
-            case 3 -> 7;
-            case 4 -> 6;
-            default -> 1;
-        };
+        int mask = (ChannelBlock.outputs(mode) | manualPorts) & 7;
+        for (int bit = 1; bit <= 4; bit <<= 1) {
+            if (!FlumePorts.open(getBlockState(), bit)) {
+                mask &= ~bit;
+            }
+        }
+        if (mask == 0) {
+            return;
+        }
         int total = Math.min(amount(), INTERVAL * 16);
         int remaining = Integer.bitCount(mask);
         int nextCursor = cursor;
@@ -307,6 +321,29 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         falls[2] = rightDrop;
     }
 
+    private int manualPorts;
+
+    int manualPorts() {
+        return manualPorts;
+    }
+
+    public String togglePort(Direction side) {
+        var state = getBlockState();
+        int bit = FlumePorts.bit(facing(), side);
+        if (level == null || !state.hasProperty(FlumePorts.FRONT) || slope() && (bit & 6) != 0) {
+            return "end_only";
+        }
+        if (FlumePorts.open(FlumePorts.connected(state, level, worldPosition, 0), bit)) {
+            return "connected";
+        }
+        manualPorts ^= bit;
+        level.setBlockAndUpdate(worldPosition, FlumePorts.connected(state, level, worldPosition, manualPorts));
+        changed();
+        return (manualPorts & bit) != 0 ? "opened" : "closed";
+    }
+
+    private boolean checkConnections = true;
+
     public void tick() {
         if (level == null) {
             return;
@@ -322,6 +359,14 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         long time = level.getGameTime();
         if (time % INTERVAL != 0 || !(level instanceof ServerLevel server)) {
             return;
+        }
+        if (checkConnections || getBlockState().hasProperty(FlumePorts.FRONT)) {
+            // Old worlds, commands and structures may lack the derived inlet properties.
+            var updated = ChannelBlock.connected(getBlockState(), server, worldPosition);
+            if (updated != getBlockState()) {
+                server.setBlockAndUpdate(worldPosition, updated);
+            }
+            checkConnections = false;
         }
         int before = lastFlow;
         lastFlow = 0;
@@ -361,6 +406,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("Fuel", fuel);
         tag.putInt("Grade", grade);
         tag.putInt("Cursor", cursor);
+        tag.putInt("ManualPorts", manualPorts);
     }
 
     @Override
@@ -370,8 +416,12 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         grade = tag.getInt("Grade");
         fuel = tag.getInt("Fuel");
         cursor = tag.getInt("Cursor");
+        manualPorts = tag.getInt("ManualPorts") & 15;
         lastFlow = tag.getInt("Flow");
         lastKelvin = tag.getDouble("Temperature");
+        if (tag.contains("FlowColor")) {
+            outgoingColor = tag.getInt("FlowColor");
+        }
         if (tag.contains("Falls") && tag.getIntArray("Falls").length == 3) {
             System.arraycopy(tag.getIntArray("Falls"), 0, falls, 0, 3);
             if (lastFlow > 0) {
@@ -387,6 +437,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = saveWithoutMetadata(registries);
         tag.putInt("Flow", lastFlow);
+        tag.putInt("FlowColor", outgoingColor);
         tag.putDouble("Temperature", lastKelvin);
         tag.putIntArray("Falls", falls);
         return tag;

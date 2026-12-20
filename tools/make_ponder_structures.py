@@ -178,11 +178,12 @@ def flumes():
                 s.block(x, 4, z, "create_hot_springs:sluice_gate", facing="east", opening="0")
             elif x in (0, 3) or z in (3, 7):
                 s.block(x, 4, z, "minecraft:calcite")
-    s.block(4, 4, 5, "create_hot_springs:flume", facing="east", branch="4")
+    s.block(4, 4, 5, "create_hot_springs:flume", open_front="false", open_back="true", facing="east", branch="4", incoming_left="true", incoming_right="true")
     for z in (4, 6):
         for x in (5, 6):
-            s.block(x, 4, z, "create_hot_springs:flume", facing="east", branch="0")
-        s.block(4, 4, z, "create_hot_springs:flume", facing="east", branch="0")
+            s.block(x, 4, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="0")
+        s.block(4, 4, z, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="0",
+                incoming_left=str(z == 6).lower(), incoming_right=str(z == 4).lower())
     for x in range(6, 11):
         for z in range(3, 8):
             if x in (6, 10) or z in (3, 7):
@@ -200,7 +201,7 @@ def heater():
         s.block(x, 1, 2, "minecraft:bricks")
     s.block(2, 2, 2, "create_hot_springs:spring_heater", facing="south", lit="false", branch="0")
     for z in (1, 3):
-        s.block(2, 2, z, "create_hot_springs:flume", facing="south", branch="0")
+        s.block(2, 2, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="south", branch="0")
     return s
 
 
@@ -215,15 +216,29 @@ def slopes():
             if x == 1:
                 s.block(x, 2, z, "minecraft:stripped_spruce_log", axis="y")
             if z == 2 and x == 2:
-                s.block(x, 2, z, "create_hot_springs:sloped_flume", facing="east")
+                s.block(x, 2, z, "create_hot_springs:sloped_flume", open_front="true", open_back="true", facing="east")
             elif z == 4 and x in (2, 3):
-                s.block(x, 2, z, "create_hot_springs:half_sloped_flume", facing="east", upper=str(x == 2).lower())
+                s.block(x, 2, z, "create_hot_springs:half_sloped_flume", open_front="true", open_back="true", facing="east", upper=str(x == 2).lower())
             else:
-                s.block(x, 3 if x == 1 else 2, z, "create_hot_springs:flume", facing="east", branch="0")
+                s.block(x, 3 if x == 1 else 2, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="0")
     return s
 
 
-STORYBOARDS = {"slopes": slopes, "flumes": flumes, "heater": heater, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
+def pressure():
+    s = Structure(7, 6, 7)
+    for x in range(7):
+        for z in range(7):
+            s.block(x, 0, z, "minecraft:bedrock")
+    for y in range(1, 4):
+        s.block(1, y, 3, "minecraft:lightning_rod", facing="up", powered="false", waterlogged="false")
+    s.block(1, 4, 3, "create_hot_springs:wellhead")
+    for x in (2, 3, 4):
+        s.block(x, 4, 3, "create_hot_springs:flume", open_front=str(x != 4).lower(), open_back="true", facing="east", branch="0")
+    s.block(5, 1, 3, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="0")
+    return s
+
+
+STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "heater": heater, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
 
 
 def main():

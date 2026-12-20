@@ -19,10 +19,16 @@ public class HotSpringsClient {
         modEventBus.addListener(HotSpringsClient::fluids);
         modEventBus.addListener(HotSpringsClient::setup);
         modEventBus.addListener(HotSpringsClient::renderers);
+        modEventBus.addListener(HotSpringsClient::particles);
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
+    }
+
+    private static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.STEAM.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites));
     }
 
     private static void setup(FMLClientSetupEvent event) {

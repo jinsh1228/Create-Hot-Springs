@@ -259,6 +259,7 @@ public final class DocShots {
             return;
         }
         var find = spec.getAsJsonObject("findPool");
+        boolean large = find.has("large") && find.get("large").getAsBoolean();
         var center = find.getAsJsonArray("center");
         int cx = center == null ? 0 : center.get(0).getAsInt();
         int cz = center == null ? 0 : center.get(1).getAsInt();
@@ -282,6 +283,9 @@ public final class DocShots {
                                 continue;
                             }
                             var chunk = new ChunkPos(cx + dx, cz + dz);
+                            if (large && !net.createhotsprings.worldgen.MountainPool.largeCandidate(chunk, level.getSeed())) {
+                                continue;
+                            }
                             var source = sources.source(chunk);
                             if (source.isPresent()) {
                                 counts.merge(source.get().region().id() + (source.get().exposed() ? "+pool" : ""), 1, Integer::sum);
@@ -294,6 +298,14 @@ public final class DocShots {
                             for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
                                 chunk.getMaxBlockX(), level.getMaxBuildHeight() - 1, chunk.getMaxBlockZ())) {
                                 if (loaded.getBlockState(pos).is(HSBlocks.SPRING_VENT.get())) {
+                                    if (large) {
+                                        var shape = net.createhotsprings.bath.BathShape.find(level, pos,
+                                            loaded.getBlockState(pos).getValue(BathSpoutBlock.FACING));
+                                        if (!shape.whole() || shape.columns().size() < 90) {
+                                            continue;
+                                        }
+                                        LOG.info("DOC SHOTS: large basin {} columns", shape.columns().size());
+                                    }
                                     poolVent = pos.immutable();
                                     LOG.info("DOC SHOTS: biome {}, Tectonic terrain {}",
                                         level.getBiome(poolVent).unwrapKey(), SpringSources.tectonic(level.registryAccess()));

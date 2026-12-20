@@ -340,7 +340,7 @@
   "create_hot_springs.ponder.flumes.text_1": "Replace a rim block with a Sluice Gate facing away from the pool. Leave the Spring Vent in place.",
   "create_hot_springs.ponder.flumes.text_2": "Right-click with an empty hand to raise the board. Sneak to lower it. A slower stream cools more.",
   "create_hot_springs.ponder.flumes.text_3": "Right-click a flume to split the flow. Build parallel runs. Drop one block after seven level connections.",
-  "create_hot_springs.ponder.flumes.text_4": "End the channel above a lower flume or a stone basin. A free fall cools the water quickly. Add water with a bucket.",
+  "create_hot_springs.ponder.flumes.text_4": "Open the end with a Flume Paddle above a lower flume or a stone basin. A free fall cools the water quickly. Add water with a bucket.",
   "create_hot_springs.ponder.heater.header": "Reheating spring water",
   "create_hot_springs.ponder.heater.text_1": "Set a furnace between two bricks, across the flow.",
   "create_hot_springs.ponder.heater.text_2": "Place the Spring Heater on the furnace, facing downstream. Right-click it with coal or charcoal.",
@@ -352,5 +352,15 @@
   "create_hot_springs.ponder.slopes.text_2": "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.",
   "create_hot_springs.flow.slope": "Full descent",
   "create_hot_springs.flow.upper": "Half descent (upper)",
-  "create_hot_springs.flow.lower": "Half descent (lower)"
+  "create_hot_springs.flow.lower": "Half descent (lower)",
+  "create_hot_springs.wellhead.pressure_flow": "Unpowered flume supply: up to %s mB/t",
+  "create_hot_springs.ponder.pressure.header": "Flowing from a well",
+  "create_hot_springs.ponder.pressure.text_1": "Connect a wellhead down to bedrock with upright lightning rods or pipes.",
+  "create_hot_springs.ponder.pressure.text_2": "Face an ordinary flume away from the well. Pressure feeds it without power. Artesian springs deliver more water.",
+  "item.create_hot_springs.flume_paddle": "Flume Paddle",
+  "create_hot_springs.flow.port.opened": "Flume opened",
+  "create_hot_springs.flow.port.closed": "Flume closed",
+  "create_hot_springs.flow.port.connected": "This face is connected",
+  "create_hot_springs.flow.port.end_only": "Only the ends of a sloped flume can be opened",
+  "create_hot_springs.ponder.pressure.text_3": "Free ends close automatically. Right-click an end with a Flume Paddle to start a waterfall."
 }

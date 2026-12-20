@@ -24,6 +24,10 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         if (MountainPool.mountain(source.get().region())) {
+            long seed = level.getLevel().getSeed();
+            if (MountainPool.largeCandidate(chunk, seed) && MountainPool.placeLarge(level, chunk, source.get().region(), seed)) {
+                return true;
+            }
             return MountainPool.place(level, chunk, source.get().region(), context.random());
         }
         var site = SpringPool.find(level, chunk, context.random());

@@ -92,7 +92,22 @@ public class BathSpoutBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type, HSBlockEntities.BATH_SPOUT.get(), (tickLevel, pos, tickState, spout) -> spout.serverTick());
+        return createTickerHelper(type, HSBlockEntities.BATH_SPOUT.get(), (world, pos, tickState, spout) -> {
+            if (!world.isClientSide) {
+                spout.serverTick();
+            } else if ((world.getGameTime() + pos.hashCode()) % 4 == 0 && spout.shape().whole() && !spout.water().isEmpty()) {
+                var columns = spout.shape().columns();
+                double surface = spout.shape().surface(spout.water().amount());
+                int samples = Math.min(20, (columns.size() + 4) / 5);
+                for (int i = 0; i < samples; i++) {
+                    var cell = columns.get(world.random.nextInt(columns.size()));
+                    if (!spout.covered(cell)) {
+                        net.createhotsprings.flow.ChannelEffects.mist(world, cell, surface, spout.water().kelvin(),
+                            .68 * Math.min(1, columns.size() / 5.0), world.random);
+                    }
+                }
+            }
+        });
     }
 
     /** Sneaking with an empty hand sets the bath as a foot bath, or back; only a one-deep bath can be one. */
@@ -194,11 +209,6 @@ public class BathSpoutBlock extends BaseEntityBlock {
         }
         var columns = spout.shape().columns();
         double surface = spout.shape().surface(spout.water().amount());
-        var steamColumn = columns.get(random.nextInt(columns.size()));
-        if (!spout.covered(steamColumn)) {
-            net.createhotsprings.flow.ChannelEffects.mist(level, steamColumn, surface, spout.water().kelvin(),
-                Math.min(6, columns.size() / 5.0), random);
-        }
         var conditions = spout.conditions();
         if (conditions.has(SpringType.CARBON_DIOXIDE) || conditions.has(SpringType.SULFUR)) {
             var column = columns.get(random.nextInt(columns.size()));

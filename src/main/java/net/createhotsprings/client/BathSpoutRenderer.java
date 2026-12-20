@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWaterColor;
+import net.createhotsprings.flow.ChannelBlock;
+import net.minecraft.core.Direction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -45,6 +47,26 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             float x1 = x0 + 1;
             float z1 = z0 + 1;
             int packed = LevelRenderer.getLightColor(spout.getLevel(), column.atY((int) Math.floor(surface)));
+            // Extend the actual bath level to the rear of the board, even when it is closed.
+            if (surface > column.getY() + .125) {
+                for (var side : Direction.Plane.HORIZONTAL) {
+                    var gate = column.relative(side);
+                    var state = spout.getLevel().getBlockState(gate);
+                    if (state.getBlock() instanceof ChannelBlock.Gate && state.getValue(ChannelBlock.FACING) == side) {
+                        int dx = side.getStepX();
+                        int dz = side.getStepZ();
+                        for (int i = 0; i < 4; i++) {
+                            float along = i < 2 ? .5f : .8125f;
+                            float across = i == 0 || i == 3 ? .375f : -.375f;
+                            float u = .5f + along * dx + across * dz;
+                            float v = .5f + along * dz - across * dx;
+                            consumer.addVertex(pose, x0 + u, y, z0 + v).setColor(color)
+                                .setUv(sprite.getU(1 - Math.abs(1 - Math.abs(u))), sprite.getV(1 - Math.abs(1 - Math.abs(v))))
+                                .setLight(packed).setNormal(pose, 0, 1, 0);
+                        }
+                    }
+                }
+            }
             consumer.addVertex(pose, x0, y, z0).setColor(color).setUv(sprite.getU0(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x0, y, z1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);

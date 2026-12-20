@@ -17,6 +17,7 @@ import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.createhotsprings.flow.ChannelEntity;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -138,21 +139,52 @@ public class WellheadBlockEntity extends BlockEntity implements Inspectable {
         }
     }
 
-    /** An artesian spring that no pump drew from last tick pushes part of its yield into the tanks beside the wellhead. */
+    private static int pressureFlow(int yield, boolean artesian) {
+        return Math.max(1, Math.round(yield * (artesian ? .5f : .25f)));
+    }
+
+    /** Open flumes can receive a low-pressure discharge. Sealed tanks still require power or an artesian source. */
     private void flowByItself(ServerLevel server, long now) {
         var source = flowingSource();
         boolean powered = server.hasNeighborSignal(worldPosition);
-        if (source.isEmpty() || (!powered && !source.get().artesian()) || lastDrained >= now - 1) {
+        if (source.isEmpty() || lastDrained >= now - 1) {
             return;
         }
         var sources = SpringSources.get(server);
         var chunk = new ChunkPos(worldPosition);
-        int left = Math.min(powered ? source.get().yield() : source.get().artesianFlow(), sources.available(chunk, source.get()));
+        var spring = source.get();
+        int pressure = pressureFlow(spring.yield(), spring.artesian());
+        int available = sources.available(chunk, spring);
+        int left = Math.min(powered ? spring.yield() : pressure, available);
+        int initial = left;
+        // Rotate the first outlet so even a 1 mB/t source can feed several channels.
+        for (int i = 0; i < 4 && left > 0; i++) {
+            var direction = Direction.from2DDataValue((int) (now + i) & 3);
+            var pos = worldPosition.relative(direction);
+            if (!server.hasChunkAt(pos) || !(server.getBlockEntity(pos) instanceof ChannelEntity channel)
+                || channel.gate() || channel.heater() || channel.slope() || channel.facing() != direction) {
+                continue;
+            }
+            left -= channel.fill(water(spring, left, server), 0, false);
+        }
+        int sent = initial - left;
+        if (sent > 0) {
+            sources.pump(chunk, spring, sent);
+            drainedInWindow += sent;
+        }
+        left = Math.min(left, (powered ? spring.yield() : spring.artesianFlow()) - sent);
+        if (left <= 0) {
+            return;
+        }
         for (var direction : Direction.values()) {
             if (left <= 0 || direction == Direction.DOWN) {
                 continue;
             }
-            var target = server.getCapability(Capabilities.FluidHandler.BLOCK, worldPosition.relative(direction), direction.getOpposite());
+            var pos = worldPosition.relative(direction);
+            if (!server.hasChunkAt(pos) || server.getBlockEntity(pos) instanceof ChannelEntity channel && !channel.heater()) {
+                continue;
+            }
+            var target = server.getCapability(Capabilities.FluidHandler.BLOCK, pos, direction.getOpposite());
             if (target == null || target == outlet) {
                 continue;
             }
@@ -281,6 +313,9 @@ public class WellheadBlockEntity extends BlockEntity implements Inspectable {
         tooltip.add(line(Component.translatable(KEY + "rate", format(view.rate()), view.yield(), view.maxRate())));
         var level = Component.translatable(KEY + "water_level", Math.round((1 - view.drawdown()) * 100));
         tooltip.add(line(view.drawdown() > 0 ? level.withStyle(ChatFormatting.GOLD) : level));
+        if (view.problem() == WellColumn.Problem.WHOLE) {
+            tooltip.add(line(Component.translatable(KEY + "pressure_flow", pressureFlow(view.yield(), view.artesianFlow() > 0))));
+        }
         if (view.artesianFlow() > 0) {
             tooltip.add(line(Component.translatable(KEY + "artesian", view.artesianFlow())));
         }

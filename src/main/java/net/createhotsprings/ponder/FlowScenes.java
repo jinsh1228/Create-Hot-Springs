@@ -24,6 +24,38 @@ public final class FlowScenes {
         });
     }
 
+    public static void pressure(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("pressure", "Flowing from a well");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(1, 1, 3, 1, 4, 3), Direction.DOWN);
+        scene.idle(20);
+        scene.overlay().showText(100).text("Connect a wellhead down to bedrock with upright lightning rods or pipes.")
+            .pointAt(util.vector().topOf(new BlockPos(1, 4, 3))).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.world().showSection(util.select().fromTo(2, 1, 3, 5, 4, 3), Direction.DOWN);
+        scene.idle(12);
+        for (int x = 2; x <= 4; x++) {
+            int drop = x == 4 ? -1 : 0;
+            scene.world().modifyBlockEntity(new BlockPos(x, 4, 3), ChannelEntity.class,
+                channel -> channel.preview(343, 16, drop, -1, -1));
+            scene.idle(9);
+        }
+        scene.overlay().showText(135).text("Face an ordinary flume away from the well. Pressure feeds it without power.")
+            .pointAt(util.vector().topOf(new BlockPos(2, 4, 3))).placeNearTarget().attachKeyFrame();
+        scene.idle(145);
+        var end = new BlockPos(4, 4, 3);
+        scene.world().modifyBlock(end, state -> state.setValue(net.createhotsprings.flow.FlumePorts.FRONT, true), false);
+        scene.world().modifyBlockEntity(end, ChannelEntity.class, channel -> channel.preview(343, 16, 3, -1, -1));
+        scene.world().modifyBlockEntity(new BlockPos(5, 1, 3), ChannelEntity.class,
+            channel -> channel.preview(333, 16, -1, -1, -1));
+        scene.overlay().showText(120).text("Right-click a free end with a Flume Paddle to open a waterfall.")
+            .pointAt(util.vector().topOf(end)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.markAsFinished();
+    }
+
     public static void slopes(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("slopes", "Descending flumes");

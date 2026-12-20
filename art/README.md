@@ -21,6 +21,7 @@
 | 湯の花 | [yunohana](yunohana/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 
+| 湯どい用へら | [flume_paddle](flume_paddle/README.md) | 実装済み |
 | 湯どい | [flume](flume/README.md) | 全5分岐の仮モデル・形状プレビュー |
 | 水門 | [sluice_gate](sluice_gate/README.md) | 全5開度の仮モデル・形状プレビュー |
 | 源泉加熱器 | [spring_heater](spring_heater/README.md) | 点火・消火の仮モデル・形状プレビュー |
@@ -32,6 +33,10 @@
 ```bash
 python3 tools/generate_textures.py
 ```
+
+## 湯気と滝
+
+`python3 tools/generate_steam.py` で、湯気の濃淡が違う4種類の16×16スプライトと、滝のアニメーション16フレーム（各16×16）を作ります。滝の原画は無彩色で、描画時に源泉の成分から決めた色を乗せます。湯どいと水門のモデルは `python3 tools/generate_flumes.py` で再生成します。
 
 ## 納品
 

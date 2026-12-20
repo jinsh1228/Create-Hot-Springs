@@ -25,7 +25,7 @@ public class YubatakeRenderer implements BlockEntityRenderer<YubatakeBlockEntity
         }
         var extensions = IClientFluidTypeExtensions.of(held.getFluid());
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(extensions.getStillTexture(held));
-        int color = extensions.getTintColor(held) | 0xB0000000;
+        int color = trough.waterColor();
         float y = (3 + 4 * Math.min(1, held.getAmount() / (float) YubatakeBlockEntity.CAPACITY)) / 16f;
         boolean alongZ = trough.facing().getAxis() == Direction.Axis.Z;
         float x0 = alongZ ? 2 / 16f : 0;

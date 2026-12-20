@@ -1,0 +1,129 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        0,
+        4
+      ],
+      "archetype": "sulfur",
+      "celsius": 83,
+      "seed": 7,
+      "yield": 8
+    }
+  ],
+  "setup": [
+    "time set 1900",
+    "fill -4 -61 -4 21 -61 16 minecraft:grass_block",
+    "fill -3 -60 -2 5 -57 10 minecraft:stone",
+    "fill -1 -56 0 6 -56 8 minecraft:tuff",
+    "fill 0 -55 1 6 -55 7 minecraft:calcite",
+    "fill 1 -55 2 5 -55 6 minecraft:air",
+    "setblock 0 -55 4 create_hot_springs:spring_vent[facing=east]",
+    "setblock 6 -55 4 create_hot_springs:sluice_gate[facing=east,opening=4]",
+    "setblock 7 -55 4 create_hot_springs:flume[facing=east,branch=4]",
+    "fill 11 -61 1 16 -61 7 minecraft:polished_andesite",
+    "fill 12 -61 2 15 -61 6 minecraft:air",
+    "fill 12 -62 2 15 -62 6 minecraft:stone",
+    "fill 6 -59 1 6 -57 7 minecraft:cobblestone",
+    "fill 7 -58 1 7 -56 7 minecraft:mossy_cobblestone",
+    "fill 7 -55 3 11 -55 3 create_hot_springs:flume[facing=east,branch=0]",
+    "fill 10 -60 3 10 -56 3 minecraft:stripped_spruce_log",
+    "fill 8 -56 3 11 -56 3 minecraft:spruce_slab[type=top]",
+    "fill 7 -55 5 11 -55 5 create_hot_springs:flume[facing=east,branch=0]",
+    "fill 10 -60 5 10 -56 5 minecraft:stripped_spruce_log",
+    "fill 8 -56 5 11 -56 5 minecraft:spruce_slab[type=top]",
+    "setblock 0 -55 0 minecraft:moss_block",
+    "setblock 2 -55 8 minecraft:moss_block",
+    "setblock 5 -55 8 minecraft:moss_block",
+    "setblock 5 -55 0 minecraft:moss_block",
+    "fill 7 -60 9 11 -60 11 minecraft:polished_andesite",
+    "fill 9 -59 9 9 -59 11 minecraft:bricks",
+    "setblock 9 -59 10 minecraft:furnace[facing=east]",
+    "setblock 9 -58 10 create_hot_springs:spring_heater[facing=east,branch=4]",
+    "setblock 8 -58 10 create_hot_springs:flume[facing=east]",
+    "setblock 10 -58 10 create_hot_springs:flume[facing=east]",
+    "item replace entity @p hotbar.0 with minecraft:coal 4",
+    "item replace entity @p hotbar.1 with minecraft:water_bucket",
+    "fill 0 -55 8 3 -55 8 minecraft:moss_block",
+    "fill 0 -55 0 5 -55 0 minecraft:moss_block",
+    "fill 8 -56 3 11 -56 3 minecraft:stripped_spruce_log[axis=x]",
+    "fill 8 -56 5 11 -56 5 minecraft:stripped_spruce_log[axis=x]",
+    "fill -4 -60 -4 20 -60 0 minecraft:grass_block",
+    "fill 0 -59 -4 9 -57 -1 minecraft:tuff",
+    "fill -3 -56 -4 8 -56 -1 minecraft:grass_block",
+    "fill 7 -59 1 10 -59 7 minecraft:mossy_cobblestone",
+    "fill 7 -60 1 10 -60 7 minecraft:tuff",
+    "fill 8 -58 0 8 -55 0 minecraft:spruce_log",
+    "fill 7 -54 -1 9 -53 1 minecraft:spruce_leaves[persistent=true]",
+    "fill 8 -52 0 8 -51 0 minecraft:spruce_leaves[persistent=true]",
+    "fill 3 -55 -2 3 -52 -2 minecraft:spruce_log",
+    "fill 1 -52 -4 5 -51 0 minecraft:spruce_leaves[persistent=true]",
+    "fill 2 -50 -3 4 -49 -1 minecraft:spruce_leaves[persistent=true]",
+    "fill 14 -59 -2 14 -56 -2 minecraft:spruce_log",
+    "fill 12 -55 -4 16 -54 0 minecraft:spruce_leaves[persistent=true]",
+    "fill 13 -53 -3 15 -52 -1 minecraft:spruce_leaves[persistent=true]",
+    "fill 11 -60 1 16 -60 1 minecraft:mossy_cobblestone",
+    "fill 12 -60 1 15 -60 1 minecraft:moss_block",
+    "setblock 14 -59 1 minecraft:fern",
+    "setblock 15 -59 1 minecraft:azalea",
+    "setblock 5 -54 0 minecraft:azalea",
+    "setblock 1 -54 0 minecraft:fern",
+    "setblock 5 -54 8 minecraft:flowering_azalea",
+    "time set 2200",
+    "fill -3 -60 -9 25 -58 -5 minecraft:stone",
+    "fill -3 -57 -9 27 -57 -5 minecraft:grass_block",
+    "fill 17 -60 -5 27 -57 3 minecraft:tuff",
+    "fill 17 -56 -5 27 -56 3 minecraft:grass_block",
+    "fill 18 -55 -4 27 -54 0 minecraft:stone",
+    "fill 18 -53 -4 27 -53 0 minecraft:grass_block",
+    "fill 17 -55 1 18 -55 3 minecraft:azalea",
+    "fill 5 -56 -7 23 -55 -5 minecraft:moss_block",
+    "fill 5 -54 -7 23 -53 -5 minecraft:oak_leaves[persistent=true]",
+    "fill 9 -54 -8 14 -49 -7 minecraft:spruce_leaves[persistent=true]",
+    "fill 17 -54 -7 20 -50 -6 minecraft:spruce_leaves[persistent=true]",
+    "data merge block 11 -55 3 {ManualPorts:1}",
+    "data merge block 11 -55 5 {ManualPorts:1}"
+  ],
+  "setupWait": 220,
+  "baths": [
+    {
+      "spout": [
+        0,
+        -55,
+        4
+      ],
+      "celsius": 79,
+      "amount": 25000
+    }
+  ],
+  "shots": [
+    {
+      "name": "shader-falls",
+      "camera": [
+        15.5,
+        -57,
+        7.8,
+        135,
+        15
+      ],
+      "wait": 120,
+      "width": 960,
+      "output": "docs/images/shader-falls.png"
+    },
+    {
+      "name": "shader-steam",
+      "camera": [
+        8.7,
+        -53.4,
+        9,
+        128,
+        23
+      ],
+      "wait": 90,
+      "width": 960,
+      "output": "docs/images/shader-steam.png"
+    }
+  ]
+}

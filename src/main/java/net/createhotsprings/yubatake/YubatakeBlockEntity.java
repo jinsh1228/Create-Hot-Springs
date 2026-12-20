@@ -84,6 +84,12 @@ public class YubatakeBlockEntity extends BlockEntity implements Inspectable {
         return getBlockState().getValue(YubatakeBlock.FACING);
     }
 
+    private final net.createhotsprings.bath.BathWaterColor.Sample sample = new net.createhotsprings.bath.BathWaterColor.Sample();
+
+    public int waterColor() {
+        return sample.of(held);
+    }
+
     public FluidStack held() {
         return held.copy();
     }

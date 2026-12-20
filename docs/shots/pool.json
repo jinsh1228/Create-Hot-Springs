@@ -74,7 +74,7 @@
     {
       "name": "ponder-flumes",
       "ponder": {
-        "id": "create_hot_springs:flume",
+        "id": "create_hot_springs:sluice_gate",
         "time": 354
       },
       "openWait": 25,
