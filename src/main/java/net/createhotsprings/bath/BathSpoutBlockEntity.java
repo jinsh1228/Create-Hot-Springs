@@ -11,6 +11,8 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
+import net.createkombinat.api.capability.ChemiCreateCapabilities;
+import net.createkombinat.api.capability.IThermalNode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +26,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -48,20 +51,23 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     public static final double SOAK_DEPTH = 0.5;
     private static final String KEY = CreateHotSprings.MOD_ID + ".bath.";
 
-    /** Every millibucket that came in and where it went; poured = held + drained + overflowed to drains + spilled. */
-    public record Ledger(long poured, long drained, long toDrains, long spilled) {
-        public static final Ledger ZERO = new Ledger(0, 0, 0, 0);
+    /**
+     * Every millibucket that came in and where it went; poured = held + drained + overflowed to drains + spilled. Of what was poured,
+     * {@code disinfectant} millibuckets were sodium hypochlorite solution.
+     */
+    public record Ledger(long poured, long drained, long toDrains, long spilled, long disinfectant) {
+        public static final Ledger ZERO = new Ledger(0, 0, 0, 0, 0);
 
-        Ledger pour(long amount) {
-            return new Ledger(poured + amount, drained, toDrains, spilled);
+        Ledger pour(long amount, boolean disinfecting) {
+            return new Ledger(poured + amount, drained, toDrains, spilled, disinfectant + (disinfecting ? amount : 0));
         }
 
         Ledger drain(long amount) {
-            return new Ledger(poured, drained + amount, toDrains, spilled);
+            return new Ledger(poured, drained + amount, toDrains, spilled, disinfectant);
         }
 
         Ledger overflow(long toDrain, long spill) {
-            return new Ledger(poured, drained, toDrains + toDrain, spilled + spill);
+            return new Ledger(poured, drained, toDrains + toDrain, spilled + spill, disinfectant);
         }
 
         CompoundTag save() {
@@ -70,13 +76,42 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
             tag.putLong("drained", drained);
             tag.putLong("to_drains", toDrains);
             tag.putLong("spilled", spilled);
+            tag.putLong("disinfectant", disinfectant);
             return tag;
         }
 
         static Ledger load(CompoundTag tag) {
-            return new Ledger(tag.getLong("poured"), tag.getLong("drained"), tag.getLong("to_drains"), tag.getLong("spilled"));
+            return new Ledger(tag.getLong("poured"), tag.getLong("drained"), tag.getLong("to_drains"), tag.getLong("spilled"),
+                tag.getLong("disinfectant"));
         }
     }
+
+    /** The notices of DESIGN.md 12 a bath shows, from what was done to its water. */
+    public enum Label {
+        SOURCE_FLOWING("source_flowing"),
+        FLOWING("flowing"),
+        ADDED_WATER("added_water"),
+        HEATED("heated"),
+        CIRCULATED("circulated"),
+        DISINFECTED("disinfected");
+
+        private final String id;
+
+        Label(String id) {
+            this.id = id;
+        }
+
+        public Component displayName() {
+            return Component.translatable(KEY + "label." + id);
+        }
+    }
+
+    /** Overflow within this many ticks counts as water flowing through the bath (かけ流し). */
+    public static final int FLOWING_TICKS = 200;
+    /** A share of 1% or more of added, warmed or circulated water is posted. */
+    public static final double LABEL_SHARE = 0.01;
+    /** Residual chlorine from this (mg/L) is posted as disinfection. */
+    public static final double LABEL_CHLORINE = 0.05;
 
     private final IFluidHandler inlet = new Inlet();
     private final BathWater water = new BathWater();
@@ -88,6 +123,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     private boolean dirty;
     private Bathing.Conditions conditions;
     private int bathers;
+    /** When the bath last overflowed, for the flowing-through notice. */
+    private long lastOverflow = Long.MIN_VALUE / 2;
+    /** The share of the bath's columns under the open sky, looked at with its shape. */
+    private double openShare = 1;
 
     public BathSpoutBlockEntity(BlockPos pos, BlockState state) {
         super(HSBlockEntities.BATH_SPOUT.get(), pos, state);
@@ -97,7 +136,39 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         // From the back, the sides and above; the front faces the water.
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.BATH_SPOUT.get(),
             (spout, side) -> side == spout.facing() ? null : spout.inlet);
+        event.registerBlockEntity(ChemiCreateCapabilities.THERMAL_NODE, HSBlockEntities.BATH_SPOUT.get(),
+            (spout, side) -> spout.shape.whole() && !spout.water.isEmpty() ? spout.thermalNode : null);
     }
+
+    /** The bath water's heat, for Kombinat's thermal network and other mods. */
+    private final IThermalNode thermalNode = new IThermalNode() {
+        @Override
+        public double getTemperatureKelvin() {
+            return water.kelvin();
+        }
+
+        @Override
+        public double getHeatCapacity() {
+            return water.heatCapacity();
+        }
+
+        @Override
+        public double getThermalConductance() {
+            return THERMAL_CONDUCTANCE;
+        }
+
+        @Override
+        public double transferHeat(double joules, boolean simulate) {
+            double moved = water.addHeat(joules, simulate);
+            if (!simulate && moved != 0) {
+                changed();
+            }
+            return moved;
+        }
+    };
+
+    /** W/(m²·K) of the bath water to what heats or cools it: Kombinat's vessel wall value. */
+    public static final double THERMAL_CONDUCTANCE = 25;
 
     public IFluidHandler inlet() {
         return inlet;
@@ -147,9 +218,82 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     /** What the water does to a bather now. */
     public Bathing.Conditions conditions() {
         if (conditions == null) {
-            conditions = Bathing.Conditions.of(water);
+            conditions = Bathing.Conditions.of(water, labels().contains(Label.SOURCE_FLOWING));
         }
         return conditions;
+    }
+
+    /** Whether water overflowed out of the bath a moment ago. */
+    public boolean flowing() {
+        return level != null && level.getGameTime() - lastOverflow <= FLOWING_TICKS;
+    }
+
+    /**
+     * The notices for the water now: "source flowing" when only spring water flows through it untreated, else flowing, added water,
+     * heated, circulated and disinfected as they apply.
+     */
+    public List<Label> labels() {
+        var labels = new ArrayList<Label>();
+        if (water.isEmpty()) {
+            return labels;
+        }
+        boolean spring = water.mainSpring().isPresent();
+        if (spring && water.addedWaterShare() >= LABEL_SHARE) {
+            labels.add(Label.ADDED_WATER);
+        }
+        if (water.heatedShare() >= LABEL_SHARE) {
+            labels.add(Label.HEATED);
+        }
+        if (water.circulatedShare() >= LABEL_SHARE) {
+            labels.add(Label.CIRCULATED);
+        }
+        if (water.chlorine() >= LABEL_CHLORINE) {
+            labels.add(Label.DISINFECTED);
+        }
+        if (flowing()) {
+            labels.addFirst(spring && labels.isEmpty() ? Label.SOURCE_FLOWING : Label.FLOWING);
+        }
+        return labels;
+    }
+
+    /** {@code ticks} of standing water (the spout runs this every {@link BathHygiene#INTERVAL} ticks; tests may run longer steps). */
+    public void age(int ticks) {
+        if (!shape.whole() || water.isEmpty() || level == null) {
+            return;
+        }
+        BathHygiene.step(water, surroundings(), ticks);
+        changed();
+    }
+
+    /** Sets the dirt and bacteria of the water, as days of standing would: for Ponder scenes and screenshots, whose worlds do not run days. */
+    public void soil(double dirt, double bacteria) {
+        water.setDirt(dirt);
+        water.setBacteria(bacteria);
+        changed();
+    }
+
+    /** The air, sky and bathers around the bath. */
+    public BathHygiene.Surroundings surroundings() {
+        if (level == null) {
+            return new BathHygiene.Surroundings(BathWater.PLAIN_WATER_SOURCE_KELVIN, openShare, false, shape.columns().size(), bathers);
+        }
+        var biome = level.getBiome(worldPosition);
+        double ambient = BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
+        boolean raining = openShare > 0 && level.isRaining() && biome.value().getPrecipitationAt(worldPosition) == Biome.Precipitation.RAIN;
+        return new BathHygiene.Surroundings(ambient, openShare, raining, shape.columns().size(), bathers);
+    }
+
+    private double lookAtSky() {
+        if (level == null || shape.columns().isEmpty()) {
+            return 1;
+        }
+        int open = 0;
+        for (var column : shape.columns()) {
+            if (level.canSeeSky(column.above())) {
+                open++;
+            }
+        }
+        return open / (double) shape.columns().size();
     }
 
     void serverTick() {
@@ -161,6 +305,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
             checkRequested = false;
             nextCheck = now + CHECK_INTERVAL;
             reshape(BathShape.find(server, worldPosition, facing()));
+            openShare = lookAtSky();
+        }
+        if (now % BathHygiene.INTERVAL == Math.floorMod(worldPosition.asLong() + 7, BathHygiene.INTERVAL)) {
+            age(BathHygiene.INTERVAL);
         }
         if (now % SOAK_INTERVAL == Math.floorMod(worldPosition.asLong(), SOAK_INTERVAL)) {
             soakBathers(server, now);
@@ -175,6 +323,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     public void refreshShape() {
         if (level != null) {
             reshape(BathShape.find(level, worldPosition, facing()));
+            openShare = lookAtSky();
         }
     }
 
@@ -220,7 +369,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
             return stack.getAmount();
         }
         int overflow = water.add(incoming.get(), stack.getAmount(), shape.capacity());
-        ledger = ledger.pour(stack.getAmount());
+        ledger = ledger.pour(stack.getAmount(), incoming.get().disinfectant());
         if (overflow > 0) {
             overflow(overflow);
         }
@@ -229,6 +378,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
     }
 
     private void overflow(int overflow) {
+        if (level != null) {
+            lastOverflow = level.getGameTime();
+        }
         int left = overflow;
         if (level != null) {
             var drains = new ArrayList<BathDrainBlockEntity>();
@@ -317,6 +469,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         super.saveAdditional(tag, registries);
         tag.put("water", water.save());
         tag.put("ledger", ledger.save());
+        tag.putLong("last_overflow", lastOverflow);
+        tag.putFloat("open_share", (float) openShare);
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
 
@@ -325,6 +479,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         super.loadAdditional(tag, registries);
         water.load(tag.getCompound("water"));
         ledger = Ledger.load(tag.getCompound("ledger"));
+        lastOverflow = tag.contains("last_overflow") ? tag.getLong("last_overflow") : Long.MIN_VALUE / 2;
+        openShare = tag.contains("open_share") ? tag.getFloat("open_share") : 1;
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         if (tag.contains("shape")) {
             shape = BathShape.load(tag.getCompound("shape"));
@@ -386,6 +542,26 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
             if (added >= 0.005 && water.mainSpring().isPresent()) {
                 tooltip.add(line(Component.translatable(KEY + "added_water", Math.round(added * 100))));
             }
+            var quality = water.quality();
+            var qualityColor = switch (quality) {
+                case FRESH, GOOD -> ChatFormatting.WHITE;
+                case MURKY -> ChatFormatting.GOLD;
+                case ROTTEN -> ChatFormatting.RED;
+            };
+            tooltip.add(line(Component.translatable(KEY + "quality", quality.displayName().copy().withStyle(qualityColor),
+                Math.round(water.dirt()), Math.round(water.bacteria()))));
+            tooltip.add(line(Component.translatable(KEY + "chlorine", String.format(Locale.ROOT, "%.2f", water.chlorine()))));
+            var labels = labels();
+            if (!labels.isEmpty()) {
+                var names = Component.empty();
+                for (int index = 0; index < labels.size(); index++) {
+                    if (index > 0) {
+                        names.append(Component.translatable(KEY + "label.separator"));
+                    }
+                    names.append(labels.get(index).displayName());
+                }
+                tooltip.add(line(Component.translatable(KEY + "labels", names).withStyle(ChatFormatting.AQUA)));
+            }
         }
         tooltip.add(line(Component.translatable(KEY + "outflow." + outflow()).withStyle(ChatFormatting.GRAY)));
         if (bathers > 0) {
@@ -394,6 +570,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements IHaveGoggleInfo
         if (sneaking) {
             tooltip.add(line(Component.translatable(KEY + "ledger", ledger.poured(), ledger.drained(), ledger.toDrains(), ledger.spilled())
                 .withStyle(ChatFormatting.DARK_GRAY)));
+            if (ledger.disinfectant() > 0) {
+                tooltip.add(line(Component.translatable(KEY + "ledger_disinfectant", ledger.disinfectant()).withStyle(ChatFormatting.DARK_GRAY)));
+            }
         } else if (!water.isEmpty()) {
             tooltip.add(line(Component.translatable(KEY + "break_warning").withStyle(ChatFormatting.DARK_GRAY)));
         }

@@ -14,9 +14,23 @@ public final class BathWaterColor {
     /** Iron that has already oxidised to iron(III) colours the water reddish brown. */
     public static final int FERRIC = 0xD0A86838;
 
+    /** Murky water turns a dull green, unlike the natural milky white of sulfur water (DESIGN.md 11.2). */
+    public static final int MURKY = 0xC8789060;
+    /** Rotten water is darker still. */
+    public static final int ROTTEN = 0xF04A4524;
+
     private BathWaterColor() { }
 
     public static int of(BathWater water) {
+        switch (water.quality()) {
+            case ROTTEN -> {
+                return ROTTEN;
+            }
+            case MURKY -> {
+                return MURKY;
+            }
+            default -> { }
+        }
         var analysis = water.analysis();
         if (analysis.isEmpty()) {
             return CLEAR;

@@ -14,6 +14,7 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
@@ -27,6 +28,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
@@ -39,6 +41,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -134,7 +137,9 @@ public final class DocShots {
 
     /**
      * "baths": [{"spout": [x, y, z], "celsius": 41, "amount": 9000, "analyzed": true}] fills the bath of that spout with the water of the
-     * spring under the spout's chunk, at that temperature, and posts its analysis.
+     * spring under the spout's chunk, at that temperature, and posts its analysis. Optional: "water" (mB of plain water then added),
+     * "disinfectant" (mB of sodium hypochlorite solution then added), "overflow" (mB of spring water poured into the full bath, so that it
+     * flows through), "dirt" and "bacteria" (as standing would leave them).
      */
     private static void fillBaths(Minecraft mc) {
         if (!spec.has("baths")) {
@@ -157,7 +162,21 @@ public final class DocShots {
                 var water = new FluidStack(source.get().fluid().source().get(), entry.get("amount").getAsInt());
                 water.set(HSComponents.SPRING.get(), source.get().data());
                 water = FluidStates.with(water, entry.get("celsius").getAsDouble() + 273.15, FluidStates.pascal(water));
-                spout.pour(water, IFluidHandler.FluidAction.EXECUTE);
+                spout.pour(water.copy(), IFluidHandler.FluidAction.EXECUTE);
+                if (entry.has("water")) {
+                    var plain = new FluidStack(Fluids.WATER, entry.get("water").getAsInt());
+                    spout.pour(FluidStates.with(plain, 298.15, FluidStates.pascal(plain)), IFluidHandler.FluidAction.EXECUTE);
+                }
+                if (entry.has("disinfectant")) {
+                    var solution = new FluidStack(BuiltInRegistries.FLUID.get(BathWater.DISINFECTANT), entry.get("disinfectant").getAsInt());
+                    spout.pour(FluidStates.with(solution, 298.15, FluidStates.pascal(solution)), IFluidHandler.FluidAction.EXECUTE);
+                }
+                if (entry.has("overflow")) {
+                    spout.pour(water.copyWithAmount(entry.get("overflow").getAsInt()), IFluidHandler.FluidAction.EXECUTE);
+                }
+                if (entry.has("dirt") || entry.has("bacteria")) {
+                    spout.soil(entry.has("dirt") ? entry.get("dirt").getAsDouble() : 0, entry.has("bacteria") ? entry.get("bacteria").getAsDouble() : 0);
+                }
                 if (entry.has("analyzed") && entry.get("analyzed").getAsBoolean()) {
                     spout.post(source.get().data());
                 }

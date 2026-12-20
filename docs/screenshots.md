@@ -38,7 +38,7 @@ python3 tools/doc_shots.py docs/shots/wellhead.json
 - `language` は撮影する言語です。`build.gradle` が起動前に `run/options.txt` へ書きます（ゲームの中で切り替えると、全リソースの再読み込みでソフトウェア描画が止まるため）。
 - `springs` は、そのブロックを含むチャンクに、指定した型（`springs.md` の泉質の型）・泉温・適正揚湯量の源泉を置きます。平坦ワールドの平原には源泉がほとんどないためです。湯けむりは、チャンクがプレイヤーへ送られるときに伝わるので、湯けむりを撮る源泉は描画距離の外（例：x=600）に置き、カメラを移します。
 - `analyzed` は、`setup` の後でその井戸頭に分析書を掲示した状態にします。
-- `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。浴槽の縁と床は `setup` で組んでおきます。
+- `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。続けて、`water`（mB）の水、`disinfectant`（mB）の消毒液、`overflow`（mB）の源泉の湯（満水の湯船から溢れさせ、かけ流しの状態にする）を入れ、`dirt`・`bacteria` で汚れと細菌を日数が経ったときの値にします。浴槽の縁と床は `setup` で組んでおきます。かけ流しの掲示は溢れてから200 tickしか出ないので、その場面は最初に撮ります。
 - `camera` は `[x, y, z, 向き(yaw), 見下ろす角度(pitch)]` です。プレイヤーはクリエイティブで飛び、既定ではHUDと手を隠します（`"hud": true` で表示）。
 - `slot` は選ぶホットバーの位置です。最初のスロットには、ほかのMODが最初に渡す本が入ることがあります。
 - `use` はその座標のブロックの面を右クリックし、`ponder` はアイテムIDのPonderを開いて `time`（tick）まで進めます。
@@ -53,3 +53,4 @@ python3 tools/doc_shots.py docs/shots/wellhead.json
 | --- | --- |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計、湯けむり、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
+| `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |

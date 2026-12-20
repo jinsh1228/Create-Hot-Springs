@@ -44,6 +44,13 @@ public final class Bathing {
     public static final double HYPERTONIC_OVERHEAT = 0.75;
     /** Acidic and sulfur water roughens the skin after this long. */
     public static final int ROUGH_SKIN_TICKS = 2400;
+    /** Only spring water flowing through untreated (源泉かけ流し) makes the effects last this much longer. */
+    public static final double SOURCE_FLOWING = 1.25;
+    /** Above these residual chlorine levels (mg/L) the smell of chlorine shortens the afterglow to these shares. */
+    public static final double CHLORINE_SMELL = 1;
+    public static final double CHLORINE_SMELL_AFTERGLOW = 0.75;
+    public static final double STRONG_CHLORINE_SMELL = 3;
+    public static final double STRONG_CHLORINE_SMELL_AFTERGLOW = 0.5;
 
     private Bathing() { }
 
@@ -105,13 +112,19 @@ public final class Bathing {
      * threshold it holds.
      */
     public record Conditions(double kelvin, boolean therapeutic, Set<SpringType> types, Map<SpringType, Double> ratios, boolean hypertonic,
-        boolean hydrogenSulfideType) {
-        public static final Conditions NONE = new Conditions(BathWater.PLAIN_WATER_SOURCE_KELVIN, false, Set.of(), Map.of(), false, false);
+        boolean hydrogenSulfideType, BathHygiene.Quality quality, double chlorine, boolean sourceFlowing) {
+        public static final Conditions NONE = new Conditions(BathWater.PLAIN_WATER_SOURCE_KELVIN, false, Set.of(), Map.of(), false, false,
+            BathHygiene.Quality.FRESH, 0, false);
 
         public static Conditions of(BathWater water) {
+            return of(water, false);
+        }
+
+        /** {@code sourceFlowing}: only spring water flows through the bath, untreated. */
+        public static Conditions of(BathWater water, boolean sourceFlowing) {
             var analysis = water.analysis();
             if (analysis.isEmpty()) {
-                return new Conditions(water.kelvin(), false, Set.of(), Map.of(), false, false);
+                return new Conditions(water.kelvin(), false, Set.of(), Map.of(), false, false, water.quality(), water.chlorine(), false);
             }
             var spring = analysis.get();
             var classification = SpringClassification.of(spring);
@@ -130,7 +143,27 @@ public final class Bathing {
                 ratios.put(type, ratio);
             }
             return new Conditions(water.kelvin(), classification.therapeutic(), classification.types(), Map.copyOf(ratios),
-                classification.tonicity() == SpringClassification.Tonicity.HYPERTONIC, classification.hydrogenSulfideType());
+                classification.tonicity() == SpringClassification.Tonicity.HYPERTONIC, classification.hydrogenSulfideType(), water.quality(),
+                water.chlorine(), sourceFlowing);
+        }
+
+        /** Whether the water gives the therapeutic effects: a therapeutic spring that has not rotted. */
+        public boolean healing() {
+            return therapeutic && quality != BathHygiene.Quality.ROTTEN;
+        }
+
+        public boolean rotten() {
+            return quality == BathHygiene.Quality.ROTTEN;
+        }
+
+        /** How the state of the water lengthens or shortens the effects: murky water halves them, spring water flowing through adds a quarter. */
+        public double care() {
+            return quality.effects() * (sourceFlowing ? SOURCE_FLOWING : 1);
+        }
+
+        /** The smell of too much chlorine shortens the afterglow. */
+        public double chlorineSmell() {
+            return chlorine > STRONG_CHLORINE_SMELL ? STRONG_CHLORINE_SMELL_AFTERGLOW : chlorine > CHLORINE_SMELL ? CHLORINE_SMELL_AFTERGLOW : 1;
         }
 
         public Band band() {
@@ -138,7 +171,7 @@ public final class Bathing {
         }
 
         public boolean has(SpringType type) {
-            return therapeutic && types.contains(type);
+            return healing() && types.contains(type);
         }
 
         /** 0 at the threshold, up to 3 at eight times it. */
@@ -221,8 +254,12 @@ public final class Bathing {
         }
     }
 
-    /** Getting into sulfur or acidic water clears poison; sulfur water clears withering too. */
+    /** Getting into sulfur or acidic water clears poison; sulfur water clears withering too. Rotten water poisons and sickens. */
     private static void getIn(Player player, Conditions conditions) {
+        if (conditions.rotten()) {
+            rot(player);
+            return;
+        }
         if (conditions.has(SpringType.ACIDIC) || conditions.has(SpringType.SULFUR)) {
             player.removeEffect(MobEffects.POISON);
         }
@@ -233,7 +270,10 @@ public final class Bathing {
 
     private static void whileIn(Player player, Conditions conditions, int before, int soaked) {
         var band = conditions.band();
-        if (conditions.therapeutic() && band != Band.COOL) {
+        if (conditions.rotten()) {
+            rot(player);
+        }
+        if (conditions.healing() && band != Band.COOL) {
             // Regeneration heals each time its time left reaches a multiple of 50 ticks; topped up only when low so that it keeps that pace.
             refresh(player, MobEffects.REGENERATION, 200, conditions.has(SpringType.SULFATE) ? 1 : 0, 60);
         }
@@ -267,14 +307,16 @@ public final class Bathing {
         var conditions = state.conditions;
         int soaked = state.soakTicks;
         state.reset();
-        if (!conditions.therapeutic() || soaked < MIN_SOAK) {
+        if (!conditions.healing() || soaked < MIN_SOAK) {
             return;
         }
         var band = conditions.band();
-        double share = Math.min(1.0, soaked / (double) FULL_SOAK);
+        // The share of a full soak, lengthened or shortened by the state of the water.
+        double share = Math.min(1.0, soaked / (double) FULL_SOAK) * conditions.care();
         double afterglowScale = (conditions.has(SpringType.SIMPLE) ? 1.25 : 1) * (conditions.has(SpringType.CHLORIDE) ? 1.5 : 1);
         // Cool water leaves the bather chilled: no afterglow.
-        int afterglow = band == Band.COOL ? 0 : (int) Math.round(AFTERGLOW_TICKS * share * afterglowScale * band.strength());
+        int afterglow = band == Band.COOL ? 0
+            : (int) Math.round(AFTERGLOW_TICKS * share * afterglowScale * band.strength() * conditions.chlorineSmell());
         if (afterglow > 0) {
             give(player, HSMobEffects.AFTERGLOW, afterglow, 0);
             state.setLastExhaustion(player.getFoodData().getExhaustionLevel());
@@ -303,6 +345,12 @@ public final class Bathing {
             give(player, MobEffects.DAMAGE_RESISTANCE, duration(conditions, SpringType.RADIOACTIVE, 3600, share, band.strength()),
                 conditions.amplifier(SpringType.RADIOACTIVE));
         }
+    }
+
+    /** Rotten water: nausea and poison while in it. */
+    private static void rot(Player player) {
+        refresh(player, MobEffects.CONFUSION, 200, 0, 100);
+        refresh(player, MobEffects.POISON, 100, 0, 40);
     }
 
     private static int duration(Conditions conditions, SpringType type, int base, double share, double temperature) {

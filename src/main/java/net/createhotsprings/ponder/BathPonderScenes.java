@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
-/** Building a bath and filling it; soaking in it. Both use the bath storyboard: a 3×3 bath with a spout, a pump and a drain. */
+/** Building a bath and filling it; soaking in it; keeping its water. All use the bath storyboard: a 3×3 bath with a spout, a pump and a drain. */
 public final class BathPonderScenes {
     private static final BlockPos SPOUT = new BlockPos(1, 2, 3);
     private static final BlockPos DRAIN = new BlockPos(3, 1, 3);
@@ -38,6 +38,15 @@ public final class BathPonderScenes {
         var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
         stack.set(HSComponents.SPRING.get(), SPRING);
         return FluidStates.with(stack, 315.15, FluidStates.pascal(stack));
+    }
+
+    /** The water as days of standing would leave it (Ponder's world does not run the days it takes). */
+    private static void soil(CreateSceneBuilder scene, double dirt, double bacteria) {
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.soil(dirt, bacteria));
+    }
+
+    private static void empty(CreateSceneBuilder scene) {
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.water().remove(spout.water().amount()));
     }
 
     private static void pour(CreateSceneBuilder scene, int amount) {
@@ -99,6 +108,72 @@ public final class BathPonderScenes {
             .text("A broken rim keeps the water until it is mended, but breaking the spout loses it.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
+        scene.markAsFinished();
+    }
+
+    public static void care(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("bath_care", "Keeping the bath water");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 3, 6), Direction.DOWN);
+        pour(scene, 9000);
+        scene.idle(20);
+        scene.overlay().showText(120)
+            .text("Bath water gives its heat to the air: faster under the open sky, in cold biomes and in shallow water. A roof over it halves the loss.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+
+        soil(scene, 40, 35);
+        scene.idle(10);
+        scene.overlay().showText(130)
+            .text("Bathers and the open sky dirty the water, and bacteria grow in warm dirty water, fastest at 36 °C. Murky water halves the effects of a soak.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        soil(scene, 60, 85);
+        scene.idle(10);
+        scene.overlay().showText(100)
+            .text("Rotten water heals nothing: it poisons and sickens whoever gets in.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget();
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(DRAIN), Pointing.DOWN, 60).rightClick();
+        scene.idle(10);
+        empty(scene);
+        scene.idle(20);
+        pour(scene, 9000);
+        scene.overlay().showText(110)
+            .text("Change it: drain the bath and fill it again. Fresh water starts clean.")
+            .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+
+        scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 64);
+        for (int step = 0; step < 5; step++) {
+            pour(scene, 200);
+            scene.idle(10);
+        }
+        scene.overlay().showText(140)
+            .text("Or let spring water flow through it: what a full bath overflows leaves by an overflow drain or the rim, and takes dirt and bacteria with it. Untreated spring water flowing through lengthens the effects by a quarter.")
+            .pointAt(util.vector().centerOf(PUMP)).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
+        scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 0);
+
+        scene.overlay().showText(140)
+            .text("Or dose Kombinat's sodium hypochlorite solution into the spout a little at a time: 0.4 mg/L of residual chlorine stops bacteria. It also takes sulfur and iodide, and too much smells and shortens the Afterglow.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
+        scene.overlay().showText(130)
+            .text("Or heat it: water at 60 °C or more holds no live bacteria. Draw it from the drain, heat it and pour it back, or warm the whole bath past 60 °C for a minute.")
+            .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(130)
+            .text("Goggles on the spout show the state of the water, its residual chlorine and the notice: spring water flowing through, water added, heated, circulated, disinfected.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(120)
+            .text("Standing water also loses its iron(II), iodide, hydrogen sulfide, carbon dioxide and radon with time; fresh spring water brings them back.")
+            .independent(20);
+        scene.idle(130);
         scene.markAsFinished();
     }
 

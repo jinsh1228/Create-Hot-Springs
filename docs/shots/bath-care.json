@@ -1,0 +1,152 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 7 -61 -1 17 -61 17 minecraft:grass_block",
+    "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 12 -62 2 create_hot_springs:bath_drain",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "fill 9 -61 6 15 -61 10 minecraft:polished_granite",
+    "fill 10 -62 7 14 -62 9 minecraft:smooth_stone",
+    "fill 10 -61 7 14 -61 9 minecraft:air",
+    "setblock 12 -62 8 create_hot_springs:bath_drain",
+    "setblock 9 -61 8 create_hot_springs:bath_spout[facing=east]",
+    "fill 9 -61 12 15 -61 16 minecraft:polished_granite",
+    "fill 10 -62 13 14 -62 15 minecraft:smooth_stone",
+    "fill 10 -61 13 14 -61 15 minecraft:air",
+    "setblock 12 -62 14 create_hot_springs:bath_drain",
+    "setblock 9 -61 14 create_hot_springs:bath_spout[facing=east]",
+    "item replace entity @p armor.head with create:goggles"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        8
+      ],
+      "celsius": 41,
+      "amount": 15000,
+      "analyzed": true,
+      "overflow": 500
+    },
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 40,
+      "amount": 13000,
+      "analyzed": true,
+      "water": 1500,
+      "disinfectant": 3,
+      "dirt": 38,
+      "bacteria": 24
+    },
+    {
+      "spout": [
+        9,
+        -61,
+        14
+      ],
+      "celsius": 36,
+      "amount": 15000,
+      "analyzed": true,
+      "dirt": 64,
+      "bacteria": 86
+    }
+  ],
+  "shots": [
+    {
+      "name": "bath-care-goggles",
+      "camera": [
+        11.5,
+        -59.6,
+        10.6,
+        135,
+        40
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 30,
+      "output": "docs/images/bath-care-goggles.png",
+      "crop": [
+        430,
+        170,
+        680,
+        420
+      ],
+      "width": 640
+    },
+    {
+      "name": "bath-murky-goggles",
+      "camera": [
+        11.5,
+        -59.6,
+        4.6,
+        135,
+        40
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 30,
+      "output": "docs/images/bath-murky-goggles.png",
+      "crop": [
+        430,
+        170,
+        680,
+        420
+      ],
+      "width": 640
+    },
+    {
+      "name": "bath-care-overview",
+      "camera": [
+        20.5,
+        -55.0,
+        8.5,
+        90,
+        40
+      ],
+      "wait": 40,
+      "output": "docs/images/bath-care-overview.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 640
+    },
+    {
+      "name": "ponder-bath-care",
+      "ponder": {
+        "id": "create_hot_springs:bath_spout"
+      },
+      "openWait": 40,
+      "keys": [
+        68,
+        68
+      ],
+      "wait": 330,
+      "output": "docs/images/ponder-bath-care.png",
+      "width": 800
+    }
+  ]
+}

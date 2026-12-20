@@ -9,6 +9,7 @@ import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathDrainBlockEntity;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
@@ -297,13 +298,13 @@ public class BathGameTests {
                 Bathing.getOut(mock);
                 h.assertTrue(!mock.hasEffect(HSMobEffects.AFTERGLOW), "and leaves no afterglow");
 
-                var comfortable = new Bathing.Conditions(313.15, false, Set.of(), Map.of(), false, false);
+                var comfortable = new Bathing.Conditions(313.15, false, Set.of(), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
                 Player bather = h.makeMockPlayer(GameType.SURVIVAL);
                 Bathing.soak(bather, comfortable, Bathing.OVERHEAT_TICKS, now);
                 h.assertTrue(!bather.hasEffect(HSMobEffects.OVERHEATED), "Not yet overheated at three minutes");
                 Bathing.soak(bather, comfortable, BathSpoutBlockEntity.SOAK_INTERVAL, now + BathSpoutBlockEntity.SOAK_INTERVAL);
                 h.assertTrue(bather.hasEffect(HSMobEffects.OVERHEATED), "Overheated after three minutes at 40 °C");
-                var cool = new Bathing.Conditions(305.15, false, Set.of(), Map.of(), false, false);
+                var cool = new Bathing.Conditions(305.15, false, Set.of(), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
                 Player cold = h.makeMockPlayer(GameType.SURVIVAL);
                 Bathing.soak(cold, cool, Bathing.OVERHEAT_TICKS * 4, now);
                 h.assertTrue(!cold.hasEffect(HSMobEffects.OVERHEATED), "Cool water never overheats");

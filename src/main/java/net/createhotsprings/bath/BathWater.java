@@ -9,14 +9,17 @@ import java.util.Optional;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.createhotsprings.compat.KombinatFluids;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringSource;
 import net.createkombinat.api.fluid.FluidStates;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -41,25 +44,65 @@ public final class BathWater {
         ).apply(instance, Share::new));
     }
 
-    /** What a stack poured in carries: the spring it came from (none for plain water) and its temperature. */
-    public record Incoming(Optional<SpringData> spring, double kelvin) {
-        /** Hot spring water with its spring, or plain water; anything else cannot go into a bath. */
+    /**
+     * What a stack poured in carries: the spring it came from (none for plain water and disinfectant), its temperature, the share of it that
+     * is added water and warmed water, whether it came out of a bath, and its dirt, bacteria and chlorine.
+     */
+    public record Incoming(Optional<SpringData> spring, double kelvin, double addedWater, double heated, boolean circulated, double dirt,
+        double bacteria, double chlorine, boolean disinfectant) {
+        /** Hot spring water with its spring, plain water or Kombinat's sodium hypochlorite solution; anything else cannot go into a bath. */
         public static Optional<Incoming> of(FluidStack stack) {
             if (stack.isEmpty()) {
                 return Optional.empty();
             }
+            double kelvin = FluidStates.kelvin(stack);
+            var treatment = stack.get(HSComponents.TREATMENT.get());
             if (stack.getFluid().isSame(Fluids.WATER)) {
-                return Optional.of(new Incoming(Optional.empty(), FluidStates.kelvin(stack)));
+                double heated = treatment == null ? (kelvin > PLAIN_WATER_HEATED_KELVIN ? 1 : 0) : rewarmed(treatment, kelvin);
+                return Optional.of(carrying(Optional.empty(), kelvin, 1, heated, treatment));
+            }
+            if (BuiltInRegistries.FLUID.getKey(stack.getFluid()).equals(DISINFECTANT)) {
+                return Optional.of(new Incoming(Optional.empty(), kelvin, 1, 0, false, 0, 0, CHLORINE_PER_DISINFECTANT, true));
             }
             for (var fluid : HSFluids.all()) {
                 if (stack.getFluid().isSame(fluid.source().get())) {
                     var spring = stack.get(HSComponents.SPRING.get());
-                    return spring == null ? Optional.empty() : Optional.of(new Incoming(Optional.of(spring), FluidStates.kelvin(stack)));
+                    if (spring == null) {
+                        return Optional.empty();
+                    }
+                    // Warmer than the spring rises at, or than it left a bath at: someone heated it.
+                    double heated = treatment == null ? (kelvin > spring.sourceKelvin() + HEATED_MARGIN ? 1 : 0) : rewarmed(treatment, kelvin);
+                    return Optional.of(carrying(Optional.of(spring), kelvin, treatment == null ? 0 : treatment.addedWater(), heated, treatment));
                 }
             }
             return Optional.empty();
         }
+
+        private static double rewarmed(Treatment treatment, double kelvin) {
+            return kelvin > treatment.kelvin() + HEATED_MARGIN ? 1 : treatment.heated();
+        }
+
+        private static Incoming carrying(Optional<SpringData> spring, double kelvin, double addedWater, double heated, Treatment treatment) {
+            if (treatment == null) {
+                return new Incoming(spring, kelvin, addedWater, heated, false, 0, 0, 0, false);
+            }
+            // Water at 60 °C or more holds no live bacteria: circulating the bath water through a heater sterilises it.
+            double bacteria = kelvin >= BathHygiene.STERILISING_KELVIN ? 0 : treatment.bacteria();
+            return new Incoming(spring, kelvin, addedWater, heated, true, treatment.dirt(), bacteria, treatment.chlorine(), false);
+        }
     }
+
+    /** Kombinat's sodium hypochlorite solution, the disinfectant a bath takes. */
+    public static final ResourceLocation DISINFECTANT = ResourceLocation.fromNamespaceAndPath("create_kombinat", "sodium_hypochlorite_solution");
+    /**
+     * mg of available chlorine one millibucket of the solution adds to a kilogram of water per millibucket of it: the solution counts as
+     * 0.1% available chlorine, so that a millibucket at a time doses a bath (a real 12% solution would need fractions of a millibucket).
+     */
+    public static final double CHLORINE_PER_DISINFECTANT = 1000;
+    /** Plain water warmer than this (30 °C) counts as heated. */
+    public static final double PLAIN_WATER_HEATED_KELVIN = 303.15;
+    /** Hot spring water this much warmer than its spring rises at, or than it left a bath at, counts as heated. */
+    public static final double HEATED_MARGIN = 0.5;
 
     private int amount;
     private double kelvin = PLAIN_WATER_SOURCE_KELVIN;
@@ -67,6 +110,14 @@ public final class BathWater {
     private final List<Share> springs = new ArrayList<>();
     /** [H⁺] − [OH⁻] in mol/L, which mixes linearly; plain water is 0. */
     private double acidity;
+    /** Shares of the water that were warmed above their spring and that came back out of a bath. */
+    private double heated;
+    private double circulated;
+    /** 0 to 100. */
+    private double dirt;
+    private double bacteria;
+    /** Residual chlorine, mg/L. */
+    private double chlorine;
 
     public int amount() {
         return amount;
@@ -83,6 +134,86 @@ public final class BathWater {
     /** mg (Bq for radon) per kilogram of the bath water. */
     public double amount(Constituent constituent) {
         return constituents.getOrDefault(constituent, 0.0);
+    }
+
+    public double heatedShare() {
+        return heated;
+    }
+
+    public double circulatedShare() {
+        return circulated;
+    }
+
+    public double dirt() {
+        return dirt;
+    }
+
+    public double bacteria() {
+        return bacteria;
+    }
+
+    /** Residual chlorine, mg/L. */
+    public double chlorine() {
+        return chlorine;
+    }
+
+    public BathHygiene.Quality quality() {
+        return BathHygiene.Quality.of(dirt, bacteria);
+    }
+
+    /** The heat capacity of the water, J/K, as Kombinat counts it (4180 J/K per 1000 mB). */
+    public double heatCapacity() {
+        return amount * KombinatFluids.KILOGRAMS_PER_LITRE * KombinatFluids.JOULES_PER_KILOGRAM_KELVIN / 1000.0;
+    }
+
+    /** Adds heat (negative cools) and returns how much was moved; the water stays liquid, between 1 °C and 99 °C. */
+    public double addHeat(double joules, boolean simulate) {
+        double capacity = heatCapacity();
+        if (capacity <= 0 || !Double.isFinite(joules)) {
+            return 0;
+        }
+        double next = Math.clamp(kelvin + joules / capacity, BathHygiene.MIN_KELVIN, BathHygiene.MAX_KELVIN);
+        double moved = (next - kelvin) * capacity;
+        if (!simulate) {
+            kelvin = next;
+        }
+        return moved;
+    }
+
+    void setKelvin(double kelvin) {
+        this.kelvin = kelvin;
+    }
+
+    void setDirt(double dirt) {
+        this.dirt = Math.clamp(dirt, 0, 100);
+    }
+
+    void setBacteria(double bacteria) {
+        this.bacteria = Math.clamp(bacteria, 0, 100);
+    }
+
+    void setChlorine(double chlorine) {
+        this.chlorine = Math.max(0, chlorine);
+    }
+
+    /** Multiplies the amount of {@code constituent} by {@code factor} (aging, reactions). */
+    void scale(Constituent constituent, double factor) {
+        double value = amount(constituent) * factor;
+        if (value > 1e-6) {
+            constituents.put(constituent, value);
+        } else {
+            constituents.remove(constituent);
+        }
+    }
+
+    /** Turns {@code share} of {@code from} into the same mass of {@code to} (iron(II) oxidising to iron(III)). */
+    void convert(Constituent from, Constituent to, double share) {
+        double moved = amount(from) * share;
+        if (moved <= 0) {
+            return;
+        }
+        scale(from, 1 - share);
+        constituents.put(to, amount(to) + moved);
     }
 
     public List<Share> springs() {
@@ -151,18 +282,25 @@ public final class BathWater {
             }
         }
         acidity = acidity * (1 - weight) + spring.map(data -> acidity(data.ph())).orElse(0.0) * weight;
+        heated = heated * (1 - weight) + incoming.heated() * weight;
+        circulated = circulated * (1 - weight) + (incoming.circulated() ? 1 : 0) * weight;
+        dirt = dirt * (1 - weight) + incoming.dirt() * weight;
+        bacteria = bacteria * (1 - weight) + incoming.bacteria() * weight;
+        chlorine = chlorine * (1 - weight) + incoming.chlorine() * weight;
+        // Water drained from a bath comes back under its main spring's place, with the plain water that was added to it.
+        double springWeight = weight * (1 - Math.clamp(incoming.addedWater(), 0, 1));
         var shares = new ArrayList<Share>();
         boolean found = false;
         for (var share : springs) {
             double value = share.share() * (1 - weight);
             if (spring.isPresent() && sameSpring(share.spring(), spring.get())) {
-                value += weight;
+                value += springWeight;
                 found = true;
             }
             shares.add(new Share(share.spring(), value));
         }
         if (spring.isPresent() && !found) {
-            shares.add(new Share(spring.get(), weight));
+            shares.add(new Share(spring.get(), springWeight));
         }
         setShares(shares);
         amount = total;
@@ -187,6 +325,11 @@ public final class BathWater {
         constituents.clear();
         springs.clear();
         acidity = 0;
+        heated = 0;
+        circulated = 0;
+        dirt = 0;
+        bacteria = 0;
+        chlorine = 0;
     }
 
     /**
@@ -198,14 +341,17 @@ public final class BathWater {
             return FluidStack.EMPTY;
         }
         double rounded = Math.round(kelvin * 10) / 10.0;
+        var treatment = Treatment.rounded(addedWaterShare(), heated, dirt, bacteria, chlorine, rounded);
         var analysis = analysis();
         if (analysis.isEmpty()) {
             var water = new FluidStack(Fluids.WATER, size);
+            water.set(HSComponents.TREATMENT.get(), treatment);
             return FluidStates.with(water, rounded, FluidStates.pascal(water));
         }
         var fluid = analysis.get().ph() < SpringSource.ACIDIC_PH ? HSFluids.ACIDIC_HOT_SPRING_WATER : HSFluids.HOT_SPRING_WATER;
         var stack = new FluidStack(fluid.source().get(), size);
         stack.set(HSComponents.SPRING.get(), analysis.get());
+        stack.set(HSComponents.TREATMENT.get(), treatment);
         return FluidStates.with(stack, rounded, FluidStates.pascal(stack));
     }
 
@@ -214,6 +360,11 @@ public final class BathWater {
         tag.putInt("amount", amount);
         tag.putDouble("kelvin", kelvin);
         tag.putDouble("acidity", acidity);
+        tag.putDouble("heated", heated);
+        tag.putDouble("circulated", circulated);
+        tag.putDouble("dirt", dirt);
+        tag.putDouble("bacteria", bacteria);
+        tag.putDouble("chlorine", chlorine);
         var dissolved = new CompoundTag();
         constituents.forEach((constituent, value) -> dissolved.putDouble(constituent.getSerializedName(), value));
         tag.put("constituents", dissolved);
@@ -226,6 +377,11 @@ public final class BathWater {
         amount = Math.max(0, tag.getInt("amount"));
         kelvin = tag.contains("kelvin") ? tag.getDouble("kelvin") : PLAIN_WATER_SOURCE_KELVIN;
         acidity = tag.getDouble("acidity");
+        heated = tag.getDouble("heated");
+        circulated = tag.getDouble("circulated");
+        dirt = tag.getDouble("dirt");
+        bacteria = tag.getDouble("bacteria");
+        chlorine = tag.getDouble("chlorine");
         var dissolved = tag.getCompound("constituents");
         for (var constituent : Constituent.values()) {
             double value = dissolved.getDouble(constituent.getSerializedName());

@@ -72,9 +72,9 @@
       "output": "docs/images/bath-goggles.png",
       "crop": [
         430,
-        190,
+        170,
         680,
-        382
+        420
       ],
       "width": 640
     },

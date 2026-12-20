@@ -12,6 +12,7 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -129,7 +130,7 @@ public class BathSpoutBlock extends BaseEntityBlock {
         return ItemInteractionResult.CONSUME;
     }
 
-    /** Steam over warm water, more the hotter it is; bubbles over carbon dioxide water and flakes of sulfur over sulfur water. */
+    /** Steam over warm water, more the hotter it is; bubbles over carbon dioxide water, flakes of sulfur over sulfur water, a smell over rotten water. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) || !spout.shape().whole() || spout.water().isEmpty()) {
@@ -151,7 +152,16 @@ public class BathSpoutBlock extends BaseEntityBlock {
             var particle = conditions.has(SpringType.SULFUR) ? ParticleTypes.WHITE_ASH : ParticleTypes.BUBBLE_POP;
             level.addParticle(particle, column.getX() + random.nextDouble(), surface + 0.02, column.getZ() + random.nextDouble(), 0, 0.01, 0);
         }
+        // A foul smell rises from rotten water.
+        if (conditions.rotten() && random.nextInt(3) == 0) {
+            var column = columns.get(random.nextInt(columns.size()));
+            level.addParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, ROTTEN_SMELL), column.getX() + random.nextDouble(),
+                surface + 0.1, column.getZ() + random.nextDouble(), 0, 0.03, 0);
+        }
     }
+
+    /** The colour of the smell over rotten water. */
+    private static final int ROTTEN_SMELL = 0xFF6B7A2E;
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean moving) {

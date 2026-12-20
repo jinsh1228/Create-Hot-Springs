@@ -3,6 +3,7 @@ package net.createhotsprings.registry;
 import java.util.function.Supplier;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.Treatment;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -15,6 +16,10 @@ public final class HSComponents {
 
     public static final Supplier<DataComponentType<SpringData>> SPRING = COMPONENTS.registerComponentType("spring",
         builder -> builder.persistent(SpringData.CODEC).networkSynchronized(SpringData.STREAM_CODEC));
+
+    /** On water drained from a bath: what was done to it and how clean it is. */
+    public static final Supplier<DataComponentType<Treatment>> TREATMENT = COMPONENTS.registerComponentType("treatment",
+        builder -> builder.persistent(Treatment.CODEC).networkSynchronized(Treatment.STREAM_CODEC));
 
     private HSComponents() { }
 

@@ -25,7 +25,7 @@ public class HotSpringsDisplaySource extends SingleLineDisplaySource {
     private static final String METRIC = "Metric";
 
     public enum Target {
-        BATH(List.of("temperature", "type", "amount", "band")),
+        BATH(List.of("temperature", "type", "amount", "band", "quality", "chlorine", "labels")),
         WELLHEAD(List.of("temperature", "rate", "water_level"));
 
         private final List<String> metrics;
@@ -70,8 +70,26 @@ public class HotSpringsDisplaySource extends SingleLineDisplaySource {
                 : Component.translatable(CreateHotSprings.MOD_ID + ".bath.not_analyzed");
             case "amount" -> Component.literal(water.amount() + " / " + spout.shape().capacity() + " mB");
             case "band" -> Bathing.Band.of(water.kelvin()).displayName().copy();
+            case "quality" -> water.quality().displayName().copy();
+            case "chlorine" -> Component.literal(String.format(Locale.ROOT, "%.2f mg/L", water.chlorine()));
+            case "labels" -> labels(spout);
             default -> Component.literal("--");
         };
+    }
+
+    private static MutableComponent labels(BathSpoutBlockEntity spout) {
+        var labels = spout.labels();
+        if (labels.isEmpty()) {
+            return Component.literal("--");
+        }
+        var line = Component.empty();
+        for (int index = 0; index < labels.size(); index++) {
+            if (index > 0) {
+                line.append(Component.translatable(CreateHotSprings.MOD_ID + ".bath.label.separator"));
+            }
+            line.append(labels.get(index).displayName());
+        }
+        return line;
     }
 
     private static MutableComponent wellhead(WellheadBlockEntity wellhead, String metric) {
