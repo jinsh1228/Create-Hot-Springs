@@ -604,5 +604,10 @@
   "create_hot_springs.ponder.bath_herbs.header": "Herb baths and yunohana paste",
   "create_hot_springs.ponder.bath_herbs.text_1": "Craft a Herb Bag from string, white wool, a fern and a dandelion, and set it on the floor inside a bath of spring water. One bag scents the whole bath; green particles show it works. Break it to take it back.",
   "create_hot_springs.ponder.bath_herbs.text_2": "Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs within ten blocks.",
-  "create_hot_springs.ponder.bath_herbs.text_3": "Yunohana Paste, crafted from a yunohana, a honey bottle and a clay ball, is used on its own in the air: it goes on your face for ten minutes of Radiant Skin."
+  "create_hot_springs.ponder.bath_herbs.text_3": "Yunohana Paste, crafted from a yunohana, a honey bottle and a clay ball, is used on its own in the air: it goes on your face for ten minutes of Radiant Skin.",
+  "block.create_hot_springs.vibra": "Bubble Jet",
+  "create_hot_springs.ponder.vibra.header": "Bubble Jet",
+  "create_hot_springs.ponder.vibra.text_1": "Set the bubble jet into the bath floor with its holes facing up.",
+  "create_hot_springs.ponder.vibra.text_2": "One active jet sends dense, tiny bubbles swirling through a 3×3 area, churning the surface into milky white foam.",
+  "create_hot_springs.ponder.vibra.text_3": "Right-click the jet with an empty hand to switch it off or on."
 }

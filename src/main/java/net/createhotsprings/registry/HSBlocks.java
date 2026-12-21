@@ -9,6 +9,7 @@ import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.bath.BathCoverBlock;
 import net.createhotsprings.bath.BathDrainBlock;
+import net.createhotsprings.bath.VibraBlock;
 import net.createhotsprings.bath.VentilationFanBlock;
 import net.createhotsprings.bath.BathFilterBlock;
 import net.createhotsprings.bath.NoticeBoardBlock;
@@ -48,6 +49,9 @@ public final class HSBlocks {
         .mapColor(MapColor.TERRACOTTA_WHITE).strength(3.0f, 6.0f).sound(SoundType.CALCITE).requiresCorrectToolForDrops()));
     public static final DeferredBlock<VentilationFanBlock> VENTILATION_FAN = BLOCKS.register("ventilation_fan",
         () -> new VentilationFanBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2).sound(SoundType.METAL)));
+
+    public static final DeferredBlock<VibraBlock> VIBRA = BLOCKS.register("vibra", () -> new VibraBlock(BlockBehaviour.Properties.of()
+        .mapColor(MapColor.METAL).strength(2.5f, 6).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 
     public static final DeferredBlock<BathDrainBlock> BATH_DRAIN = BLOCKS.register("bath_drain", () -> new BathDrainBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));

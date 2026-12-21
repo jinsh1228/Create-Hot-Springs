@@ -21,6 +21,7 @@ import net.minecraft.world.phys.AABB;
 /** Draws the bath's water surface over its inside, in the colour of the water. No fluid block is placed in the world. */
 public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEntity> {
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
+    private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/snow");
 
     // The surface is a block entity, not chunk terrain. Keep the depth test against opaque
     // geometry, but never occlude a swimmer whose skin or armour is submitted in a later batch.
@@ -34,6 +35,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             .setWriteMaskState(RenderType.COLOR_WRITE)
             .createCompositeState(false));
 
+    private final VibraFoam froth = new VibraFoam();
+
     public BathSpoutRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -45,6 +48,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             return;
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
+        var foam = spout.foamCells.isEmpty() ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         int base = BathWaterColor.of(water);
         boolean naturalTint = base != BathWaterColor.MURKY && base != BathWaterColor.ROTTEN;
         var origin = spout.getBlockPos();
@@ -101,6 +105,11 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             consumer.addVertex(pose, x0, y, z1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x1, y, z0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
+            if (foam != null && spout.foamCells.contains(column)) {
+                froth.draw(consumer, pose, foam, packed, column, spout.foamCells, column.getX() - origin.getX(), y,
+                    column.getZ() - origin.getZ(), (spout.getLevel().getGameTime() % 24000) + partialTick,
+                    eye.distanceToSqr(origin.getX(), surface, origin.getZ()) < 144 && spout.foamCells.size() < 40 ? 16 : 4);
+            }
             // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
             // and reads as submerged instead of pasted on top of the surface.
             if (!large && shape.columns().size() <= 256) {

@@ -25,6 +25,7 @@ public final class ChannelEffects {
 
     public static final Supplier<SimpleParticleType> SPRAY = PARTICLES.register("spray", () -> new SimpleParticleType(false) { });
     public static final Supplier<SimpleParticleType> PLUME = PARTICLES.register("plume", () -> new SimpleParticleType(false) { });
+    public static final Supplier<SimpleParticleType> VIBRA = PARTICLES.register("vibra_bubble", () -> new SimpleParticleType(false) { });
     public static final Supplier<SimpleParticleType> JET = PARTICLES.register("hydrothermal_jet", () -> new SimpleParticleType(false) { });
 
     public static java.util.function.ObjDoubleConsumer<net.createhotsprings.bath.BathSpoutBlockEntity> localMist = (pool, surface) -> { };

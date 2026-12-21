@@ -452,12 +452,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     // Sections are perpendicular to the parabolic centre line. The throw stays inside the receiving block.
     private record Section(float x, float y, float z, float w, float dy, float dz) { }
 
-    private static Section section(float t, float y, float reach, float grade, float bend, float width, float time) {
+    private static Section section(float t, float y, float reach, float grade, float bend, float width) {
         float tangent = grade + 2 * bend * t / reach;
         float thickness = (.061f + width * .36f) * (1 - .15f * t) / Mth.sqrt(1 + tangent * tangent);
-        float pulse = Mth.sin(17 * t - time * 6);
-        return new Section(.018f * pulse * t, y - grade * reach * t - bend * t * t, -.5f - reach * t,
-            width * (1 + .04f * t + .12f * t * pulse), thickness, -tangent * thickness);
+        return new Section(0, y - grade * reach * t - bend * t * t, -.5f - reach * t, width * (1 + .04f * t), thickness, -tangent * thickness);
     }
 
     static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
@@ -467,27 +465,27 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         reach = Math.min(reach, height / (grade + .1f));
         float bend = height - grade * reach;
         impact(p, out, foam, light, color, bottom, -.5f - reach, time, flow, height);
-        int steps = Math.min(580, 10 + Mth.ceil(height * 2.25f));
-        var a = section(0, y, reach, grade, bend, width, time);
-        float distance = 0;
-        for (int i = 1; i <= steps; i++) {
-            var b = section((float) i / steps, y, reach, grade, bend, width, time);
-            float length = Mth.sqrt(Mth.square(a.y - b.y) + Mth.square(a.z - b.z));
-            // Keep each tile in its own atlas rectangle, even on a very long drop.
-            float v = 1 - distance;
-            float next = v - length;
+        // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
+        // tiles covers the stream, so no tile is cut short and no seam shows between them.
+        float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;
+        int tiles = Mth.clamp(Math.round(arc), 1, 140);
+        int perTile = 4;
+        // The edges are a lighter shade of the water's own colour, never plain white.
+        int edge = (Math.min(255, ((color >> 16 & 255) + 255 * 2) / 3) << 16) | (Math.min(255, ((color >> 8 & 255) + 255 * 2) / 3) << 8)
+            | Math.min(255, ((color & 255) + 255 * 2) / 3) | (112 << 24);
+        var a = section(0, y, reach, grade, bend, width);
+        for (int i = 1; i <= tiles * perTile; i++) {
+            var b = section((float) i / (tiles * perTile), y, reach, grade, bend, width);
+            int j = (i - 1) % perTile;
+            // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
+            float v = Mth.lerp(j / (float) perTile, 1 - 1 / 32f, 1 / 32f);
+            float next = Mth.lerp((j + 1) / (float) perTile, 1 - 1 / 32f, 1 / 32f);
             strip(p, out, water, light, color, a, b, -1, 0, 1, 0, v, next);
             strip(p, out, water, light, color, a, b, 1, 0, 1, -2, v, next);
             strip(p, out, water, light, color, a, b, 1, -2, -1, -2, v, next);
             strip(p, out, water, light, color, a, b, -1, -2, -1, 0, v, next);
-            float pulse = .5f + .5f * Mth.sin(8 * (y - b.y) - time * 10);
-            int white = ((int) (117 + 109 * pulse) << 24) | 0xffffff;
-            strip(p, out, foam, light, white, a, b, -.98f, .05f, -.76f + .18f * pulse, .05f, v, next);
-            strip(p, out, foam, light, white, a, b, .68f - .1f * pulse, .05f, .98f, .05f, v, next);
-            distance += length;
-            if (distance + length * 1.35f > 1) {
-                distance = 0;
-            }
+            strip(p, out, foam, light, edge, a, b, -.98f, .05f, -.8f, .05f, v, next);
+            strip(p, out, foam, light, edge, a, b, .8f, .05f, .98f, .05f, v, next);
             a = b;
         }
     }

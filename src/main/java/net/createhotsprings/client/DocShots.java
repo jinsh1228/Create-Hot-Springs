@@ -482,11 +482,29 @@ public final class DocShots {
         });
     }
 
+    /** "handPump": [[x, y, z]] works the wellhead there like a well handle on top of it, one stroke every 10 ticks, once the setup has run. */
+    private static void pump(Minecraft mc) {
+        if (!spec.has("handPump") || ticks % WellheadBlockEntity.STROKE_TICKS != 0 || mc.level == null) {
+            return;
+        }
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.level.dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            for (JsonElement element : spec.getAsJsonArray("handPump")) {
+                if (level.getBlockEntity(position(element.getAsJsonArray())) instanceof WellheadBlockEntity wellhead) {
+                    wellhead.handPump(net.minecraft.core.Direction.UP);
+                }
+            }
+        });
+    }
+
     private static void client(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (done) {
             return;
         }
+        pump(mc);
         if (++ticks % 200 == 0) {
             LOG.info("DOC SHOTS: tick {}, screen {}, level {}", ticks, mc.screen == null ? "none" : mc.screen.getClass().getName(), mc.level != null);
         }

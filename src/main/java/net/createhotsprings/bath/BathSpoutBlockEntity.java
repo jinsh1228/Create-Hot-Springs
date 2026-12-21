@@ -52,6 +52,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * in the water.
  */
 public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
+    // Updated by the client bubble ticker. Never persisted or sent over the network.
+    public java.util.Set<BlockPos> foamCells = java.util.Set.of();
     /** Ticks between looks at the bath's shape when nothing next to the spout tells it of a change (DESIGN.md 10.1). */
     public static final int CHECK_INTERVAL = 40;
     /** Ticks between looks for bathers. */
