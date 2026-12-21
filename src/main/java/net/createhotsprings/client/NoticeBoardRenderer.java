@@ -2,6 +2,12 @@ package net.createhotsprings.client;
 
 import java.util.ArrayList;
 
+import net.createhotsprings.spring.Constituent;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.phys.AABB;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -35,6 +41,9 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
 
     @Override
     public void render(NoticeBoardBlockEntity board, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (board.getBlockState().getValue(NoticeBoardBlock.PART) == NoticeBoardBlock.Part.RIGHT) {
+            return;
+        }
         if (board.report().isPresent()) {
             report(board, board.report().get(), poseStack, buffers, light);
             return;
@@ -64,25 +73,48 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
     private static final RenderType PAPER = RenderType.text(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
     private static final int VERMILION = 0x923526;
 
-    private static final int[][] GRID = new int[][]{{0,0,216,216,0xfff7e9c6},{4,4,212,5,0xff916531},{4,211,212,212,0xff916531},
-                {4,5,5,211,0xff916531},{211,5,212,211,0xff916531},{10,29,206,31,0xff663c24},
-                {10,55,206,56,0xffad8860},{10,78,206,79,0xffad8860},{10,101,206,102,0xffad8860},
-                {10,124,206,125,0xffad8860},{10,147,206,148,0xffad8860},{10,170,206,171,0xffad8860},
-                {10,54,11,171,0xffad8860},{205,54,206,171,0xffad8860},{94,55,95,171,0xffad8860}};
+    private static final RenderType PATTERN = RenderType.text(InventoryMenu.BLOCK_ATLAS);
+    private static final Constituent[] IONS = {Constituent.SODIUM, Constituent.CALCIUM, Constituent.CHLORIDE,
+        Constituent.HYDROGEN_CARBONATE, Constituent.SULFATE};
+
+    @Override
+    public AABB getRenderBoundingBox(NoticeBoardBlockEntity board) {
+        var box = new AABB(board.getBlockPos());
+        var state = board.getBlockState();
+        if (state.getValue(NoticeBoardBlock.PART) == NoticeBoardBlock.Part.LEFT) {
+            var side = state.getValue(NoticeBoardBlock.FACING).getCounterClockWise();
+            return box.expandTowards(side.getStepX(), 0, side.getStepZ());
+        }
+        return box;
+    }
+
+    private static void rect(VertexConsumer out, Matrix4f matrix, int light, int x, int y, int endX, int endY,
+            float z, int color) {
+        out.addVertex(matrix, x, y, z).setColor(color).setUv(0, 0).setLight(light);
+        out.addVertex(matrix, x, endY, z).setColor(color).setUv(0, 1).setLight(light);
+        out.addVertex(matrix, endX, endY, z).setColor(color).setUv(1, 1).setLight(light);
+        out.addVertex(matrix, endX, y, z).setColor(color).setUv(1, 0).setLight(light);
+    }
+
     private static final String[] KEYS = {"sourceTemp", "waterTemp", "ph", "dissolved", "location"};
     private final java.util.Map<SpringWaterReading, Summary> summaries = new java.util.WeakHashMap<>();
 
-    private record Summary(Component name, Component fullName, Component[] values) {
+    private record Summary(Component name, Component fullName, Component[] values, Component[] ions) {
         static Summary of(SpringWaterReading data) {
             var spring = data.spring();
             var type = SpringClassification.of(spring);
+            Component[] ions = new Component[IONS.length];
+            for (int i = 0; i < ions.length; i++) {
+                float amount = spring.amount(IONS[i]);
+                ions[i] = Component.literal(amount == 0 ? "–" : amount < .01 ? "<0.01" : SpringReportScreen.number(amount));
+            }
             return new Summary(type.name(), type.fullName(), new Component[]{
                 Component.literal(SpringReportScreen.number(spring.sourceKelvin() - 273.15) + " °C"),
                 Component.literal(SpringReportScreen.number(data.kelvin() - 273.15) + " °C"),
                 Component.literal(SpringReportScreen.number(spring.ph())),
                 Component.literal(SpringReportScreen.number(type.dissolvedSolids()) + " mg/kg"),
                 Component.literal(spring.chunkX() + " / " + spring.chunkZ())
-            });
+            }, ions);
         }
     }
 
@@ -90,28 +122,46 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         pose.pushPose();
         pose.translate(.5, .5, .5);
         pose.mulPose(Axis.YP.rotationDegrees(-board.getBlockState().getValue(NoticeBoardBlock.FACING).toYRot()));
-        pose.translate(-.375, .375, -.370);
-        pose.scale(.75f / 216, -.75f / 216, .75f / 216);
-        var paper = buffers.getBuffer(PAPER);
+        boolean wide = board.getBlockState().getValue(NoticeBoardBlock.PART) == NoticeBoardBlock.Part.LEFT;
+        float scale = (wide ? 1.875f : .875f) / 450;
+        pose.translate(-.4375, 105 * scale, -.370);
+        pose.scale(scale, -scale, scale);
         var matrix = pose.last().pose();
-        // The wall copy uses a compact grid. The full constituent list opens on use.
-        for (int[] rule : GRID) {
-            float z = rule == GRID[0] ? 0 : .4f;
-            paper.addVertex(matrix,rule[0],rule[1],z).setColor(rule[4]).setUv(0,0).setLight(light);
-            paper.addVertex(matrix,rule[0],rule[3],z).setColor(rule[4]).setUv(0,1).setLight(light);
-            paper.addVertex(matrix,rule[2],rule[3],z).setColor(rule[4]).setUv(1,1).setLight(light);
-            paper.addVertex(matrix,rule[2],rule[1],z).setColor(rule[4]).setUv(1,0).setLight(light);
+        var base = buffers.getBuffer(PAPER);
+        rect(base, matrix, light, 0, 0, 450, 210, 0, 0xff643e25);
+        rect(base, matrix, light, 3, 3, 447, 207, .15f, 0xffd7aa65);
+        var pattern = board.background();
+        if (!pattern.isAir()) {
+            var sprite = SpringReportScreen.sprite(pattern);
+            var tiles = sprite.wrap(buffers.getBuffer(PATTERN));
+            rect(tiles, matrix, light, 5, 5, 225, 205, .3f, -1);
+            rect(tiles, matrix, light, 225, 5, 445, 205, .3f, -1);
         }
-        pose.translate(0,0,.7);
+        var paper = buffers.getBuffer(PAPER);
+        int inset = pattern.isAir() ? 5 : 13;
+        rect(paper, matrix, light, inset, inset, 450 - inset, 210 - inset, .5f, pattern.isAir() ? 0xfff7e9c6 : 0xbffff3d4);
+        int rule = 0xff926638;
+        rect(paper, matrix, light, 20, 40, 430, 42, .75f, rule);
+        for (int i = 0; i <= 5; i++) {
+            rect(paper, matrix, light, 20, 67 + i * 22, 430, 68 + i * 22, .75f, rule);
+        }
+        rect(paper, matrix, light, 224, 44, 225, 178, .75f, rule);
+        rect(paper, matrix, light, 108, 67, 109, 178, .75f, rule);
+        rect(paper, matrix, light, 360, 67, 361, 178, .75f, rule);
+        pose.translate(0, 0, 1);
         var type = summaries.computeIfAbsent(data, Summary::of);
-        print(pose,buffers,light,SpringReportScreen.label("title"),108,12,189,1.45f,VERMILION);
-        print(pose,buffers,light,type.name(),108,37,189,1.3f,INK);
-        for (int i=0;i<KEYS.length;i++) {
-            print(pose,buffers,light,SpringReportScreen.label(KEYS[i]),52,62+i*23,76,1.1f,INK);
-            print(pose,buffers,light,type.values()[i],150,62+i*23,102,1.15f,INK);
+        print(pose, buffers, light, SpringReportScreen.label("title"), 225, 19, 398, 1.8f, VERMILION);
+        print(pose, buffers, light, type.fullName(), 122, 50, 197, 1.2f, INK);
+        print(pose, buffers, light, SpringReportScreen.label("ions"), 327, 50, 195, 1.25f, VERMILION);
+        for (int i = 0; i < KEYS.length; i++) {
+            int y = 74 + i * 22;
+            print(pose, buffers, light, SpringReportScreen.label(KEYS[i]), 64, y, 81, 1.15f, INK);
+            print(pose, buffers, light, type.values()[i], 166, y, 107, 1.15f, INK);
+            var ion = Component.translatable("spring.create_hot_springs.constituent." + IONS[i].getSerializedName());
+            print(pose, buffers, light, ion, 292, y, 129, 1.1f, INK);
+            print(pose, buffers, light, type.ions()[i], 395, y, 64, 1.15f, INK);
         }
-        print(pose,buffers,light,type.fullName(),108,178,190,1,INK);
-        print(pose,buffers,light,SpringReportScreen.label("open"),108,194,185,1,VERMILION);
+        print(pose, buffers, light, SpringReportScreen.label("open"), 225, 182, 395, 1.1f, VERMILION);
         pose.popPose();
     }
 

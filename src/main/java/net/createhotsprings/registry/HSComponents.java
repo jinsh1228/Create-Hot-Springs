@@ -28,6 +28,9 @@ public final class HSComponents {
     public static final Supplier<DataComponentType<Treatment>> TREATMENT = COMPONENTS.registerComponentType("treatment",
         builder -> builder.persistent(Treatment.CODEC).networkSynchronized(Treatment.STREAM_CODEC));
 
+    public static final Supplier<DataComponentType<String>> BACKGROUND = COMPONENTS.registerComponentType("board_background",
+        builder -> builder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
     private HSComponents() { }
 
     public static void register(IEventBus bus) {

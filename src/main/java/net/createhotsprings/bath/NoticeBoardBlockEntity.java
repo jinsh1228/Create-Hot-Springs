@@ -15,6 +15,9 @@ import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.Tag;
@@ -43,6 +46,26 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     private List<BathSpoutBlockEntity.Label> labels = List.of();
     private double bathKelvin;
     private BathHygiene.Quality quality = BathHygiene.Quality.FRESH;
+    private BlockState background = Blocks.AIR.defaultBlockState();
+
+    public BlockState background() {
+        return background;
+    }
+
+    public void setBackground(BlockState pattern) {
+        background = pattern;
+        sync(true);
+    }
+
+    private void loadBackground(String name) {
+        var id = ResourceLocation.tryParse(name);
+        background = id == null ? Blocks.AIR.defaultBlockState() : BuiltInRegistries.BLOCK.get(id).defaultBlockState();
+    }
+
+    private String backgroundId() {
+        return BuiltInRegistries.BLOCK.getKey(background.getBlock()).toString();
+    }
+
     private String sent = "";
 
     public NoticeBoardBlockEntity(BlockPos pos, BlockState state) {
@@ -69,6 +92,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         var spring = input.get(HSComponents.SPRING.get());
         var kelvin = input.get(HSComponents.TEMPERATURE_K.get());
         if (spring != null && kelvin != null) {
+            loadBackground(input.getOrDefault(HSComponents.BACKGROUND.get(), ""));
             setReport(new SpringWaterReading(kelvin, spring));
         }
     }
@@ -77,6 +101,9 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
         report.ifPresent(reading -> {
+            if (!background.isAir()) {
+                builder.set(HSComponents.BACKGROUND.get(), backgroundId());
+            }
             builder.set(HSComponents.SPRING.get(), reading.spring());
             builder.set(HSComponents.TEMPERATURE_K.get(), reading.kelvin());
         });
@@ -87,6 +114,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         super.removeComponentsFromTag(tag);
         tag.remove("report_spring");
         tag.remove("report_kelvin");
+        tag.remove("board_background");
     }
 
     public Optional<SpringData> posted() {
@@ -227,6 +255,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         report.ifPresent(reading -> {
             SpringData.CODEC.encodeStart(NbtOps.INSTANCE, reading.spring()).result().ifPresent(spring -> tag.put("report_spring", spring));
             tag.putDouble("report_kelvin", reading.kelvin());
+            tag.putString("board_background", backgroundId());
         });
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
         bath.ifPresent(pos -> tag.putLong("bath", pos.asLong()));
@@ -238,6 +267,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        loadBackground(tag.getString("board_background"));
         report = tag.contains("report_spring") && tag.contains("report_kelvin", Tag.TAG_ANY_NUMERIC)
             ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("report_spring")).result()
                 .map(spring -> new SpringWaterReading(tag.getDouble("report_kelvin"), spring))

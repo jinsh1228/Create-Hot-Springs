@@ -16,7 +16,7 @@
   "boards": [
     {
       "pos": [
-        12,
+        9,
         -59,
         0
       ],
@@ -26,13 +26,30 @@
         2
       ],
       "reportCelsius": 92
+    },
+    {
+      "pos": [
+        12,
+        -59,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92,
+      "background": "minecraft:cherry_planks"
     }
   ],
   "setup": [
     "time set 1200",
     "weather clear",
-    "fill 9 -60 -1 15 -56 -1 create_hot_springs:hinoki_planks",
-    "setblock 12 -59 0 create_hot_springs:notice_board[facing=south]",
+    "fill 7 -60 -1 16 -56 -1 create_hot_springs:hinoki_planks",
+    "setblock 9 -59 0 create_hot_springs:notice_board[facing=south,part=left]",
+    "setblock 10 -59 0 create_hot_springs:notice_board[facing=south,part=right]",
+    "setblock 12 -59 0 create_hot_springs:notice_board[facing=south,part=left]",
+    "setblock 13 -59 0 create_hot_springs:notice_board[facing=south,part=right]",
     "item replace entity @p weapon.mainhand with minecraft:air"
   ],
   "setupWait": 80,
@@ -42,18 +59,37 @@
       "output": "docs/images/spring-report-wall.png",
       "wait": 30,
       "camera": [
-        12.5,
+        10,
         -60.12,
-        1.04,
+        1.14,
         180,
         0
       ],
-      "width": 660,
+      "width": 1050,
       "crop": [
-        300,
-        30,
-        680,
-        660
+        83,
+        85,
+        1114,
+        550
+      ]
+    },
+    {
+      "name": "spring-report-pattern",
+      "output": "docs/images/spring-report-pattern.png",
+      "wait": 30,
+      "camera": [
+        13,
+        -60.12,
+        1.14,
+        180,
+        0
+      ],
+      "width": 1050,
+      "crop": [
+        83,
+        85,
+        1114,
+        550
       ]
     },
     {
@@ -61,14 +97,14 @@
       "output": "docs/images/spring-report.png",
       "wait": 30,
       "camera": [
-        12.5,
+        13,
         -60.12,
-        1.04,
+        1.14,
         180,
         0
       ],
       "use": [
-        12,
+        13,
         -59,
         0,
         "south"
@@ -82,7 +118,7 @@
       "wait": 30,
       "ponder": {
         "id": "create_hot_springs:spring_analyzer",
-        "time": 485
+        "time": 760
       },
       "openWait": 40,
       "width": 900

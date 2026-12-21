@@ -62,7 +62,14 @@ public class SpringReportGameTests {
         var wall = new BlockPos(7, 2, 2);
         var pos = wall.south();
         h.setBlock(wall, Blocks.STONE);
+        h.setBlock(wall.east(), Blocks.STONE);
+        h.setBlock(pos.east(), Blocks.GLASS);
+        var hitWall = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(wall)), Direction.SOUTH, h.absolutePos(wall), false);
+        var blocked = new BlockPlaceContext(player, InteractionHand.OFF_HAND, printed.copy(), hitWall);
+        h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(blocked) == null, "Occupied right half prevents placement");
+        h.setBlock(pos.east(), Blocks.AIR);
         place(h, player, printed.copy(), wall);
+        h.assertBlockPresent(HSBlocks.NOTICE_BOARD.get(), pos.east());
         var board = (NoticeBoardBlockEntity) h.getBlockEntity(pos);
         h.assertTrue(board.report().orElseThrow().equals(reading), "Placed board has exactly the printed reading");
         h.assertTrue(player.getOffhandItem().isEmpty(), "Placement consumes the printed item");
@@ -74,6 +81,13 @@ public class SpringReportGameTests {
         h.assertTrue(board.report().orElseThrow().equals(reading) && board.posted().isEmpty() && board.bath().isEmpty(),
             "Report stays independent of bath updates and analysis sheets");
 
+        var right = h.absolutePos(pos.east());
+        var hitRight = new BlockHitResult(Vec3.atCenterOf(right), Direction.SOUTH, right, false);
+        var material = new ItemStack(Blocks.BIRCH_PLANKS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, material);
+        h.getBlockState(pos.east()).useItemOn(material, h.getLevel(), player, InteractionHand.MAIN_HAND, hitRight);
+        h.assertTrue(board.background().is(Blocks.BIRCH_PLANKS) && material.getCount() == 1, "Right half copies texture only");
+        printed.set(HSComponents.BACKGROUND.get(), "minecraft:birch_planks");
         var registries = h.getLevel().registryAccess();
         var restored = new NoticeBoardBlockEntity(board.getBlockPos(), board.getBlockState());
         restored.loadWithComponents(board.saveWithoutMetadata(registries), registries);
@@ -84,14 +98,34 @@ public class SpringReportGameTests {
         var drops = Block.getDrops(board.getBlockState(), h.getLevel(), board.getBlockPos(), board);
         h.assertTrue(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.getFirst(), printed),
             "Loot returns one board with the snapshot");
+        h.assertTrue(Block.getDrops(h.getBlockState(pos.east()), h.getLevel(), right, h.getBlockEntity(pos.east())).isEmpty(),
+            "Right half does not duplicate drops");
         h.setBlock(pos, Blocks.AIR);
+        h.assertBlockPresent(Blocks.AIR, pos.east());
         place(h, player, drops.getFirst(), wall);
         var replaced = (NoticeBoardBlockEntity) h.getBlockEntity(pos);
         h.assertTrue(replaced.report().orElseThrow().equals(reading), "Replaced board has the same snapshot");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.assertTrue(replaced.background().is(Blocks.BIRCH_PLANKS), "Replaced pattern preserved");
+        player.setShiftKeyDown(true);
+        h.getBlockState(pos.east()).useWithoutItem(h.getLevel(), player, hitRight);
+        h.assertTrue(replaced.background().isAir(), "Sneaking resets paper");
+        player.setShiftKeyDown(false);
         var boardHit = new BlockHitResult(Vec3.atCenterOf(replaced.getBlockPos()), Direction.SOUTH, replaced.getBlockPos(), false);
         var opened = replaced.getBlockState().useWithoutItem(h.getLevel(), player, boardHit);
         h.assertTrue(opened.consumesAction(), "Empty hand opens the report on the client and consumes the server interaction");
+        h.getLevel().destroyBlock(right, true);
+        h.assertBlockPresent(Blocks.AIR, pos);
+        var dropsInWorld = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(h.absolutePos(pos)).inflate(1),
+            item -> item.getItem().is(HSItems.NOTICE_BOARD.get()));
+        h.assertTrue(dropsInWorld.size() == 1 && dropsInWorld.getFirst().getItem().getCount() == 1
+            && !dropsInWorld.getFirst().getItem().has(HSComponents.BACKGROUND.get())
+            && dropsInWorld.getFirst().getItem().has(HSComponents.SPRING.get()), "Breaking right returns one reset report");
+        place(h, player, printed.copy(), wall);
+        h.setBlock(wall.east(), Blocks.AIR);
+        h.assertBlockPresent(Blocks.AIR, pos);
+        h.assertBlockPresent(Blocks.AIR, pos.east());
         h.succeed();
     }
 

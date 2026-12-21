@@ -489,5 +489,7 @@
   "create_hot_springs.report.location": "源泉チャンク",
   "create_hot_springs.report.open": "素手で右クリックして詳細を読む",
   "create_hot_springs.ponder.meters.text_4": "オフハンドに空の掲示板を持ち、利き手の泉質調査器で湯面を右クリックして温泉成分掲示表を作ります。",
-  "create_hot_springs.ponder.meters.text_5": "壁に掛け、素手で右クリックすると、測定時の成分や入浴上の注意を読めます。"
+  "create_hot_springs.ponder.meters.text_5": "横に2ブロック並んだ壁の左側に掛け、素手で右クリックすると詳細が開きます。",
+  "create_hot_springs.ponder.meters.text_6": "表を立方体のブロックで右クリックして背景に柄を写します。素手でスニークしながら右クリックすると元に戻ります。",
+  "create_hot_springs.report.ions": "主なイオン（mg/kg）"
 }

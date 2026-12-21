@@ -2,6 +2,9 @@ package net.createhotsprings.client;
 
 import java.util.Locale;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+
 import net.createhotsprings.item.SpringWaterReading;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringClassification;
@@ -16,21 +19,27 @@ public final class SpringReportScreen extends Screen {
     private static final int W = 552, H = 314;
     private static final int PAPER = 0xfff6e8c4, INK = 0xff332b23, RED = 0xff8a3527;
     private static final int RULE = 0xffa58a5b, PALE = 0xffead7ab;
+    private final BlockState pattern;
     private final SpringWaterReading reading;
     private final SpringClassification classification;
 
-    private SpringReportScreen(SpringWaterReading reading) {
+    private SpringReportScreen(SpringWaterReading reading, BlockState pattern) {
         super(label("title"));
         this.reading = reading;
+        this.pattern = pattern;
         classification = SpringClassification.of(reading.spring());
     }
 
-    public static void open(SpringWaterReading reading) {
-        Minecraft.getInstance().setScreen(new SpringReportScreen(reading));
+    public static void open(SpringWaterReading reading, BlockState pattern) {
+        Minecraft.getInstance().setScreen(new SpringReportScreen(reading, pattern));
     }
 
     static Component label(String key, Object... args) {
         return Component.translatable("create_hot_springs.report." + key, args);
+    }
+
+    static TextureAtlasSprite sprite(BlockState pattern) {
+        return Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(pattern);
     }
 
     static String number(double value) {
@@ -53,7 +62,14 @@ public final class SpringReportScreen extends Screen {
         g.fill(3, 4, W + 3, H + 4, 0x77000000);
         g.fill(0, 0, W, H, 0xff603b22);
         g.fill(2, 2, W - 2, H - 2, 0xffc1975a);
-        g.fill(4, 4, W - 4, H - 4, PAPER);
+        if (pattern.isAir()) {
+            g.fill(4, 4, W - 4, H - 4, PAPER);
+        } else {
+            var tile = sprite(pattern);
+            g.blit(4, 4, 0, W / 2 - 4, H - 8, tile);
+            g.blit(W / 2, 4, 0, W / 2 - 4, H - 8, tile);
+            g.fill(10, 10, W - 10, H - 10, 0xb8fff4d9);
+        }
         g.renderOutline(8, 8, W - 16, H - 16, RULE);
         for (int x : new int[]{10, W - 17}) {
             for (int y : new int[]{10, H - 17}) {

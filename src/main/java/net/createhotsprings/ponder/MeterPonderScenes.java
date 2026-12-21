@@ -45,9 +45,15 @@ public final class MeterPonderScenes {
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(120)
-            .text("Hang the report on a wall. Right-click with an empty hand to read the recorded sample and bathing guide.")
+            .text("Hang the report on the left of two adjacent wall blocks. Right-click with an empty hand to read it.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(130);
+        scene.overlay().showControls(water, Pointing.DOWN, 100).rightClick()
+            .withItem(new ItemStack(net.minecraft.world.level.block.Blocks.BIRCH_PLANKS));
+        scene.overlay().showText(140)
+            .text("Right-click the report with a solid block to copy its texture. Sneak and right-click empty-handed to reset.")
+            .pointAt(water).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
         scene.markAsFinished();
     }
 }

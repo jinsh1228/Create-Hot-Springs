@@ -13,13 +13,22 @@
               "source": "block_entity",
               "include": [
                 "create_hot_springs:spring",
-                "create_hot_springs:temperature_k"
+                "create_hot_springs:temperature_k",
+                "create_hot_springs:board_background"
               ]
             }
           ]
         }
       ],
       "conditions": [
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "condition": "minecraft:block_state_property",
+            "block": "create_hot_springs:notice_board",
+            "properties": { "part": "right" }
+          }
+        },
         {
           "condition": "minecraft:survives_explosion"
         }

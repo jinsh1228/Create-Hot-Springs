@@ -280,6 +280,10 @@ public final class DocShots {
                         if (entry.has("reportCelsius")) {
                             board.setReport(new net.createhotsprings.item.SpringWaterReading(
                                 entry.get("reportCelsius").getAsDouble() + 273.15, source.get().data()));
+                            if (entry.has("background")) {
+                                var id = net.minecraft.resources.ResourceLocation.parse(entry.get("background").getAsString());
+                                board.setBackground(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id).defaultBlockState());
+                            }
                         } else {
                             board.post(source.get().data());
                         }

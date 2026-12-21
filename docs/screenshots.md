@@ -88,5 +88,5 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |
 | `docs/shots/pool.json` | 通常のワールド（シード1）で見つけた野湯の全景、湧出口のゴーグル、湧出口・湯どいのPonder |
 | `docs/shots/flume-woods.json` | 11種の木材の湯どい・ふたを掛けた湯どい・斜め湯どいの比較（`-Pstandalone`） |
-| `docs/shots/report.json` | 温泉成分掲示表の壁面・詳細画面・作成手順のPonder。boards の reportCelsius が測定湯温です。 |
+| `docs/shots/report.json` | 温泉成分掲示表の紙面とサクラの板材を写した壁面・詳細画面・背景変更のPonder。`boards` の `reportCelsius` に測定湯温、`background` に背景のブロックIDを指定します。 |
 | `docs/shots/extras.json` | 湯畑（湯どい）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯どいの湯の花、循環ろ過器のPonder、湯の花ブロックと湯の花の塊（`setup` で置く）とそのPonder |
