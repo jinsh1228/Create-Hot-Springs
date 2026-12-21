@@ -126,6 +126,11 @@ public class BathGameTests {
                 h.assertTrue(inlet.fill(water(1000, 293.15), IFluidHandler.FluidAction.EXECUTE) == 1000, "A full bath still takes water");
                 h.assertTrue(spout.ledger().spilled() == 1000, "and it runs over the rim: " + spout.ledger());
                 assertBalanced(h, spout);
+                h.assertTrue(spout.spillRate() == 1000, "The surplus is seen running over the rim: " + spout.spillRate());
+                h.assertTrue(!spout.spillEdges().isEmpty() && spout.spillEdges().size() <= 24, "over the wall in a few places: " + spout.spillEdges());
+                for (var edge : spout.spillEdges()) {
+                    h.assertTrue(!spout.shape().contains(edge.wall().getX(), edge.wall().getZ()), "outside the bath: " + edge);
+                }
                 h.setBlock(DRAIN, HSBlocks.BATH_DRAIN.get());
                 spout.requestCheck();
             })

@@ -68,9 +68,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
             float phase = time + (channel.getBlockPos().asLong() & 255) * .17f;
             // Over both side walls, and over the end wall too where the front is closed.
+            // A sloped flume spills only over its lower (front) end.
             boolean closedFront = !channel.slope() && !FlumePorts.open(channel.getBlockState(), 1);
             for (int sign = -1; sign <= 1; sign++) {
-                if (sign == 0 && !closedFront) {
+                if (channel.slope() ? sign != 0 : sign == 0 && !closedFront) {
                     continue;
                 }
                 pose.pushPose();
@@ -326,19 +327,45 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
      * Water running over the rim of the wall as a thin sheet: it swells at the lip, slides over the edge, then falls in a parabola, its width
      * broken into ribbons that surge and thin out the longer the fall, until it hits whatever lies {@code drop} blocks below and splashes.
      */
-    private static void overflow(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
+    static void overflow(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
         int light, int color, float y, float time, int side, int rate, float drop) {
-        float volume = Mth.sqrt(Math.min(1, rate / 50f));
+        overflow(pose, out, water, foam, light, color, y, time, side, rate, drop, 0, false);
+    }
+
+    /** How strongly the surplus runs at {@code along} metres along a rim: smooth in the position, so neighbouring blocks join up, and uneven. */
+    static float runoff(float along, float time) {
+        // Waves that slosh along the rim at different speeds: the places where it spills glide smoothly, merge and part.
+        float g = .5f * Mth.sin(along * 1.5f - time * .9f) + .3f * Mth.sin(along * 3.1f + time * .7f + 1.7f) + .2f * Mth.sin(along * 5.3f - time * 1.3f);
+        return Mth.clamp(.75f + .9f * g, 0, 1.2f);
+    }
+
+    /**
+     * With {@code varied}, the sheet's strength follows {@link #runoff} of {@code anchor} (the position along the rim in the world), so water
+     * runs thicker in some stretches and thin or not at all in others, with no seam at the block edges.
+     */
+    static void overflow(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
+        int light, int color, float y, float time, int side, int rate, float drop, float anchor, boolean varied) {
+        float baseVolume = Mth.sqrt(Math.min(1, rate / 50f));
+        float volume = baseVolume;
         float reach = spillReach(volume, drop);
-        int lanes = 7;
+        int lanes = 15;
         int steps = Math.min(48, 8 + Mth.ceil(drop * 3));
         for (int lane = 0; lane < lanes; lane++) {
-            float across = (lane - (lanes - 1) / 2f) * .105f;
-            float edge = 1 - Math.abs(across) / .36f;
-            float phase = time * (3.1f + lane * .37f) + lane * 1.7f + side * 1.1f;
+            float across = (lane - (lanes - 1) / 2f) * .066f;
+            float strength = varied ? runoff(anchor + across, time) : 1;
+            if (strength < .08f) {
+                continue;
+            }
+            if (varied) {
+                volume = baseVolume * Math.min(1, strength);
+                reach = spillReach(volume, drop);
+            }
+            float edge = 1 - Math.abs(across) / .5f;
+            // One wave travels smoothly across the whole width, so neighbouring lanes rise and fall together and the sheet reads as a single flow.
+            float phase = time * 3.4f + (anchor + across) * 4.5f + side * 1.1f;
             float surge = .5f + .5f * Mth.sin(phase);
-            float half = .062f * (.9f + .2f * surge);
-            float thick = (.012f + .022f * volume) * (.7f + .3f * edge) * (.8f + .2f * surge);
+            float half = .04f * (varied ? .55f + .45f * Math.min(1, strength) : 1);
+            float thick = (.012f + .022f * volume) * (.75f + .25f * edge) * (.88f + .12f * surge);
             // The sheet swells just before the rim, then runs flat over the wall's top face.
             var a = new Section(across, y + .03f, -.27f, half, thick, 0);
             var lip = new Section(across, y + .02f, -.5f, half, thick, 0);
@@ -346,20 +373,24 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             a = lip;
             for (int n = 1; n <= steps; n++) {
                 float s = (float) n / steps;
-                float pulse = Mth.sin(phase - s * 9);
+                float pulse = Mth.sin(phase - s * 6);
                 float y1 = y + .02f - drop * s * s;
                 float tangent = 2 * drop * s / Math.max(.05f, reach);
                 float inv = 1 / Mth.sqrt(1 + tangent * tangent);
                 float fade = drop > 3 ? Mth.clamp((s - .7f) / .3f, 0, 1) : 0;
-                float w = half * (1 + .12f * s) * (1 + .14f * pulse * s);
-                var b = new Section(across + .02f * pulse * s, y1, -.5f - reach * s, w, thick * (1 - .4f * s) * inv, -tangent * thick * inv);
+                float w = half * (1 + .12f * s) * (1 + .06f * pulse * s);
+                var b = new Section(across + .012f * Mth.sin(phase * .6f - s * 4) * s, y1, -.5f - reach * s, w, thick * (1 - .4f * s) * inv, -tangent * thick * inv);
                 int tint = (color & 0xffffff) | (int) ((color >>> 24) * (1 - .85f * fade)) << 24;
                 overflowStrip(pose, out, water, foam, light, tint, a, b, 1 - s, pulse, fade);
                 a = b;
             }
         }
         // Where it lands.
+        reach = spillReach(baseVolume, drop);
         for (int k = -1; k <= 1; k++) {
+            if (varied && runoff(anchor + k * .33f, time) < .3f) {
+                continue;
+            }
             pose.pose().translate(k * .22f, 0, 0);
             impact(pose, out, foam, light, color, y + .02f - drop, -.5f - reach, time + k * .37f, Math.max(2, rate / 3), drop);
             pose.pose().translate(-k * .22f, 0, 0);
@@ -373,7 +404,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         strip(pose, out, water, light, tint, a, b, 1, 0, 1, -2, v, to);
         strip(pose, out, water, light, tint, a, b, 1, -2, -1, -2, v, to);
         strip(pose, out, water, light, tint, a, b, -1, -2, -1, 0, v, to);
-        int glint = 0xe8ffff | (int) ((90 + 80 * pulse) * (1 - fade)) << 24;
+        int glint = 0xe8ffff | (int) ((40 + 36 * pulse) * (1 - fade)) << 24;
         strip(pose, out, foam, light, glint, a, b, -.9f, .08f, -.4f + .25f * pulse, .08f, v, to);
     }
 
