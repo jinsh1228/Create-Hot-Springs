@@ -209,7 +209,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float noise = ((h >>> 33) & 1023) / 1023f;
                 float reach = grown - (depth[x][z] * 0.9f + noise * 0.5f);
                 // Whole two-pixel steps: the crust is one, two or three steps high.
-                height[x][z] = reach <= 0 ? 0 : Math.min(3, 1 + (int) (reach * 1.5f)) * 2;
+                height[x][z] = reach <= 0 ? 0 : Math.min(3, 1 + (int) (reach * 1.5f)) * 3;
             }
         }
         float base = 2f;
@@ -255,13 +255,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return 0xff000000 | r << 16 | g << 8 | b;
     }
 
-    /** A solid quad over a quarter of the sprite, so that no two neighbouring cells repeat the same crumbs. */
+    /** A flat-coloured quad: every vertex reads the same texel, so a cell is one plain colour and the crust shows no finer pixels than its cells. */
     private static void quad(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int color,
         float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
-        out.addVertex(p, ax, ay, az).setColor(color).setUv(sprite.getU(0), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, bx, by, bz).setColor(color).setUv(sprite.getU(0), sprite.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, cx, cy, cz).setColor(color).setUv(sprite.getU(.5f), sprite.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, dx, dy, dz).setColor(color).setUv(sprite.getU(.5f), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+        float u = sprite.getU(.5f);
+        float v = sprite.getV(.5f);
+        out.addVertex(p, ax, ay, az).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, bx, by, bz).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, cx, cy, cz).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, dx, dy, dz).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
     }
 
     private static final float SHADE_TOP = 1f;
