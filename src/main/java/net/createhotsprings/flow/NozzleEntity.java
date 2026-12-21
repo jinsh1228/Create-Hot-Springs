@@ -51,7 +51,12 @@ public class NozzleEntity extends BlockEntity {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.NOZZLE.get(), (nozzle, side) ->
-            side == null || side == nozzle.facing().getOpposite() ? nozzle.inlet : null);
+            nozzle.kind() == NozzleBlock.Kind.OUTLET && !net.createhotsprings.CreateHotSprings.hasCreate() ? null
+            : side == null || side == nozzle.facing().getOpposite() ? nozzle.inlet : null);
+    }
+
+    public NozzleBlock.Kind kind() {
+        return getBlockState().getBlock() instanceof NozzleBlock block ? block.kind() : NozzleBlock.Kind.SHOWER;
     }
 
     public Direction facing() {
@@ -99,7 +104,7 @@ public class NozzleEntity extends BlockEntity {
             return 0;
         }
         var incoming = BathWater.Incoming.of(stack);
-        int accepted = Math.min(CAPACITY - held.getAmount(), stack.getAmount());
+        int accepted = Math.min(kind().capacity() - held.getAmount(), stack.getAmount());
         if (incoming.isEmpty() || incoming.get().disinfectant() || accepted <= 0) {
             return 0;
         }
@@ -110,8 +115,8 @@ public class NozzleEntity extends BlockEntity {
                 held.grow(accepted);
             } else {
                 var blend = new BathWater();
-                blend.add(BathWater.Incoming.of(held).orElseThrow(), held.getAmount(), CAPACITY);
-                blend.add(incoming.get(), accepted, CAPACITY);
+                blend.add(BathWater.Incoming.of(held).orElseThrow(), held.getAmount(), kind().capacity());
+                blend.add(incoming.get(), accepted, kind().capacity());
                 held = blend.stack(blend.amount());
             }
             setChanged();
@@ -146,7 +151,7 @@ public class NozzleEntity extends BlockEntity {
         if (landing == null) {
             return;
         }
-        var stack = held.copyWithAmount(Math.min(held.getAmount(), RATE * INTERVAL));
+        var stack = held.copyWithAmount(Math.min(held.getAmount(), kind().rate() * INTERVAL));
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
         double temp = ChannelEntity.cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL, landing.drop(), false);
         var outgoing = WaterTemperature.with(stack, temp);
@@ -163,7 +168,9 @@ public class NozzleEntity extends BlockEntity {
         color = sample.of(outgoing);
         bottom = surface(server, landing);
         fall = Math.max(0, (int) Math.floor(worldPosition.getY() - bottom));
-        invigorate(server);
+        if (kind() == NozzleBlock.Kind.SHOWER) {
+            invigorate(server);
+        }
         setChanged();
     }
 
@@ -232,7 +239,7 @@ public class NozzleEntity extends BlockEntity {
 
     private final class Inlet implements IFluidHandler {
         public int getTanks() { return 1; }
-        public int getTankCapacity(int tank) { return CAPACITY; }
+        public int getTankCapacity(int tank) { return kind().capacity(); }
         public FluidStack getFluidInTank(int tank) { return held.copy(); }
         public boolean isFluidValid(int tank, FluidStack stack) { return NozzleEntity.this.fill(stack, true) > 0; }
         public int fill(FluidStack stack, FluidAction action) { return NozzleEntity.this.fill(stack, action.simulate()); }

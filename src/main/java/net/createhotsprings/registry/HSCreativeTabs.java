@@ -15,7 +15,7 @@ public final class HSCreativeTabs {
         .title(Component.translatable("itemGroup." + CreateHotSprings.MOD_ID))
         .icon(() -> HSItems.WELLHEAD.get().getDefaultInstance())
         .displayItems((parameters, output) -> HSItems.registry().getEntries().forEach(item -> {
-            if (item != HSItems.BATH_FILTER || CreateHotSprings.hasCreate()) {
+            if ((item != HSItems.BATH_FILTER && !HSItems.BATH_OUTLETS.containsValue(item)) || CreateHotSprings.hasCreate()) {
                 output.accept(item.get());
             }
         }))

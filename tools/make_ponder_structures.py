@@ -365,6 +365,25 @@ def shower_spout():
     return mirrored(s)
 
 
+def bath_outlet():
+    """A 3x3 bath one block deep; a Create pipe runs to a bath outlet set on the rim, which pours a broad sheet of water into it."""
+    s = Structure(7, 5, 7)
+    for x in range(7):
+        for z in range(7):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            s.block(x, 1, z, "create_hot_springs:bath_drain" if (x, z) == (3, 3) else "minecraft:smooth_stone")
+            if x in (1, 5) or z in (1, 5):
+                if (x, z) == (1, 3):
+                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                else:
+                    s.block(x, 2, z, "minecraft:stone_bricks")
+    s.block(3, 3, 1, "create_hot_springs:bath_outlet", facing="south")
+    pipe(s, 3, 3, 0, "north", "south")
+    return s
+
+
 def mirrored(s):
     """The same structure seen from the other side (z reversed, north and south swapped), so that the wall does not hide the bath."""
     flip = {"north": "south", "south": "north"}
@@ -417,7 +436,7 @@ def timber():
     return s
 
 
-STORYBOARDS = {"vibra": vibra, "shower_spout": shower_spout, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

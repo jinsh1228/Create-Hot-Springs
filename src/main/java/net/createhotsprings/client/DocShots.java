@@ -499,12 +499,36 @@ public final class DocShots {
         });
     }
 
+    /** "nozzles": [{"pos": [x, y, z], "celsius": 55}] keeps a shower spout or bath outlet there topped up with the spring water of its chunk. */
+    private static void nozzles(Minecraft mc) {
+        if (!spec.has("nozzles") || ticks % 5 != 0 || mc.level == null || mc.getSingleplayerServer() == null) {
+            return;
+        }
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.level.dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            for (JsonElement element : spec.getAsJsonArray("nozzles")) {
+                var entry = element.getAsJsonObject();
+                var pos = position(entry.getAsJsonArray("pos"));
+                var source = SpringSources.get(level).source(new ChunkPos(pos));
+                if (source.isEmpty() || !(level.getBlockEntity(pos) instanceof net.createhotsprings.flow.NozzleEntity nozzle)) {
+                    continue;
+                }
+                var water = new FluidStack(source.get().fluid().source().get(), nozzle.kind().capacity());
+                water.set(HSComponents.SPRING.get(), source.get().data());
+                nozzle.fill(WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15), false);
+            }
+        });
+    }
+
     private static void client(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (done) {
             return;
         }
         pump(mc);
+        nozzles(mc);
         if (++ticks % 200 == 0) {
             LOG.info("DOC SHOTS: tick {}, screen {}, level {}", ticks, mc.screen == null ? "none" : mc.screen.getClass().getName(), mc.level != null);
         }

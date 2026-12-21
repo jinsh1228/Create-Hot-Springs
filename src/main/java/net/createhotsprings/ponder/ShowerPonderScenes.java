@@ -19,6 +19,36 @@ public final class ShowerPonderScenes {
     private ShowerPonderScenes() {
     }
 
+    /** The bath outlet: a Create pipe, an outlet on the rim and a broad sheet of water into the bath. */
+    public static void outlet(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        var outlet = new BlockPos(3, 3, 1);
+        scene.title("bath_outlet", "Pouring water into a bath");
+        scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(.9f);
+        scene.showBasePlate();
+        scene.idle(5);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 2, 5), Direction.DOWN);
+        scene.idle(10);
+        BathPonderScenes.pour(scene, new BlockPos(1, 2, 3), 7000);
+        scene.idle(15);
+        scene.world().showSection(util.select().position(outlet), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(100).text("A Bath Outlet is a stone spout for the rim of a bath. It works only where Create is installed.")
+            .pointAt(util.vector().centerOf(outlet)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.world().showSection(util.select().position(3, 3, 0), Direction.SOUTH);
+        scene.idle(10);
+        scene.overlay().showText(100).text("A Create pipe fits its back, the only face that takes water. Face the front over the bath.")
+            .pointAt(util.vector().centerOf(new BlockPos(3, 3, 0))).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.world().modifyBlockEntity(outlet, NozzleEntity.class, spout -> spout.preview(316, 80, SURFACE));
+        scene.overlay().showText(110).text("It pours up to 16 mB a tick in a broad sheet that stops at the bath's surface. It holds 500 mB, and the water keeps its temperature and minerals.")
+            .pointAt(util.vector().centerOf(outlet.below())).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.markAsFinished();
+    }
+
     public static void shower(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("shower_spout", "A waterfall bath");

@@ -39,6 +39,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_boiler", BathPonderScenes::boiler);
         helper.forComponents(woods("shower_spout").toArray(ResourceLocation[]::new))
             .addStoryBoard("shower_spout", ShowerPonderScenes::shower);
+        helper.forComponents(net.createhotsprings.registry.HSBlocks.OUTLET_STONES.stream()
+                .map(stone -> CreateHotSprings.id(net.createhotsprings.registry.HSBlocks.outletName(stone))).toArray(ResourceLocation[]::new))
+            .addStoryBoard("bath_outlet", ShowerPonderScenes::outlet);
         helper.forComponents(CreateHotSprings.id("ventilation_fan"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("ventilation", BathPonderScenes::ventilation);
         helper.forComponents(CreateHotSprings.id("bath_spout"), CreateHotSprings.id("onsen_egg"), CreateHotSprings.id("boiled_egg"))

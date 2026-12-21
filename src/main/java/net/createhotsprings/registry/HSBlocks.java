@@ -66,6 +66,23 @@ public final class HSBlocks {
     }
     public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> SHOWER_SPOUT = SHOWER_SPOUTS.get(FlumeWood.SPRUCE);
 
+    /** The bath outlet (吐水口): a stone block that pours water into a bath, fed by a Create pipe. */
+    public static final java.util.List<String> OUTLET_STONES = java.util.List.of("andesite", "granite", "diorite");
+    public static final Map<String, DeferredBlock<net.createhotsprings.flow.NozzleBlock>> BATH_OUTLETS = new java.util.LinkedHashMap<>();
+    static {
+        for (var stone : OUTLET_STONES) {
+            BATH_OUTLETS.put(stone, BLOCKS.register(outletName(stone), () -> new net.createhotsprings.flow.NozzleBlock(
+                BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion(),
+                FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.OUTLET)));
+        }
+    }
+    public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> BATH_OUTLET = BATH_OUTLETS.get("andesite");
+
+    /** {@code bath_outlet} for polished andesite, {@code granite_bath_outlet} and {@code diorite_bath_outlet} for the others. */
+    public static String outletName(String stone) {
+        return stone.equals("andesite") ? "bath_outlet" : stone + "_bath_outlet";
+    }
+
     public static final DeferredBlock<BathCoverBlock> BATH_COVER = BLOCKS.register("bath_cover", () -> new BathCoverBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).ignitedByLava()));
     public static final DeferredBlock<BathFilterBlock> BATH_FILTER = BLOCKS.register("bath_filter", () -> new BathFilterBlock(BlockBehaviour.Properties.of()
