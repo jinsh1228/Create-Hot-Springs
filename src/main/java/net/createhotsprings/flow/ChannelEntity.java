@@ -235,7 +235,12 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     /** How far out from the wall's face a sheet of water that has run over the rim lands, falling {@code drop} blocks. */
     public static float spillReach(float volume, float drop) {
-        return Math.min(.7f, (.1f + .13f * volume) * net.minecraft.util.Mth.sqrt(Math.max(.05f, drop)));
+        float fall = Math.min(.7f, (.1f + .13f * volume) * net.minecraft.util.Mth.sqrt(Math.max(.05f, drop)));
+        // Onto a floor close below the rim it does not fall but spreads across it in a thin film, farther the more there is.
+        float film = .45f + 1.3f * volume;
+        float t = net.minecraft.util.Mth.clamp(drop / 1.5f, 0, 1);
+        t = t * t * (3 - 2 * t);
+        return film * (1 - t) + fall * t;
     }
 
     public int spillRate() {

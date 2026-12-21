@@ -349,7 +349,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float volume = baseVolume;
         float reach = spillReach(volume, drop);
         int lanes = 15;
-        int steps = Math.min(48, 8 + Mth.ceil(drop * 3));
+        float film = 1 - Mth.clamp(drop / 1.5f, 0, 1);
+        int steps = Math.max(film > 0 ? 16 : 0, Math.min(48, 8 + Mth.ceil(drop * 3)));
         for (int lane = 0; lane < lanes; lane++) {
             float across = (lane - (lanes - 1) / 2f) * .066f;
             float strength = varied ? runoff(anchor + across, time) : 1;
@@ -377,10 +378,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float y1 = y + .02f - drop * s * s;
                 float tangent = 2 * drop * s / Math.max(.05f, reach);
                 float inv = 1 / Mth.sqrt(1 + tangent * tangent);
-                float fade = drop > 3 ? Mth.clamp((s - .7f) / .3f, 0, 1) : 0;
-                float w = half * (1 + .12f * s) * (1 + .06f * pulse * s);
-                var b = new Section(across + .012f * Mth.sin(phase * .6f - s * 4) * s, y1, -.5f - reach * s, w, thick * (1 - .4f * s) * inv, -tangent * thick * inv);
-                int tint = (color & 0xffffff) | (int) ((color >>> 24) * (1 - .85f * fade)) << 24;
+                float fade = Math.max(drop > 3 ? Mth.clamp((s - .7f) / .3f, 0, 1) : 0, film * Mth.clamp((s - .45f) / .55f, 0, 1));
+                float w = half * (1 + (.12f + .9f * film) * s) * (1 + .06f * pulse * s);
+                var b = new Section(across * (1 + .5f * film * s) + (.012f + .03f * film) * Mth.sin(phase * .6f - s * 4) * s, y1, -.5f - reach * s, w, thick * (1 - .4f * s) * inv, -tangent * thick * inv);
+                int tint = (color & 0xffffff) | (int) (Math.min(255, (color >>> 24) * (1 + .8f * film)) * (1 - .85f * fade)) << 24;
                 overflowStrip(pose, out, water, foam, light, tint, a, b, 1 - s, pulse, fade);
                 a = b;
             }

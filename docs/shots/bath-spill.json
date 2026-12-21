@@ -14,8 +14,6 @@
     }
   ],
   "setup": [
-    "fill 3 -62 -6 23 -61 14 air",
-    "fill 3 -63 -6 23 -63 14 minecraft:grass_block",
     "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
     "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
     "fill 10 -61 1 14 -61 3 minecraft:air",
@@ -41,11 +39,11 @@
     {
       "name": "bath-spill",
       "camera": [
-        17.0,
-        -61.0,
-        8.5,
-        155,
-        10
+        16.8,
+        -58.9,
+        8.0,
+        140,
+        28
       ],
       "wait": 70,
       "output": "docs/images/bath-spill.png",
