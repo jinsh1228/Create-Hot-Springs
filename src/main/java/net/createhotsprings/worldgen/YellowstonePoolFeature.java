@@ -7,6 +7,7 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSources;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -26,11 +27,12 @@ public class YellowstonePoolFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         var level = context.level();
         var server = level.getLevel();
+        var chunk = level instanceof WorldGenRegion region ? region.getCenter() : new ChunkPos(context.origin());
         // Working out a chunk's spring samples the terrain, so each chunk is asked once.
         Map<ChunkPos, Boolean> springs = new HashMap<>();
-        return YellowstonePools.convert(level, new ChunkPos(context.origin()), context.random(),
+        return YellowstonePools.convert(level, chunk, context.random(),
             pos -> level.getBiome(pos).is(YELLOWSTONE),
-            chunk -> springs.computeIfAbsent(chunk, key ->
+            candidate -> springs.computeIfAbsent(candidate, key ->
                 SpringSources.generated(server, key).filter(spring -> spring.region() == SpringRegion.YELLOWSTONE).isPresent())) > 0;
     }
 }

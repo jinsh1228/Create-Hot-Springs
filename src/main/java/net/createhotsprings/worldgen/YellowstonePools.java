@@ -28,14 +28,17 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * vent that stands in a Yellowstone chunk, whose spring is always a sulfur spring), and yunohana is scattered on the ground round it.
  *
  * <p>It runs over a chunk and the chunks round it, after Terralith's own features, and is safe to run again: a body of water is only changed
- * once it lies wholly inside the area, so the pass of a neighbouring chunk finishes what this one could not see whole. Water it cannot take
- * (too large or too deep for a bath, a body that reaches another biome, or one with no chunk of its own to draw a spring from) stays as it is.
+ * once it lies wholly inside the area with room for its surroundings, so a neighbouring chunk can finish what this one could not see whole.
+ * Water it cannot take (too large or too deep for a bath, a body that reaches another biome, or one with no chunk of its own to draw a spring
+ * from) stays as it is.
  */
 public final class YellowstonePools {
     /** Blocks beyond the chunk that are looked at: the whole 3 by 3 chunks a feature may touch. */
     private static final int REACH = 16;
     private static final int MAX_CELLS = 12000;
     private static final int DEPOSIT_REACH = 3;
+    // Reserve room for deposits and their neighbours; this also covers BiomeManager's two-block quart sampling margin.
+    private static final int CONVERSION_MARGIN = DEPOSIT_REACH + 1;
 
     private YellowstonePools() { }
 
@@ -88,10 +91,12 @@ public final class YellowstonePools {
         int surface = Integer.MIN_VALUE;
         while (!queue.isEmpty()) {
             var cell = queue.poll();
-            if (!inBiome.test(cell) || cell.getX() == minX || cell.getX() == maxX || cell.getZ() == minZ || cell.getZ() == maxZ
-                || cells.size() > MAX_CELLS) {
+            if (whole && (cell.getX() < minX + CONVERSION_MARGIN || cell.getX() > maxX - CONVERSION_MARGIN
+                || cell.getZ() < minZ + CONVERSION_MARGIN || cell.getZ() > maxZ - CONVERSION_MARGIN
+                || cells.size() > MAX_CELLS || !inBiome.test(cell))) {
                 whole = false;
             }
+            // Finish visiting rejected water so later surface columns do not flood the same body again.
             for (var direction : Direction.values()) {
                 var next = cell.relative(direction);
                 if (cells.contains(next)) {

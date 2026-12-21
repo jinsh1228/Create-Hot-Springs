@@ -3,6 +3,7 @@ package net.createhotsprings.gametest;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
@@ -19,6 +20,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -89,9 +91,97 @@ public final class YellowstoneGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void generationBoundaryKeepsReadsAndWritesInside(GameTestHelper h) {
+        var chunk = new ChunkPos(2, -3);
+        // Exercise each outer edge and corner, including both signs of world coordinates.
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                for (int margin = 0; margin <= 4; margin++) {
+                    int x = dx < 0 ? -16 + margin : dx > 0 ? 31 - margin - 3 : 4;
+                    int z = dz < 0 ? -16 + margin : dz > 0 ? 31 - margin - 3 : 5;
+                    Map<BlockPos, BlockState> writes = new HashMap<>();
+                    var level = terrain(writes, chunk, pos -> pos.getX() >= chunk.getMinBlockX() + x
+                        && pos.getX() <= chunk.getMinBlockX() + x + 3 && pos.getZ() >= chunk.getMinBlockZ() + z
+                        && pos.getZ() <= chunk.getMinBlockZ() + z + 3);
+                    var biome = new BiomeManager((qx, qy, qz) -> {
+                        checkColumn(chunk, qx * 4, qz * 4);
+                        return null;
+                    }, 42L);
+                    int made = YellowstonePools.convert(level, chunk, RandomSource.create(5), pos -> {
+                        // Both quart candidates on each axis must be safe, regardless of the biome zoom seed.
+                        checkColumn(chunk, ((pos.getX() - 2) >> 2) * 4, ((pos.getZ() - 2) >> 2) * 4);
+                        checkColumn(chunk, (((pos.getX() - 2) >> 2) + 1) * 4, (((pos.getZ() - 2) >> 2) + 1) * 4);
+                        biome.getBiome(pos);
+                        return true;
+                    }, c -> {
+                        checkColumn(chunk, c.getMinBlockX(), c.getMinBlockZ());
+                        return true;
+                    });
+                    h.assertTrue(made == (margin == 4 ? 1 : 0), "Unexpected conversion at edge margin " + margin);
+                    h.assertTrue(writes.isEmpty() == (margin < 4), "Only a pool with clearance may be changed");
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void neighbouringPassCanConvertBoundaryWater(GameTestHelper h) {
+        var chunk = new ChunkPos(2, -3);
+        int x = chunk.getMinBlockX() - 17;
+        int z = chunk.getMinBlockZ() + 5;
+        Predicate<BlockPos> puddle = pos -> pos.getX() >= x && pos.getX() <= x + 3 && pos.getZ() >= z && pos.getZ() <= z + 3;
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(writes, chunk, puddle);
+        h.assertTrue(YellowstonePools.convert(level, chunk, RandomSource.create(5), pos -> true, c -> true) == 0,
+            "Water extending beyond the generation region must wait");
+        h.assertTrue(writes.isEmpty(), "The clipped body stays intact");
+        var neighbour = new ChunkPos(chunk.x - 1, chunk.z);
+        var nextLevel = terrain(writes, neighbour, puddle);
+        h.assertTrue(YellowstonePools.convert(nextLevel, neighbour, RandomSource.create(5), pos -> true, c -> true) == 1,
+            "A neighbouring pass can convert the complete body");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void rejectedBodyStopsBiomeSampling(GameTestHelper h) {
+        var chunk = new ChunkPos(2, -3);
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(writes);
+        int[] calls = {0};
+        int made = YellowstonePools.convert(level, chunk, RandomSource.create(5), pos -> {
+            calls[0]++;
+            return false;
+        }, c -> {
+            throw new AssertionError("Rejected water must not look for spring vents");
+        });
+        h.assertTrue(made == 0 && writes.isEmpty(), "Rejected connected water is left intact");
+        h.assertTrue(calls[0] == 1, "The rest of the rejected body is visited without biome sampling: " + calls[0]);
+        h.succeed();
+    }
+
+    private static void checkColumn(ChunkPos chunk, int x, int z) {
+        if (x < chunk.getMinBlockX() - 16 || x > chunk.getMaxBlockX() + 16
+            || z < chunk.getMinBlockZ() - 16 || z > chunk.getMaxBlockZ() + 16) {
+            throw new AssertionError("Worldgen accessed outside its 3x3 chunks: " + x + ", " + z);
+        }
+    }
+
     /** A flat yellow terracotta plain at y 62 over stone, bedrock at y -60 and below, with a two-deep puddle of 6 by 4 minus the corners (20 columns). */
     private static LevelAccessor terrain(Map<BlockPos, BlockState> writes) {
         var chunk = new ChunkPos(2, -3);
+        return terrain(writes, chunk, pos -> {
+            int x = pos.getX() - chunk.getMinBlockX();
+            int z = pos.getZ() - chunk.getMinBlockZ();
+            return x >= 4 && x <= 9 && z >= 5 && z <= 8 && !((x == 4 || x == 9) && (z == 5 || z == 8));
+        });
+    }
+
+    private static LevelAccessor terrain(Map<BlockPos, BlockState> writes, ChunkPos chunk, Predicate<BlockPos> puddle) {
         return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
             (proxy, method, args) -> {
                 switch (method.getName()) {
@@ -100,22 +190,24 @@ public final class YellowstoneGameTests {
                     case "getMaxBuildHeight":
                         return 320;
                     case "getHeight":
+                        checkColumn(chunk, (int) args[1], (int) args[2]);
                         return 63;
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
-                        int x = pos.getX() - chunk.getMinBlockX();
-                        int z = pos.getZ() - chunk.getMinBlockZ();
+                        checkColumn(chunk, pos.getX(), pos.getZ());
                         int y = pos.getY();
-                        boolean puddle = x >= 4 && x <= 9 && z >= 5 && z <= 8 && !((x == 4 || x == 9) && (z == 5 || z == 8));
                         var block = y <= -60 ? Blocks.BEDROCK : y > 62 ? Blocks.AIR : y == 62 ? Blocks.YELLOW_TERRACOTTA : Blocks.STONE;
-                        if (puddle && (y == 62 || y == 61)) {
+                        if (puddle.test(pos) && (y == 62 || y == 61)) {
                             block = Blocks.WATER;
                         }
                         return writes.getOrDefault(pos, block.defaultBlockState());
                     }
-                    case "setBlock":
-                        writes.put(((BlockPos) args[0]).immutable(), (BlockState) args[1]);
+                    case "setBlock": {
+                        var pos = (BlockPos) args[0];
+                        checkColumn(chunk, pos.getX(), pos.getZ());
+                        writes.put(pos.immutable(), (BlockState) args[1]);
                         return true;
+                    }
                     default:
                         throw new UnsupportedOperationException(method.getName());
                 }
