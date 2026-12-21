@@ -97,6 +97,7 @@ public final class HSBlocks {
     private HSBlocks() { }
 
     public static void register(IEventBus bus) {
+        Timber.register(BLOCKS, bus);
         BLOCKS.register(bus);
     }
 }

@@ -52,8 +52,22 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("yunohana_cluster", ExtrasPonderScenes::yunohanaCluster);
         helper.forComponents(CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"))
             .addStoryBoard("meters", MeterPonderScenes::meters);
+        helper.forComponents(timber())
+            .addStoryBoard("timber", TimberPonderScenes::timber);
         helper.forComponents(CreateHotSprings.id("spring_vent"))
             .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
+    }
+
+    private static ResourceLocation[] timber() {
+        var ids = new ArrayList<ResourceLocation>();
+        for (var wood : List.of("sugi", "hinoki")) {
+            for (var type : List.of("log", "wood", "planks", "stairs", "slab", "leaves", "sapling")) {
+                ids.add(CreateHotSprings.id(wood + "_" + type));
+            }
+            ids.add(CreateHotSprings.id("stripped_" + wood + "_log"));
+            ids.add(CreateHotSprings.id("stripped_" + wood + "_wood"));
+        }
+        return ids.toArray(ResourceLocation[]::new);
     }
 
     /** The ids of the flumes of every wood for each device named; every wood opens the same scenes as the spruce flume. */

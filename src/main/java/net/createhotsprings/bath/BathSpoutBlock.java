@@ -93,7 +93,7 @@ public class BathSpoutBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return createTickerHelper(type, HSBlockEntities.BATH_SPOUT.get(), (world, pos, tickState, spout) -> {
-            if (spout.vent() && spout.shape().whole() && !spout.water().isEmpty()) {
+            if (spout.shape().whole() && !spout.water().isEmpty()) {
                 SpringDrag.apply(world, spout.shape(), spout.water().amount());
             }
             if (!world.isClientSide) {

@@ -276,7 +276,41 @@ def ventilation():
     return s
 
 
-STORYBOARDS = {"meters": natural_pool, "ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool}
+def timber():
+    """Two small wooden baths and a representative tree of each species."""
+    s = Structure(11, 9, 11)
+    for x in range(11):
+        for z in range(11):
+            s.block(x, 0, z, "minecraft:grass_block")
+    for left, wood in [(1, "sugi"), (6, "hinoki")]:
+        prefix = "create_hot_springs:"
+        for x in range(left, left + 4):
+            for z in range(1, 5):
+                s.block(x, 1, z, prefix + ("bath_drain" if (x, z) == (left + 1, 2) else wood + "_planks"))
+                if x in (left, left + 3) or z in (1, 4):
+                    if (x, z) == (left, 3):
+                        s.block(x, 2, z, prefix + "bath_spout", facing="east")
+                    else:
+                        s.block(x, 2, z, prefix + "stripped_" + wood + "_log", axis="y")
+        center = left + 1
+        height = 6 if wood == "sugi" else 7
+        for y in range(1, height + 1):
+            s.block(center, y, 8, prefix + wood + "_log", axis="y")
+        for y in range(3 if wood == "sugi" else 5, height + 2):
+            radius = 2 if wood == "sugi" and y in (3, 5) else 1
+            if y == height + 1:
+                radius = 0
+            for dx in range(-radius, radius + 1):
+                for dz in range(-radius, radius + 1):
+                    if (dx, dz) == (0, 0) and y <= height:
+                        continue
+                    if abs(dx) == abs(dz) == 2:
+                        continue
+                    s.block(center + dx, y, 8 + dz, prefix + wood + "_leaves", persistent="true")
+    return s
+
+
+STORYBOARDS = {"timber": timber, "meters": natural_pool, "ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool}
 
 
 def main():

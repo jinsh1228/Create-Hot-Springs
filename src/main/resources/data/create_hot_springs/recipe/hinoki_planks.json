@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "create_hot_springs:hinoki_logs"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "create_hot_springs:hinoki_planks"
+  }
+}

@@ -105,8 +105,8 @@ final class LakeSteam {
         }
         var origin = pool.getBlockPos();
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        // Seen from under the surface the vapour is still there, only dimmed by the water between.
-        float filter = camera.y < surface - .2 ? .6f : 1;
+        // The vapour keeps the same amount whether the eye is above or below the surface.
+        float filter = 1;
         float climate = level.getBiome(origin).value().getBaseTemperature();
         float heat = (float) Mth.clamp((pool.water().kelvin() - BathHygiene.ambientKelvin(climate) - 7) / 58, 0, 1);
         if (heat <= 0) {

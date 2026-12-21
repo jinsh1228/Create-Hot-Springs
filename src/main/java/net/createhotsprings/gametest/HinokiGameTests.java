@@ -11,6 +11,8 @@ import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -26,6 +28,34 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class HinokiGameTests {
+    @GameTest(template = "empty", batch = "timber")
+    public static void timberBathAndSaplings(GameTestHelper h) {
+        build(h, 1);
+        var spout = BathGameTests.spout(h);
+        for (String species : List.of("sugi", "hinoki")) {
+            var blocks = BuiltInRegistries.BLOCK;
+            for (String part : List.of(species + "_log", species + "_wood", "stripped_" + species + "_log",
+                    "stripped_" + species + "_wood", species + "_planks")) {
+                var block = blocks.get(CreateHotSprings.id(part));
+                h.setBlock(new BlockPos(5, 2, 3), block);
+                h.setBlock(new BlockPos(2, 1, 2), block);
+                spout.refreshShape();
+                h.assertTrue(spout.shape().whole() && spout.shape().hinoki(), part + " qualifies as floor and wall");
+            }
+            // Leave room for the crown above the test structure.
+            var pos = h.absolutePos(new BlockPos(species.equals("sugi") ? 3 : 12, 10, 2));
+            var level = h.getLevel();
+            level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
+            var sapling = (SaplingBlock) blocks.get(CreateHotSprings.id(species + "_sapling"));
+            var ready = sapling.defaultBlockState().setValue(SaplingBlock.STAGE, 1);
+            level.setBlockAndUpdate(pos, ready);
+            sapling.advanceTree(level, pos, ready, net.minecraft.util.RandomSource.create(43));
+            h.assertTrue(level.getBlockState(pos).is(blocks.get(CreateHotSprings.id(species + "_log"))),
+                species + " grows its own trunk");
+        }
+        h.succeed();
+    }
+
     private static void build(GameTestHelper h, int depth) {
         for (int x = 1; x <= 5; x++) {
             for (int z = 0; z <= 4; z++) {
