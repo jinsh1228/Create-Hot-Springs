@@ -15,7 +15,8 @@ public final class NoticeBoardItem extends BlockItem {
     @Override
     public Component getName(ItemStack stack) {
         if (stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get())) {
-            return Component.translatable(CreateHotSprings.MOD_ID + ".notice_board.report");
+            return Component.translatable(CreateHotSprings.MOD_ID + (stack.getOrDefault(HSComponents.LARGE_REPORT.get(), false)
+                ? ".notice_board.large_report" : ".notice_board.report"));
         }
         return super.getName(stack);
     }

@@ -1,6 +1,7 @@
 package net.createhotsprings.gametest;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.item.SpringMeterItem;
 import net.createhotsprings.item.SpringWaterReading;
@@ -8,10 +9,12 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -113,7 +116,7 @@ public class SpringReportGameTests {
         player.setShiftKeyDown(false);
         var boardHit = new BlockHitResult(Vec3.atCenterOf(replaced.getBlockPos()), Direction.SOUTH, replaced.getBlockPos(), false);
         var opened = replaced.getBlockState().useWithoutItem(h.getLevel(), player, boardHit);
-        h.assertTrue(opened.consumesAction(), "Empty hand opens the report on the client and consumes the server interaction");
+        h.assertTrue(opened == InteractionResult.PASS, "Normal empty-hand click passes");
         h.getLevel().destroyBlock(right, true);
         h.assertBlockPresent(Blocks.AIR, pos);
         var dropsInWorld = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
@@ -165,7 +168,155 @@ public class SpringReportGameTests {
             }
         }
         h.assertTrue(count == 1, "Creative repeat does not duplicate an identical report");
+        var large = reportStack(reading);
+        large.set(HSComponents.LARGE_REPORT.get(), true);
+        player.setShiftKeyDown(true);
+        ready(player);
+        read(h, player);
+        h.assertTrue(player.getInventory().contains(large) && player.getInventory().contains(reportStack(reading)),
+            "Creative can print both sizes of the same reading");
+        ready(player);
+        read(h, player);
+        count = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            var stack = player.getInventory().getItem(slot);
+            if (ItemStack.isSameItemSameComponents(stack, large)) {
+                count += stack.getCount();
+            }
+        }
+        h.assertTrue(count == 1, "Creative repeat does not duplicate a large report");
         h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void largeReportsPrintPlaceAndRecover(GameTestHelper h) {
+        BathGameTests.buildBath(h);
+        var bath = BathGameTests.spout(h);
+        bath.refreshShape();
+        bath.pour(BathGameTests.hotSpringWater(BathGameTests.chloride(h, 70), 4500, 343.15), IFluidHandler.FluidAction.EXECUTE);
+        var player = reader(h, GameType.SURVIVAL);
+        var reading = SpringWaterReading.find(h.getLevel(), player).orElseThrow();
+        var printed = reportStack(reading);
+        printed.set(HSComponents.LARGE_REPORT.get(), true);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.NOTICE_BOARD.get()));
+        player.setShiftKeyDown(true);
+        read(h, player);
+        h.assertTrue(ItemStack.isSameItemSameComponents(player.getOffhandItem(), printed), "Sneaking prints a large report");
+        player.setShiftKeyDown(false);
+
+        var wall = new BlockPos(7, 2, 2);
+        var pos = wall.south();
+        for (int row = 0; row < 2; row++) {
+            for (int column = 0; column < 4; column++) {
+                h.setBlock(wall.east(column).above(row), Blocks.STONE);
+            }
+        }
+        var farWall = wall.east(3).above();
+        var far = farWall.south();
+        var hitWall = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(wall)), Direction.SOUTH, h.absolutePos(wall), false);
+        var context = new BlockPlaceContext(player, InteractionHand.OFF_HAND, printed.copy(), hitWall);
+        h.setBlock(far, Blocks.GLASS);
+        h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(context) == null, "Occupied upper corner blocks placement");
+        h.setBlock(far, Blocks.AIR);
+        h.setBlock(farWall, Blocks.AIR);
+        h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(context) == null, "Every segment requires support");
+        h.setBlock(farWall, Blocks.STONE);
+        place(h, player, printed.copy(), wall);
+        for (int row = 0; row < 2; row++) {
+            for (int column = 0; column < 4; column++) {
+                var segment = pos.east(column).above(row);
+                var state = h.getBlockState(segment);
+                h.assertTrue(state.is(HSBlocks.NOTICE_BOARD.get())
+                    && state.getValue(NoticeBoardBlock.PART).getSerializedName().equals("big_" + (row * 4 + column)),
+                    "Large report has correct part at " + segment);
+                h.assertTrue(NoticeBoardBlock.anchor(state, h.absolutePos(segment)).equals(h.absolutePos(pos)),
+                    "Every part resolves to the lower-left anchor");
+                if (row != 0 || column != 0) {
+                    h.assertTrue(Block.getDrops(state, h.getLevel(), h.absolutePos(segment), h.getBlockEntity(segment)).isEmpty(),
+                        "Only the large anchor has loot");
+                }
+            }
+        }
+        var board = (NoticeBoardBlockEntity) h.getBlockEntity(pos);
+        h.assertTrue(board.report().orElseThrow().equals(reading), "Large anchor stores the snapshot");
+        h.assertTrue(player.getOffhandItem().isEmpty(), "Large placement consumes one board");
+        h.assertTrue(board.ink() == DyeColor.BLACK, "Black lettering by default");
+        var hitFar = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(far)), Direction.SOUTH, h.absolutePos(far), false);
+        var material = new ItemStack(Blocks.BIRCH_PLANKS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, material);
+        h.getBlockState(far).useItemOn(material, h.getLevel(), player, InteractionHand.MAIN_HAND, hitFar);
+        h.assertTrue(board.background().is(Blocks.BIRCH_PLANKS) && material.getCount() == 1, "Upper corner copies the pattern");
+        for (var color : DyeColor.values()) {
+            var dye = new ItemStack(net.minecraft.world.item.DyeItem.byColor(color));
+            player.setItemInHand(InteractionHand.MAIN_HAND, dye);
+            h.getBlockState(far).useItemOn(dye, h.getLevel(), player, InteractionHand.MAIN_HAND, hitFar);
+            h.assertTrue(board.ink() == color && board.background().is(Blocks.BIRCH_PLANKS), "Dye changes text alone: " + color);
+        }
+        var white = new ItemStack(net.minecraft.world.item.Items.WHITE_DYE, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, white);
+        h.getBlockState(far).useItemOn(white, h.getLevel(), player, InteractionHand.MAIN_HAND, hitFar);
+        h.getBlockState(far).useItemOn(white, h.getLevel(), player, InteractionHand.MAIN_HAND, hitFar);
+        h.assertTrue(board.ink() == DyeColor.WHITE && white.getCount() == 1, "Only changing the color consumes dye");
+        printed.set(HSComponents.REPORT_INK.get(), DyeColor.WHITE);
+        printed.set(HSComponents.BACKGROUND.get(), "minecraft:birch_planks");
+        var drops = Block.getDrops(board.getBlockState(), h.getLevel(), board.getBlockPos(), board);
+        h.assertTrue(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.getFirst(), printed), "Anchor loot preserves large size and pattern");
+        var restored = new NoticeBoardBlockEntity(board.getBlockPos(), board.getBlockState());
+        var registries = h.getLevel().registryAccess();
+        restored.loadWithComponents(board.saveWithoutMetadata(registries), registries);
+        h.assertTrue(restored.ink() == DyeColor.WHITE && restored.report().orElseThrow().equals(reading) && restored.background().is(Blocks.BIRCH_PLANKS),
+            "Large report NBT retains its reading and pattern");
+        h.getLevel().destroyBlock(h.absolutePos(far), true);
+        assertLargeAbsent(h, pos);
+        assertRecovered(h, pos, printed);
+
+        place(h, player, printed.copy(), wall);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        h.getBlockState(far).useWithoutItem(h.getLevel(), player, hitFar);
+        player.setShiftKeyDown(false);
+        var replaced = (NoticeBoardBlockEntity) h.getBlockEntity(pos);
+        h.assertTrue(replaced.ink() == DyeColor.WHITE && replaced.background().isAir(), "Color survives recovery and pattern reset");
+        var black = new ItemStack(net.minecraft.world.item.Items.BLACK_DYE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, black);
+        h.getBlockState(far).useItemOn(black, h.getLevel(), player, InteractionHand.MAIN_HAND, hitFar);
+        h.assertTrue(replaced.ink() == DyeColor.BLACK && black.isEmpty(), "Black dye restores default lettering");
+        printed.remove(HSComponents.REPORT_INK.get());
+        printed.remove(HSComponents.BACKGROUND.get());
+        h.setBlock(farWall, Blocks.AIR);
+        assertLargeAbsent(h, pos);
+        assertRecovered(h, pos, printed);
+
+        h.setBlock(farWall, Blocks.STONE);
+        place(h, player, printed.copy(), wall);
+        var creative = reader(h, GameType.CREATIVE);
+        var state = h.getBlockState(far);
+        state.getBlock().playerWillDestroy(h.getLevel(), h.absolutePos(far), state, creative);
+        h.getLevel().destroyBlock(h.absolutePos(far), false);
+        assertLargeAbsent(h, pos);
+        h.assertTrue(reportDrops(h, pos).isEmpty(), "Breaking a non-anchor in creative drops nothing");
+        h.succeed();
+    }
+
+    private static void assertLargeAbsent(GameTestHelper h, BlockPos pos) {
+        for (int row = 0; row < 2; row++) {
+            for (int column = 0; column < 4; column++) {
+                h.assertBlockPresent(Blocks.AIR, pos.east(column).above(row));
+            }
+        }
+    }
+
+    private static java.util.List<net.minecraft.world.entity.item.ItemEntity> reportDrops(GameTestHelper h, BlockPos pos) {
+        return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(h.absolutePos(pos)).expandTowards(3, 1, 0).inflate(1),
+            item -> item.getItem().is(HSItems.NOTICE_BOARD.get()));
+    }
+
+    private static void assertRecovered(GameTestHelper h, BlockPos pos, ItemStack expected) {
+        var drops = reportDrops(h, pos);
+        h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1
+            && ItemStack.isSameItemSameComponents(drops.getFirst().getItem(), expected), "Exactly one matching report is recovered");
+        drops.getFirst().discard();
     }
 
     private static Player reader(GameTestHelper h, GameType mode) {

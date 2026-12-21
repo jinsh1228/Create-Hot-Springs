@@ -3,7 +3,6 @@ package net.createhotsprings.bath;
 import com.mojang.serialization.MapCodec;
 
 import net.createhotsprings.CreateHotSprings;
-import net.createhotsprings.client.SpringReportScreen;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
@@ -17,6 +16,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
@@ -51,7 +51,37 @@ public class NoticeBoardBlock extends BaseEntityBlock {
     public static final MapCodec<NoticeBoardBlock> CODEC = simpleCodec(NoticeBoardBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public enum Part implements StringRepresentable {
-        SINGLE, LEFT, RIGHT;
+        SINGLE(0, 0, 1, 1),
+        LEFT(0, 0, 2, 1), RIGHT(1, 0, 2, 1),
+        BIG_0(0, 0, 4, 2), BIG_1(1, 0, 4, 2), BIG_2(2, 0, 4, 2), BIG_3(3, 0, 4, 2),
+        BIG_4(0, 1, 4, 2), BIG_5(1, 1, 4, 2), BIG_6(2, 1, 4, 2), BIG_7(3, 1, 4, 2);
+
+        private final int column;
+        private final int row;
+        private final int width;
+        private final int height;
+
+        Part(int column, int row, int width, int height) {
+            this.column = column;
+            this.row = row;
+            this.width = width;
+            this.height = height;
+        }
+
+        public boolean isAnchor() {
+            return column == 0 && row == 0;
+        }
+
+        public boolean isLarge() {
+            return width == 4;
+        }
+
+        private Part at(int column, int row) {
+            if (width == 1) {
+                return SINGLE;
+            }
+            return values()[(isLarge() ? BIG_0.ordinal() : LEFT.ordinal()) + row * width + column];
+        }
 
         @Override
         public String getSerializedName() {
@@ -90,13 +120,20 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         var stack = context.getItemInHand();
         if (stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get())) {
             var level = context.getLevel();
-            var right = context.getClickedPos().relative(facing.getCounterClockWise());
-            var half = state.setValue(PART, Part.RIGHT);
-            if (!level.getWorldBorder().isWithinBounds(right) || !level.getBlockState(right).isAir()
-                || !canSurvive(half, level, right) || !level.isUnobstructed(half, right, CollisionContext.empty())) {
-                return null;
+            var pos = context.getClickedPos();
+            var part = stack.getOrDefault(HSComponents.LARGE_REPORT.get(), false) ? Part.BIG_0 : Part.LEFT;
+            for (int row = 0; row < part.height; row++) {
+                for (int column = 0; column < part.width; column++) {
+                    var target = pos.relative(facing.getCounterClockWise(), column).above(row);
+                    var segment = state.setValue(PART, part.at(column, row));
+                    if (level.isOutsideBuildHeight(target) || !level.getWorldBorder().isWithinBounds(target)
+                        || !level.getBlockState(target).isAir() || !canSurvive(segment, level, target)
+                        || !level.isUnobstructed(segment, target, CollisionContext.empty())) {
+                        return null;
+                    }
+                }
             }
-            state = state.setValue(PART, Part.LEFT);
+            state = state.setValue(PART, part);
         }
         return canSurvive(state, context.getLevel(), context.getClickedPos()) ? state : null;
     }
@@ -104,21 +141,33 @@ public class NoticeBoardBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (state.getValue(PART) == Part.LEFT) {
-            level.setBlock(pos.relative(state.getValue(FACING).getCounterClockWise()), state.setValue(PART, Part.RIGHT), UPDATE_ALL);
+        var part = state.getValue(PART);
+        if (!part.isAnchor()) {
+            return;
+        }
+        for (int row = 0; row < part.height; row++) {
+            for (int column = 0; column < part.width; column++) {
+                if (column == 0 && row == 0) {
+                    continue;
+                }
+                var target = pos.relative(state.getValue(FACING).getCounterClockWise(), column).above(row);
+                level.setBlock(target, state.setValue(PART, part.at(column, row)), UPDATE_ALL);
+            }
         }
     }
 
-    private static BlockPos anchor(BlockState state, BlockPos pos) {
-        return state.getValue(PART) == Part.RIGHT ? pos.relative(state.getValue(FACING).getClockWise()) : pos;
+    public static BlockPos anchor(BlockState state, BlockPos pos) {
+        var part = state.getValue(PART);
+        return pos.relative(state.getValue(FACING).getClockWise(), part.column).below(part.row);
     }
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && state.getValue(PART) == Part.RIGHT) {
-            var left = anchor(state, pos);
-            if (level.getBlockState(left) == state.setValue(PART, Part.LEFT)) {
-                level.setBlock(left, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
+        var part = state.getValue(PART);
+        if (!level.isClientSide && player.isCreative() && !part.isAnchor()) {
+            var anchorPos = anchor(state, pos);
+            if (level.getBlockState(anchorPos) == state.setValue(PART, part.at(0, 0))) {
+                level.setBlock(anchorPos, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
             }
         }
         return super.playerWillDestroy(level, pos, state, player);
@@ -135,8 +184,20 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         BlockPos pos, BlockPos neighborPos) {
         var part = state.getValue(PART);
         var facing = state.getValue(FACING);
-        if (part != Part.SINGLE && direction == (part == Part.LEFT ? facing.getCounterClockWise() : facing.getClockWise())
-            && neighbor != state.setValue(PART, part == Part.LEFT ? Part.RIGHT : Part.LEFT)) {
+        int column = part.column;
+        int row = part.row;
+        if (direction == facing.getCounterClockWise()) {
+            column++;
+        } else if (direction == facing.getClockWise()) {
+            column--;
+        } else if (direction == Direction.UP) {
+            row++;
+        } else if (direction == Direction.DOWN) {
+            row--;
+        }
+        if ((column != part.column || row != part.row)
+            && column >= 0 && column < part.width && row >= 0 && row < part.height
+            && neighbor != state.setValue(PART, part.at(column, row))) {
             return Blocks.AIR.defaultBlockState();
         }
         return direction == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos)
@@ -147,12 +208,15 @@ public class NoticeBoardBlock extends BaseEntityBlock {
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         var part = state.getValue(PART);
         if (part != Part.SINGLE) {
-            boolean left = part == Part.LEFT;
+            int left = part.column == 0 ? 1 : 0;
+            int right = part.column == part.width - 1 ? 15 : 16;
+            int bottom = part.row == 0 ? 1 : 0;
+            int top = part.row == part.height - 1 ? 15 : 16;
             return switch (state.getValue(FACING)) {
-                case SOUTH -> box(left ? 1 : 0, 1, 0, left ? 16 : 15, 15, 2);
-                case NORTH -> box(left ? 0 : 1, 1, 14, left ? 15 : 16, 15, 16);
-                case EAST -> box(0, 1, left ? 0 : 1, 2, 15, left ? 15 : 16);
-                default -> box(14, 1, left ? 1 : 0, 16, 15, left ? 16 : 15);
+                case SOUTH -> box(left, bottom, 0, right, top, 2);
+                case NORTH -> box(16 - right, bottom, 14, 16 - left, top, 16);
+                case EAST -> box(0, bottom, 16 - right, 2, top, 16 - left);
+                default -> box(14, bottom, left, 16, top, right);
             };
         }
         return switch (state.getValue(FACING)) {
@@ -174,7 +238,8 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         if (mirror == Mirror.NONE || state.getValue(PART) == Part.SINGLE) {
             return rotated;
         }
-        return rotated.setValue(PART, state.getValue(PART) == Part.LEFT ? Part.RIGHT : Part.LEFT);
+        var part = state.getValue(PART);
+        return rotated.setValue(PART, part.at(part.width - 1 - part.column, part.row));
     }
 
     @Override
@@ -189,7 +254,7 @@ public class NoticeBoardBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide || state.getValue(PART) == Part.RIGHT ? null : createTickerHelper(type, HSBlockEntities.NOTICE_BOARD.get(), (tickLevel, pos, tickState, board) -> board.serverTick());
+        return level.isClientSide || !state.getValue(PART).isAnchor() ? null : createTickerHelper(type, HSBlockEntities.NOTICE_BOARD.get(), (tickLevel, pos, tickState, board) -> board.serverTick());
     }
 
     /** An analysis sheet is put up; the bath it belongs to counts as analysed. */
@@ -198,6 +263,17 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         BlockHitResult hit) {
         if (!(level.getBlockEntity(anchor(state, pos)) instanceof NoticeBoardBlockEntity board)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (board.report().isPresent() && stack.getItem() instanceof DyeItem dye) {
+            var color = dye.getDyeColor();
+            if (!level.isClientSide && board.ink() != color) {
+                board.setInk(color);
+                if (!player.isCreative()) {
+                    stack.shrink(1);
+                }
+                level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1, 1);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (board.report().isPresent() && stack.getItem() instanceof BlockItem item) {
             var pattern = item.getBlock().defaultBlockState();
@@ -231,15 +307,11 @@ public class NoticeBoardBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         if (board.report().isPresent()) {
-            if (!player.getMainHandItem().isEmpty()) {
+            if (!player.getMainHandItem().isEmpty() || !player.isShiftKeyDown()) {
                 return InteractionResult.PASS;
             }
-            if (player.isShiftKeyDown()) {
-                if (!level.isClientSide) {
-                    board.setBackground(Blocks.AIR.defaultBlockState());
-                }
-            } else if (level.isClientSide) {
-                SpringReportScreen.open(board.report().get(), board.background());
+            if (!level.isClientSide) {
+                board.setBackground(Blocks.AIR.defaultBlockState());
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

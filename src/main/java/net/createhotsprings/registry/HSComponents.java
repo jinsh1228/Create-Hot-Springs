@@ -1,6 +1,7 @@
 package net.createhotsprings.registry;
 
 import java.util.function.Supplier;
+import net.minecraft.world.item.DyeColor;
 
 import com.mojang.serialization.Codec;
 
@@ -30,6 +31,12 @@ public final class HSComponents {
 
     public static final Supplier<DataComponentType<String>> BACKGROUND = COMPONENTS.registerComponentType("board_background",
         builder -> builder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
+    public static final Supplier<DataComponentType<Boolean>> LARGE_REPORT = COMPONENTS.registerComponentType("large_report",
+        builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
+    public static final Supplier<DataComponentType<DyeColor>> REPORT_INK = COMPONENTS.registerComponentType("report_ink",
+        builder -> builder.persistent(DyeColor.CODEC).networkSynchronized(DyeColor.STREAM_CODEC));
 
     private HSComponents() { }
 

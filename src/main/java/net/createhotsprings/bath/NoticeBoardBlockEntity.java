@@ -15,6 +15,7 @@ import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
@@ -46,6 +47,17 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     private List<BathSpoutBlockEntity.Label> labels = List.of();
     private double bathKelvin;
     private BathHygiene.Quality quality = BathHygiene.Quality.FRESH;
+    private DyeColor ink = DyeColor.BLACK;
+
+    public DyeColor ink() {
+        return ink;
+    }
+
+    public void setInk(DyeColor color) {
+        ink = color;
+        sync(true);
+    }
+
     private BlockState background = Blocks.AIR.defaultBlockState();
 
     public BlockState background() {
@@ -89,9 +101,11 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
+        input.get(HSComponents.LARGE_REPORT.get());
         var spring = input.get(HSComponents.SPRING.get());
         var kelvin = input.get(HSComponents.TEMPERATURE_K.get());
         if (spring != null && kelvin != null) {
+            ink = input.getOrDefault(HSComponents.REPORT_INK.get(), DyeColor.BLACK);
             loadBackground(input.getOrDefault(HSComponents.BACKGROUND.get(), ""));
             setReport(new SpringWaterReading(kelvin, spring));
         }
@@ -101,8 +115,14 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
         report.ifPresent(reading -> {
+            if (ink != DyeColor.BLACK) {
+                builder.set(HSComponents.REPORT_INK.get(), ink);
+            }
             if (!background.isAir()) {
                 builder.set(HSComponents.BACKGROUND.get(), backgroundId());
+            }
+            if (getBlockState().getValue(NoticeBoardBlock.PART).isLarge()) {
+                builder.set(HSComponents.LARGE_REPORT.get(), true);
             }
             builder.set(HSComponents.SPRING.get(), reading.spring());
             builder.set(HSComponents.TEMPERATURE_K.get(), reading.kelvin());
@@ -115,6 +135,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         tag.remove("report_spring");
         tag.remove("report_kelvin");
         tag.remove("board_background");
+        tag.remove("report_ink");
     }
 
     public Optional<SpringData> posted() {
@@ -256,6 +277,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
             SpringData.CODEC.encodeStart(NbtOps.INSTANCE, reading.spring()).result().ifPresent(spring -> tag.put("report_spring", spring));
             tag.putDouble("report_kelvin", reading.kelvin());
             tag.putString("board_background", backgroundId());
+            tag.putString("report_ink", ink.getName());
         });
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
         bath.ifPresent(pos -> tag.putLong("bath", pos.asLong()));
@@ -267,6 +289,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        ink = DyeColor.byName(tag.getString("report_ink"), DyeColor.BLACK);
         loadBackground(tag.getString("board_background"));
         report = tag.contains("report_spring") && tag.contains("report_kelvin", Tag.TAG_ANY_NUMERIC)
             ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("report_spring")).result()

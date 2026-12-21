@@ -452,7 +452,8 @@
   "create_hot_springs.ponder.timber.text_4": "Craft the logs into planks or strip them with an axe. Build a wooden bath floor with an optional drain.",
   "create_hot_springs.ponder.timber.text_5": "Enclose each bath with wood and a spout facing inward. The interior must be at least 2 by 2 blocks.",
   "create_hot_springs.ponder.timber.text_6": "Both woods work for wooden baths. Soaking in a wooden bath gives Luck I for five minutes after leaving.",
-  "create_hot_springs.notice_board.report": "Hot Spring Composition Report",
+  "create_hot_springs.notice_board.report": "Hot Spring Composition Report (2×1)",
+  "create_hot_springs.notice_board.large_report": "Large Hot Spring Composition Report (4×2)",
   "create_hot_springs.meter.report_printed": "Hot spring composition report printed",
   "create_hot_springs.report.title": "Hot Spring Analysis & Bathing Guide",
   "create_hot_springs.report.origin": "Source chunk  %s / %s",
@@ -482,14 +483,8 @@
   "create_hot_springs.report.advice": "Check the temperature before entering. Aim for 38 °C to below 42 °C. Leave the bath as soon as overheating slows you down.",
   "create_hot_springs.report.foot": "This report records one sample. Use a Spring Analyzer to check current conditions.",
   "create_hot_springs.report.seal": "OK",
-  "create_hot_springs.report.sourceTemp": "Source",
-  "create_hot_springs.report.waterTemp": "Sample",
-  "create_hot_springs.report.ph": "pH",
-  "create_hot_springs.report.dissolved": "Solids",
-  "create_hot_springs.report.location": "Source chunk",
-  "create_hot_springs.report.open": "Right-click with an empty hand",
   "create_hot_springs.ponder.meters.text_4": "Keep a blank Notice Board in your off hand and right-click the water with the Spring Analyzer to print a report.",
-  "create_hot_springs.ponder.meters.text_5": "Hang the report on the left of two adjacent wall blocks. Right-click with an empty hand to read it.",
+  "create_hot_springs.ponder.meters.text_5": "Right-click for a 2×1 report or sneak and right-click for 4×2. Hang it from the bottom left to read all details on the wall.",
   "create_hot_springs.ponder.meters.text_6": "Right-click the report with a solid block to copy its texture. Sneak and right-click empty-handed to reset.",
-  "create_hot_springs.report.ions": "Selected ions (mg/kg)"
+  "create_hot_springs.ponder.meters.text_7": "Right-click with any of the 16 dyes to change just the lettering. Black is the default."
 }

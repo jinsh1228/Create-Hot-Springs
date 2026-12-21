@@ -17,6 +17,7 @@ import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
+import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.ChannelBlock;
@@ -33,6 +34,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -276,10 +278,21 @@ public final class DocShots {
                     var entry = element.getAsJsonObject();
                     var pos = position(entry.getAsJsonArray("pos"));
                     var source = SpringSources.get(level).source(new ChunkPos(position(entry.getAsJsonArray("spring"))));
+                    if (entry.has("large") && entry.get("large").getAsBoolean()) {
+                        var state = net.createhotsprings.registry.HSBlocks.NOTICE_BOARD.get().defaultBlockState()
+                            .setValue(NoticeBoardBlock.FACING, Direction.SOUTH);
+                        for (int i = 0; i < 8; i++) {
+                            var part = NoticeBoardBlock.Part.valueOf("BIG_" + i);
+                            level.setBlock(pos.offset(i % 4, i / 4, 0), state.setValue(NoticeBoardBlock.PART, part), 18);
+                        }
+                    }
                     if (level.getBlockEntity(pos) instanceof NoticeBoardBlockEntity board && source.isPresent()) {
                         if (entry.has("reportCelsius")) {
                             board.setReport(new net.createhotsprings.item.SpringWaterReading(
                                 entry.get("reportCelsius").getAsDouble() + 273.15, source.get().data()));
+                            if (entry.has("ink")) {
+                                board.setInk(DyeColor.byName(entry.get("ink").getAsString(), DyeColor.BLACK));
+                            }
                             if (entry.has("background")) {
                                 var id = net.minecraft.resources.ResourceLocation.parse(entry.get("background").getAsString());
                                 board.setBackground(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id).defaultBlockState());

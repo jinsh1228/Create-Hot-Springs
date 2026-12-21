@@ -45,7 +45,7 @@ public final class MeterPonderScenes {
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(120)
-            .text("Hang the report on the left of two adjacent wall blocks. Right-click with an empty hand to read it.")
+            .text("Right-click for a 2×1 report or sneak and right-click for 4×2. Hang it from the bottom left to read all details on the wall.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showControls(water, Pointing.DOWN, 100).rightClick()
@@ -54,6 +54,12 @@ public final class MeterPonderScenes {
             .text("Right-click the report with a solid block to copy its texture. Sneak and right-click empty-handed to reset.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(150);
+        scene.overlay().showControls(water, Pointing.DOWN, 100).rightClick()
+            .withItem(new ItemStack(net.minecraft.world.item.Items.WHITE_DYE));
+        scene.overlay().showText(130)
+            .text("Right-click with any of the 16 dyes to change just the lettering. Black is the default.")
+            .pointAt(water).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
         scene.markAsFinished();
     }
 }
