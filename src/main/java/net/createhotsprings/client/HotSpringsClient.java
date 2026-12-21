@@ -23,6 +23,9 @@ public class HotSpringsClient {
         modEventBus.addListener(SlopeModel::wrap);
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
+        NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
+        NeoForge.EVENT_BUS.addListener(IndoorSteam::distance);
+        NeoForge.EVENT_BUS.addListener(IndoorSteam::tint);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
         NeoForge.EVENT_BUS.addListener(PoolMist::colour);
         NeoForge.EVENT_BUS.addListener(LakeSteam::finish);

@@ -43,7 +43,7 @@ public final class ExtrasPonderScenes {
     /** A sodium chloride spring at 42 °C, as in the bath scenes. */
     private static final SpringData SPRING = new SpringData(Level.OVERWORLD, 0, 0, 315.15f, 7.4f,
         Map.of(Constituent.SODIUM, 2400f, Constituent.CHLORIDE, 3600f));
-    /** A simple sulfur spring at 95 °C, hydrogen sulfide type: what a real yubatake cools. */
+    /** A simple sulfur spring at 95 °C, hydrogen sulfide type: what a real hot spring field cools. */
     private static final SpringData SULFUR = new SpringData(Level.OVERWORLD, 1, 0, 368.15f, 6.8f, Map.of(Constituent.SODIUM, 60f,
         Constituent.CALCIUM, 20f, Constituent.HYDROGEN_CARBONATE, 120f, Constituent.CHLORIDE, 40f, Constituent.HYDROGEN_SULFIDE, 30f,
         Constituent.HYDROSULFIDE, 5f));

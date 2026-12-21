@@ -65,10 +65,10 @@ def wellhead():
     return s
 
 
-def bath():
+def bath(height=4):
     """A 3x3 bath one block deep: a smooth stone floor with a drain, a stone brick rim with the spout in its west side and a pump behind
     it, and a pipe from under the drain out to the south edge."""
-    s = Structure(7, 4, 7)
+    s = Structure(7, height, 7)
     for x in range(7):
         for z in range(7):
             if x == 3 and z >= 3:
@@ -250,7 +250,19 @@ def bath_boiler():
     return s
 
 
-STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "bath_boiler": bath_boiler, "yunohana": yunohana, "natural_pool": natural_pool}
+def ventilation():
+    s = bath(7)
+    for x in range(1, 6):
+        for y in range(3, 6):
+            s.block(x, y, 5, "minecraft:stripped_spruce_log")
+        for z in range(1, 6):
+            if (x, z) != (3, 3):
+                s.block(x, 6, z, "minecraft:birch_planks")
+    s.block(3, 6, 3, "create_hot_springs:ventilation_fan", facing="down")
+    return s
+
+
+STORYBOARDS = {"ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "natural_pool": natural_pool}
 
 
 def main():

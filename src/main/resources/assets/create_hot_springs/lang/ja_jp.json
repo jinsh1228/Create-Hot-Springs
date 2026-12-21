@@ -1,4 +1,9 @@
 {
+  "block.create_hot_springs.ventilation_fan": "換気扇",
+  "create_hot_springs.ponder.ventilation.header": "浴室の湯気を逃がす",
+  "create_hot_springs.ponder.ventilation.text_1": "密閉した浴室では天井から湯気が溜まります。",
+  "create_hot_springs.ponder.ventilation.text_2": "天井に外へ通じる穴を開けると湯気が抜けます。",
+  "create_hot_springs.ponder.ventilation.text_3": "穴を開けられないときは、天井か壁の上部に換気扇の羽根を室内に向けて設置します。",
   "effect.create_hot_springs.body_odor": "体臭",
   "effect.create_hot_springs.fragrance": "良い香り",
   "effect.create_hot_springs.beauty": "美肌",

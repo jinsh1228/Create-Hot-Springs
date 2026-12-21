@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_hot_springs:block/ventilation_fan",
+      "x": 0,
+      "y": 0
+    },
+    "facing=south": {
+      "model": "create_hot_springs:block/ventilation_fan",
+      "x": 0,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "create_hot_springs:block/ventilation_fan",
+      "x": 0,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "create_hot_springs:block/ventilation_fan",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up": {
+      "model": "create_hot_springs:block/ventilation_fan",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "create_hot_springs:block/ventilation_fan",
+      "x": 90,
+      "y": 0
+    }
+  }
+}
