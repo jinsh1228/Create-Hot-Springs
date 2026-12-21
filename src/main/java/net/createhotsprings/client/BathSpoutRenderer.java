@@ -54,7 +54,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
-        var consumer = buffers.getBuffer(SURFACE);
+        // Ponder draws its scene into a target of its own, which SURFACE's output target is not: use the plain translucent type there.
+        var consumer = buffers.getBuffer(spout.getLevel() == Minecraft.getInstance().level ? SURFACE : RenderType.translucent());
         var pose = poseStack.last();
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         var eye = camera.getPosition();
