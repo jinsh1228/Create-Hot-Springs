@@ -131,16 +131,15 @@ def bath_extras():
     return s
 
 
-def yubatake():
-    """Five troughs in a row running east, fed by a pipe at the west end, into a pipe at the east end."""
+def yunohana():
+    """Six flumes in a row running east on a stone floor."""
     s = Structure(7, 3, 5)
     for x in range(7):
         for z in range(5):
             s.block(x, 0, z, "minecraft:smooth_stone")
-    pipe(s, 0, 1, 2, "east", "west")
-    for x in range(1, 6):
-        s.block(x, 1, 2, "create_hot_springs:yubatake", facing="east", deposit="0")
-    pipe(s, 6, 1, 2, "east", "west")
+    for x in range(6):
+        s.block(x, 1, 2, "create_hot_springs:flume", open_front=str(x != 5).lower(), open_back=str(x != 0).lower(), facing="east", branch="1" if x != 5 else "0",
+                incoming_left="false", incoming_right="false")
     return s
 
 
@@ -178,11 +177,11 @@ def flumes():
                 s.block(x, 4, z, "create_hot_springs:sluice_gate", facing="east", opening="0")
             elif x in (0, 3) or z in (3, 7):
                 s.block(x, 4, z, "minecraft:calcite")
-    s.block(4, 4, 5, "create_hot_springs:flume", open_front="false", open_back="true", facing="east", branch="4", incoming_left="true", incoming_right="true")
+    s.block(4, 4, 5, "create_hot_springs:flume", open_front="false", open_back="true", facing="east", branch="6", incoming_left="true", incoming_right="true")
     for z in (4, 6):
         for x in (5, 6):
-            s.block(x, 4, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="0")
-        s.block(4, 4, z, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="0",
+            s.block(x, 4, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
+        s.block(4, 4, z, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="1",
                 incoming_left=str(z == 6).lower(), incoming_right=str(z == 4).lower())
     for x in range(6, 11):
         for z in range(3, 8):
@@ -206,7 +205,7 @@ def slopes():
             elif z == 4 and x in (2, 3):
                 s.block(x, 2, z, "create_hot_springs:half_sloped_flume", open_front="true", open_back="true", facing="east", upper=str(x == 2).lower())
             else:
-                s.block(x, 3 if x == 1 else 2, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="0")
+                s.block(x, 3 if x == 1 else 2, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
     return s
 
 
@@ -219,8 +218,8 @@ def pressure():
         s.block(1, y, 3, "minecraft:lightning_rod", facing="up", powered="false", waterlogged="false")
     s.block(1, 4, 3, "create_hot_springs:wellhead")
     for x in (2, 3, 4):
-        s.block(x, 4, 3, "create_hot_springs:flume", open_front=str(x != 4).lower(), open_back="true", facing="east", branch="0")
-    s.block(5, 1, 3, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="0")
+        s.block(x, 4, 3, "create_hot_springs:flume", open_front=str(x != 4).lower(), open_back="true", facing="east", branch="1" if x != 4 else "0")
+    s.block(5, 1, 3, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="1")
     return s
 
 
@@ -251,7 +250,7 @@ def bath_boiler():
     return s
 
 
-STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "bath_boiler": bath_boiler, "yubatake": yubatake, "natural_pool": natural_pool}
+STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "bath_boiler": bath_boiler, "yunohana": yunohana, "natural_pool": natural_pool}
 
 
 def main():

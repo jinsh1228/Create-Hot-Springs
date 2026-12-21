@@ -62,7 +62,6 @@ public class CreateHotSprings {
         modEventBus.addListener(BathSpoutBlockEntity::registerCapabilities);
         modEventBus.addListener(BathDrainBlockEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.bath.BathFilterBlockEntity::registerCapabilities);
-        modEventBus.addListener(net.createhotsprings.yubatake.YubatakeBlockEntity::registerCapabilities);
         modEventBus.addListener(CreateHotSprings::payloads);
         NeoForge.EVENT_BUS.addListener(SpringSteam::onChunkSent);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.Hygiene::tick);

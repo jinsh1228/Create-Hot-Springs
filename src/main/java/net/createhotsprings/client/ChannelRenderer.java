@@ -26,6 +26,7 @@ import net.minecraft.world.phys.AABB;
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     private static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
+    private static final ResourceLocation DEPOSIT = ResourceLocation.withDefaultNamespace("block/white_concrete_powder");
     private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
 
     public ChannelRenderer(BlockEntityRendererProvider.Context context) { }
@@ -35,6 +36,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         if (channel.covered()) {
             renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
+        }
+        if (channel.depositStage() > 0 && !channel.slope()) {
+            deposit(channel, pose.last(), buffers.getBuffer(RenderType.solid()), atlas.apply(DEPOSIT), light);
         }
         if (channel.amount() == 0 && channel.flow() == 0) {
             return;
@@ -143,6 +147,26 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 .5f, y1 + lift, z1, .5f, y0 + lift, z0, .5f, y0, z0, .5f, y1, z1);
         }
         pose.popPose();
+    }
+
+    /** Yunohana on the floor of the flume: a pale yellow-white crust that widens from the middle with the deposit (one, two, then three stages). */
+    private static void deposit(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light) {
+        float half = switch (channel.depositStage()) {
+            case 1 -> 2 / 16f;
+            case 2 -> 3.5f / 16f;
+            default -> 5 / 16f;
+        };
+        boolean alongZ = channel.facing().getAxis() == Direction.Axis.Z;
+        float x0 = alongZ ? .5f - half : 0;
+        float x1 = alongZ ? .5f + half : 1;
+        float z0 = alongZ ? 0 : .5f - half;
+        float z1 = alongZ ? 1 : .5f + half;
+        float y = 2.1f / 16;
+        int color = 0xffefe0a0;
+        out.addVertex(p, x0, y, z0).setColor(color).setUv(sprite.getU0(), sprite.getV0()).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, x0, y, z1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, x1, y, z0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(light).setNormal(p, 0, 1, 0);
     }
 
     private static final float SHADE_TOP = 1f;
@@ -254,7 +278,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             var next = pos.relative(side);
             var neighbor = level.getBlockEntity(next) instanceof ChannelEntity other ? other : null;
             boolean wet = neighbor != null && (neighbor.flow() > 0 || neighbor.amount() > 0);
-            boolean outlet = index >= 0 && ((ChannelBlock.outputs(channel.settingIndex()) & (1 << index)) != 0
+            boolean outlet = index >= 0 && ((ChannelBlock.outputs(state) & (1 << index)) != 0
                 || channel.gate() && index == 0);
             if (!incoming && (index < 0 || channel.fall(index) < 0 && !(outlet && wet && !channel.gate()))) {
                 continue;

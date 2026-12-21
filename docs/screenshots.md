@@ -42,7 +42,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - `analyzed` は、`setup` の後でその井戸頭に分析書を掲示した状態にします。
 - `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。続けて、`water`（mB）の水、`overflow`（mB）の源泉の湯（満水の湯船から溢れさせ、かけ流しの状態にする）を入れ、`dirt`・`bacteria` で汚れと細菌を日数が経ったときの値にします。浴槽の縁と床は `setup` で組んでおきます。かけ流しの掲示は溢れてから200 tickしか出ないので、その場面は最初に撮ります。
 - `baths` の `"footBath": true` は湯船を足湯にし、`"yunohana"`（個数）はその数の湯の花を湯口で溶かします。
-- `troughs` は、`start` の湯樋から向いている方へ `count` 本の湯樋を、最初の湯樋のチャンクの源泉の湯（`celsius` ℃）で満たします。各湯樋には、手前の湯樋を通って冷めた湯が入ります。列の先は湯を受けないブロック（Createの配管など）で終えます（湯を受けるブロックだと流れて行ってしまう）。`gather` は、先にその湯樋へ源泉の湯を何バケツ通したことにするかで、湯の花をためた状態にします。
+- `troughs` は、`start` の湯どいから向いている方へ `count` 本の湯どいを、最初の湯どいのチャンクの源泉の湯（`celsius` ℃）で満たします（連続7接続までなので8本以内）。各湯どいには、手前の湯どいを通った湯が入ります。`gather` は、先にその湯どいへ源泉の湯を何バケツ通したことにするかで、湯の花をためた状態にします。
 - `boards` は、`pos` の掲示板に、`spring` の座標のチャンクの源泉の温泉分析書を貼ります。
 - `"normalWorld": true` は平坦ワールドの代わりに通常のワールドを開きます（`seed` でシードを指定。既定1）。ワールド生成の結果（野湯など）を撮るときに使います。
 - `findPool` は、`setup` の後で、通常のワールドの指定した中心チャンク（`center` は [X, Z]、省略時は原点）から近い順に `radius` チャンク以内を調べ、`regions`（地域のID）の源泉で、ワールド生成が掘った野湯の湧出口を探します。見つかった座標はログ（`DOC SHOTS: natural pool at`）に出ます。地域ごとの源泉の数も出るので、シードを選ぶ目安になります。湧出口の直下に続く地下の源泉の深さと、その底のブロックもログ（`DOC SHOTS: shaft depth`）に出ます。
@@ -75,6 +75,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/pressure.json` | 井戸からの直接供給、異なる泉質の落水、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
 | `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水と飛沫（`-Pstandalone`） |
+| `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
 | `docs/shots/pool.json` | 通常のワールド（シード1）で見つけた野湯の全景、湧出口のゴーグル、湧出口・湯どいのPonder |
 | `docs/shots/flume-woods.json` | 11種の木材の湯どい・ふたを掛けた湯どい・斜め湯どいの比較（`-Pstandalone`） |
-| `docs/shots/extras.json` | 湯畑（湯樋）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯樋のゴーグル、湯樋と循環ろ過器のPonder |
+| `docs/shots/extras.json` | 湯畑（湯どい）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯どいの湯の花、循環ろ過器のPonder |

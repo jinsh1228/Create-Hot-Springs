@@ -9,6 +9,7 @@ import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -104,12 +106,50 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return held.isEmpty() ? lastKelvin : WaterTemperature.kelvin(held);
     }
 
+    /** A copy of the water in the flume. */
+    public FluidStack heldWater() {
+        return held.copy();
+    }
+
     public int amount() {
         return held.getAmount();
     }
 
+    /** How far the sluice gate is open (0 to 4); every other flume has no setting. */
     public int settingIndex() {
-        return slope() ? 0 : getBlockState().getValue(gate() ? ChannelBlock.OPENING : ChannelBlock.BRANCH);
+        return gate() ? getBlockState().getValue(ChannelBlock.OPENING) : 0;
+    }
+
+    /** The sides water leaves by, in the port bits of {@link FlumePorts}: the neighbours decide them, and a side opened with the paddle adds to them. */
+    private int outlets() {
+        return (ChannelBlock.outputs(getBlockState()) | manualPorts) & 7;
+    }
+
+    /** Whole yunohana (湯の花) on the boards, at most {@link Settling#MAX_YUNOHANA}. */
+    public int yunohana() {
+        return (int) Math.min(Settling.MAX_YUNOHANA, Math.floor(deposit / Settling.SULFUR_PER_YUNOHANA));
+    }
+
+    /** How much of the floor the deposit covers, 0 to 3. */
+    public int depositStage() {
+        return deposit <= 0 ? 0 : Math.min(3, 1 + yunohana() / 6);
+    }
+
+    /** Display only, for scenes and documentation shots: the sulfur (mg) that days of flow would have left on the boards. */
+    public void previewDeposit(double sulfurMg) {
+        deposit = Math.max(0, Math.min(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA, sulfurMg));
+        changed();
+    }
+
+    /** Takes the whole yunohana off the boards; what is less than one stays. */
+    public ItemStack takeYunohana() {
+        int count = yunohana();
+        if (count == 0) {
+            return ItemStack.EMPTY;
+        }
+        deposit -= count * Settling.SULFUR_PER_YUNOHANA;
+        changed();
+        return new ItemStack(HSItems.YUNOHANA.get(), count);
     }
 
     public Component setting() {
@@ -121,7 +161,21 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
                 ? (getBlockState().getValue(ChannelBlock.UPPER) ? "upper" : "lower") : "slope";
             return Component.translatable(KEY + key);
         }
-        return Component.translatable(KEY + "branch." + settingIndex());
+        int outlets = outlets();
+        var names = new java.util.ArrayList<Component>();
+        for (int bit = 1; bit <= 4; bit <<= 1) {
+            if ((outlets & bit) != 0) {
+                names.add(Component.translatable(KEY + "outlet." + (bit == 1 ? "front" : bit == 2 ? "left" : "right")));
+            }
+        }
+        if (names.isEmpty()) {
+            return Component.translatable(KEY + "outlets", Component.translatable(KEY + "outlet.none"));
+        }
+        var list = Component.empty();
+        for (int i = 0; i < names.size(); i++) {
+            list.append(i == 0 ? names.get(i) : Component.literal(" / ").append(names.get(i)));
+        }
+        return Component.translatable(KEY + "outlets", list);
     }
 
     @Override
@@ -129,6 +183,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         lines.add(getBlockState().getBlock().getName());
         lines.add(setting());
         lines.add(Component.translatable(KEY + "rate", lastFlow * 20 / INTERVAL, amount()));
+        if (deposit > 0) {
+            lines.add(Component.translatable(KEY + "yunohana", yunohana(), Settling.MAX_YUNOHANA));
+        }
         if (kelvin() > 0) {
             lines.add(Component.translatable(KEY + "temperature", String.format(Locale.ROOT, "%.1f", kelvin() - 273.15)));
         }
@@ -148,7 +205,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             return false;
         }
         var state = getBlockState();
-        int outlets = (ChannelBlock.outputs(settingIndex()) | manualPorts) & 7;
+        int outlets = outlets();
         for (int bit = 1; bit <= 4; bit <<= 1) {
             if ((outlets & bit) == 0) {
                 continue;
@@ -249,9 +306,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
         double temp = cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL,
             landing.drop(), !gate() && !covered);
-        var outgoing = WaterTemperature.with(stack, temp);
+        var settling = gate() || slope() ? new Settling.Result(stack, 0) : Settling.pass(stack);
+        var outgoing = WaterTemperature.with(settling.water(), temp);
         int sent = landing.receive(server, direction, outgoing, grade);
         if (sent > 0) {
+            deposit = Math.min(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA, deposit + settling.settled() * sent / 1000.0);
             falls[index] = landing.drop();
             lastFlow += sent;
             lastKelvin = temp;
@@ -262,8 +321,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private void distribute(ServerLevel server) {
-        int mode = settingIndex();
-        int mask = (ChannelBlock.outputs(mode) | manualPorts) & 7;
+        int mask = outlets();
         for (int bit = 1; bit <= 4; bit <<= 1) {
             if (!FlumePorts.open(getBlockState(), bit)) {
                 mask &= ~bit;
@@ -321,6 +379,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     private int manualPorts;
     private int disconnectedPorts;
+    /** mg of sulfur settled on the boards. */
+    private double deposit;
     private boolean covered;
 
     public boolean covered() {
@@ -460,6 +520,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("ManualPorts", manualPorts);
         tag.putInt("DisconnectedPorts", disconnectedPorts);
         tag.putBoolean("Covered", covered);
+        tag.putDouble("Deposit", deposit);
     }
 
     @Override
@@ -470,6 +531,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
         disconnectedPorts = tag.getInt("DisconnectedPorts") & 15;
+        deposit = tag.getDouble("Deposit");
         covered = tag.getBoolean("Covered") && getBlockState().hasProperty(FlumePorts.FRONT);
         spillRate = tag.getInt("Spill");
         spillTicks = spillRate > 0 ? INTERVAL * 3 : 0;

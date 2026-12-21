@@ -51,7 +51,6 @@ public class HotSpringsClient {
         event.registerBlockEntityRenderer(HSBlockEntities.CHANNEL.get(), ChannelRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.BATH_SPOUT.get(), BathSpoutRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.NOTICE_BOARD.get(), NoticeBoardRenderer::new);
-        event.registerBlockEntityRenderer(HSBlockEntities.YUBATAKE.get(), YubatakeRenderer::new);
     }
 
     /** Hot spring water is drawn with the tinted water textures. */

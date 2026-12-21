@@ -57,6 +57,24 @@ public final class SlopeModel extends BakedModelWrapper<BakedModel> {
         }
     }
 
+    /** Items are drawn from the model these two hand back, so both must be this one and not the flat model inside it. */
+    @Override
+    public BakedModel applyTransform(net.minecraft.world.item.ItemDisplayContext context, com.mojang.blaze3d.vertex.PoseStack pose, boolean leftHand) {
+        originalModel.applyTransform(context, pose, leftHand);
+        return this;
+    }
+
+    @Override
+    public List<BakedModel> getRenderPasses(net.minecraft.world.item.ItemStack stack, boolean fabulous) {
+        return List.of(this);
+    }
+
+    /** Items are drawn through this three-argument form, which the wrapper would otherwise hand straight to the flat model. */
+    @Override
+    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+        return getQuads(state, side, rand, ModelData.EMPTY, null);
+    }
+
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType type) {
         var quads = super.getQuads(state, side, rand, data, type);

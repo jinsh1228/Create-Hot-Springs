@@ -93,11 +93,12 @@ def flume(mask):
     return elements
 
 
-def arrows(branch):
+def arrows(outlets):
+    """The inlay that points to each outlet; outlets is a mask of the ports the flume sends water out by: 1 front, 2 left, 4 right."""
     elements = []
     for direction, enabled in (
-            ('north', branch != 4), ('west', branch in (1, 3, 4)),
-            ('east', branch in (2, 3, 4))):
+            ('north', outlets & 1), ('west', outlets & 2),
+            ('east', outlets & 4)):
         if enabled:
             arrow(elements, direction)
     return elements
@@ -286,7 +287,7 @@ def generate_straight():
         for facing, angle in DIRECTIONS.items():
             parts.append({'when': {'facing': facing, **opening_states(mask, OPENINGS)},
                           'apply': model_entry(name, angle)})
-    for branch in range(5):
+    for branch in range(8):
         name = f'flume_arrow_{branch}'
         elements = arrows(branch)
         write_model('flume', name, elements, 'wood')
@@ -294,7 +295,7 @@ def generate_straight():
             parts.append({'when': {'facing': facing, 'branch': str(branch)},
                           'apply': model_entry(name, angle)})
     # The inventory shows an open, straight trough with its direction inlay.
-    elements = flume(3) + arrows(0)
+    elements = flume(3) + arrows(1)
     write_model('flume', 'flume', elements, 'wood')
     preview(ART / 'flume/flume.png', elements)
     dump(ASSETS / 'blockstates/flume.json', {'multipart': parts})
@@ -389,7 +390,7 @@ def generate_wood(wood):
     # The art record shows each wood's flume in flat colours of that wood.
     saved = {key: PALETTE[key] for key in ('planks', 'wood', 'end', 'bark')}
     PALETTE.update(dict(zip(('planks', 'wood', 'end', 'bark'), colors)))
-    preview(ART / 'flume' / f'{wood}_flume.png', flume(3) + arrows(0))
+    preview(ART / 'flume' / f'{wood}_flume.png', flume(3) + arrows(1))
     PALETTE.update(saved)
 
 

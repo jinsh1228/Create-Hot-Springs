@@ -26,7 +26,6 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> BATH_DRAIN = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_DRAIN);
     public static final DeferredItem<BlockItem> BATH_FILTER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_FILTER);
     public static final DeferredItem<BlockItem> BATH_COVER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_COVER);
-    public static final DeferredItem<BlockItem> YUBATAKE = ITEMS.registerSimpleBlockItem(HSBlocks.YUBATAKE);
     public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.registerSimpleBlockItem(HSBlocks.NOTICE_BOARD);
     public static final DeferredItem<GeothermalMeterItem> GEOTHERMAL_METER = ITEMS.registerItem("geothermal_meter", GeothermalMeterItem::new,
         new Item.Properties().stacksTo(1));

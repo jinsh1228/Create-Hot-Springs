@@ -27,8 +27,9 @@ import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringType;
-import net.createhotsprings.yubatake.YubatakeBlock;
-import net.createhotsprings.yubatake.YubatakeBlockEntity;
+import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.Settling;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,7 +49,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The additions of P4 (DESIGN.md 14): the circulation filter, bath covers, the notice board, the yubatake and its yunohana, drinking spring
+ * The additions of P4 (DESIGN.md 14): the circulation filter, bath covers, the notice board, the yunohana of the flumes, drinking spring
  * water, onsen eggs, foot baths and animals in the bath.
  */
 @GameTestHolder(CreateHotSprings.MOD_ID)
@@ -264,48 +265,45 @@ public class BathExtrasGameTests {
         });
     }
 
-    @GameTest(template = "empty", batch = "extras_yubatake", timeoutTicks = 200)
-    public static void aYubatakeCoolsSpringWaterAndGathersYunohana(GameTestHelper h) {
+    @GameTest(template = "empty", batch = "extras_yunohana_flume", timeoutTicks = 300)
+    public static void aFlumeRowGathersYunohanaAndKeepsSourceWater(GameTestHelper h) {
         var spring = sulfur(h);
-        for (int x = 0; x < 10; x++) {
-            h.setBlock(new BlockPos(x + 3, 2, 2 + 0), Blocks.AIR);
-        }
-        // Ten troughs in a row, running east.
+        // Eight flumes in a row (the most that level connections allow), running east.
         var first = new BlockPos(0, 2, 2);
-        for (int x = 0; x < 10; x++) {
-            h.setBlock(first.east(x), HSBlocks.YUBATAKE.get().defaultBlockState().setValue(YubatakeBlock.FACING, Direction.EAST));
+        for (int x = 0; x < 8; x++) {
+            h.setBlock(first.east(x), HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
         }
-        var in = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(first), Direction.WEST);
         var hot = BathGameTests.hotSpringWater(spring, 500, 371.15);
-        h.assertTrue(in.fill(hot, IFluidHandler.FluidAction.EXECUTE) == 500, "The first trough takes the water");
-        var trough = (YubatakeBlockEntity) h.getBlockEntity(first);
-        var once = trough.pass(hot, false);
-        h.assertTrue(WaterTemperature.kelvin(once) < 371.15 - 5, "One trough cools it: " + WaterTemperature.kelvin(once));
-        h.assertTrue(!once.get(HSComponents.SPRING.get()).equals(spring), "and the water loses some of its sulfur");
+        var head = (ChannelEntity) h.getBlockEntity(first);
+        h.assertTrue(head.fill(hot, 0, false) == 500, "The first flume takes the water");
 
-        h.runAfterDelay(40, () -> {
-            var last = (YubatakeBlockEntity) h.getBlockEntity(first.east(9));
-            var held = last.held();
-            h.assertTrue(held.getAmount() == 500, "The water ran down to the last trough: " + held.getAmount());
-            double kelvin = WaterTemperature.kelvin(held);
-            h.assertTrue(kelvin < 273.15 + 60 && kelvin > 273.15 + 5, "Ten troughs cooled 98 °C water to " + (kelvin - 273.15) + " °C");
-            var cooled = held.get(HSComponents.SPRING.get());
+        h.runAfterDelay(160, () -> {
+            var last = (ChannelEntity) h.getBlockEntity(first.east(7));
+            h.assertTrue(last.amount() > 0, "The water ran down to the last flume: " + last.amount());
+            var held = last.amount() > 0 ? last : (ChannelEntity) h.getBlockEntity(first.east(6));
+            var water = held.heldWater();
+            var cooled = water.get(HSComponents.SPRING.get());
             double before = SpringClassification.of(spring).totalSulfur();
             double after = SpringClassification.of(cooled).totalSulfur();
-            h.assertTrue(after < before * 0.8 && after > before * 0.5, "Some of the sulfur settled: " + before + " → " + after);
-            // Cooled in a yubatake, the water is neither added water nor heated.
-            var incoming = BathWater.Incoming.of(held).orElseThrow();
-            h.assertTrue(incoming.addedWater() == 0 && incoming.heated() == 0 && !incoming.circulated(), "Yubatake water is still source water");
+            h.assertTrue(after < before * 0.9 && after > before * 0.3, "Some of the sulfur settled: " + before + " → " + after);
+            h.assertTrue(WaterTemperature.kelvin(water) < 371.15, "and the water gave up some heat: " + WaterTemperature.kelvin(water));
+            // Run through flumes, the water is neither added water nor heated.
+            var incoming = BathWater.Incoming.of(water).orElseThrow();
+            h.assertTrue(incoming.addedWater() == 0 && incoming.heated() == 0, "Flume water is neither added water nor heated: " + incoming.addedWater() + " " + incoming.heated());
 
-            var gatherer = (YubatakeBlockEntity) h.getBlockEntity(first);
-            int passes = 0;
-            while (gatherer.yunohana() < 1 && passes < 1000) {
-                gatherer.pass(BathGameTests.hotSpringWater(spring, 1000, 371.15), true);
-                passes++;
+            var gatherer = (ChannelEntity) h.getBlockEntity(first);
+            h.assertTrue(gatherer.yunohana() == 0, "A little water leaves less than one yunohana");
+            double settled = 0;
+            int buckets = 0;
+            while (settled < Settling.SULFUR_PER_YUNOHANA && buckets < 1000) {
+                settled += Settling.pass(BathGameTests.hotSpringWater(spring, 1000, 371.15)).settled();
+                buckets++;
             }
-            h.assertTrue(passes > 10 && passes < 1000, "Sulfur water leaves yunohana on the boards after " + passes + " buckets");
+            h.assertTrue(buckets > 10 && buckets < 1000, "Sulfur water leaves a yunohana on the boards after " + buckets + " buckets");
+            gatherer.previewDeposit(settled);
+            h.assertTrue(gatherer.depositStage() == 1, "which shows on the boards");
             var yunohana = gatherer.takeYunohana();
-            h.assertTrue(yunohana.is(HSItems.YUNOHANA.get()) && yunohana.getCount() == 1, "which can be taken: " + yunohana);
+            h.assertTrue(yunohana.is(HSItems.YUNOHANA.get()) && yunohana.getCount() == 1, "and can be taken: " + yunohana);
             h.assertTrue(gatherer.yunohana() == 0, "and is gone from the boards");
             h.succeed();
         });

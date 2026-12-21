@@ -10,7 +10,6 @@ import net.createhotsprings.bath.BathCoverBlock;
 import net.createhotsprings.bath.BathDrainBlock;
 import net.createhotsprings.bath.BathFilterBlock;
 import net.createhotsprings.bath.NoticeBoardBlock;
-import net.createhotsprings.yubatake.YubatakeBlock;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.SpringVentBlock;
 import net.createhotsprings.bath.SpringColumnBlock;
@@ -42,8 +41,6 @@ public final class HSBlocks {
         .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
     public static final DeferredBlock<NoticeBoardBlock> NOTICE_BOARD = BLOCKS.register("notice_board", () -> new NoticeBoardBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).noCollission().ignitedByLava()));
-    public static final DeferredBlock<YubatakeBlock> YUBATAKE = BLOCKS.register("yubatake", () -> new YubatakeBlock(BlockBehaviour.Properties.of()
-        .mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
 
     public static final DeferredBlock<net.createhotsprings.flow.FlumeSupportBlock> FLUME_SUPPORT = BLOCKS.register("flume_support",
         () -> new net.createhotsprings.flow.FlumeSupportBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)

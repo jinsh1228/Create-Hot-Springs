@@ -148,7 +148,7 @@ public final class ChannelEffects {
         var impact = height > 0 ? pos.relative(side).below(height) : pos;
         float rate = channel.flow() / (float) ChannelEntity.INTERVAL;
         float speed = (float) Math.sqrt(rate / Math.max(1, outlets) + 2 * height);
-        // Stagger adjacent reaches and limit the number of simultaneous voices in a yubatake.
+        // Stagger adjacent reaches and limit the number of simultaneous voices in a run of flumes.
         if (now % 42 == 0 && (height > 0 || channel.gate() || level.random.nextInt(3) == 0)) {
             float volume = Mth.clamp(.055f + .09f * (float) Math.sqrt(rate) + .025f * speed, .05f, .85f);
             float pitch = Mth.clamp(.78f + speed * .085f - .009f * rate, .73f, 1.45f);

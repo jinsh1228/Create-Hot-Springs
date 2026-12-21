@@ -17,7 +17,6 @@
 | 循環ろ過器（ブロック） | [bath_filter](bath_filter/README.md) | 仮モデル・仮テクスチャ（0.5.0でゲームに組込み済み） |
 | 湯船のふた（ブロック） | [bath_cover](bath_cover/README.md) | 仮モデル・仮テクスチャ（0.5.0で組込み済み） |
 | 掲示板（ブロック） | [notice_board](notice_board/README.md) | 仮モデル・仮テクスチャ（0.5.0で組込み済み） |
-| 湯樋（ブロック） | [yubatake](yubatake/README.md) | 仮モデル・仮テクスチャ（0.5.0で組込み済み） |
 | 湯の花 | [yunohana](yunohana/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 

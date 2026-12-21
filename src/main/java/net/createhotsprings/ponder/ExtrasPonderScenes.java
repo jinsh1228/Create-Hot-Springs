@@ -14,8 +14,7 @@ import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
-import net.createhotsprings.yubatake.YubatakeBlock;
-import net.createhotsprings.yubatake.YubatakeBlockEntity;
+import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.spring.WaterTemperature;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.scene.SceneBuilder;
@@ -33,7 +32,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
  * The additions of 0.5.0: the circulation filter, bath covers and the notice board, foot baths, eggs and animals (the bath_extras storyboard:
- * the 3×3 bath with a filter loop beside it), and the yubatake (five troughs in a row).
+ * the 3×3 bath with a filter loop beside it), and the yunohana of the flumes (six flumes in a row).
  */
 public final class ExtrasPonderScenes {
     private static final BlockPos SPOUT = new BlockPos(3, 2, 3);
@@ -232,30 +231,27 @@ public final class ExtrasPonderScenes {
         scene.markAsFinished();
     }
 
-    public static void yubatake(SceneBuilder builder, SceneBuildingUtil util) {
+    /** A row of six flumes with sulfur water running through: it cools on the way and leaves yunohana on the boards. */
+    public static void yunohana(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
-        scene.title("yubatake", "Cooling spring water in a yubatake");
+        scene.title("yunohana", "Yunohana in the flumes");
         scene.configureBasePlate(0, 0, 7);
         scene.showBasePlate();
         scene.idle(10);
-        scene.world().showSection(util.select().fromTo(0, 1, 2, 6, 1, 2), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 5, 1, 2), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showText(110)
-            .text("Yubatake troughs are open wooden channels. Each passes its water on to the block it faces: lay them in a row.")
+            .text("Spring water runs along flumes without any power. Lay them in a row and it flows from one to the next.")
             .pointAt(util.vector().topOf(new BlockPos(1, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(120);
 
-        FluidStack[] flowing = {water(SULFUR, 500, 368.15)};
-        for (int x = 1; x <= 5; x++) {
-            var pos = new BlockPos(x, 1, 2);
-            scene.world().modifyBlockEntity(pos, YubatakeBlockEntity.class, trough -> {
-                trough.inlet().fill(flowing[0], IFluidHandler.FluidAction.EXECUTE);
-                flowing[0] = trough.held();
-            });
+        for (int x = 0; x <= 5; x++) {
+            double kelvin = 368.15 - x * 4.5;
+            scene.world().modifyBlockEntity(new BlockPos(x, 1, 2), ChannelEntity.class, flume -> flume.preview(kelvin, 12, -1, -1, -1));
             scene.idle(8);
         }
         scene.overlay().showText(130)
-            .text("Each trough cools the water by a tenth of its difference from the air. Ten troughs bring 95 °C water down to about 43 °C on a 15 °C day.")
+            .text("It gives its heat to the air on the way: the longer the run and the slower the stream, the cooler it gets.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(120)
@@ -264,21 +260,22 @@ public final class ExtrasPonderScenes {
         scene.idle(130);
 
         for (int stage = 1; stage <= 3; stage++) {
-            int deposit = stage;
-            scene.world().modifyBlocks(util.select().fromTo(1, 1, 2, 5, 1, 2), state -> state.setValue(YubatakeBlock.DEPOSIT, deposit), false);
+            double mg = stage == 1 ? 50 : stage == 2 ? 350 : 800;
+            for (int x = 0; x <= 5; x++) {
+                scene.world().modifyBlockEntity(new BlockPos(x, 1, 2), ChannelEntity.class, flume -> flume.previewDeposit(mg));
+            }
             scene.idle(15);
         }
         scene.overlay().showText(130)
-            .text("Sulfur water leaves yunohana, the flowers of sulfur, on the boards. Use an empty hand on a trough to gather them.")
+            .text("Sulfur water leaves yunohana, the flowers of sulfur, on the boards of each flume it runs through. Use an empty hand on a flume to gather them.")
             .pointAt(util.vector().topOf(new BlockPos(2, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(80);
-        scene.overlay().showControls(util.vector().topOf(new BlockPos(2, 1, 2)), Pointing.DOWN, 50).rightClick()
-            .withItem(new ItemStack(HSItems.YUNOHANA.get()));
-        scene.world().modifyBlock(new BlockPos(2, 1, 2), state -> state.setValue(YubatakeBlock.DEPOSIT, 0), false);
+        scene.overlay().showControls(util.vector().topOf(new BlockPos(2, 1, 2)), Pointing.DOWN, 50).rightClick();
+        scene.world().modifyBlockEntity(new BlockPos(2, 1, 2), ChannelEntity.class, flume -> flume.previewDeposit(0));
         scene.idle(60);
         scene.overlay().showText(130)
             .text("Use yunohana on a bath spout to dissolve them in the water as a bath additive: 20 mg of sulfur each. The spout posts a bath additive.")
-            .pointAt(util.vector().topOf(new BlockPos(6, 1, 2))).placeNearTarget().attachKeyFrame();
+            .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
     }
