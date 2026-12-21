@@ -301,6 +301,7 @@ public final class Bathing {
         state.conditions = conditions;
         state.full |= !foot;
         whileIn(player, state, conditions, before, state.soakTicks, foot);
+        net.createhotsprings.sauna.Totonou.plunge(player, conditions, ticks, now, foot);
     }
 
     /**

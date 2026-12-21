@@ -56,6 +56,20 @@ public final class HSBlocks {
     public static final DeferredBlock<VentilationFanBlock> VENTILATION_FAN = BLOCKS.register("ventilation_fan",
         () -> new VentilationFanBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2).sound(SoundType.METAL)));
 
+    /** The stove of a sauna: burns fuel, heats the room around it and makes steam from water thrown on its stones. */
+    public static final DeferredBlock<net.createhotsprings.sauna.SaunaStoveBlock> SAUNA_STOVE = BLOCKS.register("sauna_stove",
+        () -> new net.createhotsprings.sauna.SaunaStoveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 6.0f)
+            .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(net.createhotsprings.sauna.SaunaStoveBlock.LIT) ? 13 : 0)));
+    /** The wall thermometer of a sauna, which shows the heat of the room in front of it. */
+    public static final DeferredBlock<net.createhotsprings.sauna.SaunaThermometerBlock> SAUNA_THERMOMETER = BLOCKS.register("sauna_thermometer",
+        () -> new net.createhotsprings.sauna.SaunaThermometerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6f)
+            .sound(SoundType.WOOD).noOcclusion()));
+
+    /** The reclining chair for resting outdoors after a cold bath. */
+    public static final DeferredBlock<net.createhotsprings.sauna.RestChairBlock> REST_CHAIR = BLOCKS.register("rest_chair",
+        () -> new net.createhotsprings.sauna.RestChairBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f)
+            .sound(SoundType.WOOD).noOcclusion()));
+
     public static final DeferredBlock<VibraBlock> VIBRA = BLOCKS.register("vibra", () -> new VibraBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.METAL).strength(2.5f, 6).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 

@@ -53,6 +53,7 @@ public class CreateHotSprings {
         HSCreativeTabs.register(modEventBus);
         HSRecipes.register(modEventBus);
         HSMobEffects.register(modEventBus);
+        net.createhotsprings.registry.HSEntities.register(modEventBus);
         HSAttachments.register(modEventBus);
         if (hasCreate()) {
             HSDisplaySources.register(modEventBus);
@@ -62,6 +63,7 @@ public class CreateHotSprings {
                 event.register(net.createhotsprings.gametest.CreatePumpGameTests.class);
             });
         }
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Inspectable::inspect);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.BathFurniture::seatTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.item.SpringMeterItem::inspect);

@@ -17,6 +17,7 @@
     "create_hot_springs:corner_bath_outlet",
     "create_hot_springs:granite_corner_bath_outlet",
     "create_hot_springs:diorite_corner_bath_outlet",
-    "create_hot_springs:stone_lantern"
+    "create_hot_springs:stone_lantern",
+    "create_hot_springs:sauna_stove"
   ]
 }

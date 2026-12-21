@@ -373,7 +373,7 @@ public class BathExtrasGameTests {
         var manager = h.getLevel().getServer().getAdvancements();
         for (var name : java.util.List.of("root", "survey", "well", "hand_pump", "sample", "analysis", "drink", "bad_water", "lightness",
             "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "vibra", "warmth", "refreshed",
-            "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk")) {
+            "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou")) {
             var advancement = manager.get(net.createhotsprings.CreateHotSprings.id(name));
             h.assertTrue(advancement != null, "The advancement " + name + " loads");
             h.assertTrue(advancement.value().parent().isPresent() == !name.equals("root"), "and only the root has no parent: " + name);

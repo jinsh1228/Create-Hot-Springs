@@ -60,6 +60,8 @@
     "create_hot_springs:shishi_odoshi",
     "create_hot_springs:men_noren",
     "create_hot_springs:women_noren",
-    "create_hot_springs:yumori_basket"
+    "create_hot_springs:yumori_basket",
+    "create_hot_springs:sauna_thermometer",
+    "create_hot_springs:rest_chair"
   ]
 }

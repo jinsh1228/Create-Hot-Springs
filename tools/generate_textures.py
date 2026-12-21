@@ -651,6 +651,56 @@ def effect_lightness():
     ], dict(EFFECT, c=(184, 224, 122), C=(224, 246, 190), b=(120, 150, 70)))
 
 
+def sauna_stones(hot):
+    """The pile of stones on a sauna stove: rounded pebbles in grey, glowing red-orange between them when the stove is lit."""
+    image = Image.new("RGBA", (16, 16), (60, 58, 58, 255) if not hot else (150, 52, 24, 255))
+    centres = [(3, 3), (10, 2), (6, 7), (13, 8), (2, 11), (9, 12), (14, 14), (5, 15)]
+    for cx, cy in centres:
+        for y in range(16):
+            for x in range(16):
+                d = (x - cx) ** 2 + (y - cy) ** 2
+                if d <= 7:
+                    shade = STONE["l"] if d <= 2 else STONE["m"] if d <= 4 else STONE["d"]
+                    if hot and d > 4:
+                        shade = (214, 92, 40)
+                    elif hot and d > 2:
+                        shade = (178, 108, 84)
+                    image.putpixel((x, y), shade + (255,))
+    return image
+
+
+def sauna_stove_door(lit):
+    """A steel stove door with a small window onto the fire: dark when out, orange when burning."""
+    image = plate(STEEL, rivets=True, seam=False)
+    for y in range(4, 12):
+        for x in range(4, 12):
+            edge = x in (4, 11) or y in (4, 11)
+            if edge:
+                image.putpixel((x, y), STEEL["k"] + (255,))
+            else:
+                glow = (250, 170, 60) if (x + y) % 3 else (255, 220, 120)
+                image.putpixel((x, y), (glow if lit else (30, 28, 28)) + (255,))
+    for x in range(5, 11):
+        image.putpixel((x, 13), STEEL["k"] + (255,))
+    return image
+
+
+def effect_totonou():
+    """Totonou, the calm after a sauna, a cold bath and a rest: a still ring of cool water round a clear centre."""
+    image = Image.new("RGBA", (18, 18), (0, 0, 0, 0))
+    cx = cy = 8.5
+    for y in range(18):
+        for x in range(18):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** .5
+            if d <= 2.2:
+                image.putpixel((x, y), (250, 252, 255, 255))
+            elif 4.6 <= d <= 6:
+                image.putpixel((x, y), (96, 196, 214, 255) if x + y > 17 else (150, 226, 236, 255))
+            elif 7.2 <= d <= 8.3:
+                image.putpixel((x, y), (60, 140, 170, 255))
+    return image
+
+
 SINTER = {"k": (150, 138, 112), "d": (196, 186, 160), "m": (226, 220, 200), "l": (240, 236, 222), "h": (250, 248, 240),
           "o": (196, 120, 60), "O": (220, 156, 84), "y": (226, 206, 96), "Y": (244, 230, 140)}
 
@@ -804,6 +854,12 @@ TEXTURES = {
     "block/spring_vent_side": ("spring_vent", spring_vent_side),
     "block/spring_vent_front": ("spring_vent", spring_vent_front),
     "block/spring_vent_top": ("spring_vent", spring_vent_top),
+    "block/sauna_stove_side": ("sauna_stove", lambda: plate(STEEL, rivets=True, seam=False)),
+    "block/sauna_stove_door": ("sauna_stove", lambda: sauna_stove_door(False)),
+    "block/sauna_stove_door_lit": ("sauna_stove", lambda: sauna_stove_door(True)),
+    "block/sauna_stones": ("sauna_stove", lambda: sauna_stones(False)),
+    "block/sauna_stones_hot": ("sauna_stove", lambda: sauna_stones(True)),
+    "mob_effect/totonou": ("bath_effects", effect_totonou),
 }
 
 for path, (art, make) in TEXTURES.items():
