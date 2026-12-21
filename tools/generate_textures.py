@@ -465,12 +465,12 @@ def yunohana_block():
 
 
 def yunohana_crust():
-    """The crust on the boards of a flume, drawn at the flume's own pixel size: irregular one-pixel flecks of pale and sulfur yellow."""
+    """The crust on the boards of a flume, at the flume's own pixel size: a calm pale yellow with a few lighter and darker flecks."""
     image = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            n = (x * 71 + y * 113 + (x ^ y) * 37 + (x * y) % 7 * 19) % 29
-            shade = "Y" if n < 6 else "y" if n < 17 else "o" if n < 25 else "s"
+            n = (x * 71 + y * 113 + (x ^ y) * 37 + (x * y) % 7 * 19) % 31
+            shade = "Y" if n < 3 else "o" if n > 27 else "y"
             image.putpixel((x, y), CRYSTAL[shade] + (255,))
     return image
 

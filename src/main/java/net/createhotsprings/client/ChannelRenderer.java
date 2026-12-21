@@ -227,7 +227,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float top = (base + height[x][z]) / 16;
                 // Each four-pixel cell takes an irregular one of four yellow-white tones, whatever its height, so the crust has no regular pattern.
                 long mix = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
-                int tone = 225 + (int) ((mix >>> 40) % 3) * 10;
+                int tone = 238 + (int) ((mix >>> 40) % 2) * 8;
                 int topColor = 0xff000000 | tone << 16 | tone << 8 | tone;
                 float x0 = x / (float) g;
                 float x1 = (x + 1) / (float) g;
