@@ -16,7 +16,7 @@ public final class Settling {
     /** Shares of the gases that leave, of the iron(II) that oxidises and of the sulfur that settles, per flume. */
     public static final double GAS_ESCAPE = 0.05;
     public static final double FERROUS_OXIDISED = 0.02;
-    public static final double SULFUR_SETTLED = 0.03;
+    public static final double SULFUR_SETTLED = 0.003;
     /** mg of settled sulfur that make one yunohana, and the most a flume holds. */
     public static final double SULFUR_PER_YUNOHANA = 50;
     public static final int MAX_YUNOHANA = 16;
