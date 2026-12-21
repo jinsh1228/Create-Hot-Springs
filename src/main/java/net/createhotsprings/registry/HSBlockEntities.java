@@ -27,6 +27,10 @@ public final class HSBlockEntities {
             ? Goggles.makeWellhead(pos, state) : new WellheadBlockEntity(pos, state), HSBlocks.WELLHEAD.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<net.createhotsprings.sauna.SaunaStoveBlockEntity>> SAUNA_STOVE = TYPES.register("sauna_stove",
+        () -> BlockEntityType.Builder.of(net.createhotsprings.sauna.SaunaStoveBlockEntity::new, HSBlocks.SAUNA_STOVE.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<net.createhotsprings.well.WellHandleBlockEntity>> WELL_HANDLE = TYPES.register("well_handle",
         () -> BlockEntityType.Builder.of(net.createhotsprings.well.WellHandleBlockEntity::new, HSBlocks.WELL_HANDLE.get()).build(null));
 

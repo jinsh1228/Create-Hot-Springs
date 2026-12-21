@@ -1,0 +1,26 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "shots": [
+    {
+      "name": "ponder-sauna",
+      "ponder": {
+        "id": "create_hot_springs:sauna_stove"
+      },
+      "openWait": 40,
+      "wait": 250,
+      "width": 900,
+      "output": "docs/images/ponder-sauna.png"
+    },
+    {
+      "name": "ponder-totonou",
+      "ponder": {
+        "id": "create_hot_springs:rest_chair"
+      },
+      "openWait": 40,
+      "wait": 250,
+      "width": 900,
+      "output": "docs/images/ponder-totonou.png"
+    }
+  ]
+}

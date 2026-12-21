@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S  ",
+    "SPS",
+    "S S"
+  ],
+  "key": {
+    "S": {"item": "minecraft:stick"},
+    "P": {"item": "minecraft:birch_planks"}
+  },
+  "result": {"id": "create_hot_springs:rest_chair", "count": 1}
+}

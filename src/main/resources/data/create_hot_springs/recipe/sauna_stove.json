@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "IFI",
+    "BBB"
+  ],
+  "key": {
+    "C": {"item": "minecraft:cobblestone"},
+    "I": {"item": "minecraft:iron_ingot"},
+    "F": {"item": "minecraft:furnace"},
+    "B": {"item": "minecraft:stone_bricks"}
+  },
+  "result": {"id": "create_hot_springs:sauna_stove", "count": 1}
+}

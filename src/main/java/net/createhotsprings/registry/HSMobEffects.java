@@ -44,6 +44,11 @@ public final class HSMobEffects {
     public static final DeferredHolder<MobEffect, MobEffect> BEAUTY = EFFECTS.register("beauty",
         () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xFFAFBA) { });
 
+    /** ととのい, from a sauna, a cold bath and a rest outdoors (see {@code Totonou}): a slow healing and a little speed. */
+    public static final DeferredHolder<MobEffect, MobEffect> TOTONOU = EFFECTS.register("totonou",
+        () -> new net.createhotsprings.effect.TotonouEffect().addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.totonou"), 0.1,
+            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     private HSMobEffects() { }
 
     public static void register(IEventBus bus) {

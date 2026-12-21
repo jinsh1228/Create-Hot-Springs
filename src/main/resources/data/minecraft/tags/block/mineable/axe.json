@@ -46,6 +46,8 @@
     "create_hot_springs:cherry_shower_spout",
     "create_hot_springs:bamboo_shower_spout",
     "create_hot_springs:crimson_shower_spout",
-    "create_hot_springs:warped_shower_spout"
+    "create_hot_springs:warped_shower_spout",
+    "create_hot_springs:sauna_thermometer",
+    "create_hot_springs:rest_chair"
   ]
 }

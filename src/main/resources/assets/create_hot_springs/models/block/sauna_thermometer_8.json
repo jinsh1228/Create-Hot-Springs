@@ -1,0 +1,242 @@
+{
+  "textures": {
+    "particle": "minecraft:block/spruce_planks",
+    "plank": "minecraft:block/spruce_planks",
+    "glass": "minecraft:block/glass",
+    "mercury": "minecraft:block/red_concrete",
+    "mark": "minecraft:block/black_concrete"
+  },
+  "elements": [
+    {
+      "name": "board",
+      "from": [
+        3,
+        1,
+        14
+      ],
+      "to": [
+        13,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plank"
+        },
+        "south": {
+          "texture": "#plank"
+        },
+        "east": {
+          "texture": "#plank"
+        },
+        "west": {
+          "texture": "#plank"
+        },
+        "up": {
+          "texture": "#plank"
+        },
+        "down": {
+          "texture": "#plank"
+        }
+      }
+    },
+    {
+      "name": "tube",
+      "from": [
+        7,
+        3,
+        13.4
+      ],
+      "to": [
+        9,
+        13.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glass"
+        },
+        "south": {
+          "texture": "#glass"
+        },
+        "east": {
+          "texture": "#glass"
+        },
+        "west": {
+          "texture": "#glass"
+        },
+        "up": {
+          "texture": "#glass"
+        },
+        "down": {
+          "texture": "#glass"
+        }
+      }
+    },
+    {
+      "name": "mercury",
+      "from": [
+        7.6,
+        3.5,
+        13.6
+      ],
+      "to": [
+        8.4,
+        13.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mercury"
+        },
+        "south": {
+          "texture": "#mercury"
+        },
+        "east": {
+          "texture": "#mercury"
+        },
+        "west": {
+          "texture": "#mercury"
+        },
+        "up": {
+          "texture": "#mercury"
+        },
+        "down": {
+          "texture": "#mercury"
+        }
+      }
+    },
+    {
+      "name": "bulb",
+      "from": [
+        7,
+        2,
+        13.4
+      ],
+      "to": [
+        9,
+        3.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mercury"
+        },
+        "south": {
+          "texture": "#mercury"
+        },
+        "east": {
+          "texture": "#mercury"
+        },
+        "west": {
+          "texture": "#mercury"
+        },
+        "up": {
+          "texture": "#mercury"
+        },
+        "down": {
+          "texture": "#mercury"
+        }
+      }
+    },
+    {
+      "name": "mark_0",
+      "from": [
+        9.5,
+        5,
+        13.7
+      ],
+      "to": [
+        11.5,
+        5.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mark"
+        },
+        "south": {
+          "texture": "#mark"
+        },
+        "east": {
+          "texture": "#mark"
+        },
+        "west": {
+          "texture": "#mark"
+        },
+        "up": {
+          "texture": "#mark"
+        },
+        "down": {
+          "texture": "#mark"
+        }
+      }
+    },
+    {
+      "name": "mark_1",
+      "from": [
+        9.5,
+        8,
+        13.7
+      ],
+      "to": [
+        11.5,
+        8.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mark"
+        },
+        "south": {
+          "texture": "#mark"
+        },
+        "east": {
+          "texture": "#mark"
+        },
+        "west": {
+          "texture": "#mark"
+        },
+        "up": {
+          "texture": "#mark"
+        },
+        "down": {
+          "texture": "#mark"
+        }
+      }
+    },
+    {
+      "name": "mark_2",
+      "from": [
+        9.5,
+        11,
+        13.7
+      ],
+      "to": [
+        11.5,
+        11.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mark"
+        },
+        "south": {
+          "texture": "#mark"
+        },
+        "east": {
+          "texture": "#mark"
+        },
+        "west": {
+          "texture": "#mark"
+        },
+        "up": {
+          "texture": "#mark"
+        },
+        "down": {
+          "texture": "#mark"
+        }
+      }
+    }
+  ]
+}

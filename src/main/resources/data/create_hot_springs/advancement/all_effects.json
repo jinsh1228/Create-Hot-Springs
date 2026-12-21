@@ -87,6 +87,14 @@
           "create_hot_springs:happiness": {}
         }
       }
+    },
+    "totonou": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "create_hot_springs:totonou": {}
+        }
+      }
     }
   },
   "requirements": [
@@ -116,6 +124,9 @@
     ],
     [
       "happiness"
+    ],
+    [
+      "totonou"
     ]
   ]
 }

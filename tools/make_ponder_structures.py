@@ -439,7 +439,26 @@ def timber():
     return s
 
 
-STORYBOARDS = {"vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+def sauna():
+    """A 3x3 sauna of spruce planks with a stove, a thermometer on its west wall and a doorway on the east, and a rest chair outside."""
+    s = Structure(10, 5, 7)
+    for x in range(10):
+        for z in range(7):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            for y in (1, 2):
+                edge = x in (1, 5) or z in (1, 5)
+                if edge and not (x == 5 and z == 3):
+                    s.block(x, y, z, "minecraft:spruce_planks")
+            s.block(x, 3, z, "minecraft:spruce_planks")
+    s.block(3, 1, 4, "create_hot_springs:sauna_stove", facing="north", lit="false")
+    s.block(2, 2, 3, "create_hot_springs:sauna_thermometer", facing="east", level="0")
+    s.block(8, 1, 3, "create_hot_springs:rest_chair", facing="west")
+    return s
+
+
+STORYBOARDS = {"sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():
