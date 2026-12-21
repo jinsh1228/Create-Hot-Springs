@@ -56,6 +56,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("timber", TimberPonderScenes::timber);
         helper.forComponents(CreateHotSprings.id("spring_vent"))
             .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
+        helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))
+            .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
     }
 
     private static ResourceLocation[] timber() {

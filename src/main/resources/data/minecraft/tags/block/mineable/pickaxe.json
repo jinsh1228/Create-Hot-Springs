@@ -6,6 +6,7 @@
     "create_hot_springs:bath_drain",
     "create_hot_springs:bath_filter",
     "create_hot_springs:yunohana_block",
-    "create_hot_springs:yunohana_cluster"
+    "create_hot_springs:yunohana_cluster",
+    "create_hot_springs:hydrothermal_vent"
   ]
 }

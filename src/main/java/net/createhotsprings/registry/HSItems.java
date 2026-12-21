@@ -25,6 +25,7 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> WELLHEAD = ITEMS.registerSimpleBlockItem(HSBlocks.WELLHEAD);
     public static final DeferredItem<BlockItem> BATH_SPOUT = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_SPOUT);
     public static final DeferredItem<BlockItem> SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_VENT);
+    public static final DeferredItem<BlockItem> HYDROTHERMAL_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.HYDROTHERMAL_VENT);
     public static final DeferredItem<BlockItem> YUNOHANA_BLOCK = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_BLOCK);
     public static final DeferredItem<BlockItem> YUNOHANA_CLUSTER = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_CLUSTER);
     public static final DeferredItem<BlockItem> VENTILATION_FAN = ITEMS.registerSimpleBlockItem(HSBlocks.VENTILATION_FAN);

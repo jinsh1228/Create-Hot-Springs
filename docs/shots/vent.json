@@ -1,0 +1,45 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "time set 1500",
+    "weather clear",
+    "fill -22 -61 -22 38 -61 38 minecraft:gravel",
+    "fill -22 -60 -22 38 -53 38 minecraft:water",
+    "fill -22 -52 -22 38 -45 38 minecraft:water",
+    "fill -22 -44 -22 38 -37 38 minecraft:water",
+    "effect give @a minecraft:night_vision infinite 0 true"
+  ],
+  "hydrothermalVent": [
+    8,
+    -60,
+    8
+  ],
+  "setupWait": 120,
+  "shots": [
+    {
+      "name": "hydrothermal-vent",
+      "camera": [
+        14.5,
+        -58,
+        19,
+        151,
+        -19
+      ],
+      "wait": 140,
+      "width": 1100,
+      "output": "docs/images/hydrothermal-vent.png"
+    },
+    {
+      "name": "ponder-hydrothermal-vent",
+      "ponder": {
+        "id": "create_hot_springs:hydrothermal_vent",
+        "time": 320
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-hydrothermal-vent.png"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 package net.createhotsprings.item;
+import net.createhotsprings.worldgen.HydrothermalVentBlock;
 
 import java.util.ArrayList;
 
@@ -42,7 +43,17 @@ public final class SpringMeterItem extends Item {
         if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getItemStack().getItem() instanceof SpringMeterItem meter)) {
             return;
         }
-        meter.read(event.getLevel(), event.getEntity());
+        var state = event.getLevel().getBlockState(event.getPos());
+        if (!meter.analyze && state.getBlock() instanceof HydrothermalVentBlock) {
+            if (!event.getLevel().isClientSide) {
+                var message = HydrothermalVentBlock.open(event.getLevel(), event.getPos().above())
+                    ? Component.translatable("create_hot_springs.vent.temperature", HydrothermalVentBlock.celsius(state))
+                    : Component.translatable("create_hot_springs.vent.inactive");
+                event.getEntity().displayClientMessage(message, true);
+            }
+        } else {
+            meter.read(event.getLevel(), event.getEntity());
+        }
         event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         event.setCanceled(true);
     }
