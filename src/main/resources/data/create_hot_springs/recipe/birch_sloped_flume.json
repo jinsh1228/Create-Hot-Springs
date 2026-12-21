@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "F"
+  ],
+  "key": {
+    "F": {
+      "item": "create_hot_springs:birch_flume"
+    }
+  },
+  "result": {
+    "id": "create_hot_springs:birch_sloped_flume",
+    "count": 1
+  }
+}

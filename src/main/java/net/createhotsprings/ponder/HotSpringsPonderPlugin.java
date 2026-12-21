@@ -1,6 +1,10 @@
 package net.createhotsprings.ponder;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.FlumeWood;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -17,16 +21,16 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
 
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(CreateHotSprings.id("sloped_flume"), CreateHotSprings.id("half_sloped_flume"), CreateHotSprings.id("flume"))
+        helper.forComponents(plus(woods("sloped_flume", "half_sloped_flume", "flume")))
             .addStoryBoard("slopes", FlowScenes::slopes);
-        helper.forComponents(CreateHotSprings.id("flume"), CreateHotSprings.id("sluice_gate"))
+        helper.forComponents(plus(woods("flume"), "sluice_gate"))
             .addStoryBoard("flumes", FlowScenes::flumes);
-        helper.forComponents(CreateHotSprings.id("spring_heater"), CreateHotSprings.id("flume"))
+        helper.forComponents(plus(woods("flume"), "spring_heater"))
             .addStoryBoard("heater", FlowScenes::heater);
         helper.forComponents(CreateHotSprings.id("wellhead"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("hot_spring_sample"),
                 CreateHotSprings.id("analysis_sheet"))
             .addStoryBoard("wellhead", WellheadPonderScenes::well);
-        helper.forComponents(CreateHotSprings.id("wellhead"), CreateHotSprings.id("flume"), CreateHotSprings.id("flume_paddle"))
+        helper.forComponents(plus(woods("flume"), "wellhead", "flume_paddle"))
             .addStoryBoard("pressure", FlowScenes::pressure);
         helper.forComponents(CreateHotSprings.id("bath_spout"), CreateHotSprings.id("bath_drain"))
             .addStoryBoard("bath", BathPonderScenes::bath)
@@ -44,5 +48,25 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("yubatake", ExtrasPonderScenes::yubatake);
         helper.forComponents(CreateHotSprings.id("spring_vent"))
             .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
+    }
+
+    /** The ids of the flumes of every wood for each device named; every wood opens the same scenes as the spruce flume. */
+    private static List<ResourceLocation> woods(String... devices) {
+        var ids = new ArrayList<ResourceLocation>();
+        for (var device : devices) {
+            for (var wood : FlumeWood.values()) {
+                ids.add(FlumeWood.id(wood, device));
+            }
+        }
+        return ids;
+    }
+
+    /** The ids given, then the extra ids of the mod. */
+    private static ResourceLocation[] plus(List<ResourceLocation> ids, String... extra) {
+        var all = new ArrayList<>(ids);
+        for (var id : extra) {
+            all.add(CreateHotSprings.id(id));
+        }
+        return all.toArray(ResourceLocation[]::new);
     }
 }

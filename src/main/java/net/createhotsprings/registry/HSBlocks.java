@@ -1,8 +1,11 @@
 package net.createhotsprings.registry;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.ChannelBlock;
-import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.bath.BathCoverBlock;
 import net.createhotsprings.bath.BathDrainBlock;
 import net.createhotsprings.bath.BathFilterBlock;
@@ -45,12 +48,25 @@ public final class HSBlocks {
     public static final DeferredBlock<net.createhotsprings.flow.FlumeSupportBlock> FLUME_SUPPORT = BLOCKS.register("flume_support",
         () -> new net.createhotsprings.flow.FlumeSupportBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
             .strength(2).sound(SoundType.WOOD).noOcclusion()));
-    public static final DeferredBlock<ChannelBlock> FLUME = BLOCKS.register("flume", () ->
-        new ChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
-    public static final DeferredBlock<ChannelBlock.Slope> SLOPED_FLUME = BLOCKS.register("sloped_flume", () ->
-        new ChannelBlock.Slope(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
-    public static final DeferredBlock<ChannelBlock.HalfSlope> HALF_SLOPED_FLUME = BLOCKS.register("half_sloped_flume", () ->
-        new ChannelBlock.HalfSlope(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
+    /** Flumes of every wood, by wood. The spruce ones are the original {@code flume}, {@code sloped_flume} and {@code half_sloped_flume}. */
+    public static final Map<FlumeWood, DeferredBlock<ChannelBlock>> FLUMES = new EnumMap<>(FlumeWood.class);
+    public static final Map<FlumeWood, DeferredBlock<ChannelBlock.Slope>> SLOPED_FLUMES = new EnumMap<>(FlumeWood.class);
+    public static final Map<FlumeWood, DeferredBlock<ChannelBlock.HalfSlope>> HALF_SLOPED_FLUMES = new EnumMap<>(FlumeWood.class);
+
+    static {
+        for (var wood : FlumeWood.values()) {
+            FLUMES.put(wood, BLOCKS.register(wood.blockName("flume"), () ->
+                new ChannelBlock(flumeProperties(), wood)));
+            SLOPED_FLUMES.put(wood, BLOCKS.register(wood.blockName("sloped_flume"), () ->
+                new ChannelBlock.Slope(flumeProperties(), wood)));
+            HALF_SLOPED_FLUMES.put(wood, BLOCKS.register(wood.blockName("half_sloped_flume"), () ->
+                new ChannelBlock.HalfSlope(flumeProperties(), wood)));
+        }
+    }
+
+    public static final DeferredBlock<ChannelBlock> FLUME = FLUMES.get(FlumeWood.SPRUCE);
+    public static final DeferredBlock<ChannelBlock.Slope> SLOPED_FLUME = SLOPED_FLUMES.get(FlumeWood.SPRUCE);
+    public static final DeferredBlock<ChannelBlock.HalfSlope> HALF_SLOPED_FLUME = HALF_SLOPED_FLUMES.get(FlumeWood.SPRUCE);
     public static final DeferredBlock<ChannelBlock.Gate> SLUICE_GATE = BLOCKS.register("sluice_gate", () ->
         new ChannelBlock.Gate(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<ChannelBlock.Heater> SPRING_HEATER = BLOCKS.register("spring_heater", () ->
@@ -62,6 +78,10 @@ public final class HSBlocks {
     public static final DeferredBlock<SpringColumnBlock> SPRING_COLUMN = BLOCKS.register("spring_column", () ->
         new SpringColumnBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollission().noOcclusion()
             .liquid().noLootTable().replaceable().strength(100.0f)));
+
+    private static BlockBehaviour.Properties flumeProperties() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion();
+    }
 
     private HSBlocks() { }
 

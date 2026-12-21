@@ -74,4 +74,5 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水と飛沫、加熱器（`-Pstandalone`） |
 | `docs/shots/pool.json` | 通常のワールド（シード1）で見つけた野湯の全景、湧出口のゴーグル、湧出口・湯どい・加熱器のPonder |
+| `docs/shots/flume-woods.json` | 11種の木材の湯どい・ふたを掛けた湯どい・斜め湯どいの比較（`-Pstandalone`） |
 | `docs/shots/extras.json` | 湯畑（湯樋）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯樋のゴーグル、湯樋と循環ろ過器のPonder |

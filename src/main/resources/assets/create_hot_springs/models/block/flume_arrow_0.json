@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "minecraft:block/stripped_spruce_log",
-    "iron": "minecraft:block/iron_block"
+    "bark": "minecraft:block/spruce_log"
   },
   "elements": [
     {
@@ -18,22 +18,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     },
@@ -50,22 +50,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     },
@@ -82,22 +82,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     },
@@ -114,22 +114,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     },
@@ -146,22 +146,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     },
@@ -178,22 +178,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     },
@@ -210,22 +210,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     },
@@ -242,22 +242,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "up": {
-          "texture": "#iron"
+          "texture": "#bark"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#bark"
         }
       }
     }

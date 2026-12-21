@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,open_front=false,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_0"
+    },
+    "facing=east,open_front=false,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_0",
+      "y": 90
+    },
+    "facing=south,open_front=false,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_0",
+      "y": 180
+    },
+    "facing=west,open_front=false,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_0",
+      "y": 270
+    },
+    "facing=north,open_front=true,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_1"
+    },
+    "facing=east,open_front=true,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_1",
+      "y": 90
+    },
+    "facing=south,open_front=true,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_1",
+      "y": 180
+    },
+    "facing=west,open_front=true,open_back=false,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_1",
+      "y": 270
+    },
+    "facing=north,open_front=false,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_2"
+    },
+    "facing=east,open_front=false,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_2",
+      "y": 90
+    },
+    "facing=south,open_front=false,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_2",
+      "y": 180
+    },
+    "facing=west,open_front=false,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_mask_2",
+      "y": 270
+    },
+    "facing=north,open_front=true,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume"
+    },
+    "facing=east,open_front=true,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume",
+      "y": 90
+    },
+    "facing=south,open_front=true,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume",
+      "y": 180
+    },
+    "facing=west,open_front=true,open_back=true,upper=false": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume",
+      "y": 270
+    },
+    "facing=north,open_front=false,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_0"
+    },
+    "facing=east,open_front=false,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_0",
+      "y": 90
+    },
+    "facing=south,open_front=false,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_0",
+      "y": 180
+    },
+    "facing=west,open_front=false,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_0",
+      "y": 270
+    },
+    "facing=north,open_front=true,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_1"
+    },
+    "facing=east,open_front=true,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_1",
+      "y": 90
+    },
+    "facing=south,open_front=true,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_1",
+      "y": 180
+    },
+    "facing=west,open_front=true,open_back=false,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_1",
+      "y": 270
+    },
+    "facing=north,open_front=false,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_2"
+    },
+    "facing=east,open_front=false,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_2",
+      "y": 90
+    },
+    "facing=south,open_front=false,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_2",
+      "y": 180
+    },
+    "facing=west,open_front=false,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper_mask_2",
+      "y": 270
+    },
+    "facing=north,open_front=true,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper"
+    },
+    "facing=east,open_front=true,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper",
+      "y": 90
+    },
+    "facing=south,open_front=true,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper",
+      "y": 180
+    },
+    "facing=west,open_front=true,open_back=true,upper=true": {
+      "model": "create_hot_springs:block/dark_oak_half_sloped_flume_upper",
+      "y": 270
+    }
+  }
+}

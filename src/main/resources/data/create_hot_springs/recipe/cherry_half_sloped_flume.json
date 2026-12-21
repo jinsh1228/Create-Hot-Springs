@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S"
+  ],
+  "key": {
+    "S": {
+      "item": "create_hot_springs:cherry_sloped_flume"
+    }
+  },
+  "result": {
+    "id": "create_hot_springs:cherry_half_sloped_flume",
+    "count": 2
+  }
+}

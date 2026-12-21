@@ -1,0 +1,10 @@
+{
+  "parent": "create_hot_springs:block/flume_mask_5",
+  "textures": {
+    "particle": "minecraft:block/stripped_bamboo_block",
+    "wood": "minecraft:block/stripped_bamboo_block",
+    "end": "minecraft:block/stripped_bamboo_block_top",
+    "planks": "minecraft:block/bamboo_planks",
+    "bark": "minecraft:block/bamboo_block"
+  }
+}

@@ -1,10 +1,12 @@
 package net.createhotsprings.registry;
 
+import java.util.ArrayList;
 import java.util.function.Supplier;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.bath.BathDrainBlockEntity;
 import net.createhotsprings.bath.BathFilterBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
@@ -12,6 +14,7 @@ import net.createhotsprings.yubatake.YubatakeBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -49,7 +52,20 @@ public final class HSBlockEntities {
     public static final Supplier<BlockEntityType<ChannelEntity>> CHANNEL = TYPES.register("channel",
         () -> BlockEntityType.Builder.<ChannelEntity>of((pos, state) -> CreateHotSprings.hasCreate()
             ? Goggles.channel(pos, state) : new ChannelEntity(pos, state),
-            HSBlocks.FLUME.get(), HSBlocks.SLOPED_FLUME.get(), HSBlocks.HALF_SLOPED_FLUME.get(), HSBlocks.SLUICE_GATE.get(), HSBlocks.SPRING_HEATER.get()).build(null));
+            channelBlocks()).build(null));
+
+    /** Every flume of every wood, then the sluice gate and the spring heater. */
+    private static Block[] channelBlocks() {
+        var blocks = new ArrayList<Block>();
+        for (var wood : FlumeWood.values()) {
+            blocks.add(HSBlocks.FLUMES.get(wood).get());
+            blocks.add(HSBlocks.SLOPED_FLUMES.get(wood).get());
+            blocks.add(HSBlocks.HALF_SLOPED_FLUMES.get(wood).get());
+        }
+        blocks.add(HSBlocks.SLUICE_GATE.get());
+        blocks.add(HSBlocks.SPRING_HEATER.get());
+        return blocks.toArray(Block[]::new);
+    }
 
     private HSBlockEntities() { }
 

@@ -1,6 +1,10 @@
 package net.createhotsprings.registry;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.item.GeothermalMeterItem;
 import net.createhotsprings.item.HotSpringSampleItem;
@@ -44,9 +48,22 @@ public final class HSItems {
     public static final DeferredItem<net.createhotsprings.flow.FlumeLidItem> FLUME_LID = ITEMS.register("flume_lid",
         () -> new net.createhotsprings.flow.FlumeLidItem(new Item.Properties()));
     public static final DeferredItem<BlockItem> FLUME_SUPPORT = ITEMS.registerSimpleBlockItem(HSBlocks.FLUME_SUPPORT);
-    public static final DeferredItem<BlockItem> FLUME = ITEMS.registerSimpleBlockItem(HSBlocks.FLUME);
-    public static final DeferredItem<BlockItem> SLOPED_FLUME = ITEMS.registerSimpleBlockItem(HSBlocks.SLOPED_FLUME);
-    public static final DeferredItem<BlockItem> HALF_SLOPED_FLUME = ITEMS.registerSimpleBlockItem(HSBlocks.HALF_SLOPED_FLUME);
+    /** The items of the flumes of every wood, by wood; the spruce ones are {@code flume}, {@code sloped_flume} and {@code half_sloped_flume}. */
+    public static final Map<FlumeWood, DeferredItem<BlockItem>> FLUMES = new EnumMap<>(FlumeWood.class);
+    public static final Map<FlumeWood, DeferredItem<BlockItem>> SLOPED_FLUMES = new EnumMap<>(FlumeWood.class);
+    public static final Map<FlumeWood, DeferredItem<BlockItem>> HALF_SLOPED_FLUMES = new EnumMap<>(FlumeWood.class);
+
+    static {
+        for (var wood : FlumeWood.values()) {
+            FLUMES.put(wood, ITEMS.registerSimpleBlockItem(HSBlocks.FLUMES.get(wood)));
+            SLOPED_FLUMES.put(wood, ITEMS.registerSimpleBlockItem(HSBlocks.SLOPED_FLUMES.get(wood)));
+            HALF_SLOPED_FLUMES.put(wood, ITEMS.registerSimpleBlockItem(HSBlocks.HALF_SLOPED_FLUMES.get(wood)));
+        }
+    }
+
+    public static final DeferredItem<BlockItem> FLUME = FLUMES.get(FlumeWood.SPRUCE);
+    public static final DeferredItem<BlockItem> SLOPED_FLUME = SLOPED_FLUMES.get(FlumeWood.SPRUCE);
+    public static final DeferredItem<BlockItem> HALF_SLOPED_FLUME = HALF_SLOPED_FLUMES.get(FlumeWood.SPRUCE);
     public static final DeferredItem<BlockItem> SLUICE_GATE = ITEMS.registerSimpleBlockItem(HSBlocks.SLUICE_GATE);
     public static final DeferredItem<BlockItem> SPRING_HEATER = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_HEATER);
 

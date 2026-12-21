@@ -1,0 +1,10 @@
+{
+  "parent": "create_hot_springs:block/flume_mask_13",
+  "textures": {
+    "particle": "minecraft:block/stripped_jungle_log",
+    "wood": "minecraft:block/stripped_jungle_log",
+    "end": "minecraft:block/stripped_jungle_log_top",
+    "planks": "minecraft:block/jungle_planks",
+    "bark": "minecraft:block/jungle_log"
+  }
+}

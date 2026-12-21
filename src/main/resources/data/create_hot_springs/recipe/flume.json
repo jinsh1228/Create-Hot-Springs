@@ -3,17 +3,14 @@
   "category": "misc",
   "pattern": [
     "P P",
-    "ISI"
+    "PSP"
   ],
   "key": {
     "P": {
-      "tag": "minecraft:planks"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
+      "item": "minecraft:spruce_planks"
     },
     "S": {
-      "tag": "minecraft:wooden_slabs"
+      "item": "minecraft:spruce_slab"
     }
   },
   "result": {

@@ -38,8 +38,15 @@ public class ChannelBlock extends BaseEntityBlock {
     public static final BooleanProperty UPPER = BooleanProperty.create("upper");
     private static final MapCodec<ChannelBlock> CODEC = simpleCodec(ChannelBlock::new);
 
+    private final FlumeWood wood;
+
     public ChannelBlock(Properties properties) {
+        this(properties, FlumeWood.SPRUCE);
+    }
+
+    public ChannelBlock(Properties properties, FlumeWood wood) {
         super(properties);
+        this.wood = wood;
         var state = stateDefinition.any().setValue(FACING, Direction.NORTH);
         if (this instanceof HalfSlope) {
             state = state.setValue(UPPER, true);
@@ -53,6 +60,11 @@ public class ChannelBlock extends BaseEntityBlock {
             state = state.setValue(FlumePorts.FRONT, false).setValue(FlumePorts.BACK, false);
         }
         registerDefaultState(state);
+    }
+
+    /** The wood this flume is built of; it decides the textures of the flume and of its lid. */
+    public FlumeWood wood() {
+        return wood;
     }
 
     public static final class Gate extends ChannelBlock {
@@ -75,6 +87,10 @@ public class ChannelBlock extends BaseEntityBlock {
             super(properties);
         }
 
+        public Slope(Properties properties, FlumeWood wood) {
+            super(properties, wood);
+        }
+
         @Override
         protected MapCodec<? extends BaseEntityBlock> codec() {
             return CODEC;
@@ -86,6 +102,10 @@ public class ChannelBlock extends BaseEntityBlock {
 
         public HalfSlope(Properties properties) {
             super(properties);
+        }
+
+        public HalfSlope(Properties properties, FlumeWood wood) {
+            super(properties, wood);
         }
 
         @Override

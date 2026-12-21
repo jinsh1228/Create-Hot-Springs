@@ -1,6 +1,9 @@
 package net.createhotsprings.client;
 
+import java.util.function.Function;
+
 import net.createhotsprings.flow.FlumePorts;
+import net.createhotsprings.flow.FlumeWood;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -23,7 +26,6 @@ import net.minecraft.world.phys.AABB;
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     private static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
-    private static final ResourceLocation LID = net.createhotsprings.CreateHotSprings.id("block/flume_lid");
     private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
 
     public ChannelRenderer(BlockEntityRendererProvider.Context context) { }
@@ -32,7 +34,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     public void render(ChannelEntity channel, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         if (channel.covered()) {
-            renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas.apply(LID), light);
+            renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
         }
         if (channel.amount() == 0 && channel.flow() == 0) {
             return;
@@ -92,7 +94,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         pose.popPose();
     }
 
-    private static void renderLid(ChannelEntity channel, PoseStack pose, VertexConsumer out, TextureAtlasSprite sprite, int light) {
+    /**
+     * The lid is boards of the flume's own wood, laid along the water, with two battens of the unstripped log across them. The wood is the
+     * flume block's, so a lid on a birch flume is birch and the same lid on a dark oak flume is dark oak. It slopes with the flume.
+     */
+    private static void renderLid(ChannelEntity channel, PoseStack pose, VertexConsumer out, Function<ResourceLocation, TextureAtlasSprite> atlas, int light) {
+        var wood = channel.getBlockState().getBlock() instanceof ChannelBlock block ? block.wood() : FlumeWood.SPRUCE;
+        var boards = atlas.apply(wood.planksTexture());
+        var batten = atlas.apply(wood.barkTexture());
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - channel.facing().toYRot()));
@@ -100,31 +109,73 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float high = .625f + channel.inletOffset();
         float low = .625f + channel.outletOffset();
         float thickness = .0625f;
-        float slope = high - low;
-        float normal = 1 / Mth.sqrt(1 + slope * slope);
-        lidQuad(p, out, sprite, light, 0, normal, -slope * normal, 1,
+        // The boards run along the water: the sprite is turned so that its u axis is the flow and its v axis the width.
+        turnedQuad(p, out, boards, light, SHADE_TOP,
             -.5f, high, .5f, .5f, high, .5f, .5f, low, -.5f, -.5f, low, -.5f);
-        lidQuad(p, out, sprite, light, 0, -normal, slope * normal, 1,
+        turnedQuad(p, out, boards, light, SHADE_BOTTOM,
             -.5f, low - thickness, -.5f, .5f, low - thickness, -.5f, .5f, high - thickness, .5f, -.5f, high - thickness, .5f);
-        lidQuad(p, out, sprite, light, 0, 0, 1, thickness,
+        lidQuad(p, out, boards, light, SHADE_SIDE, 1, thickness,
             .5f, high, .5f, -.5f, high, .5f, -.5f, high - thickness, .5f, .5f, high - thickness, .5f);
-        lidQuad(p, out, sprite, light, 0, 0, -1, thickness,
+        lidQuad(p, out, boards, light, SHADE_SIDE, 1, thickness,
             -.5f, low, -.5f, .5f, low, -.5f, .5f, low - thickness, -.5f, -.5f, low - thickness, -.5f);
-        lidQuad(p, out, sprite, light, -1, 0, 0, thickness,
+        lidQuad(p, out, boards, light, SHADE_SIDE, 1, thickness,
             -.5f, high, .5f, -.5f, low, -.5f, -.5f, low - thickness, -.5f, -.5f, high - thickness, .5f);
-        lidQuad(p, out, sprite, light, 1, 0, 0, thickness,
+        lidQuad(p, out, boards, light, SHADE_SIDE, 1, thickness,
             .5f, low, -.5f, .5f, high, .5f, .5f, high - thickness, .5f, .5f, low - thickness, -.5f);
+        // Two battens, each three pixels wide and a pixel high, at two and eleven pixels from the upstream edge.
+        for (float start : new float[] {2 / 16f, 11 / 16f}) {
+            float end = start + 3 / 16f;
+            float rise = high - low;
+            float y0 = high - start * rise;
+            float y1 = high - end * rise;
+            float z0 = .5f - start;
+            float z1 = .5f - end;
+            float lift = .0625f;
+            lidQuad(p, out, batten, light, SHADE_TOP, 1, 3 / 16f,
+                -.5f, y0 + lift, z0, .5f, y0 + lift, z0, .5f, y1 + lift, z1, -.5f, y1 + lift, z1);
+            lidQuad(p, out, batten, light, SHADE_SIDE, 1, lift,
+                .5f, y0 + lift, z0, -.5f, y0 + lift, z0, -.5f, y0, z0, .5f, y0, z0);
+            lidQuad(p, out, batten, light, SHADE_SIDE, 1, lift,
+                -.5f, y1 + lift, z1, .5f, y1 + lift, z1, .5f, y1, z1, -.5f, y1, z1);
+            lidQuad(p, out, batten, light, SHADE_SIDE, 3 / 16f, lift,
+                -.5f, y0 + lift, z0, -.5f, y1 + lift, z1, -.5f, y1, z1, -.5f, y0, z0);
+            lidQuad(p, out, batten, light, SHADE_SIDE, 3 / 16f, lift,
+                .5f, y1 + lift, z1, .5f, y0 + lift, z0, .5f, y0, z0, .5f, y1, z1);
+        }
         pose.popPose();
     }
 
-    private static void lidQuad(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light,
-        float nx, float ny, float nz, float textureHeight,
+    private static final float SHADE_TOP = 1f;
+    private static final float SHADE_SIDE = .8f;
+    private static final float SHADE_BOTTOM = .55f;
+
+    /** One lid quad. The sprite is read from its corner across {@code width} of its width and down {@code height} of its height. */
+    private static void lidQuad(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, float shade,
+        float width, float height,
         float ax, float ay, float az, float bx, float by, float bz,
         float cx, float cy, float cz, float dx, float dy, float dz) {
-        out.addVertex(p, ax, ay, az).setColor(0xffffffff).setUv(sprite.getU(0), sprite.getV(0)).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, bx, by, bz).setColor(0xffffffff).setUv(sprite.getU(1), sprite.getV(0)).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, cx, cy, cz).setColor(0xffffffff).setUv(sprite.getU(1), sprite.getV(textureHeight)).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, dx, dy, dz).setColor(0xffffffff).setUv(sprite.getU(0), sprite.getV(textureHeight)).setLight(light).setNormal(p, nx, ny, nz);
+        int color = shaded(shade);
+        out.addVertex(p, ax, ay, az).setColor(color).setUv(sprite.getU(0), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, bx, by, bz).setColor(color).setUv(sprite.getU(width), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, cx, cy, cz).setColor(color).setUv(sprite.getU(width), sprite.getV(height)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, dx, dy, dz).setColor(color).setUv(sprite.getU(0), sprite.getV(height)).setLight(light).setNormal(p, 0, 1, 0);
+    }
+
+    /** A lid face with the sprite turned a quarter, so its boards run from the first edge (a to d) rather than across it. */
+    private static void turnedQuad(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, float shade,
+        float ax, float ay, float az, float bx, float by, float bz,
+        float cx, float cy, float cz, float dx, float dy, float dz) {
+        int color = shaded(shade);
+        out.addVertex(p, ax, ay, az).setColor(color).setUv(sprite.getU(0), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, bx, by, bz).setColor(color).setUv(sprite.getU(0), sprite.getV(1)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, cx, cy, cz).setColor(color).setUv(sprite.getU(1), sprite.getV(1)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, dx, dy, dz).setColor(color).setUv(sprite.getU(1), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+    }
+
+    /** Solid blocks are lit without normals, so each face is darkened by hand to keep its edges readable. */
+    private static int shaded(float shade) {
+        int level = Math.round(255 * shade);
+        return 0xff000000 | level << 16 | level << 8 | level;
     }
 
     // Follow the rim in three independently pulsing streams. Wave phase travels down each sheet.

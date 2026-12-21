@@ -14,10 +14,43 @@ ART = ROOT / 'art'
 DIRECTIONS = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
 TEXTURES = {
     'wood': 'stripped_spruce_log', 'end': 'stripped_spruce_log_top',
-    'planks': 'spruce_planks', 'iron': 'iron_block', 'dark': 'polished_blackstone',
+    'planks': 'spruce_planks', 'bark': 'spruce_log', 'iron': 'iron_block', 'dark': 'polished_blackstone',
     'copper': 'copper_block', 'cut': 'cut_copper', 'brick': 'bricks',
     'fire': 'furnace_front', 'fire_on': 'furnace_front_on',
 }
+
+
+# The woods a flume is built from: vanilla texture names (planks, stripped log side, stripped log end, unstripped log side), the planks and slab
+# items of the recipe, and the flat colours of the art previews. Spruce is the original flume and keeps the plain ids; the others are prefixed
+# (birch_flume ...). The last texture is the inlay (arrows, straps, lid battens): the log's bark, except for acacia, whose grey bark would read as
+# metal, so it takes the brown end grain. Keep the list in step with FlumeWood.java.
+WOODS = {
+    'spruce': ('spruce_planks', 'stripped_spruce_log', 'stripped_spruce_log_top', 'spruce_log', None),
+    'oak': ('oak_planks', 'stripped_oak_log', 'stripped_oak_log_top', 'oak_log',
+            ((162, 130, 78), (177, 144, 86), (189, 152, 90), (109, 85, 50))),
+    'birch': ('birch_planks', 'stripped_birch_log', 'stripped_birch_log_top', 'birch_log',
+              ((192, 175, 121), (196, 176, 118), (205, 186, 128), (215, 213, 205))),
+    'jungle': ('jungle_planks', 'stripped_jungle_log', 'stripped_jungle_log_top', 'jungle_log',
+               ((160, 115, 81), (171, 132, 84), (181, 139, 89), (85, 67, 25))),
+    'acacia': ('acacia_planks', 'stripped_acacia_log', 'stripped_acacia_log_top', 'acacia_log_top',
+               ((168, 90, 50), (166, 91, 51), (176, 98, 56), (150, 88, 55))),
+    'dark_oak': ('dark_oak_planks', 'stripped_dark_oak_log', 'stripped_dark_oak_log_top', 'dark_oak_log',
+                 ((66, 43, 20), (65, 44, 23), (74, 52, 28), (60, 46, 26))),
+    'mangrove': ('mangrove_planks', 'stripped_mangrove_log', 'stripped_mangrove_log_top', 'mangrove_log',
+                 ((117, 54, 48), (119, 54, 53), (128, 62, 58), (84, 66, 36))),
+    'cherry': ('cherry_planks', 'stripped_cherry_log', 'stripped_cherry_log_top', 'cherry_log',
+               ((226, 178, 172), (215, 145, 148), (222, 160, 160), (54, 33, 44))),
+    'bamboo': ('bamboo_planks', 'stripped_bamboo_block', 'stripped_bamboo_block_top', 'bamboo_block',
+               ((194, 173, 80), (193, 173, 80), (200, 181, 95), (119, 144, 23))),
+    'crimson': ('crimson_planks', 'stripped_crimson_stem', 'stripped_crimson_stem_top', 'crimson_stem',
+                ((101, 48, 70), (137, 57, 90), (147, 66, 100), (92, 25, 29))),
+    'warped': ('warped_planks', 'stripped_warped_stem', 'stripped_warped_stem_top', 'warped_stem',
+               ((43, 104, 99), (58, 142, 140), (68, 152, 150), (53, 43, 64))),
+}
+
+
+def block_name(wood, device):
+    return device if wood == 'spruce' else f'{wood}_{device}'
 
 
 def dump(path, value):
@@ -33,14 +66,14 @@ def box(elements, start, end, material, **faces):
 
 
 def arrow(elements, direction):
-    # Eight inlaid metal pixels point toward each outlet; leave the junction clear.
+    # Eight pixels of unstripped log are inlaid to point toward each outlet; leave the junction clear.
     pixels = [(7, 4), (8, 4), (6, 5), (9, 5), (7, 5), (8, 5), (7, 6), (8, 6)]
     for x, z in pixels:
         if direction == 'west':
             x, z = z, 15 - x
         elif direction == 'east':
             x, z = 15 - z, x
-        box(elements, (x, 2, z), (x + 1, 2.0625, z + 1), 'iron')
+        box(elements, (x, 2, z), (x + 1, 2.0625, z + 1), 'bark')
 
 
 OPENINGS = ('open_front', 'open_back', 'incoming_left', 'incoming_right')
@@ -72,25 +105,31 @@ def arrows(branch):
     return elements
 
 
+SLICES = 64
+
+
 def slope(rise, base, mask):
     elements = []
-    # Both end treads meet the neighboring flat floor at the actual endpoint
-    # height. The in-between treads approximate the incline in one-texel steps.
-    for z in range(16):
-        y = base + z * rise / 15
-        strap = z in (1, 14)
+    # The incline is cut into quarter-pixel slices, so the treads are too fine to see and the surface reads as one smooth ramp. Both end
+    # slices meet the neighboring flat floor at the actual endpoint height. Two straps of unstripped log wrap the walls.
+    depth = 16 / SLICES
+    for i in range(SLICES):
+        z = i * depth
+        y = base + i * rise / (SLICES - 1)
+        strap = 1 <= z < 2 or 14 <= z < 15
         pieces = [(0, 16, 0, 2, 'planks'), (0, 3, 2, 9, 'wood'),
                   (13, 16, 2, 9, 'wood')]
-        if (z == 0 and not mask & 1) or (z == 15 and not mask & 2):
+        # An end that is not open gets a one-pixel board across it.
+        if (z < 1 and not mask & 1) or (z >= 15 and not mask & 2):
             pieces.append((3, 13, 2, 9, 'wood'))
         for x0, x1, bottom, top, texture in pieces:
             if bottom and strap:
-                texture = 'iron'
-            part = box(elements, (x0, y + bottom, z), (x1, y + top, z + 1), texture)
+                texture = 'bark'
+            part = box(elements, (x0, y + bottom, z), (x1, y + top, z + depth), texture)
             for face in ('north', 'south'):
                 part['faces'][face]['uv'] = [x0, 16 - top, x1, 16 - bottom]
             for face in ('east', 'west'):
-                part['faces'][face]['uv'] = [z, 16 - top, z + 1, 16 - bottom]
+                part['faces'][face]['uv'] = [z, 16 - top, z + depth, 16 - bottom]
     return elements
 
 
@@ -149,8 +188,12 @@ def model(elements, particle):
     }, 'elements': elements}
 
 
+WRITTEN = []
+
+
 def write_model(device, name, elements, particle):
     value = model(elements, particle)
+    WRITTEN.append((device, name))
     dump(ASSETS / 'models/block' / (name + '.json'), value)
     dump(ART / device / (name + '.model.json'), value)
 
@@ -192,7 +235,7 @@ def mining_tag(tool, devices):
 
 
 # Original flat-colour orthographic art previews. The game uses vanilla textures.
-PALETTE = {'wood': (137, 98, 57), 'end': (173, 128, 76), 'planks': (158, 111, 65),
+PALETTE = {'wood': (137, 98, 57), 'end': (173, 128, 76), 'planks': (158, 111, 65), 'bark': (96, 72, 42),
            'iron': (177, 181, 182), 'dark': (58, 56, 60), 'copper': (184, 94, 57),
            'cut': (210, 123, 75), 'brick': (146, 71, 56), 'fire': (48, 42, 38),
            'fire_on': (255, 130, 28)}
@@ -350,6 +393,43 @@ def generate_paddle():
     })
 
 
+FLUME_DEVICES = ('flume', 'sloped_flume', 'half_sloped_flume')
+
+
+def generate_wood(wood):
+    """Recipes, loot tables, mining tags and (but for spruce, the original) models, states and previews of the flumes of one wood."""
+    planks, stripped, end, bark, colors = WOODS[wood]
+    item = lambda device: {'item': f'{MOD}:{block_name(wood, device)}'}
+    # No iron: boards of the wood and one slab of it, as for the other wooden fittings.
+    recipe(block_name(wood, 'flume'), ['P P', 'PSP'], {
+        'P': {'item': f'minecraft:{planks}'}, 'S': {'item': f'minecraft:{wood}_slab'}}, 4)
+    recipe(block_name(wood, 'sloped_flume'), ['F'], {'F': item('flume')})
+    recipe(block_name(wood, 'half_sloped_flume'), ['S'], {'S': item('sloped_flume')}, 2)
+    dump(DATA / 'recipe' / (block_name(wood, 'flume_from_halves') + '.json'), {
+        'type': 'minecraft:crafting_shapeless', 'category': 'misc',
+        'ingredients': [item('half_sloped_flume')] * 2,
+        'result': {'id': f'{MOD}:{block_name(wood, "flume")}', 'count': 1},
+    })
+    mining_tag('axe', [block_name(wood, device) for device in FLUME_DEVICES])
+    if wood == 'spruce':
+        return
+    textures = {name: 'minecraft:block/' + texture for name, texture in
+                (('particle', stripped), ('wood', stripped), ('end', end), ('planks', planks), ('bark', bark))}
+    for device, name in WRITTEN:
+        if device in FLUME_DEVICES:
+            dump(ASSETS / 'models/block' / f'{wood}_{name}.json', {'parent': f'{MOD}:block/{name}', 'textures': textures})
+    for device in FLUME_DEVICES:
+        states = (ASSETS / 'blockstates' / f'{device}.json').read_text(encoding='utf-8')
+        states = states.replace(f'"{MOD}:block/', f'"{MOD}:block/{wood}_')
+        (ASSETS / 'blockstates' / f'{wood}_{device}.json').write_text(states, encoding='utf-8')
+        dump(ASSETS / 'models/item' / f'{wood}_{device}.json', {'parent': f'{MOD}:block/{wood}_{device}'})
+    # The art record shows each wood's flume in flat colours of that wood.
+    saved = {key: PALETTE[key] for key in ('planks', 'wood', 'end', 'bark')}
+    PALETTE.update(dict(zip(('planks', 'wood', 'end', 'bark'), colors)))
+    preview(ART / 'flume' / f'{wood}_flume.png', flume(3) + arrows(0))
+    PALETTE.update(saved)
+
+
 def main():
     for device, property_name, states, geometry, particle in (
         ('sluice_gate', 'opening', {str(i): 'sluice_gate' if i == 0 else f'sluice_gate_{i}' for i in range(5)}, gate, 'wood'),
@@ -362,24 +442,16 @@ def main():
         variants(device, property_name, states)
     plank = {'tag': 'minecraft:planks'}
     iron = {'item': 'minecraft:iron_ingot'}
-    recipe('flume', ['P P', 'ISI'], {'P': plank, 'I': iron, 'S': {'tag': 'minecraft:wooden_slabs'}}, 4)
     recipe('sluice_gate', ['IPI', 'PSP', 'PPP'], {'I': iron, 'P': plank, 'S': {'item': 'minecraft:stick'}})
     recipe('spring_heater', [' I ', 'CCC', 'BFB'], {'I': iron, 'C': {'item': 'minecraft:copper_ingot'},
         'B': {'item': 'minecraft:bricks'}, 'F': {'item': 'minecraft:furnace'}})
     generate_straight()
     generate_slopes()
     generate_paddle()
-    full = 'sloped_flume'
-    half = 'half_sloped_flume'
-    recipe(full, ['F'], {'F': {'item': f'{MOD}:flume'}})
-    recipe(half, ['S'], {'S': {'item': f'{MOD}:{full}'}}, 2)
-    dump(DATA / 'recipe/flume_from_halves.json', {
-        'type': 'minecraft:crafting_shapeless', 'category': 'misc',
-        'ingredients': [{'item': f'{MOD}:{half}'}] * 2,
-        'result': {'id': f'{MOD}:flume', 'count': 1},
-    })
-    mining_tag('axe', ['flume', 'sluice_gate', full, half])
+    mining_tag('axe', ['sluice_gate'])
     mining_tag('pickaxe', ['spring_heater'])
+    for wood in WOODS:
+        generate_wood(wood)
 
 
 if __name__ == '__main__':

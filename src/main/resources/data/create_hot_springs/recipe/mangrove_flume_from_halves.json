@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create_hot_springs:mangrove_half_sloped_flume"
+    },
+    {
+      "item": "create_hot_springs:mangrove_half_sloped_flume"
+    }
+  ],
+  "result": {
+    "id": "create_hot_springs:mangrove_flume",
+    "count": 1
+  }
+}

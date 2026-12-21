@@ -1,0 +1,10 @@
+{
+  "parent": "create_hot_springs:block/flume_mask_14",
+  "textures": {
+    "particle": "minecraft:block/stripped_warped_stem",
+    "wood": "minecraft:block/stripped_warped_stem",
+    "end": "minecraft:block/stripped_warped_stem_top",
+    "planks": "minecraft:block/warped_planks",
+    "bark": "minecraft:block/warped_stem"
+  }
+}
