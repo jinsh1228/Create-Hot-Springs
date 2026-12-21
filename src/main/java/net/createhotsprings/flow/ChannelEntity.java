@@ -357,6 +357,51 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return sent;
     }
 
+    private static final int WEIGHT_NODES = 256;
+    private int[] cachedWeights = new int[3];
+    private int cachedMask = -1;
+    private long weightsAt = Long.MIN_VALUE;
+
+    /** For each outlet in {@code mask} (front, left, right), how many end branches lie beyond it; 0 for the others. Cached for a second. */
+    private int[] branchWeights(ServerLevel server, int mask) {
+        long time = server.getGameTime();
+        if (Integer.bitCount(mask) == 1) {
+            return new int[] {(mask & 1) != 0 ? 1 : 0, (mask & 2) != 0 ? 1 : 0, (mask & 4) != 0 ? 1 : 0};
+        }
+        if (cachedMask != mask || time - weightsAt >= 20) {
+            cachedWeights = new int[3];
+            for (int index = 0; index < 3; index++) {
+                if ((mask & (1 << index)) != 0) {
+                    cachedWeights[index] = Math.max(1, branchesBeyond(server, index, new java.util.HashSet<>(java.util.Set.of(worldPosition)), new int[] {WEIGHT_NODES}));
+                }
+            }
+            cachedMask = mask;
+            weightsAt = time;
+        }
+        return cachedWeights;
+    }
+
+    /** The end branches beyond one outlet of this flume: the ends of everything the water can run on to, each counted once. */
+    private int branchesBeyond(ServerLevel server, int index, java.util.Set<BlockPos> seen, int[] budget) {
+        Direction side = index == 0 ? facing() : index == 1 ? facing().getCounterClockWise() : facing().getClockWise();
+        var landing = Landing.trace(server, worldPosition.relative(side), getBlockState(), side);
+        if (landing == null || landing.open() || !(server.getBlockEntity(landing.pos()) instanceof ChannelEntity next) || next.gate()
+            || --budget[0] <= 0 || !seen.add(landing.pos())) {
+            return 1;
+        }
+        int ends = 0;
+        int outlets = next.outlets();
+        for (int bit = 0; bit < 3; bit++) {
+            if ((outlets & (1 << bit)) != 0 && FlumePorts.open(next.getBlockState(), 1 << bit)) {
+                Direction onward = bit == 0 ? next.facing() : bit == 1 ? next.facing().getCounterClockWise() : next.facing().getClockWise();
+                if (!FlumePorts.disconnected(server, next.worldPosition, next.getBlockState(), onward)) {
+                    ends += next.branchesBeyond(server, bit, seen, budget);
+                }
+            }
+        }
+        return Math.max(1, ends);
+    }
+
     private void distribute(ServerLevel server) {
         int mask = outlets();
         for (int bit = 1; bit <= 4; bit <<= 1) {
@@ -369,28 +414,34 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             return;
         }
         int total = Math.min(amount(), INTERVAL * 16);
-        int remaining = Integer.bitCount(mask);
+        // Every branch gets the same share: an outlet counts for as many branches as end beyond it, so a fork that leads to two more forks
+        // gives each of the end branches as much as one that leads to a single end.
+        int[] weight = branchWeights(server, mask);
+        int sum = weight[0] + weight[1] + weight[2];
+        int[] part = new int[3];
+        int given = 0;
+        for (int index = 0; index < 3; index++) {
+            part[index] = (int) ((long) total * weight[index] / sum);
+            given += part[index];
+        }
         int nextCursor = cursor;
-        int extras = total % remaining;
-        for (int step = 0; step < 3; step++) {
+        // The remainder goes one millibucket at a time to the outlets in turn, starting where the last one stopped.
+        for (int step = 0; step < 3 && given < total; step++) {
             int index = (step + cursor) % 3;
-            if ((mask & (1 << index)) == 0) {
-                continue;
-            }
-            if (extras > 0) {
+            if (weight[index] > 0) {
+                part[index]++;
+                given++;
                 nextCursor = (index + 1) % 3;
-                extras--;
             }
-            int part = (total + remaining - 1) / remaining;
-            remaining--;
-            total -= part;
+        }
+        for (int index = 0; index < 3; index++) {
             Direction outlet = switch (index) {
                 case 1 -> facing().getCounterClockWise();
                 case 2 -> facing().getClockWise();
                 default -> facing();
             };
-            if (part > 0) {
-                held.shrink(send(server, held.copyWithAmount(part), outlet, index));
+            if (part[index] > 0) {
+                held.shrink(send(server, held.copyWithAmount(part[index]), outlet, index));
             }
         }
         if (held.isEmpty()) {

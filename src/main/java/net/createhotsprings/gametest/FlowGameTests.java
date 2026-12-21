@@ -132,6 +132,48 @@ public class FlowGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "flume_even_branches", timeoutTicks = 400)
+    public static void everyEndBranchOfAFlumeTreeGetsTheSameShare(GameTestHelper h) {
+        // One run east along z = 2 with a fork at x = 1 (a branch to the north) and a second fork at x = 4 (branches north and south): four end
+        // branches in all, so each takes a quarter, not the 1/2, 1/4, 1/12, 1/12 that splitting at each fork alone would give.
+        var origin = new BlockPos(0, 2, 2);
+        var feed = flume(h, origin, Direction.EAST, 0);
+        for (int x = 1; x <= 6; x++) {
+            flume(h, origin.east(x), Direction.EAST, 0);
+        }
+        var heads = new ChannelEntity[] {
+            flume(h, origin.east(1).north(), Direction.NORTH, 0),
+            flume(h, origin.east(4).north(), Direction.NORTH, 0),
+            flume(h, origin.east(4).south(), Direction.SOUTH, 0),
+            (ChannelEntity) h.getBlockEntity(origin.east(5))};
+        flume(h, origin.east(1).north(2), Direction.NORTH, 0);
+        flume(h, origin.east(4).north(2), Direction.NORTH, 0);
+        flume(h, origin.east(4).south(2), Direction.SOUTH, 0);
+        int[] sums = new int[4];
+        for (int t = 0; t < 300; t++) {
+            int when = t;
+            h.runAfterDelay(when, () -> {
+                if (when % 5 == 0) {
+                    feed.fill(BathGameTests.water(80, 330), 0, false);
+                }
+                if (when >= 150) {
+                    for (int i = 0; i < 4; i++) {
+                        sums[i] += heads[i].flow();
+                    }
+                }
+            });
+        }
+        h.runAfterDelay(320, () -> {
+            int total = sums[0] + sums[1] + sums[2] + sums[3];
+            h.assertTrue(total > 0, "Water runs through the whole tree");
+            for (int i = 0; i < 4; i++) {
+                h.assertTrue(Math.abs(sums[i] * 4 - total) <= total / 20,
+                    "Branch " + i + " gets a quarter of " + total + ": " + sums[0] + " " + sums[1] + " " + sums[2] + " " + sums[3]);
+            }
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "flume_cross_flow")
     public static void crossDistributesWaterToThreeOutlets(GameTestHelper h) {
         var pos = new BlockPos(5, 2, 2);
