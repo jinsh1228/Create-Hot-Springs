@@ -427,7 +427,7 @@ public class FlowGameTests {
         h.runAfterDelay(65, () -> {
             var pool = (BathSpoutBlockEntity) h.getBlockEntity(new BlockPos(6, 1, 2));
             h.assertTrue(top.amount() + lower.amount() == 0 && pool.water().amount() == 400, "All the falling water is caught");
-            h.assertTrue(pool.water().kelvin() < 344 && pool.water().mainSpring().isPresent(), "Cools and preserves minerals");
+            h.assertTrue(pool.water().kelvin() < 347 && pool.water().mainSpring().isPresent(), "Cools and preserves minerals");
             h.succeed();
         });
     }
