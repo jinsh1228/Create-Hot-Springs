@@ -301,7 +301,7 @@ public final class Bathing {
         if (band == Band.TOO_HOT && now / 60 != (now - ticks) / 60) {
             animal.hurt(scald(animal), 1);
         } else if (band == Band.SCALDING && now / 20 != (now - ticks) / 20) {
-            animal.hurt(scald(animal), 2);
+            animal.hurt(scald(animal), scaldDamage(conditions.kelvin()));
         }
     }
 
@@ -351,7 +351,7 @@ public final class Bathing {
         if (band == Band.TOO_HOT && crossed(before, soaked, 60)) {
             player.hurt(scald(player), 1);
         } else if (band == Band.SCALDING && crossed(before, soaked, 20)) {
-            player.hurt(scald(player), 2);
+            player.hurt(scald(player), scaldDamage(conditions.kelvin()));
         }
         if (foot) {
             return;
@@ -462,6 +462,11 @@ public final class Bathing {
 
     private static boolean crossed(int before, int after, int every) {
         return after / every > before / every;
+    }
+
+    /** Damage per second in water of 48 °C and more: 1 (half a heart) at 50 °C and below, rising by 0.225 per degree to 10 (five hearts) at 90 °C. */
+    public static float scaldDamage(double kelvin) {
+        return (float) Math.max(1, 1 + (kelvin - 273.15 - 50) * 0.225);
     }
 
     private static DamageSource scald(LivingEntity entity) {

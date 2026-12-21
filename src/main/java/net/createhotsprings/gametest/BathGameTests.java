@@ -292,6 +292,8 @@ public class BathGameTests {
                 }
                 h.assertTrue(mock.getHealth() < health, "Scalds: " + mock.getHealth() + " < " + health);
                 h.assertTrue(!mock.hasEffect(MobEffects.REGENERATION), "Plain water does not regenerate");
+                h.assertTrue(Bathing.scaldDamage(323.15) == 1 && Math.abs(Bathing.scaldDamage(363.15) - 10) < .001
+                    && Bathing.scaldDamage(343.15) > 5 && Bathing.scaldDamage(343.15) < 6, "Half a heart at 50 °C, five hearts at 90 °C");
                 Bathing.getOut(mock);
                 h.assertTrue(!mock.hasEffect(HSMobEffects.AFTERGLOW), "and leaves no afterglow");
 
