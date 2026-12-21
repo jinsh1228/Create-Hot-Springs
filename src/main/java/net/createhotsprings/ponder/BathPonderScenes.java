@@ -216,6 +216,12 @@ public final class BathPonderScenes {
             .text("Post the analysis sheet of the bath's spring on the spout and goggles name the spring type. A Display Link shows the temperature, type and water.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
+        scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
+        scene.overlay().showText(200)
+            .text("A Glass Bottle used on the spout takes a sample you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water poisons for longer.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(210);
         scene.markAsFinished();
     }
 

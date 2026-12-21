@@ -89,7 +89,7 @@ public final class WellheadPonderScenes {
         scene.overlay().showControls(util.vector().blockSurface(WELLHEAD, Direction.UP), Pointing.DOWN, 50).rightClick()
             .withItem(new ItemStack(HSItems.ANALYSIS_SHEET.get()));
         scene.overlay().showText(120)
-            .text("Fill a Glass Bottle at the Wellhead and craft the sample with paper into an analysis sheet. Post the sheet on the Wellhead and goggles show the spring type.")
+            .text("Fill a Glass Bottle at the Wellhead and craft the sample with paper into an analysis sheet. Post the sheet on the Wellhead and goggles show the spring type. The bottle itself can be drunk for the spring's effects.")
             .pointAt(util.vector().topOf(WELLHEAD)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.markAsFinished();
