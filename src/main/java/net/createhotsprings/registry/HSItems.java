@@ -31,6 +31,9 @@ public final class HSItems {
     public static final DeferredItem<AnalysisSheetItem> ANALYSIS_SHEET = ITEMS.registerItem("analysis_sheet", AnalysisSheetItem::new,
         new Item.Properties().stacksTo(16));
 
+    public static final DeferredItem<BlockItem> HERB_BAG = ITEMS.registerSimpleBlockItem(HSBlocks.HERB_BAG);
+    public static final DeferredItem<net.createhotsprings.item.YunohanaPasteItem> YUNOHANA_PASTE =
+        ITEMS.registerItem("yunohana_paste", net.createhotsprings.item.YunohanaPasteItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<YunohanaItem> YUNOHANA = ITEMS.registerItem("yunohana", YunohanaItem::new, new Item.Properties());
     /** An egg whose yolk set in 65 to 70 °C water while the white stayed soft. */
     public static final DeferredItem<Item> ONSEN_EGG = ITEMS.registerSimpleItem("onsen_egg",

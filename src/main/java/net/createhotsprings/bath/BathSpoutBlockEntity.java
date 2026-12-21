@@ -343,7 +343,23 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     /** Looks at what is over each column: a bath cover, the open sky or a roof. */
+    private final java.util.List<BlockPos> herbBags = new java.util.ArrayList<>();
+
+    private boolean herbal(ServerLevel server, double surface) {
+        for (var bag : herbBags) {
+            if (bag.getY() < surface && server.getBlockState(bag).is(HSBlocks.HERB_BAG.get())) {
+                if (server.getGameTime() % 20 < SOAK_INTERVAL) {
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                        bag.getX() + .5, surface + .12, bag.getZ() + .5, 3, .32, .12, .32, .01);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void lookAtSky() {
+        herbBags.clear();
         if (level == null || shape.columns().isEmpty()) {
             openShare = 1;
             coveredShare = 0;
@@ -352,6 +368,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         int open = 0;
         int covered = 0;
         for (var column : shape.columns()) {
+            for (int y = column.getY(); y >= shape.bottomY(column); y--) {
+                var pos = column.atY(y);
+                if (level.getBlockState(pos).is(HSBlocks.HERB_BAG.get())) {
+                    herbBags.add(pos.immutable());
+                }
+            }
             if (covered(column)) {
                 covered++;
             } else if (level.canSeeSky(column.above())) {
@@ -597,6 +619,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         double weight = 0;
         if (shape.whole() && !water.isEmpty()) {
             double surface = shape.surface(water.amount());
+            boolean springBath = water.mainSpring().isPresent() && water.quality() != BathHygiene.Quality.ROTTEN;
+            boolean herbs = springBath && herbal(server, surface);
             AABB bounds = shape.bounds();
             for (var entity : server.getEntitiesOfClass(LivingEntity.class, bounds)) {
                 double depth = depth(entity, surface);
@@ -606,6 +630,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     }
                     boolean foot = depth < SOAK_DEPTH;
                     Bathing.soak(player, conditions(), SOAK_INTERVAL, now, foot);
+                    if (!foot && springBath) {
+                        net.createhotsprings.effect.Hygiene.bathe(player, now, SOAK_INTERVAL, herbs);
+                    }
                     count++;
                     weight += foot ? 0.5 : 1;
                 } else if ((entity instanceof Animal || entity instanceof AbstractVillager) && depth >= ANIMAL_DEPTH) {

@@ -275,7 +275,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             depth = 0;
         } else if (wall(below)) {
             depth = 1;
-        } else if (below.isAir() && wall(level.getBlockState(start.below(2)))) {
+        } else if (open(below, natural) && wall(level.getBlockState(start.below(2)))) {
             depth = 2;
         } else {
             return failed(Problem.FLOOR, below.isAir() ? start.below(2) : start.below());
@@ -337,7 +337,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     }
 
     private static boolean open(BlockState state, boolean natural) {
-        return state.isAir() || natural && state.is(net.minecraft.world.level.block.Blocks.SNOW);
+        return state.isAir() || state.is(HSBlocks.HERB_BAG.get()) || natural && state.is(net.minecraft.world.level.block.Blocks.SNOW);
     }
 
     static boolean loaded(BlockGetter level, BlockPos pos) {

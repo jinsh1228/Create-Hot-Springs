@@ -62,6 +62,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、湯けむり、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
+| `docs/shots/spa.json` | ハーブ湯への入浴、湯の花のペースト使用、農民との取引（`trade` で近くの村人と取引） |
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |
 | `docs/shots/supports.json` | 1～4段の支持台と湯どいの比較（単体） |
 | `docs/shots/slopes.json` | 分岐の先で1段と半段の坂を比較。平らな湯どいと坂の保温ぶた、同じ継ぎ目を切断・再接続した状態とPonderも撮影（Createあり） |

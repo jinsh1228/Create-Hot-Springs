@@ -1,4 +1,9 @@
 {
+  "effect.create_hot_springs.body_odor": "Body Odor",
+  "effect.create_hot_springs.fragrance": "Herbal Fragrance",
+  "effect.create_hot_springs.beauty": "Radiant Skin",
+  "block.create_hot_springs.herb_bag": "Herbal Sachet",
+  "item.create_hot_springs.yunohana_paste": "Yunohana Face Paste",
   "fluid.create_hot_springs.hot_spring_water": "Hot Spring Water",
   "fluid.create_hot_springs.acidic_hot_spring_water": "Acidic Hot Spring Water",
   "spring.create_hot_springs.type.simple": "Simple Spring",

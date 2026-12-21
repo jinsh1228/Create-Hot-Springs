@@ -1,0 +1,118 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 7 -61 -1 17 -61 17 minecraft:grass_block",
+    "fill 9 -61 6 15 -61 10 minecraft:polished_granite",
+    "fill 10 -62 7 14 -62 9 minecraft:smooth_stone",
+    "fill 10 -61 7 14 -61 9 minecraft:air",
+    "setblock 12 -62 8 create_hot_springs:bath_drain",
+    "setblock 9 -61 8 create_hot_springs:bath_spout[facing=east]",
+    "time set 1500",
+    "weather clear",
+    "fill 7 -60 6 7 -57 6 minecraft:birch_log",
+    "setblock 11 -61 7 create_hot_springs:herb_bag",
+    "setblock 14 -61 9 create_hot_springs:herb_bag",
+    "fill 6 -60 4 18 -60 4 minecraft:oak_leaves[persistent=true]",
+    "fill 7 -60 5 7 -60 12 minecraft:oak_leaves[persistent=true]",
+    "fill 8 -60 3 8 -56 3 minecraft:birch_log",
+    "fill 6 -56 1 10 -55 5 minecraft:birch_leaves[persistent=true]",
+    "setblock 14 -60 5 minecraft:dandelion",
+    "setblock 12 -60 5 minecraft:azure_bluet",
+    "setblock 10 -60 5 minecraft:cornflower",
+    "setblock 15 -60 10 minecraft:lantern",
+    "setblock 9 -60 6 minecraft:lantern"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        8
+      ],
+      "celsius": 38,
+      "amount": 15000
+    }
+  ],
+  "shots": [
+    {
+      "name": "herb-bath",
+      "camera": [
+        14.4,
+        -58.6,
+        12.7,
+        155,
+        38
+      ],
+      "wait": 100,
+      "width": 1000,
+      "output": "docs/images/herb-bath.png"
+    },
+    {
+      "name": "herb-soak",
+      "camera": [
+        12.5,
+        -61,
+        9.35,
+        145,
+        25
+      ],
+      "commands": [
+        "effect give @p create_hot_springs:body_odor infinite 1",
+        "item replace entity @p weapon.mainhand with create_hot_springs:yunohana_paste"
+      ],
+      "hud": true,
+      "wait": 160,
+      "width": 1000,
+      "output": "docs/images/herb-soak.png"
+    },
+    {
+      "name": "spa-care",
+      "camera": [
+        12.5,
+        -61,
+        9.35,
+        150,
+        26
+      ],
+      "hud": true,
+      "useItem": true,
+      "wait": 36,
+      "width": 1000,
+      "output": "docs/images/spa-care.png"
+    },
+    {
+      "name": "spa-trade",
+      "commands": [
+        "item replace entity @p weapon.mainhand with minecraft:air",
+        "summon minecraft:villager 12.5 -60 6.5 {Xp:10,NoAI:1b,PersistenceRequired:1b,VillagerData:{profession:\"minecraft:farmer\",level:1,type:\"minecraft:plains\"},Offers:{Recipes:[{buy:{id:\"minecraft:wheat\",count:20},sell:{id:\"minecraft:emerald\",count:1},maxUses:16},{buy:{id:\"minecraft:carrot\",count:22},sell:{id:\"minecraft:emerald\",count:1},maxUses:16}]}}"
+      ],
+      "camera": [
+        12.5,
+        -61,
+        8.4,
+        180,
+        0
+      ],
+      "trade": true,
+      "hud": true,
+      "commandWait": 40,
+      "wait": 30,
+      "width": 1050,
+      "output": "docs/images/spa-trade.png"
+    }
+  ]
+}

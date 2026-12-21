@@ -63,6 +63,10 @@ public final class HSBlocks {
         new SpringColumnBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollission().noOcclusion()
             .liquid().noLootTable().replaceable().strength(100.0f)));
 
+    public static final DeferredBlock<net.createhotsprings.bath.HerbBagBlock> HERB_BAG = BLOCKS.register("herb_bag",
+        () -> new net.createhotsprings.bath.HerbBagBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN)
+            .strength(.3f).noCollission().noOcclusion().sound(SoundType.WOOL)));
+
     private HSBlocks() { }
 
     public static void register(IEventBus bus) {

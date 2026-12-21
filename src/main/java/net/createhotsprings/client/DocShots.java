@@ -548,6 +548,13 @@ public final class DocShots {
                     mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(face, .5), face, pos, false));
                     mc.player.setShiftKeyDown(false);
                 }
+                if (current.has("trade")) {
+                    var merchants = mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,
+                        mc.player.getBoundingBox().inflate(4));
+                    if (!merchants.isEmpty()) {
+                        mc.gameMode.interact(mc.player, merchants.getFirst(), InteractionHand.MAIN_HAND);
+                    }
+                }
                 if (current.has("useItem")) {
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 }

@@ -1,4 +1,9 @@
 {
+  "effect.create_hot_springs.body_odor": "体臭",
+  "effect.create_hot_springs.fragrance": "良い香り",
+  "effect.create_hot_springs.beauty": "美肌",
+  "block.create_hot_springs.herb_bag": "ハーブ袋",
+  "item.create_hot_springs.yunohana_paste": "湯の花のペースト",
   "fluid.create_hot_springs.hot_spring_water": "温泉水",
   "fluid.create_hot_springs.acidic_hot_spring_water": "酸性の温泉水",
   "spring.create_hot_springs.type.simple": "単純温泉",
