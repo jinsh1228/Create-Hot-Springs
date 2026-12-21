@@ -135,9 +135,6 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
             rect(paper, matrix, light, 5, 5, w - 5, h - 5, .5f, 0xfff7e9c6);
         }
         for (var rule : cached.page().rules) {
-            if (!pattern.isAir() && rule.isPaperFill()) {
-                continue;
-            }
             rect(paper, matrix, light, rule.x(), rule.y(), rule.endX(), rule.endY(), .75f, rule.color());
         }
         int ink = switch (board.ink()) {
