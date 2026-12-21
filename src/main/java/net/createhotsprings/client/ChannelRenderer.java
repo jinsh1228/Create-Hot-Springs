@@ -57,7 +57,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         pose.translate(.5, 0, .5);
         if (channel.slope()) {
             if (!channel.covered()) {
-                run(pose, out, water, light, color, facing, .5f, y + channel.inletOffset(), -.5f, y + channel.outletOffset(), width);
+                run(pose, out, atlas.apply(CASCADE), light, color, facing, .5f, y + channel.inletOffset(), -.5f, y + channel.outletOffset(), width);
             }
             y += channel.outletOffset();
         } else if (!channel.covered()) {
@@ -474,6 +474,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         // Falling water takes in air: it leaves the lip as clear, tinted water and turns milky white within a few blocks of fall.
         // A fall is not one slab: it is several thin strands side by side. Each strand has its own width, thinness and phase in the texture's
         // scroll, so the streaks run out of step and the strands overlap here and leave a gap there.
+        // A thin jet is churned faster than a broad sheet and goes white sooner.
+        float rate = width < .2f ? 2.2f : 1;
         int lanes = Mth.clamp(Math.round(width * 2 * 12), 4, 12);
         for (int lane = 0; lane < lanes; lane++) {
             float h = Mth.frac(Mth.sin(lane * 12.9898f + 3.7f) * 43758.55f);
@@ -486,7 +488,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             for (int i = 1; i <= steps; i++) {
                 float along = (float) i / steps;
                 var b = laneSection(section(along, y, reach, grade, bend, width), along, centre, fraction, thin, h);
-                int colorB = aerated(color, along * arc, arc);
+                int colorB = aerated(color, along * arc * rate, arc);
                 int j = (i - 1 + shift) % perTile;
                 // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
                 float v = Mth.lerp(j / (float) perTile, 1 - 1 / 32f, 1 / 32f);
