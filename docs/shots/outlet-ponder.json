@@ -6,7 +6,7 @@
       "name": "ponder-bath-outlet",
       "ponder": {
         "id": "create_hot_springs:bath_outlet",
-        "time": 420
+        "time": 700
       },
       "openWait": 40,
       "wait": 40,

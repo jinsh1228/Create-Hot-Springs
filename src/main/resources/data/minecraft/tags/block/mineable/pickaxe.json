@@ -13,6 +13,9 @@
     "create_hot_springs:vibra",
     "create_hot_springs:bath_outlet",
     "create_hot_springs:granite_bath_outlet",
-    "create_hot_springs:diorite_bath_outlet"
+    "create_hot_springs:diorite_bath_outlet",
+    "create_hot_springs:corner_bath_outlet",
+    "create_hot_springs:granite_corner_bath_outlet",
+    "create_hot_springs:diorite_corner_bath_outlet"
   ]
 }

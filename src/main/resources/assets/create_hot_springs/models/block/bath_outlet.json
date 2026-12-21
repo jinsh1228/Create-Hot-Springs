@@ -10,7 +10,40 @@
       "from": [
         0,
         0,
-        8
+        12
+      ],
+      "to": [
+        16,
+        11,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "from": [
+        0,
+        11,
+        5
       ],
       "to": [
         16,
@@ -39,16 +72,16 @@
       }
     },
     {
-      "name": "cheek_left",
+      "name": "cheek_left_high",
       "from": [
         0,
         0,
-        0
+        6
       ],
       "to": [
-        4,
-        12,
-        8
+        3,
+        11,
+        12
       ],
       "faces": {
         "north": {
@@ -72,16 +105,148 @@
       }
     },
     {
-      "name": "cheek_right",
+      "name": "cheek_left_mid",
       "from": [
-        12,
+        0,
+        0,
+        2
+      ],
+      "to": [
+        3,
+        7,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "cheek_left_low",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        3,
+        3,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "cheek_right_high",
+      "from": [
+        13,
+        0,
+        6
+      ],
+      "to": [
+        16,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "cheek_right_mid",
+      "from": [
+        13,
+        0,
+        2
+      ],
+      "to": [
+        16,
+        7,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#stone"
+        },
+        "south": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#stone"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "down": {
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "name": "cheek_right_low",
+      "from": [
+        13,
         0,
         0
       ],
       "to": [
         16,
-        12,
-        8
+        3,
+        2
       ],
       "faces": {
         "north": {
@@ -107,14 +272,14 @@
     {
       "name": "floor",
       "from": [
-        4,
+        3,
         0,
         0
       ],
       "to": [
-        12,
+        13,
         2,
-        8
+        12
       ],
       "faces": {
         "north": {
@@ -138,16 +303,16 @@
       }
     },
     {
-      "name": "roof",
+      "name": "step",
       "from": [
-        0,
-        12,
-        0
+        3,
+        2,
+        6
       ],
       "to": [
-        16,
-        16,
-        8
+        13,
+        3,
+        12
       ],
       "faces": {
         "north": {

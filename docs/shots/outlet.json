@@ -21,7 +21,9 @@
     "setblock 9 -61 8 create_hot_springs:bath_spout[facing=east]",
     "setblock 10 -60 6 create_hot_springs:bath_outlet[facing=south]",
     "setblock 12 -60 6 create_hot_springs:granite_bath_outlet[facing=south]",
-    "setblock 14 -60 6 create_hot_springs:diorite_bath_outlet[facing=south]"
+    "setblock 14 -60 6 create_hot_springs:diorite_bath_outlet[facing=south]",
+    "setblock 9 -60 6 create_hot_springs:corner_bath_outlet[facing=east]",
+    "setblock 15 -60 6 create_hot_springs:diorite_corner_bath_outlet[facing=south]"
   ],
   "setupWait": 100,
   "baths": [
@@ -59,6 +61,22 @@
         6
       ],
       "celsius": 50
+    },
+    {
+      "pos": [
+        9,
+        -60,
+        6
+      ],
+      "celsius": 50
+    },
+    {
+      "pos": [
+        15,
+        -60,
+        6
+      ],
+      "celsius": 50
     }
   ],
   "shots": [
@@ -69,10 +87,10 @@
       "commands": [],
       "camera": [
         12.5,
-        -59.0,
-        12.5,
+        -58.4,
+        13.5,
         180,
-        12
+        16
       ],
       "output": "docs/images/bath-outlet.png"
     },
@@ -89,6 +107,20 @@
         10
       ],
       "output": "docs/images/bath-outlet-close.png"
+    },
+    {
+      "name": "bath-outlet-corner",
+      "wait": 0,
+      "width": 960,
+      "commands": [],
+      "camera": [
+        11.3,
+        -59.4,
+        8.5,
+        139,
+        28
+      ],
+      "output": "docs/images/bath-outlet-corner.png"
     }
   ]
 }

@@ -6,6 +6,8 @@ import net.createhotsprings.flow.ChannelEffects.WaterSound;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -15,12 +17,15 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /** One spatial loop per recording. Nearby blocks compete by audible level, never by tick order. */
 final class WaterAudio {
     private static final EnumMap<WaterSound, Voice> voices = new EnumMap<>(WaterSound.class);
+    // SPR traces the normal positional sound sources. No second echo or low-pass filter.
+    private static final boolean PHYSICS = ModList.get().isLoaded("sound_physics_remastered");
     private static int ticks;
     private static int nextDrop;
 
-    static void emit(Level world, BlockPos pos, WaterSound kind, float rate, float drop) {
+    static void emit(Level world, Vec3 pos, WaterSound kind, float rate, float drop) {
         if (world != Minecraft.getInstance().level || rate <= 0) return;
-        double distance = Math.sqrt(ChannelEffects.distanceSquared.applyAsDouble(pos));
+        if (!PHYSICS) pos = Vec3.atCenterOf(BlockPos.containing(pos));
+        double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(pos);
         if (distance >= 16) return;
         float near = 1 - (float)distance / 16;
         float flow = Mth.sqrt(Math.min(1, rate / 16));
@@ -45,12 +50,12 @@ final class WaterAudio {
         if ((kind == WaterSound.FALL || kind == WaterSound.SHOWER) && rate <= 2 && ticks >= nextDrop
                 && world.random.nextFloat() < .24f) {
             nextDrop = ticks + 5 + world.random.nextInt(14);
-            world.playLocalSound(pos.getX()+.5, pos.getY()+.35, pos.getZ()+.5, ChannelEffects.DRIP.get(),
+            world.playLocalSound(pos.x, PHYSICS ? pos.y : pos.y - .15, pos.z, ChannelEffects.DRIP.get(),
                 SoundSource.BLOCKS, .22f, .94f + world.random.nextFloat() * .12f, false);
         }
     }
 
-    private static void layer(BlockPos pos, WaterSound kind, float near, float gain, float pitch) {
+    private static void layer(Vec3 pos, WaterSound kind, float near, float gain, float pitch) {
         float score = gain * near;
         if (score < .003f) return;
         Voice voice = voices.computeIfAbsent(kind, k -> new Voice(k, pos));
@@ -84,17 +89,17 @@ final class WaterAudio {
     }
 
     private static final class Voice extends AbstractTickableSoundInstance {
-        BlockPos source;
+        Vec3 source;
         float gain, best, tone, target;
         boolean started;
 
-        Voice(WaterSound kind, BlockPos pos) {
+        Voice(WaterSound kind, Vec3 pos) {
             super(kind.event.get(), SoundSource.BLOCKS, RandomSource.create());
             looping = true;
             volume = .005f;
-            x = pos.getX() + .5;
-            y = pos.getY() + .5;
-            z = pos.getZ() + .5;
+            x = pos.x;
+            y = pos.y;
+            z = pos.z;
         }
 
         void finish() { stop(); }
@@ -103,9 +108,16 @@ final class WaterAudio {
         public void tick() {
             volume += .23f * (target - volume);
             pitch += .10f * (tone - pitch);
-            x += .24 * (source.getX() + .5 - x);
-            y += .24 * (source.getY() + .5 - y);
-            z += .24 * (source.getZ() + .5 - z);
+            // Sliding between two different jets can put the sound inside a wall.
+            if (PHYSICS) {
+                x = source.x;
+                y = source.y;
+                z = source.z;
+            } else {
+                x += .24 * (source.x - x);
+                y += .24 * (source.y - y);
+                z += .24 * (source.z - z);
+            }
             if (target == 0 && volume < .002f) stop();
         }
     }

@@ -46,6 +46,13 @@ public final class ShowerPonderScenes {
         scene.overlay().showText(110).text("It pours up to 16 mB a tick in a broad sheet that stops at the bath's surface. It holds 500 mB, and the water keeps its temperature and minerals.")
             .pointAt(util.vector().centerOf(outlet.below())).placeNearTarget().attachKeyFrame();
         scene.idle(120);
+        scene.world().showSection(util.select().position(1, 3, 1), Direction.DOWN);
+        scene.world().showSection(util.select().position(0, 3, 1), Direction.EAST);
+        scene.idle(10);
+        scene.world().modifyBlockEntity(new BlockPos(1, 3, 1), NozzleEntity.class, spout -> spout.preview(316, 80, SURFACE));
+        scene.overlay().showText(120).text("The corner version sits in a corner of the bath and pours along the diagonal. It takes pipes on the two faces behind it.")
+            .pointAt(util.vector().centerOf(new BlockPos(1, 3, 1))).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
         scene.markAsFinished();
     }
 
