@@ -32,7 +32,6 @@ public class ChannelBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final IntegerProperty BRANCH = IntegerProperty.create("branch", 0, 4);
     public static final IntegerProperty OPENING = IntegerProperty.create("opening", 0, 4);
-    public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final BooleanProperty INCOMING_LEFT = BooleanProperty.create("incoming_left");
     public static final BooleanProperty INCOMING_RIGHT = BooleanProperty.create("incoming_right");
     public static final BooleanProperty UPPER = BooleanProperty.create("upper");
@@ -70,13 +69,6 @@ public class ChannelBlock extends BaseEntityBlock {
     public static final class Gate extends ChannelBlock {
         public Gate(Properties properties) {
             super(properties);
-        }
-    }
-
-    public static final class Heater extends ChannelBlock {
-        public Heater(Properties properties) {
-            super(properties);
-            registerDefaultState(defaultBlockState().setValue(LIT, false));
         }
     }
 
@@ -142,19 +134,16 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
-        if (!(this instanceof Gate) && !(this instanceof Heater)) {
+        if (!(this instanceof Gate)) {
             builder.add(FlumePorts.FRONT, FlumePorts.BACK);
         }
         if (this instanceof HalfSlope) {
             builder.add(UPPER);
         } else if (!(this instanceof Slope)) {
             builder.add(control());
-            if (!(this instanceof Heater) && !(this instanceof Gate)) {
+            if (!(this instanceof Gate)) {
                 builder.add(INCOMING_LEFT, INCOMING_RIGHT);
             }
-        }
-        if (this instanceof Heater) {
-            builder.add(LIT);
         }
     }
 
@@ -220,9 +209,6 @@ public class ChannelBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (this instanceof Heater) {
-            return Shapes.block();
-        }
         if (this instanceof Gate) {
             int top = 16 + 2 * state.getValue(OPENING);
             var board = switch (state.getValue(FACING)) {
@@ -327,15 +313,6 @@ public class ChannelBlock extends BaseEntityBlock {
                     player.setItemInHand(hand, new ItemStack(Items.BUCKET));
                 }
                 level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1, 1);
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
-        if (this instanceof Heater && stack.is(net.minecraft.tags.ItemTags.COALS)) {
-            if (!level.isClientSide) {
-                if (entity.stoke()) {
-                    stack.consume(1, player);
-                }
-                player.displayClientMessage(entity.setting(), true);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

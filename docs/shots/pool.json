@@ -81,17 +81,6 @@
       "wait": 20,
       "output": "docs/images/ponder-flumes.png",
       "width": 850
-    },
-    {
-      "name": "ponder-heater",
-      "ponder": {
-        "id": "create_hot_springs:spring_heater",
-        "time": 296
-      },
-      "openWait": 25,
-      "wait": 20,
-      "output": "docs/images/ponder-heater.png",
-      "width": 850
     }
   ]
 }

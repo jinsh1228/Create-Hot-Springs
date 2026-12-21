@@ -31,12 +31,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public static final int CAPACITY = 2000;
     public static final int MAX_GRADE = 7;
     private static final String KEY = "create_hot_springs.flow.";
-    private static final int[] TARGET = {41, 45, 60, 70, 90};
     private final IFluidHandler inlet = new Inlet();
     private FluidStack held = FluidStack.EMPTY;
     private int grade;
     private int cursor;
-    private int fuel;
     private int lastFlow;
     private double lastKelvin;
     private final int[] falls = {-1, -1, -1};
@@ -72,10 +70,6 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     public boolean gate() {
         return getBlockState().is(HSBlocks.SLUICE_GATE.get());
-    }
-
-    public boolean heater() {
-        return getBlockState().is(HSBlocks.SPRING_HEATER.get());
     }
 
     public Direction facing() {
@@ -114,18 +108,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return held.getAmount();
     }
 
-    public int fuel() {
-        return fuel;
-    }
-
     public int settingIndex() {
         return slope() ? 0 : getBlockState().getValue(gate() ? ChannelBlock.OPENING : ChannelBlock.BRANCH);
     }
 
     public Component setting() {
-        if (heater()) {
-            return Component.translatable(KEY + (assembled() ? "heater" : "incomplete"), TARGET[settingIndex()], fuel / 20);
-        }
         if (gate()) {
             return Component.translatable(KEY + "opening", settingIndex() * 25, settingIndex() * 20);
         }
@@ -157,7 +144,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private boolean endsAtRim() {
-        if (heater() || gate() || level == null) {
+        if (gate() || level == null) {
             return false;
         }
         var state = getBlockState();
@@ -221,42 +208,6 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return accepted;
     }
 
-    public boolean assembled() {
-        if (!heater() || level == null) {
-            return false;
-        }
-        var firebox = worldPosition.below();
-        return level.getBlockState(firebox).is(Blocks.FURNACE)
-            && level.getBlockState(firebox.relative(facing().getClockWise())).is(Blocks.BRICKS)
-            && level.getBlockState(firebox.relative(facing().getCounterClockWise())).is(Blocks.BRICKS);
-    }
-
-    public boolean stoke() {
-        if (!assembled() || fuel > 1600 * 7) {
-            return false;
-        }
-        fuel += 1600;
-        changed();
-        return true;
-    }
-
-    /** Heating energy is applied to the whole charge, so larger batches need proportionally longer. */
-    private boolean ready() {
-        double target = TARGET[settingIndex()] + 273.15;
-        boolean intact = assembled();
-        boolean heat = intact && !held.isEmpty() && fuel > 0 && kelvin() < target;
-        if (getBlockState().getValue(ChannelBlock.LIT) != heat) {
-            level.setBlockAndUpdate(worldPosition, getBlockState().setValue(ChannelBlock.LIT, heat));
-        }
-        if (heat) {
-            int ticks = Math.min(INTERVAL, fuel);
-            fuel -= ticks;
-            held = WaterTemperature.with(held, Math.min(target, kelvin() + ticks * 836.0 / (4.18 * amount())));
-            changed();
-        }
-        return intact && !held.isEmpty() && kelvin() >= target - 0.001;
-    }
-
     /** Fraction of the excess over ambient remaining after a shallow reach and an aerated drop. */
     public static double cooled(double kelvin, double ambient, double rate, int drop, boolean trough) {
         double exposure = (trough ? 0.026 : 0) + 0.095 * Math.sqrt(drop);
@@ -297,7 +248,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         }
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
         double temp = cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL,
-            landing.drop(), !gate() && !heater() && !covered);
+            landing.drop(), !gate() && !covered);
         var outgoing = WaterTemperature.with(stack, temp);
         int sent = landing.receive(server, direction, outgoing, grade);
         if (sent > 0) {
@@ -311,7 +262,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private void distribute(ServerLevel server) {
-        int mode = heater() ? 0 : settingIndex();
+        int mode = settingIndex();
         int mask = (ChannelBlock.outputs(mode) | manualPorts) & 7;
         for (int bit = 1; bit <= 4; bit <<= 1) {
             if (!FlumePorts.open(getBlockState(), bit)) {
@@ -474,7 +425,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         java.util.Arrays.fill(falls, -1);
         if (gate()) {
             draw(server);
-        } else if ((!heater() || ready()) && !held.isEmpty() && time >= nextMove) {
+        } else if (!held.isEmpty() && time >= nextMove) {
             distribute(server);
         }
         if (before != lastFlow) {
@@ -504,7 +455,6 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (!held.isEmpty()) {
             tag.put("Water", held.save(registries));
         }
-        tag.putInt("Fuel", fuel);
         tag.putInt("Grade", grade);
         tag.putInt("Cursor", cursor);
         tag.putInt("ManualPorts", manualPorts);
@@ -517,7 +467,6 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         super.loadAdditional(tag, registries);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         grade = tag.getInt("Grade");
-        fuel = tag.getInt("Fuel");
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
         disconnectedPorts = tag.getInt("DisconnectedPorts") & 15;

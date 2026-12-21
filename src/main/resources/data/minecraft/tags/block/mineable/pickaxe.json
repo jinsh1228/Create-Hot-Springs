@@ -4,7 +4,6 @@
     "create_hot_springs:bath_spout",
     "create_hot_springs:spring_vent",
     "create_hot_springs:bath_drain",
-    "create_hot_springs:bath_filter",
-    "create_hot_springs:spring_heater"
+    "create_hot_springs:bath_filter"
   ]
 }

@@ -68,7 +68,6 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> SLOPED_FLUME = SLOPED_FLUMES.get(FlumeWood.SPRUCE);
     public static final DeferredItem<BlockItem> HALF_SLOPED_FLUME = HALF_SLOPED_FLUMES.get(FlumeWood.SPRUCE);
     public static final DeferredItem<BlockItem> SLUICE_GATE = ITEMS.registerSimpleBlockItem(HSBlocks.SLUICE_GATE);
-    public static final DeferredItem<BlockItem> SPRING_HEATER = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_HEATER);
 
     private HSItems() { }
 

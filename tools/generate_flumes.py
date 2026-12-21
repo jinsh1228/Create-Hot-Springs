@@ -14,9 +14,7 @@ ART = ROOT / 'art'
 DIRECTIONS = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
 TEXTURES = {
     'wood': 'stripped_spruce_log', 'end': 'stripped_spruce_log_top',
-    'planks': 'spruce_planks', 'bark': 'spruce_log', 'iron': 'iron_block', 'dark': 'polished_blackstone',
-    'copper': 'copper_block', 'cut': 'cut_copper', 'brick': 'bricks',
-    'fire': 'furnace_front', 'fire_on': 'furnace_front_on',
+    'planks': 'spruce_planks', 'bark': 'spruce_log',
 }
 
 
@@ -149,37 +147,6 @@ def gate(opening):
     return elements
 
 
-def heater(lit):
-    elements = []
-    box(elements, (0, 0, 0), (16, 1, 16), 'dark')
-    box(elements, (0, 1, 0.25), (16, 6, 16), 'brick')
-    panel = box(elements, (3, 1, 0), (13, 6, 0.25), 'dark', north='fire_on' if lit else 'fire')
-    panel['faces']['north']['uv'] = [3, 9, 13, 14]
-    box(elements, (1, 6, 1), (15, 7, 15), 'dark')
-    box(elements, (3, 7, 2), (13, 8, 14), 'cut')
-    box(elements, (2, 8, 3), (14, 12, 13), 'copper')
-    box(elements, (3, 12, 3), (13, 13, 13), 'cut')
-    for z in (4, 11):
-        box(elements, (1.75, 8, z), (2, 12, z + 1), 'iron')
-        box(elements, (14, 8, z), (14.25, 12, z + 1), 'iron')
-        box(elements, (2, 12, z), (14, 12.25, z + 1), 'iron')
-    for z0, z1 in ((1, 3), (13, 15)):
-        box(elements, (6, 7, z0), (10, 10, z1), 'cut')
-    for z0, z1 in ((0, 1), (15, 16)):
-        for x0, y0, x1, y1 in ((5, 6, 11, 7), (5, 10, 11, 11),
-                                (5, 7, 6, 10), (10, 7, 11, 10)):
-            box(elements, (x0, y0, z0), (x1, y1, z1), 'iron')
-        face_z = z0 + .5
-        box(elements, (6, 7, face_z), (10, 10, face_z + .125), 'dark')
-    # Outlet direction marker and a chimney with a genuinely open square mouth.
-    box(elements, (7, 11, 0), (9, 11.25, 1), 'copper')
-    box(elements, (10, 13, 9), (14, 14, 13), 'dark')
-    for start, end in [((10, 14, 9), (11, 16, 13)), ((13, 14, 9), (14, 16, 13)),
-                       ((11, 14, 9), (13, 16, 10)), ((11, 14, 12), (13, 16, 13))]:
-        box(elements, start, end, 'iron')
-    return elements
-
-
 def model(elements, particle):
     material_names = {face['texture'][1:] for element in elements for face in element['faces'].values()}
     return {'parent': 'minecraft:block/block', 'textures': {
@@ -235,10 +202,7 @@ def mining_tag(tool, devices):
 
 
 # Original flat-colour orthographic art previews. The game uses vanilla textures.
-PALETTE = {'wood': (137, 98, 57), 'end': (173, 128, 76), 'planks': (158, 111, 65), 'bark': (96, 72, 42),
-           'iron': (177, 181, 182), 'dark': (58, 56, 60), 'copper': (184, 94, 57),
-           'cut': (210, 123, 75), 'brick': (146, 71, 56), 'fire': (48, 42, 38),
-           'fire_on': (255, 130, 28)}
+PALETTE = {'wood': (137, 98, 57), 'end': (173, 128, 76), 'planks': (158, 111, 65), 'bark': (96, 72, 42)}
 
 
 def preview(path, elements, fit=False):
@@ -432,7 +396,6 @@ def generate_wood(wood):
 def main():
     for device, property_name, states, geometry, particle in (
         ('sluice_gate', 'opening', {str(i): 'sluice_gate' if i == 0 else f'sluice_gate_{i}' for i in range(5)}, gate, 'wood'),
-        ('spring_heater', 'lit', {'false': 'spring_heater', 'true': 'spring_heater_lit'}, heater, 'brick'),
     ):
         for state, name in states.items():
             elements = geometry(state == 'true' if property_name == 'lit' else int(state))
@@ -442,13 +405,10 @@ def main():
     plank = {'tag': 'minecraft:planks'}
     iron = {'item': 'minecraft:iron_ingot'}
     recipe('sluice_gate', ['IPI', 'PSP', 'PPP'], {'I': iron, 'P': plank, 'S': {'item': 'minecraft:stick'}})
-    recipe('spring_heater', [' I ', 'CCC', 'BFB'], {'I': iron, 'C': {'item': 'minecraft:copper_ingot'},
-        'B': {'item': 'minecraft:bricks'}, 'F': {'item': 'minecraft:furnace'}})
     generate_straight()
     generate_slopes()
     generate_paddle()
     mining_tag('axe', ['sluice_gate'])
-    mining_tag('pickaxe', ['spring_heater'])
     for wood in WOODS:
         generate_wood(wood)
 

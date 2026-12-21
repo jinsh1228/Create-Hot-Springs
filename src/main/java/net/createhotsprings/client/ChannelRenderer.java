@@ -223,7 +223,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             return Math.min(.39f, .11f + part.settingIndex() * .125f);
         }
         float running = .34f - .018f * part.grade() + Math.min(.10f, part.flow() * .002f);
-        return part.heater() ? running : Math.max(running, .55f * part.amount() / ChannelEntity.CAPACITY);
+        return Math.max(running, .55f * part.amount() / ChannelEntity.CAPACITY);
     }
 
     /** One central patch and non-overlapping arms. Each end is shared by the two adjacent channels.
@@ -248,15 +248,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             }
             int index = side == front ? 0 : side == front.getCounterClockWise() ? 1 : side == front.getClockWise() ? 2 : -1;
             if (!FlumePorts.open(state, index < 0 ? 8 : 1 << index)) continue;
-            boolean incoming = index < 0 && !channel.heater() || state.hasProperty(ChannelBlock.INCOMING_LEFT)
+            boolean incoming = index < 0 || state.hasProperty(ChannelBlock.INCOMING_LEFT)
                 && (index == 1 && state.getValue(ChannelBlock.INCOMING_LEFT)
                     || index == 2 && state.getValue(ChannelBlock.INCOMING_RIGHT));
             var next = pos.relative(side);
             var neighbor = level.getBlockEntity(next) instanceof ChannelEntity other ? other : null;
             boolean wet = neighbor != null && (neighbor.flow() > 0 || neighbor.amount() > 0);
             boolean outlet = index >= 0 && ((ChannelBlock.outputs(channel.settingIndex()) & (1 << index)) != 0
-                || (channel.gate() || channel.heater()) && index == 0);
-            if (!incoming && (index < 0 || channel.fall(index) < 0 && !(outlet && wet && !channel.gate() && !channel.heater()))) {
+                || channel.gate() && index == 0);
+            if (!incoming && (index < 0 || channel.fall(index) < 0 && !(outlet && wet && !channel.gate()))) {
                 continue;
             }
             float rim = width;

@@ -127,30 +127,4 @@ public final class FlowScenes {
         scene.idle(55);
         scene.markAsFinished();
     }
-
-    public static void heater(SceneBuilder builder, SceneBuildingUtil util) {
-        var scene = new CreateSceneBuilder(builder);
-        var pos = new BlockPos(2, 2, 2);
-        scene.title("heater", "Reheating spring water");
-        scene.configureBasePlate(0, 0, 5);
-        scene.showBasePlate();
-        scene.world().showSection(util.select().fromTo(1, 1, 2, 3, 1, 2), Direction.DOWN);
-        scene.idle(15);
-        scene.overlay().showText(100).text("Set a furnace between two bricks, across the flow.")
-            .pointAt(util.vector().topOf(pos.below())).placeNearTarget().attachKeyFrame();
-        scene.idle(110);
-        scene.world().showSection(util.select().fromTo(2, 2, 1, 2, 2, 3), Direction.DOWN);
-        scene.idle(20);
-        scene.overlay().showText(110).text("Place the Spring Heater on the furnace, facing downstream. Right-click it with coal or charcoal.")
-            .pointAt(util.vector().topOf(pos)).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntity(pos.north(), ChannelEntity.class, part -> part.preview(287, 10, 0, -1, -1));
-        scene.idle(40);
-        scene.world().modifyBlock(pos, state -> state.setValue(ChannelBlock.LIT, true), false);
-        scene.idle(80);
-        scene.overlay().showText(120).text("Choose a target with an empty hand. The outlet opens at that temperature. Check the bath before entering.")
-            .pointAt(util.vector().topOf(pos.south())).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntity(pos.south(), ChannelEntity.class, part -> part.preview(314.15, 10, 0, -1, -1));
-        scene.idle(130);
-        scene.markAsFinished();
-    }
 }

@@ -311,7 +311,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             if (CampfireBlock.isLitCampfire(burner)) {
                 joules = BURNER_JOULES_PER_TICK / 2;
             } else if (CreateHotSprings.hasCreate()) {
-                joules = net.createhotsprings.compat.CreateHeat.perTick(burner);
+                joules = net.createhotsprings.compat.CreateHeat.perTick(level, worldPosition.below(2));
             }
             if (joules > 0 && ticks > 0) {
                 water.addHeat(joules * ticks, false);

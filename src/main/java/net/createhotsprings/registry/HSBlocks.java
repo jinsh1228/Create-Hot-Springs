@@ -69,9 +69,6 @@ public final class HSBlocks {
     public static final DeferredBlock<ChannelBlock.HalfSlope> HALF_SLOPED_FLUME = HALF_SLOPED_FLUMES.get(FlumeWood.SPRUCE);
     public static final DeferredBlock<ChannelBlock.Gate> SLUICE_GATE = BLOCKS.register("sluice_gate", () ->
         new ChannelBlock.Gate(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2).sound(SoundType.WOOD).noOcclusion()));
-    public static final DeferredBlock<ChannelBlock.Heater> SPRING_HEATER = BLOCKS.register("spring_heater", () ->
-        new ChannelBlock.Heater(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3).sound(SoundType.COPPER)
-            .noOcclusion().lightLevel(state -> state.getValue(ChannelBlock.LIT) ? 10 : 0)));
     public static final DeferredBlock<net.createhotsprings.bath.PoolInletBlock> POOL_INLET = BLOCKS.register("pool_inlet", () ->
         new net.createhotsprings.bath.PoolInletBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable().replaceable()));
 

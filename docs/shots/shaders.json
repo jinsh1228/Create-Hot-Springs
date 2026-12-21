@@ -41,7 +41,6 @@
     "fill 7 -60 9 11 -60 11 minecraft:polished_andesite",
     "fill 9 -59 9 9 -59 11 minecraft:bricks",
     "setblock 9 -59 10 minecraft:furnace[facing=east]",
-    "setblock 9 -58 10 create_hot_springs:spring_heater[facing=east,branch=4]",
     "setblock 8 -58 10 create_hot_springs:flume[facing=east]",
     "setblock 10 -58 10 create_hot_springs:flume[facing=east]",
     "item replace entity @p hotbar.0 with minecraft:coal 4",

@@ -55,4 +55,27 @@ public class CreatePumpGameTests {
             h.succeed();
         });
     }
+
+    /** A tank over a kindled burner is a boiler: with water in it, the boiler under the bath heats like the burner; dry, it gives nothing. */
+    @GameTest(templateNamespace = "create_hot_springs", template = "empty", batch = "create_heat")
+    public static void aCreateBoilerHeatsTheBathOnlyWithWater(GameTestHelper h) {
+        buildBath(h);
+        h.runAfterDelay(3, () -> {
+            var bath = spout(h);
+            bath.pour(hotSpringWater(chloride(h, 20), 4000, 293.15), IFluidHandler.FluidAction.EXECUTE);
+            var tank = SPOUT.below(2);
+            h.setBlock(tank.below(), AllBlocks.BLAZE_BURNER.getDefaultState()
+                .setValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+                    com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED));
+            h.setBlock(tank, AllBlocks.FLUID_TANK.get());
+            bath.age(20);
+            h.assertTrue(bath.water().kelvin() <= 293.15, "A dry boiler gives no heat: " + bath.water().kelvin());
+            ((FluidTankBlockEntity) h.getBlockEntity(tank)).getTankInventory()
+                .fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE);
+            bath.age(20);
+            near(h, bath.water().kelvin(), 293.65, 0.05, "A boiler with water gives its burner's heat");
+            h.assertTrue(bath.water().heatedShare() == 1, "The bath records reheating");
+            h.succeed();
+        });
+    }
 }

@@ -286,24 +286,4 @@ public class FlowGameTests {
             h.succeed();
         });
     }
-
-    @GameTest(template = "empty", batch = "gravity_heater")
-    public static void heaterRequiresIntactFirebox(GameTestHelper h) {
-        var pos = new BlockPos(4, 2, 2);
-        h.setBlock(pos, HSBlocks.SPRING_HEATER.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
-        var heater = (ChannelEntity) h.getBlockEntity(pos);
-        var target = flume(h, pos.east(), Direction.EAST, 0);
-        h.setBlock(pos.east(2), Blocks.STONE);
-        h.assertTrue(!heater.stoke(), "Incomplete firebox refuses fuel");
-        h.setBlock(pos.below(), Blocks.FURNACE);
-        h.setBlock(pos.below().north(), Blocks.BRICKS);
-        h.setBlock(pos.below().south(), Blocks.BRICKS);
-        heater.fill(BathGameTests.hotSpringWater(BathGameTests.chloride(h, 20), 200, 293.15), 0, false);
-        h.assertTrue(heater.stoke(), "A complete firebox accepts coal");
-        h.runAfterDelay(55, () -> {
-            h.assertTrue(target.amount() == 200 && Math.abs(target.kelvin() - 314.15) < .05, "Stops heating at 41 C");
-            h.assertTrue(heater.fuel() < 1600 && heater.fuel() > 1500, "Fuel charged only while heating");
-            h.succeed();
-        });
-    }
 }

@@ -191,20 +191,6 @@ def flumes():
     return s
 
 
-def heater():
-    s = Structure(5, 4, 5)
-    for x in range(5):
-        for z in range(5):
-            s.block(x, 0, z, "minecraft:smooth_stone")
-    s.block(2, 1, 2, "minecraft:furnace", facing="south", lit="false")
-    for x in (1, 3):
-        s.block(x, 1, 2, "minecraft:bricks")
-    s.block(2, 2, 2, "create_hot_springs:spring_heater", facing="south", lit="false", branch="0")
-    for z in (1, 3):
-        s.block(2, 2, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="south", branch="0")
-    return s
-
-
 def slopes():
     s = Structure(7, 5, 7)
     for x in range(7):
@@ -238,7 +224,7 @@ def pressure():
     return s
 
 
-STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "heater": heater, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
+STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
 
 
 def main():

@@ -54,7 +54,7 @@ public final class HSBlockEntities {
             ? Goggles.channel(pos, state) : new ChannelEntity(pos, state),
             channelBlocks()).build(null));
 
-    /** Every flume of every wood, then the sluice gate and the spring heater. */
+    /** Every flume of every wood, then the sluice gate. */
     private static Block[] channelBlocks() {
         var blocks = new ArrayList<Block>();
         for (var wood : FlumeWood.values()) {
@@ -63,7 +63,6 @@ public final class HSBlockEntities {
             blocks.add(HSBlocks.HALF_SLOPED_FLUMES.get(wood).get());
         }
         blocks.add(HSBlocks.SLUICE_GATE.get());
-        blocks.add(HSBlocks.SPRING_HEATER.get());
         return blocks.toArray(Block[]::new);
     }
 
