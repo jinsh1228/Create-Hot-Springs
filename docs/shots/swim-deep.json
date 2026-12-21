@@ -1,0 +1,108 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 41,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 8 -63 -1 16 -61 5 minecraft:grass_block",
+    "fill 9 -63 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -63 1 14 -63 3 minecraft:smooth_stone",
+    "fill 10 -62 1 14 -61 3 minecraft:air",
+    "setblock 12 -63 2 create_hot_springs:bath_drain",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 9 -62 2 minecraft:smooth_stone"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 26000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "deep-up",
+      "camera": [
+        12.5,
+        -62,
+        2.5,
+        270,
+        0
+      ],
+      "commands": [
+        "gamemode survival @a",
+        "effect clear @a"
+      ],
+      "probe": [
+        {
+          "ticks": 15
+        },
+        {
+          "ticks": 50,
+          "jump": true
+        },
+        {
+          "ticks": 30
+        },
+        {
+          "ticks": 20,
+          "sneak": true
+        },
+        {
+          "ticks": 5
+        }
+      ],
+      "openWait": 130,
+      "wait": 2,
+      "width": 480,
+      "output": "docs/images/deep-up.png"
+    },
+    {
+      "name": "deep-out",
+      "camera": [
+        12.5,
+        -62,
+        2.5,
+        270,
+        0
+      ],
+      "commands": [
+        "gamemode survival @a",
+        "effect clear @a"
+      ],
+      "probe": [
+        {
+          "ticks": 15
+        },
+        {
+          "ticks": 80,
+          "forward": true,
+          "jump": true
+        },
+        {
+          "ticks": 5
+        }
+      ],
+      "openWait": 105,
+      "wait": 2,
+      "width": 480,
+      "output": "docs/images/deep-out.png"
+    }
+  ]
+}

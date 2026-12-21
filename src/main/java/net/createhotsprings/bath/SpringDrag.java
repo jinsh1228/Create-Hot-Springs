@@ -34,7 +34,7 @@ public final class SpringDrag {
                 // Sinks slowly, and a held jump key swims up, as in vanilla water.
                 vertical = Math.max(-.1, vertical * .8);
                 if (body.jumping) {
-                    vertical += .04;
+                    vertical += .09;
                 }
                 if (depth > body.getEyeHeight() && !body.isShiftKeyDown()) {
                     vertical = Math.max(.09, vertical);
