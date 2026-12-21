@@ -381,6 +381,33 @@ public final class ExtrasPonderScenes {
         scene.markAsFinished();
     }
 
+    public static void milk(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("bottled_milk", "Bottled Milk after a bath");
+        showBath(scene, util);
+        for (int x = 4; x <= 6; x++) {
+            for (int z = 2; z <= 4; z++) {
+                scene.world().setBlock(new BlockPos(x, 2, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), false);
+            }
+        }
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Craft a milk bucket with a glass bottle. Keep the empty bucket.")
+            .independent(20);
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 125).rightClick()
+            .withItem(new ItemStack(HSItems.BOTTLED_MILK.get()));
+        scene.overlay().showText(125)
+            .text("Finish drinking Bottled Milk during Afterglow to gain Happiness for five minutes.")
+            .independent(150).attachKeyFrame();
+        scene.idle(135);
+        scene.overlay().showText(145)
+            .text("Regeneration II, Resistance I, Fire Resistance I and Absorption IV all last five minutes.")
+            .independent(20).attachKeyFrame();
+        scene.idle(155);
+        scene.markAsFinished();
+    }
+
     public static void herbs(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("bath_herbs", "Herb baths and yunohana paste");

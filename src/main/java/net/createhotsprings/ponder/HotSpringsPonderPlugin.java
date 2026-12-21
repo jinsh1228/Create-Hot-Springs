@@ -66,6 +66,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
         helper.forComponents(CreateHotSprings.id("artesian_well"), CreateHotSprings.id("spring_vent"))
             .addStoryBoard("artesian_well", NaturalPoolPonderScenes::artesian);
+        helper.forComponents(CreateHotSprings.id("bottled_milk"))
+            .addStoryBoard("bath_extras", ExtrasPonderScenes::milk);
         helper.forComponents(CreateHotSprings.id("herb_bag"), CreateHotSprings.id("yunohana_paste"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::herbs);
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))

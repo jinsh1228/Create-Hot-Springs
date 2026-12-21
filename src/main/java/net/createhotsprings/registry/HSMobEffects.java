@@ -17,6 +17,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class HSMobEffects {
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, CreateHotSprings.MOD_ID);
 
+    public static final DeferredHolder<MobEffect, MobEffect> HAPPINESS = EFFECTS.register("happiness",
+        net.createhotsprings.effect.HappinessEffect::new);
     public static final DeferredHolder<MobEffect, MobEffect> AFTERGLOW = EFFECTS.register("afterglow",
         () -> new BathEffect(BathEffect.Kind.AFTERGLOW, MobEffectCategory.BENEFICIAL, 0xF2B06B));
     public static final DeferredHolder<MobEffect, MobEffect> WARMTH = EFFECTS.register("warmth",

@@ -1,0 +1,17 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [],
+  "shots": [
+    {
+      "name": "ponder-milk",
+      "ponder": {
+        "id": "create_hot_springs:bottled_milk"
+      },
+      "openWait": 35,
+      "wait": 165,
+      "output": "docs/images/ponder-milk.png",
+      "width": 950
+    }
+  ]
+}
