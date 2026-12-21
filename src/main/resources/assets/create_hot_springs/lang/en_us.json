@@ -470,7 +470,7 @@
   "create_hot_springs.report.effect.sulfate": "Sulfate – Regeneration II, Absorption",
   "create_hot_springs.report.effect.carbon_dioxide": "Carbon dioxide – Speed, Haste",
   "create_hot_springs.report.effect.iron": "Iron – Health Boost",
-  "create_hot_springs.report.effect.acidic": "Acidic – Clears Poison",
+  "create_hot_springs.report.effect.acidic": "Acidic – Clears Poison, Jump Boost after bathing",
   "create_hot_springs.report.effect.iodine": "Iodine – Water Breathing",
   "create_hot_springs.report.effect.sulfur": "Sulfur – Clears Poison and Wither",
   "create_hot_springs.report.effect.radioactive": "Radioactive – Resistance",

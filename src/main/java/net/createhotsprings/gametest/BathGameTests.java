@@ -409,6 +409,11 @@ public class BathGameTests {
         Bathing.soak(second, iodine, Bathing.FULL_SOAK, now);
         Bathing.getOut(second);
         h.assertTrue(second.hasEffect(MobEffects.WATER_BREATHING) && !second.hasEffect(MobEffects.HEALTH_BOOST), "Iodine water lets one breathe under water");
+        var acidic = new Bathing.Conditions(313.15, true, Set.of(SpringType.ACIDIC), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
+        Player third = h.makeMockPlayer(GameType.SURVIVAL);
+        Bathing.soak(third, acidic, Bathing.FULL_SOAK, now);
+        Bathing.getOut(third);
+        h.assertTrue(third.hasEffect(MobEffects.JUMP) && !third.hasEffect(MobEffects.HEALTH_BOOST), "Acidic water gives a spring in the step");
         h.succeed();
     }
 

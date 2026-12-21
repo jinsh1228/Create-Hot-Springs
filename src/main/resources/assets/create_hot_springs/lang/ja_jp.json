@@ -470,7 +470,7 @@
   "create_hot_springs.report.effect.sulfate": "硫酸塩泉　再生能力 II・衝撃吸収",
   "create_hot_springs.report.effect.carbon_dioxide": "二酸化炭素泉　移動・採掘速度上昇",
   "create_hot_springs.report.effect.iron": "含鉄泉　体力増強",
-  "create_hot_springs.report.effect.acidic": "酸性泉　毒を解除",
+  "create_hot_springs.report.effect.acidic": "酸性泉　毒を解除・湯上がりに跳躍力上昇",
   "create_hot_springs.report.effect.iodine": "含よう素泉　水中呼吸",
   "create_hot_springs.report.effect.sulfur": "硫黄泉　毒・衰弱を解除",
   "create_hot_springs.report.effect.radioactive": "放射能泉　耐性",

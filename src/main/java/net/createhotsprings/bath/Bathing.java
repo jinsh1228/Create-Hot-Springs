@@ -471,6 +471,9 @@ public final class Bathing {
         if (conditions.has(SpringType.IRON)) {
             give(player, MobEffects.HEALTH_BOOST, duration(conditions, SpringType.IRON, 2400, share, band.strength()), conditions.amplifier(SpringType.IRON));
         }
+        if (conditions.has(SpringType.ACIDIC)) {
+            give(player, MobEffects.JUMP, duration(conditions, SpringType.ACIDIC, 2400, share, band.strength()), conditions.amplifier(SpringType.ACIDIC));
+        }
         if (conditions.has(SpringType.IODINE)) {
             give(player, MobEffects.WATER_BREATHING, duration(conditions, SpringType.IODINE, 3600, share, band.strength()), 0);
         }
