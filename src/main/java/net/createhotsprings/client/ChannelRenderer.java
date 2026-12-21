@@ -160,11 +160,12 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     private static void deposit(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light) {
         var state = channel.getBlockState();
         var front = channel.facing();
-        // Chunky four-pixel cells, indexed [x][z] in block space: the centre is cells 1..2, and an open arm adds the cell beyond it on that side.
-        final int g = 4;
+        // The smallest piece of crust is 2×2 pixels, so the grid is 8×8 cells, indexed [x][z] in block space: the centre is cells 2..5, and an open
+        // arm adds the two cells beyond it on that side.
+        final int g = 8;
         boolean[][] floor = new boolean[g][g];
-        for (int x = 1; x <= 2; x++) {
-            for (int z = 1; z <= 2; z++) {
+        for (int x = 2; x <= 5; x++) {
+            for (int z = 2; z <= 5; z++) {
                 floor[x][z] = true;
             }
         }
@@ -173,31 +174,35 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             if (!FlumePorts.open(state, bit)) {
                 continue;
             }
-            for (int a = 1; a <= 2; a++) {
-                int x = side.getAxis() == Direction.Axis.X ? (side.getStepX() > 0 ? 3 : 0) : a;
-                int z = side.getAxis() == Direction.Axis.Z ? (side.getStepZ() > 0 ? 3 : 0) : a;
-                floor[x][z] = true;
+            for (int a = 2; a <= 5; a++) {
+                for (int d = 0; d < 2; d++) {
+                    int x = side.getAxis() == Direction.Axis.X ? (side.getStepX() > 0 ? 6 + d : 1 - d) : a;
+                    int z = side.getAxis() == Direction.Axis.Z ? (side.getStepZ() > 0 ? 6 + d : 1 - d) : a;
+                    floor[x][z] = true;
+                }
             }
         }
-        // How far each cell is from a wall: 0 beside one, 1 toward the middle of the open floor.
+        // How far each cell is from a wall: 0 beside one, up to 2 toward the middle of the open floor.
         int[][] depth = new int[g][g];
         for (int x = 0; x < g; x++) {
             for (int z = 0; z < g; z++) {
                 if (!floor[x][z]) {
                     continue;
                 }
-                int d = 1;
-                for (var side : Direction.Plane.HORIZONTAL) {
-                    int nx = x + side.getStepX();
-                    int nz = z + side.getStepZ();
-                    if (nx >= 0 && nx < g && nz >= 0 && nz < g && !floor[nx][nz]) {
-                        d = 0;
+                int d = 2;
+                for (int step = 1; step <= 2; step++) {
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        int nx = x + side.getStepX() * step;
+                        int nz = z + side.getStepZ() * step;
+                        if (nx >= 0 && nx < g && nz >= 0 && nz < g && !floor[nx][nz]) {
+                            d = Math.min(d, step - 1);
+                        }
                     }
                 }
                 depth[x][z] = d;
             }
         }
-        float grown = channel.depositFraction() * 2.2f;
+        float grown = channel.depositFraction() * 3.4f;
         int[][] height = new int[g][g];
         long seed = channel.getBlockPos().asLong();
         for (int x = 0; x < g; x++) {
@@ -207,9 +212,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 }
                 long h = (seed ^ (x * 73856093L) ^ (z * 19349663L)) * 0x9E3779B97F4A7C15L;
                 float noise = ((h >>> 33) & 1023) / 1023f;
-                float reach = grown - (depth[x][z] * 0.6f + noise * 1.5f);
-                // Whole two-pixel steps: the crust is one, two or three steps high.
-                height[x][z] = reach <= 0 ? 0 : Math.min(3, 1 + (int) (reach * 1.5f)) * 3;
+                float reach = grown - (depth[x][z] * 0.9f + noise * 1.1f);
+                // Whole two-pixel steps: the crust is two to eight pixels high.
+                height[x][z] = reach <= 0 ? 0 : Math.min(4, 1 + (int) (reach * 2f + noise)) * 2;
             }
         }
         float base = 2f;
@@ -222,7 +227,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float top = (base + height[x][z]) / 16;
                 // Each four-pixel cell takes an irregular one of four yellow-white tones, whatever its height, so the crust has no regular pattern.
                 long mix = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
-                int tone = 178 + (int) ((mix >>> 40) % 4) * 22;
+                int tone = 190 + (int) ((mix >>> 40) % 4) * 18 + height[x][z] * 2;
                 int topColor = 0xff000000 | Math.min(255, tone + 25) << 16 | Math.min(255, tone + 10) << 8 | (tone - 70);
                 float x0 = x / (float) g;
                 float x1 = (x + 1) / (float) g;
