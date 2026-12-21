@@ -462,7 +462,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             width * (1 + .04f * t + .12f * t * pulse), thickness, -tangent * thickness);
     }
 
-    private static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
+    static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
         int light, int color, float y, float bottom, float grade, float width, float time, int flow) {
         float height = Math.max(.05f, y - bottom);
         float reach = Math.min(.88f, (.27f + .042f * Mth.sqrt(flow)) * Mth.sqrt(height)) / (1 + .48f * grade);
@@ -495,7 +495,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     }
 
     // Fast, broken crowns of aerated water around the point of impact.
-    private static void impact(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite foam, int light, int color,
+    static void impact(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite foam, int light, int color,
         float y, float z, float time, int flow, float fall) {
         float energy = Mth.clamp(.22f + .09f * Mth.sqrt(flow) + .12f * Mth.sqrt(fall), .28f, 1);
         for (int band = 0; band < 2; band++) {

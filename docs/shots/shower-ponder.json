@@ -1,0 +1,17 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "shots": [
+    {
+      "name": "ponder-shower-spout",
+      "ponder": {
+        "id": "create_hot_springs:shower_spout",
+        "time": 420
+      },
+      "openWait": 40,
+      "wait": 40,
+      "width": 900,
+      "output": "docs/images/ponder-shower-spout.png"
+    }
+  ]
+}

@@ -113,6 +113,44 @@ public final class ChannelEffects {
         }
     }
 
+    /** The spray where a shower spout's stream lands, a little mist when it is warm, and the sound of the stream. */
+    public static void nozzle(NozzleEntity nozzle, Level level) {
+        if (nozzle.flow() <= 0 || nozzle.fall() < 0) {
+            return;
+        }
+        var pos = nozzle.getBlockPos();
+        double distance = distanceSquared.applyAsDouble(pos);
+        if (distance > 34 * 34) {
+            return;
+        }
+        long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
+        double surface = nozzle.bottom();
+        // The arc lands a little beyond the front face, as far as a flume's stream of the same height does.
+        double reach = NozzleEntity.reach(nozzle.flow(), pos.getY() + .42 - surface);
+        var front = nozzle.facing();
+        double cx = pos.getX() + .5 + front.getStepX() * (.5 + reach);
+        double cz = pos.getZ() + .5 + front.getStepZ() * (.5 + reach);
+        var rng = level.random;
+        if (now % 2 == 0) {
+            int spray = 2 + Math.min(4, nozzle.flow() / 12);
+            for (int n = 0; n < spray; n++) {
+                double angle = rng.nextDouble() * Math.PI * 2;
+                double dx = Mth.cos((float) angle), dz = Mth.sin((float) angle);
+                double radius = .02 + rng.nextDouble() * .1;
+                double speed = .03 + .07 * rng.nextDouble();
+                level.addParticle(SPRAY.get(), cx + dx * radius, surface + .04, cz + dz * radius,
+                    dx * speed, .05 + .1 * rng.nextDouble(), dz * speed);
+            }
+        }
+        if (now % 10 == 0 && nozzle.kelvin() > 0) {
+            mist(level, BlockPos.containing(cx, surface, cz), surface, nozzle.kelvin(), .18, rng);
+        }
+        if (now % 40 == 0 && distance <= 256 && voice(level, pos, 1)) {
+            level.playLocalSound(cx, surface, cz, net.minecraft.sounds.SoundEvents.WATER_AMBIENT,
+                SoundSource.BLOCKS, .25f, 1.35f, false);
+        }
+    }
+
     public static void tick(ChannelEntity channel, Level level) {
         if (channel.flow() == 0 && channel.spillRate() == 0 && channel.amount() == 0) {
             return;

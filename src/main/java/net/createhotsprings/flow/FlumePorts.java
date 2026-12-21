@@ -68,6 +68,10 @@ public final class FlumePorts {
             }
             return side != front.getOpposite();
         }
+        if (other.getBlock() instanceof NozzleBlock) {
+            // The shower spout takes water by its back, so a flume feeds it only from behind.
+            return height == 0 && other.getValue(NozzleBlock.FACING) == side;
+        }
         return height == 0 && BathShape.spout(other);
     }
 

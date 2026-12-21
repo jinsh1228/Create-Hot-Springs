@@ -48,6 +48,16 @@ public final class HSBlocks {
     public static final DeferredBlock<BathDrainBlock> BATH_DRAIN = BLOCKS.register("bath_drain", () -> new BathDrainBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
 
+    /** The shower spouts of a waterfall bath, one of every flume wood (spruce is {@code shower_spout}): a straight pipe, open at its front. */
+    public static final Map<FlumeWood, DeferredBlock<net.createhotsprings.flow.NozzleBlock>> SHOWER_SPOUTS = new EnumMap<>(FlumeWood.class);
+    static {
+        for (var wood : FlumeWood.values()) {
+            SHOWER_SPOUTS.put(wood, BLOCKS.register(wood.blockName("shower_spout"), () -> new net.createhotsprings.flow.NozzleBlock(
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).noOcclusion().ignitedByLava(), wood)));
+        }
+    }
+    public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> SHOWER_SPOUT = SHOWER_SPOUTS.get(FlumeWood.SPRUCE);
+
     public static final DeferredBlock<BathCoverBlock> BATH_COVER = BLOCKS.register("bath_cover", () -> new BathCoverBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).ignitedByLava()));
     public static final DeferredBlock<BathFilterBlock> BATH_FILTER = BLOCKS.register("bath_filter", () -> new BathFilterBlock(BlockBehaviour.Properties.of()
