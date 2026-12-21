@@ -313,6 +313,22 @@ public class BathGameTests {
     }
 
     @GameTest(template = "empty", batch = "bath_overheat")
+    public static void ironAndIodineBathsHaveTheirOwnEffects(GameTestHelper h) {
+        long now = h.getLevel().getGameTime();
+        var iron = new Bathing.Conditions(313.15, true, Set.of(SpringType.IRON), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
+        Player first = h.makeMockPlayer(GameType.SURVIVAL);
+        Bathing.soak(first, iron, Bathing.FULL_SOAK, now);
+        Bathing.getOut(first);
+        h.assertTrue(first.hasEffect(MobEffects.HEALTH_BOOST) && !first.hasEffect(MobEffects.WATER_BREATHING), "Iron water boosts health");
+        var iodine = new Bathing.Conditions(313.15, true, Set.of(SpringType.IODINE), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
+        Player second = h.makeMockPlayer(GameType.SURVIVAL);
+        Bathing.soak(second, iodine, Bathing.FULL_SOAK, now);
+        Bathing.getOut(second);
+        h.assertTrue(second.hasEffect(MobEffects.WATER_BREATHING) && !second.hasEffect(MobEffects.HEALTH_BOOST), "Iodine water lets one breathe under water");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "bath_overheat")
     public static void overheatingStagesAtInclusiveBoundaries(GameTestHelper h) {
         var conditions = new Bathing.Conditions(313.15, true, Set.of(SpringType.SULFATE), Map.of(), false, false,
             BathHygiene.Quality.FRESH, 0, false);
