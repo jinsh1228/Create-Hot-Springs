@@ -18,6 +18,8 @@ import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.Settling;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
@@ -25,7 +27,6 @@ import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.well.WellheadBlockEntity;
-import net.createhotsprings.yubatake.YubatakeBlockEntity;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -194,10 +195,10 @@ public final class DocShots {
     }
 
     /**
-     * "troughs": [{"start": [x, y, z], "count": 8, "celsius": 95, "gather": 400}] fills a row of that many yubatake troughs, from the one at
-     * start along the way it faces, with the water of the spring under the first trough's chunk, each full trough holding the water as the
-     * troughs before it passed it on (the row must end at a block that takes no water, or the water runs on). Optional "gather": buckets of
-     * the spring water passed through each trough first, so that yunohana lie on the boards as days of flow would leave them.
+     * "troughs": [{"start": [x, y, z], "count": 8, "celsius": 95, "gather": 400}] fills a row of that many flumes, from the one at start along
+     * the way it faces, with the water of the spring under the first flume's chunk, each holding the water as the flumes before it passed it on.
+     * Optional "gather": buckets of the spring water passed through each flume first, so that yunohana lie on the boards as days of flow would
+     * leave them.
      * "boards": [{"pos": [x, y, z], "spring": [x, y, z]}] posts the analysis of the spring under the chunk of "spring" on the notice board.
      */
     private static void fillTroughsAndBoards(Minecraft mc) {
@@ -211,25 +212,26 @@ public final class DocShots {
                     var pos = position(entry.getAsJsonArray("start"));
                     var source = SpringSources.get(level).source(new ChunkPos(pos));
                     if (source.isEmpty()) {
-                        LOG.error("DOC SHOTS: no spring under the troughs at {}", pos);
+                        LOG.error("DOC SHOTS: no spring under the flumes at {}", pos);
                         continue;
                     }
-                    var water = new FluidStack(source.get().fluid().source().get(), YubatakeBlockEntity.CAPACITY);
+                    var water = new FluidStack(source.get().fluid().source().get(), 500);
                     water.set(HSComponents.SPRING.get(), source.get().data());
                     water = WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
                     int gather = entry.has("gather") ? entry.get("gather").getAsInt() : 0;
                     for (int i = 0; i < entry.get("count").getAsInt(); i++) {
-                        if (!(level.getBlockEntity(pos) instanceof YubatakeBlockEntity trough)) {
-                            LOG.error("DOC SHOTS: no yubatake trough at {}", pos);
+                        if (!(level.getBlockEntity(pos) instanceof ChannelEntity flume)) {
+                            LOG.error("DOC SHOTS: no flume at {}", pos);
                             break;
                         }
+                        double settled = 0;
                         for (int bucket = 0; bucket < gather; bucket++) {
-                            trough.pass(water.copyWithAmount(1000), true);
+                            settled += Settling.pass(water.copyWithAmount(1000)).settled();
                         }
-                        var next = trough.pass(water, false);
-                        trough.inlet().fill(water.copy(), IFluidHandler.FluidAction.EXECUTE);
-                        water = next;
-                        pos = pos.relative(trough.facing());
+                        flume.previewDeposit(settled);
+                        water = Settling.pass(water).water();
+                        flume.fill(water.copy(), 0, false);
+                        pos = pos.relative(flume.facing());
                     }
                 }
             }

@@ -5,7 +5,6 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import net.createhotsprings.bath.BathDrainBlockEntity;
 import net.createhotsprings.bath.BathFilterBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
-import net.createhotsprings.yubatake.YubatakeBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -71,16 +70,6 @@ final class Goggles {
 
     private static final class NoticeBoard extends NoticeBoardBlockEntity implements IHaveGoggleInformation {
         NoticeBoard(BlockPos pos, BlockState state) {
-            super(pos, state);
-        }
-    }
-
-    static YubatakeBlockEntity makeYubatake(BlockPos pos, BlockState state) {
-        return new Yubatake(pos, state);
-    }
-
-    private static final class Yubatake extends YubatakeBlockEntity implements IHaveGoggleInformation {
-        Yubatake(BlockPos pos, BlockState state) {
             super(pos, state);
         }
     }

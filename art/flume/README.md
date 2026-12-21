@@ -12,7 +12,7 @@ ID `create_hot_springs:flume`（トウヒ材）。ほかの10種の木材は `<�
 
 `flume*.model.json` はゲーム用モデルの写し。`flume*.png` は独自の等角投影プレビュー（素材色の概略）。編集元は `../../tools/generate_flumes.py`。ゲーム内は16pxのバニラテクスチャを参照する。
 
-前後の板は `open_front` と `open_back`、左右の受け口は `incoming_left` と `incoming_right` で開きます。分岐先には流出用の矢印を追加しません。付け替えたときは水路の向きから受け口を再計算します。実際の接続は[湯畑と落水](../../docs/flumes.md#湯畑と落水)で確認できます。
+前後の板は `open_front` と `open_back`、左右の受け口は `incoming_left` と `incoming_right` で開きます。流れ出る向き（`branch` の値。1正面・2左・4右の合計）は隣の湯どいから決まり、床の矢印で示します。付け替えたときは水路の向きから受け口を再計算します。実際の接続は[湯畑と落水](../../docs/flumes.md#湯畑と落水)で確認できます。
 
 ## 木材
 

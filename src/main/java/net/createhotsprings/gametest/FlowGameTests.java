@@ -22,8 +22,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class FlowGameTests {
-    private static ChannelEntity flume(GameTestHelper h, BlockPos pos, Direction facing, int branch) {
-        h.setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, facing).setValue(ChannelBlock.BRANCH, branch));
+    /** A flume; it connects itself to its neighbours (the last argument is no longer a setting and is ignored). */
+    private static ChannelEntity flume(GameTestHelper h, BlockPos pos, Direction facing, int ignored) {
+        h.setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, facing));
         return (ChannelEntity) h.getBlockEntity(pos);
     }
 
@@ -110,8 +111,9 @@ public class FlowGameTests {
     }
 
     @GameTest(template = "empty", batch = "flume_side")
-    public static void sideInletsFollowBranchAndTransportWater(GameTestHelper h) {
+    public static void aForkSplitsTheFlowByItselfAndTransportsWater(GameTestHelper h) {
         var pos = new BlockPos(4, 2, 2);
+        flume(h, pos.west(), Direction.EAST, 0);
         var split = flume(h, pos, Direction.EAST, 4);
         var left = flume(h, pos.north(), Direction.EAST, 0);
         var right = flume(h, pos.south(), Direction.EAST, 0);
@@ -119,10 +121,11 @@ public class FlowGameTests {
         h.setBlock(pos.south().east(), Blocks.STONE);
         split.fill(BathGameTests.water(400, 330), 0, false);
         h.runAfterDelay(40, () -> {
-            h.assertTrue(left.amount() == 200 && right.amount() == 200, "Side runs receive equal shares");
+            h.assertTrue(left.amount() == 200 && right.amount() == 200, "Side runs receive equal shares: " + left.amount() + " / " + right.amount() + " " + split.getBlockState() + " " + left.getBlockState());
             h.assertTrue(left.getBlockState().getValue(ChannelBlock.INCOMING_RIGHT)
                 && right.getBlockState().getValue(ChannelBlock.INCOMING_LEFT), "Both receiving rails are open");
-            h.setBlock(pos, split.getBlockState().setValue(ChannelBlock.BRANCH, 0));
+            h.assertTrue(ChannelBlock.outputs(split.getBlockState()) == 6, "The fork's outlets are found by itself: " + split.getBlockState());
+            h.setBlock(pos, Blocks.AIR);
             h.assertTrue(!left.getBlockState().getValue(ChannelBlock.INCOMING_RIGHT)
                 && !right.getBlockState().getValue(ChannelBlock.INCOMING_LEFT), "Removing the split restores the rails");
             h.succeed();

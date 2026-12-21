@@ -1,0 +1,41 @@
+{
+  "language": "ja_jp",
+  "guiScale": 4,
+  "setup": [
+    "time set 1900",
+    "fill -3 -61 -4 8 -61 8 minecraft:grass_block",
+    "item replace entity @p hotbar.0 with create_hot_springs:flume",
+    "item replace entity @p hotbar.1 with create_hot_springs:sloped_flume",
+    "item replace entity @p hotbar.2 with create_hot_springs:half_sloped_flume",
+    "item replace entity @p hotbar.3 with create_hot_springs:birch_flume",
+    "item replace entity @p hotbar.4 with create_hot_springs:birch_sloped_flume",
+    "item replace entity @p hotbar.5 with create_hot_springs:birch_half_sloped_flume",
+    "item replace entity @p hotbar.6 with create_hot_springs:sluice_gate",
+    "item replace entity @p hotbar.7 with create_hot_springs:flume_support",
+    "item replace entity @p hotbar.8 with create_hot_springs:flume_wrench"
+  ],
+  "setupWait": 40,
+  "shots": [
+    {
+      "name": "flume-items",
+      "hud": true,
+      "camera": [
+        0.5,
+        -59.0,
+        0.5,
+        180,
+        60
+      ],
+      "commandWait": 20,
+      "wait": 30,
+      "output": "docs/images/flume-items.png",
+      "crop": [
+        276,
+        632,
+        728,
+        88
+      ],
+      "width": 728
+    }
+  ]
+}

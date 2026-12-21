@@ -30,7 +30,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public class ChannelBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    public static final IntegerProperty BRANCH = IntegerProperty.create("branch", 0, 4);
+    public static final IntegerProperty BRANCH = IntegerProperty.create("branch", 0, 7);
     public static final IntegerProperty OPENING = IntegerProperty.create("opening", 0, 4);
     public static final BooleanProperty INCOMING_LEFT = BooleanProperty.create("incoming_left");
     public static final BooleanProperty INCOMING_RIGHT = BooleanProperty.create("incoming_right");
@@ -50,7 +50,7 @@ public class ChannelBlock extends BaseEntityBlock {
         if (this instanceof HalfSlope) {
             state = state.setValue(UPPER, true);
         } else if (!(this instanceof Slope)) {
-            state = state.setValue(control(), 0);
+            state = state.setValue(control(), this instanceof Gate ? 0 : 1);
         }
         if (state.hasProperty(INCOMING_LEFT)) {
             state = state.setValue(INCOMING_LEFT, false).setValue(INCOMING_RIGHT, false);
@@ -160,14 +160,9 @@ public class ChannelBlock extends BaseEntityBlock {
         return connected(state, context.getLevel(), context.getClickedPos());
     }
 
-    public static int outputs(int branch) {
-        return switch (branch) {
-            case 1 -> 3;
-            case 2 -> 5;
-            case 3 -> 7;
-            case 4 -> 6;
-            default -> 1;
-        };
+    /** The sides water leaves by, in the port bits of {@link FlumePorts}: 1 front, 2 left, 4 right. A flat flume derives them from its neighbours. */
+    public static int outputs(BlockState state) {
+        return state.hasProperty(BRANCH) ? state.getValue(BRANCH) : 1;
     }
 
     static BlockState connected(BlockState state, BlockGetter level, BlockPos pos) {
@@ -267,12 +262,29 @@ public class ChannelBlock extends BaseEntityBlock {
             if (this instanceof Slope) {
                 return InteractionResult.SUCCESS;
             }
-            int next = Math.floorMod(state.getValue(control()) + (player.isShiftKeyDown() ? -1 : 1), 5);
-            level.setBlockAndUpdate(pos, connected(state.setValue(control(), next), level, pos));
-            level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .6f, .75f + next * .1f);
-            player.displayClientMessage(entity.setting(), true);
+            if (this instanceof Gate) {
+                int next = Math.floorMod(state.getValue(OPENING) + (player.isShiftKeyDown() ? -1 : 1), 5);
+                level.setBlockAndUpdate(pos, state.setValue(OPENING, next));
+                level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .6f, .75f + next * .1f);
+                player.displayClientMessage(entity.setting(), true);
+                return InteractionResult.SUCCESS;
+            }
+            // A flume connects itself to its neighbours; an empty hand gathers the yunohana on its boards.
+            var yunohana = entity.takeYunohana();
+            if (!yunohana.isEmpty()) {
+                if (!player.getInventory().add(yunohana)) {
+                    player.drop(yunohana, false);
+                }
+                level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, .7f, 1.2f);
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        if (level.isClientSide && level.getBlockEntity(pos) instanceof ChannelEntity entity
+            && !(this instanceof Gate) && !(this instanceof Slope) && entity.yunohana() > 0 && !player.isShiftKeyDown()) {
+            return InteractionResult.SUCCESS;
+        }
+        return InteractionResult.PASS;
     }
 
     @Override

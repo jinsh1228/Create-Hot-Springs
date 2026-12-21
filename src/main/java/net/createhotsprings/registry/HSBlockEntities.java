@@ -10,7 +10,6 @@ import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.bath.BathDrainBlockEntity;
 import net.createhotsprings.bath.BathFilterBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
-import net.createhotsprings.yubatake.YubatakeBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -45,10 +44,6 @@ public final class HSBlockEntities {
         () -> BlockEntityType.Builder.<NoticeBoardBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
             ? Goggles.makeNoticeBoard(pos, state) : new NoticeBoardBlockEntity(pos, state), HSBlocks.NOTICE_BOARD.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
-    public static final Supplier<BlockEntityType<YubatakeBlockEntity>> YUBATAKE = TYPES.register("yubatake",
-        () -> BlockEntityType.Builder.<YubatakeBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
-            ? Goggles.makeYubatake(pos, state) : new YubatakeBlockEntity(pos, state), HSBlocks.YUBATAKE.get()).build(null));
-
     public static final Supplier<BlockEntityType<ChannelEntity>> CHANNEL = TYPES.register("channel",
         () -> BlockEntityType.Builder.<ChannelEntity>of((pos, state) -> CreateHotSprings.hasCreate()
             ? Goggles.channel(pos, state) : new ChannelEntity(pos, state),

@@ -1010,6 +1010,123 @@
         "model": "create_hot_springs:block/cherry_flume_arrow_4",
         "y": 270
       }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "branch": "5"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "branch": "5"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "branch": "5"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "branch": "5"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "branch": "6"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "branch": "6"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "branch": "6"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "branch": "6"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "branch": "7"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "branch": "7"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "branch": "7"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "branch": "7"
+      },
+      "apply": {
+        "model": "create_hot_springs:block/cherry_flume_arrow_7",
+        "y": 270
+      }
     }
   ]
 }

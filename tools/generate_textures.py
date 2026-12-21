@@ -396,24 +396,7 @@ def bath_cover():
     return image
 
 
-def yubatake_wood():
-    return hinoki(2, vertical=True)
-
-
 YUNOHANA = {"y": (236, 228, 168), "Y": (250, 246, 210), "o": (214, 200, 120)}
-
-
-def yubatake_floor(stage=0):
-    """The boards the water runs over; yunohana settles on them in pale yellow flakes, thicker at each stage."""
-    image = hinoki(3)
-    if stage:
-        for y in range(16):
-            for x in range(16):
-                n = (x * 13 + y * 7 + x * y) % 11
-                if n < stage * 3:
-                    shade = "Y" if n % 3 == 0 else "y" if n % 3 == 1 else "o"
-                    image.putpixel((x, y), YUNOHANA[shade] + (255,))
-    return image
 
 
 def bath_filter_side():
@@ -647,11 +630,6 @@ TEXTURES = {
     "mob_effect/lightness": ("bath_effects", effect_lightness),
     "block/bath_cover": ("bath_cover", bath_cover),
     "block/hinoki": ("bath_cover", hinoki),
-    "block/yubatake_wood": ("yubatake", yubatake_wood),
-    "block/yubatake_floor": ("yubatake", lambda: yubatake_floor(0)),
-    "block/yubatake_floor_1": ("yubatake", lambda: yubatake_floor(1)),
-    "block/yubatake_floor_2": ("yubatake", lambda: yubatake_floor(2)),
-    "block/yubatake_floor_3": ("yubatake", lambda: yubatake_floor(3)),
     "block/bath_filter_side": ("bath_filter", bath_filter_side),
     "block/bath_filter_top": ("bath_filter", bath_filter_top),
     "block/bath_filter_inlet": ("bath_filter", lambda: bath_filter_port(False)),

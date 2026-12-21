@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 /**
- * Yunohana (湯の花): the sulfur that sulfur water leaves on the boards of a yubatake. Used on a bath's spout it is stirred into the water as a
+ * Yunohana (湯の花): the sulfur that sulfur water leaves on the boards of a flume. Used on a bath's spout it is stirred into the water as a
  * bath additive (入浴剤), which the bath then posts (DESIGN.md 12, 14).
  */
 public class YunohanaItem extends Item {

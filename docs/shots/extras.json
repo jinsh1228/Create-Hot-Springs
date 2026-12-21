@@ -23,9 +23,7 @@
     "fill 13 -60 1 14 -60 3 create_hot_springs:bath_cover",
     "fill 9 -60 -1 15 -58 -1 minecraft:spruce_planks",
     "setblock 12 -59 0 create_hot_springs:notice_board[facing=south]",
-    "fill 0 -60 2 7 -60 2 create_hot_springs:yubatake[facing=east]",
-    "setblock 8 -60 2 create:fluid_pipe[west=true,down=true,north=false,south=false,east=false,up=false]",
-    "setblock 8 -61 2 create:fluid_pipe[up=true,east=true,north=false,south=false,west=false,down=false]",
+    "fill 0 -60 2 7 -60 2 create_hot_springs:flume[facing=east]",
     "item replace entity @p armor.head with create:goggles"
   ],
   "setupWait": 100,
@@ -108,7 +106,7 @@
       "width": 800
     },
     {
-      "name": "yubatake-goggles",
+      "name": "flume-yunohana",
       "camera": [
         3.5,
         -58.8,
@@ -119,7 +117,7 @@
       "hud": true,
       "slot": 3,
       "wait": 30,
-      "output": "docs/images/yubatake-goggles.png",
+      "output": "docs/images/flume-yunohana.png",
       "crop": [
         380,
         150,
@@ -129,14 +127,14 @@
       "width": 640
     },
     {
-      "name": "ponder-yubatake",
+      "name": "ponder-yunohana",
       "ponder": {
-        "id": "create_hot_springs:yubatake",
-        "time": 520
+        "id": "create_hot_springs:yunohana",
+        "time": 480
       },
       "openWait": 40,
       "wait": 60,
-      "output": "docs/images/ponder-yubatake.png",
+      "output": "docs/images/ponder-yunohana.png",
       "width": 800
     },
     {
