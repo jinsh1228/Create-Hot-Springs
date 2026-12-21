@@ -20,6 +20,7 @@ public class HotSpringsClient {
         modEventBus.addListener(HotSpringsClient::setup);
         modEventBus.addListener(HotSpringsClient::renderers);
         modEventBus.addListener(HotSpringsClient::particles);
+        modEventBus.addListener(SlopeModel::wrap);
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);

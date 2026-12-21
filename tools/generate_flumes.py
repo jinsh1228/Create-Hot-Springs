@@ -105,31 +105,31 @@ def arrows(branch):
     return elements
 
 
-SLICES = 64
-
-
-def slope(rise, base, mask):
+def slope(rise, base, mask, stepped=False):
+    """A slope's flat model, at its low end. The game lifts it into a ramp by shearing its vertices (SlopeModel.java), so the ramp is exact
+    and smooth and the model keeps a handful of elements. With stepped=True the incline is cut into one-pixel treads instead: that is only the
+    shape of the art preview, which cannot shear."""
     elements = []
-    # The incline is cut into quarter-pixel slices, so the treads are too fine to see and the surface reads as one smooth ramp. Both end
-    # slices meet the neighboring flat floor at the actual endpoint height. Two straps of unstripped log wrap the walls.
-    depth = 16 / SLICES
-    for i in range(SLICES):
-        z = i * depth
-        y = base + i * rise / (SLICES - 1)
-        strap = 1 <= z < 2 or 14 <= z < 15
-        pieces = [(0, 16, 0, 2, 'planks'), (0, 3, 2, 9, 'wood'),
-                  (13, 16, 2, 9, 'wood')]
-        # An end that is not open gets a one-pixel board across it.
-        if (z < 1 and not mask & 1) or (z >= 15 and not mask & 2):
+    # Two straps of unstripped log wrap the walls, a pixel from each end. An end that is not open gets a one-pixel board across it.
+    spans = [(i, i + 1) for i in range(16)] if stepped else [(0, 1), (1, 2), (2, 14), (14, 15), (15, 16)]
+    for z0, z1 in spans:
+        y = base + z0 * rise / 15 if stepped else base
+        strap = z0 in (1, 14)
+        pieces = [(0, 3, 2, 9, 'wood'), (13, 16, 2, 9, 'wood')]
+        if stepped:
+            pieces.append((0, 16, 0, 2, 'planks'))
+        if (z0 == 0 and not mask & 1) or (z1 == 16 and not mask & 2):
             pieces.append((3, 13, 2, 9, 'wood'))
         for x0, x1, bottom, top, texture in pieces:
             if bottom and strap:
                 texture = 'bark'
-            part = box(elements, (x0, y + bottom, z), (x1, y + top, z + depth), texture)
+            part = box(elements, (x0, y + bottom, z0), (x1, y + top, z1), texture)
             for face in ('north', 'south'):
                 part['faces'][face]['uv'] = [x0, 16 - top, x1, 16 - bottom]
             for face in ('east', 'west'):
-                part['faces'][face]['uv'] = [z, 16 - top, z + depth, 16 - bottom]
+                part['faces'][face]['uv'] = [z0, 16 - top, z1, 16 - bottom]
+    if not stepped:
+        box(elements, (0, base, 0), (16, base + 2, 16), 'planks')
     return elements
 
 
@@ -346,9 +346,8 @@ def generate_slopes():
         for name, rise, base in configurations:
             for mask in range(4):
                 model_name = name if mask == 3 else f'{name}_mask_{mask}'
-                elements = slope(rise, base, mask)
-                write_model(device, model_name, elements, 'wood')
-                preview(ART / device / (model_name + '.png'), elements, fit=True)
+                write_model(device, model_name, slope(rise, base, mask), 'wood')
+                preview(ART / device / (model_name + '.png'), slope(rise, base, mask, stepped=True), fit=True)
                 for facing, angle in DIRECTIONS.items():
                     properties = {'facing': facing, **opening_states(mask, OPENINGS[:2])}
                     if device == half:
