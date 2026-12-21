@@ -608,6 +608,6 @@
   "block.create_hot_springs.vibra": "Bubble Jet",
   "create_hot_springs.ponder.vibra.header": "Bubble Jet",
   "create_hot_springs.ponder.vibra.text_1": "Set the bubble jet into the bath floor with its holes facing up.",
-  "create_hot_springs.ponder.vibra.text_2": "One submerged jet fills a 3×3 area with bubbles that pop at the surface.",
+  "create_hot_springs.ponder.vibra.text_2": "One active jet sends dense, tiny bubbles swirling through a 3×3 area, churning the surface into milky white foam.",
   "create_hot_springs.ponder.vibra.text_3": "Right-click the jet with an empty hand to switch it off or on."
 }

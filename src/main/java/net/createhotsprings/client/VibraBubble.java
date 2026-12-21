@@ -12,10 +12,11 @@ final class VibraBubble extends BubbleParticle {
     VibraBubble(ClientLevel level, double x, double y, double z, double surface, SpriteSet sprites) {
         super(level, x, y, z, 0, .21, 0);
         pickSprite(sprites);
+        scale(.25f + random.nextFloat() * .28f);
         this.surface = surface;
         lifetime = 60;
         // Stagger the streams between the bath's four-tick updates.
-        this.y = yo = y + Math.min((surface - y) * .45, random.nextDouble() * .16);
+        this.y = yo = y + Math.min((surface - y) * .45, random.nextDouble() * .36);
         setPos(x, this.y, z);
     }
 
@@ -28,13 +29,17 @@ final class VibraBubble extends BubbleParticle {
             remove();
             return;
         }
-        yd = Math.min(.115, yd + .005);
+        double t = (level.getGameTime() % 24000) * .24;
+        double swirl = t + x * 4 + z * 5 + y * 3;
+        xd = xd * .66 + .011 * Math.cos(swirl) + .004 * Math.sin(age);
+        zd = zd * .66 + .011 * Math.sin(swirl) + .004 * Math.cos(age);
+        yd = Math.min(.095, yd + .006 + .004 * Math.sin(swirl));
         move(xd, yd, zd);
-        xd *= .86;
-        zd *= .86;
         if (y >= surface) {
             remove();
-            level.addParticle(ParticleTypes.BUBBLE_POP, x, surface + .015, z, 0, .01, 0);
+            if (random.nextInt(24) == 0) {
+                level.addParticle(ParticleTypes.BUBBLE_POP, x, surface + .07, z, xd, .025, zd);
+            }
         }
     }
 }

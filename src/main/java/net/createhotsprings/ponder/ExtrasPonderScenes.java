@@ -19,10 +19,12 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.spring.WaterTemperature;
 import net.createmod.catnip.math.Pointing;
+import net.createmod.ponder.api.ParticleEmitter;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -94,17 +96,33 @@ public final class ExtrasPonderScenes {
                 scene.world().setBlock(new BlockPos(x, 2, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), false);
             }
         }
-        var stream = scene.effects().simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, new Vec3(0, .05, 0));
-        var pop = scene.effects().simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, Vec3.ZERO);
+        ParticleEmitter stream = (level, x, y, z) -> {
+            double dx = (level.getRandom().nextDouble() - .5) * .6;
+            double dz = (level.getRandom().nextDouble() - .5) * .6;
+            level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, x + dx, y, z + dz,
+                -dz * .06, .07, dx * .06);
+        };
+        ParticleEmitter foam = (level, x, y, z) -> {
+            double dx = (level.getRandom().nextDouble() - .5) * .65;
+            double dz = (level.getRandom().nextDouble() - .5) * .65;
+            level.addParticle(ParticleTypes.BUBBLE_POP, x + dx, y, z + dz,
+                0, .015, 0);
+            if (level.getRandom().nextFloat() < .35f) {
+                level.addParticle(ParticleTypes.SPLASH, x + dx, y, z + dz,
+                    0, .01, 0);
+            }
+        };
+        // The exposed surface of the water blocks is just below their top.
+        var surface = outlet.add(0, 8.0 / 9.0, 0);
         for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
-                scene.effects().emitParticles(outlet.add(x, .07, z), stream, 1, 110);
-                scene.effects().emitParticles(outlet.add(x, 1, z), pop, 1, 115);
+                scene.effects().emitParticles(outlet.add(x, .07, z), stream, 4, 105);
+                scene.effects().emitParticles(surface.add(x, .015, z), foam, 1, 105);
             }
         }
         scene.overlay().showText(100)
-            .text("One submerged jet fills a 3×3 area with bubbles that pop at the surface.")
-            .pointAt(outlet.add(0, 1, 0)).placeNearTarget().attachKeyFrame();
+            .text("One active jet sends dense, tiny bubbles swirling through a 3×3 area, churning the surface into milky white foam.")
+            .pointAt(surface).placeNearTarget().attachKeyFrame();
         scene.idle(115);
         scene.overlay().showControls(outlet, Pointing.DOWN, 60).rightClick();
         scene.world().modifyBlock(plate, state -> state.cycle(net.createhotsprings.bath.VibraBlock.ENABLED), false);

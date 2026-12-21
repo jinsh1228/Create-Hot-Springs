@@ -62,9 +62,11 @@ public final class VibraBlock extends Block {
     static void bubble(Level level, BathSpoutBlockEntity spout, double surface) {
         var player = level.getNearestPlayer(spout.getBlockPos().getX(), surface, spout.getBlockPos().getZ(), 48, entity -> true);
         if (player == null) {
+            spout.foamCells = java.util.Set.of();
             return;
         }
         var cells = bubblingColumns(level, spout, surface);
+        spout.foamCells = cells;
         boolean sound = level.random.nextInt(5) == 0;
         for (var cell : cells) {
             double distance = player.distanceToSqr(cell.getX() + .5, surface, cell.getZ() + .5);
@@ -77,7 +79,7 @@ public final class VibraBlock extends Block {
                 sound = false;
             }
             int bottom = spout.shape().bottomY(cell);
-            int rate = distance < 100 ? 8 : 3;
+            int rate = distance < 100 ? Math.min(17, 240 / cells.size() + 1) : 3;
             for (int i = 0; i < rate; i++) {
                 level.addParticle(net.createhotsprings.flow.ChannelEffects.VIBRA.get(),
                     cell.getX() + .1 + level.random.nextDouble() * .8, bottom + .001,
