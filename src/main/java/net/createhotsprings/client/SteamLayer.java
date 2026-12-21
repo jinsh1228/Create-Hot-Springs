@@ -50,8 +50,9 @@ final class SteamLayer {
     }
 
     static TextureAtlasSprite sprite(int index) {
-        return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_PARTICLES)
-            .apply(ResourceLocation.fromNamespaceAndPath(CreateHotSprings.MOD_ID, "steam_" + (index & 3)));
+        // The particle atlas belongs to the particle engine, not the model manager, so it is looked up as a texture.
+        return ((TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES))
+            .getSprite(ResourceLocation.fromNamespaceAndPath(CreateHotSprings.MOD_ID, "steam_" + (index & 3)));
     }
 
     static com.mojang.blaze3d.vertex.VertexConsumer buffer() {
