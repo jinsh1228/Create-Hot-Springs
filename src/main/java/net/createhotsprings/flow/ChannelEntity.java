@@ -515,6 +515,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return disconnect ? "disconnected" : "reconnected";
     }
 
+    /** Whether a side was opened with the paddle or a joint cut with the wrench. */
+    boolean hasSettings() {
+        return manualPorts != 0 || disconnectedPorts != 0;
+    }
+
     int manualPorts() {
         return manualPorts;
     }

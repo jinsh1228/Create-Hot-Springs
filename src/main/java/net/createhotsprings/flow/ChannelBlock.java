@@ -170,7 +170,7 @@ public class ChannelBlock extends BaseEntityBlock {
 
     static BlockState connected(BlockState state, BlockGetter level, BlockPos pos) {
         int manual = level.getBlockEntity(pos) instanceof ChannelEntity channel ? channel.manualPorts() : 0;
-        return FlumePorts.connected(state, level, pos, manual);
+        return FlumePorts.connected(FlumePorts.orient(state, level, pos), level, pos, manual);
     }
 
     @Override

@@ -71,6 +71,70 @@ public final class FlumePorts {
         return height == 0 && BathShape.spout(other);
     }
 
+
+    /**
+     * A flat flume takes water in by its back or sides and gives it out by its front or sides, so one placed facing the wrong way would hold the
+     * water it is given. Turn it round when water is fed in at its front, or when the only way on lies behind it: the side the water comes
+     * from becomes its back. A flume with manual ports or cut joints keeps its facing, since those are stored relative to it.
+     */
+    static BlockState orient(BlockState state, BlockGetter level, BlockPos pos) {
+        if (!state.hasProperty(ChannelBlock.BRANCH) || ChannelBlock.isSlope(state)
+            || level.getBlockEntity(pos) instanceof ChannelEntity channel && channel.hasSettings()) {
+            return state;
+        }
+        var front = state.getValue(ChannelBlock.FACING);
+        Direction feeder = null;
+        boolean frontFed = false;
+        boolean backFed = false;
+        for (var side : Direction.Plane.HORIZONTAL) {
+            if (feedsInto(level, pos.relative(side), side.getOpposite(), pos, 0, new java.util.HashSet<>(java.util.Set.of(pos)))) {
+                feeder = feeder == null ? side : feeder;
+                frontFed |= side == front;
+                backFed |= side == front.getOpposite();
+            }
+        }
+        if (feeder == null || backFed && !frontFed) {
+            return state;
+        }
+        var behind = pos.relative(front.getOpposite());
+        boolean blockedBehind = !backFed && loaded(level, behind) && accepts(level, pos, front.getOpposite(), 0);
+        if (!frontFed && !blockedBehind) {
+            return state;
+        }
+        return state.setValue(ChannelBlock.FACING, feeder.getOpposite());
+    }
+
+    /** Whether the block at {@code pos} gives water to the block next to it, in {@code toward}: a source, or a flume that is itself fed. */
+    private static boolean feedsInto(BlockGetter level, BlockPos pos, Direction toward, BlockPos asker, int depth, java.util.Set<BlockPos> seen) {
+        if (!loaded(level, pos)) {
+            return false;
+        }
+        var state = level.getBlockState(pos);
+        if (state.is(HSBlocks.WELLHEAD.get())) {
+            return true;
+        }
+        if (!(state.getBlock() instanceof ChannelBlock)) {
+            return false;
+        }
+        var facing = state.getValue(ChannelBlock.FACING);
+        if (state.getBlock() instanceof ChannelBlock.Gate) {
+            return facing == toward;
+        }
+        if (ChannelBlock.isSlope(state)) {
+            return facing == toward && ChannelBlock.outletOffset(state) == 0;
+        }
+        // A flat flume feeds a neighbour unless its own back is turned to it, and only when something feeds the flume in turn.
+        if (facing.getOpposite() == toward || depth > 48 || !seen.add(pos)) {
+            return false;
+        }
+        for (var side : Direction.Plane.HORIZONTAL) {
+            if (side != toward && feedsInto(level, pos.relative(side), side.getOpposite(), pos, depth + 1, seen)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean feeds(BlockGetter level, BlockPos pos, Direction side, int height, boolean back) {
         var next = pos.relative(side).above(height / 2);
         if (!loaded(level, next) || height == 2 && !level.getBlockState(pos.above()).isAir()) {

@@ -28,6 +28,32 @@ public class FlowGameTests {
         return (ChannelEntity) h.getBlockEntity(pos);
     }
 
+    @GameTest(template = "empty", batch = "flume_orientation")
+    public static void flatFlumesTurnToFlowAwayFromTheirSource(GameTestHelper h) {
+        // A run placed facing the source, then the gate that feeds it: every flume ends up facing downstream.
+        for (int x = 4; x <= 7; x++) {
+            flume(h, new BlockPos(x, 2, 2), Direction.WEST, 0);
+        }
+        h.setBlock(new BlockPos(3, 2, 2), HSBlocks.SLUICE_GATE.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        for (int x = 4; x <= 7; x++) {
+            h.assertTrue(h.getBlockState(new BlockPos(x, 2, 2)).getValue(ChannelBlock.FACING) == Direction.EAST,
+                "A flume turns to flow away from the gate: x=" + x);
+        }
+        // A flume placed last, facing the source, with its only way on behind it.
+        var pos = new BlockPos(9, 2, 6);
+        flume(h, pos.south(), Direction.SOUTH, 0);
+        h.setBlock(pos.west(), HSBlocks.SLUICE_GATE.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        flume(h, pos, Direction.WEST, 0);
+        h.assertTrue(h.getBlockState(pos).getValue(ChannelBlock.FACING) == Direction.EAST, "Fed at its front, it turns round");
+        var side = new BlockPos(13, 2, 6);
+        flume(h, side.north(), Direction.NORTH, 0);
+        h.setBlock(side.west(), HSBlocks.SLUICE_GATE.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        flume(h, side, Direction.SOUTH, 0);
+        h.assertTrue(h.getBlockState(side).getValue(ChannelBlock.FACING) == Direction.EAST,
+            "A flume whose only way on is behind it turns so the water can leave");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", batch = "flume_spill")
     public static void excessWaterSpillsAtAClosedRim(GameTestHelper h) {
         var pos = new BlockPos(3, 3, 2);
@@ -255,7 +281,8 @@ public class FlowGameTests {
         h.runAfterDelay(25, () -> {
             int total = east.amount() + west.amount();
             h.assertTrue(east.amount() > 0 && west.amount() > 0 && total <= 26, "Pressure shares one budget: " + total);
-            h.assertTrue(reversed.amount() == 0 && east.kelvin() > 340, "Only outward runs receive hot water");
+            h.assertTrue(h.getBlockState(pos.south()).getValue(ChannelBlock.FACING) == Direction.SOUTH && reversed.amount() > 0 && east.kelvin() > 340,
+                "A flume placed facing the well turns outward and receives hot water");
             east.toggleConnection(Direction.WEST);
             int held = east.amount();
             h.runAfterDelay(15, () -> {
@@ -393,20 +420,17 @@ public class FlowGameTests {
             h.assertTrue(lake.ledger().drained() == drained && dryTrough.amount() == 0,
                 "Closed gate and a gate outside the surveyed footprint retain the lake");
             h.setBlock(gate, h.getBlockState(gate).setValue(ChannelBlock.OPENING, 4));
-            h.runAfterDelay(20, () -> {
-                h.assertTrue(first.amount() == 0 && lake.ledger().drained() == drained,
-                    "A reversed level flume rejects the gate's outlet");
-                h.setBlock(gate.east(), h.getBlockState(gate.east()).setValue(ChannelBlock.FACING, Direction.EAST));
-                h.runAfterDelay(40, () -> {
-                    var trough = (ChannelEntity) h.getBlockEntity(gate.east());
-                    h.assertTrue(trough.amount() == 160 && lake.ledger().drained() - drained == trough.amount(),
-                        "The open gate supplies an ordinary straight flume at 4 mB/tick with no loss");
-                    trough.toggleConnection(Direction.WEST);
-                    h.runAfterDelay(20, () -> {
-                        h.assertTrue(trough.amount() == 160 && dryTrough.amount() == 0 && lake.ledger().drained() - drained == 160,
-                            "Cutting the inlet stops the gate without draining the lake");
-                        h.succeed();
-                    });
+            h.assertTrue(h.getBlockState(gate.east()).getValue(ChannelBlock.FACING) == Direction.EAST && first.amount() == 0,
+                "A level flume placed facing the gate has turned round to take its outlet");
+            h.runAfterDelay(40, () -> {
+                var trough = (ChannelEntity) h.getBlockEntity(gate.east());
+                h.assertTrue(trough.amount() == 160 && lake.ledger().drained() - drained == trough.amount(),
+                    "The open gate supplies an ordinary straight flume at 4 mB/tick with no loss");
+                trough.toggleConnection(Direction.WEST);
+                h.runAfterDelay(20, () -> {
+                    h.assertTrue(trough.amount() == 160 && dryTrough.amount() == 0 && lake.ledger().drained() - drained == 160,
+                        "Cutting the inlet stops the gate without draining the lake");
+                    h.succeed();
                 });
             });
         });
