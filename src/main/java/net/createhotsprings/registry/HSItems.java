@@ -39,11 +39,10 @@ public final class HSItems {
             SHOWER_SPOUTS.put(wood, ITEMS.registerSimpleBlockItem(wood.blockName("shower_spout"), HSBlocks.SHOWER_SPOUTS.get(wood)));
         }
     }
+    /** Every bath outlet item, edge and corner, by registry name. */
     public static final Map<String, DeferredItem<BlockItem>> BATH_OUTLETS = new java.util.LinkedHashMap<>();
     static {
-        for (var stone : HSBlocks.OUTLET_STONES) {
-            BATH_OUTLETS.put(stone, ITEMS.registerSimpleBlockItem(HSBlocks.outletName(stone), HSBlocks.BATH_OUTLETS.get(stone)));
-        }
+        HSBlocks.OUTLET_BLOCKS.forEach((name, block) -> BATH_OUTLETS.put(name, ITEMS.registerSimpleBlockItem(name, block)));
     }
     public static final DeferredItem<BlockItem> BATH_FILTER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_FILTER);
     public static final DeferredItem<BlockItem> BATH_COVER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_COVER);

@@ -33,10 +33,22 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
      */
     public enum Kind {
         /** Boxes in pixels for a spout running north: an open-topped channel (floor and two walls) cut off square at the front. */
-        SHOWER(new int[][] {{3, 0, 0, 13, 2, 16}, {3, 2, 0, 5, 9, 16}, {11, 2, 0, 13, 9, 16}}, 200, 3, .22f, .14f, .1875f),
-        /** A granite block with the water channel cut through its front half, under a roof slab, as the outlets of a bath are. */
-        OUTLET(new int[][] {{0, 0, 8, 16, 16, 16}, {0, 0, 0, 4, 12, 8}, {12, 0, 0, 16, 12, 8}, {4, 0, 0, 12, 2, 8}, {0, 12, 0, 16, 16, 8}},
-            500, 16, .2f, .22f, .25f);
+        SHOWER(new int[][] {{3, 0, 0, 13, 2, 16}, {3, 2, 0, 5, 9, 16}, {11, 2, 0, 13, 9, 16}}, 200, 3, .22f, .14f, .1875f, false),
+        /**
+         * A granite outlet: a roof slab and a back wall, two cheeks that step down toward the front, and a stepped floor that the water pours over.
+         * Keep in step with art/bath_outlet/generate.py.
+         */
+        OUTLET(new int[][] {
+            {0, 0, 12, 16, 11, 16}, {0, 11, 5, 16, 16, 16},
+            {0, 0, 6, 3, 11, 12}, {0, 0, 2, 3, 7, 6}, {0, 0, 0, 3, 3, 2},
+            {13, 0, 6, 16, 11, 12}, {13, 0, 2, 16, 7, 6}, {13, 0, 0, 16, 3, 2},
+            {3, 0, 0, 13, 2, 12}, {3, 2, 6, 13, 3, 12}},
+            500, 16, .2f, .25f, .3f, false),
+        /**
+         * An outlet for the corner of a bath (湯口B): a block with its front corner cut off, and an arched mouth in the cut. The water leaves along
+         * the diagonal, between {@code FACING} and the direction to its clockwise side, so the block's two back faces are the opposite two.
+         */
+        CORNER(new int[][] {{0, 0, 0, 10, 16, 16}, {10, 0, 6, 16, 16, 16}, {10, 0, 3, 13, 16, 6}}, 500, 16, .2f, .15f, 0f, true);
 
         final int[][] boxes;
         /** Millibuckets held, and let out a tick. */
@@ -46,14 +58,21 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
         final float waterY;
         final float streamHalf;
         final float channelHalf;
+        /** Whether the water leaves along a diagonal rather than straight out of a face. */
+        final boolean diagonal;
 
-        Kind(int[][] boxes, int capacity, int rate, float waterY, float streamHalf, float channelHalf) {
+        Kind(int[][] boxes, int capacity, int rate, float waterY, float streamHalf, float channelHalf, boolean diagonal) {
+            this.diagonal = diagonal;
             this.boxes = boxes;
             this.capacity = capacity;
             this.rate = rate;
             this.waterY = waterY;
             this.streamHalf = streamHalf;
             this.channelHalf = channelHalf;
+        }
+
+        public boolean diagonal() {
+            return diagonal;
         }
 
         public int capacity() {
@@ -116,6 +135,10 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
     /** Placed against what was clicked: the back of the spout faces the flume or pipe, so it runs on in the direction of the click. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        if (kind.diagonal) {
+            // The water leaves along the diagonal the player looks along: FACING is the side just anticlockwise of it.
+            return defaultBlockState().setValue(FACING, Direction.fromYRot(context.getRotation() - 45));
+        }
         var face = context.getClickedFace();
         var facing = face.getAxis().isHorizontal() ? face : context.getHorizontalDirection();
         return defaultBlockState().setValue(FACING, facing);

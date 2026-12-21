@@ -381,6 +381,9 @@ def bath_outlet():
                     s.block(x, 2, z, "minecraft:stone_bricks")
     s.block(3, 3, 1, "create_hot_springs:bath_outlet", facing="south")
     pipe(s, 3, 3, 0, "north", "south")
+    # The outlet for a corner: it pours to the south-east, so its back faces are the west and north ones.
+    s.block(1, 3, 1, "create_hot_springs:corner_bath_outlet", facing="east")
+    pipe(s, 0, 3, 1, "east", "west")
     return s
 
 

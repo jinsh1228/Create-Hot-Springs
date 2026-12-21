@@ -51,12 +51,23 @@ public class NozzleEntity extends BlockEntity {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.NOZZLE.get(), (nozzle, side) ->
-            nozzle.kind() == NozzleBlock.Kind.OUTLET && !net.createhotsprings.CreateHotSprings.hasCreate() ? null
-            : side == null || side == nozzle.facing().getOpposite() ? nozzle.inlet : null);
+            nozzle.kind() != NozzleBlock.Kind.SHOWER && !net.createhotsprings.CreateHotSprings.hasCreate() ? null
+            : side == null || nozzle.isBack(side) ? nozzle.inlet : null);
     }
 
     public NozzleBlock.Kind kind() {
         return getBlockState().getBlock() instanceof NozzleBlock block ? block.kind() : NozzleBlock.Kind.SHOWER;
+    }
+
+    /** Whether {@code side} is a face the pipe may join: the one behind the front, or for a corner outlet either of the two behind its diagonal. */
+    public boolean isBack(Direction side) {
+        return side == facing().getOpposite() || kind().diagonal() && side == facing().getClockWise().getOpposite();
+    }
+
+    /** The cell the stream leaves into: beyond the front face, or diagonally beyond the cut corner. */
+    public BlockPos mouthCell() {
+        var cell = worldPosition.relative(facing());
+        return kind().diagonal() ? cell.relative(facing().getClockWise()) : cell;
     }
 
     public Direction facing() {
@@ -147,7 +158,7 @@ public class NozzleEntity extends BlockEntity {
     }
 
     private void pour(ServerLevel server) {
-        var landing = Landing.trace(server, worldPosition.relative(facing()), getBlockState(), facing());
+        var landing = Landing.trace(server, mouthCell(), getBlockState(), facing());
         if (landing == null) {
             return;
         }

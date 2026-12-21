@@ -68,19 +68,34 @@ public final class HSBlocks {
 
     /** The bath outlet (吐水口): a stone block that pours water into a bath, fed by a Create pipe. */
     public static final java.util.List<String> OUTLET_STONES = java.util.List.of("andesite", "granite", "diorite");
+    /** The outlets for an edge of a bath (湯口A) by stone, the outlets for a corner (湯口B) by stone, and both by registry name. */
     public static final Map<String, DeferredBlock<net.createhotsprings.flow.NozzleBlock>> BATH_OUTLETS = new java.util.LinkedHashMap<>();
+    public static final Map<String, DeferredBlock<net.createhotsprings.flow.NozzleBlock>> CORNER_OUTLETS = new java.util.LinkedHashMap<>();
+    public static final Map<String, DeferredBlock<net.createhotsprings.flow.NozzleBlock>> OUTLET_BLOCKS = new java.util.LinkedHashMap<>();
     static {
-        for (var stone : OUTLET_STONES) {
-            BATH_OUTLETS.put(stone, BLOCKS.register(outletName(stone), () -> new net.createhotsprings.flow.NozzleBlock(
-                BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion(),
-                FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.OUTLET)));
+        for (var corner : new boolean[] {false, true}) {
+            for (var stone : OUTLET_STONES) {
+                var kind = corner ? net.createhotsprings.flow.NozzleBlock.Kind.CORNER : net.createhotsprings.flow.NozzleBlock.Kind.OUTLET;
+                var name = outletName(stone, corner);
+                var block = BLOCKS.register(name, () -> new net.createhotsprings.flow.NozzleBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion(),
+                    FlumeWood.SPRUCE, kind));
+                (corner ? CORNER_OUTLETS : BATH_OUTLETS).put(stone, block);
+                OUTLET_BLOCKS.put(name, block);
+            }
         }
     }
     public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> BATH_OUTLET = BATH_OUTLETS.get("andesite");
 
     /** {@code bath_outlet} for polished andesite, {@code granite_bath_outlet} and {@code diorite_bath_outlet} for the others. */
     public static String outletName(String stone) {
-        return stone.equals("andesite") ? "bath_outlet" : stone + "_bath_outlet";
+        return outletName(stone, false);
+    }
+
+    /** The same for the corner outlets: {@code corner_bath_outlet}, {@code granite_corner_bath_outlet} and {@code diorite_corner_bath_outlet}. */
+    public static String outletName(String stone, boolean corner) {
+        String base = corner ? "corner_bath_outlet" : "bath_outlet";
+        return stone.equals("andesite") ? base : stone + "_" + base;
     }
 
     public static final DeferredBlock<BathCoverBlock> BATH_COVER = BLOCKS.register("bath_cover", () -> new BathCoverBlock(BlockBehaviour.Properties.of()

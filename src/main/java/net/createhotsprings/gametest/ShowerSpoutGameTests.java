@@ -141,4 +141,29 @@ public class ShowerSpoutGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty", batch = "shower_spout", timeoutTicks = 300)
+    public static void theCornerOutletPoursAlongTheDiagonal(GameTestHelper h) {
+        var pos = new BlockPos(3, 3, 2);
+        h.setBlock(pos, HSBlocks.CORNER_OUTLETS.get("granite").get().defaultBlockState().setValue(NozzleBlock.FACING, Direction.EAST));
+        var outlet = (NozzleEntity) h.getBlockEntity(pos);
+        h.assertTrue(outlet.mouthCell().equals(h.absolutePos(new BlockPos(4, 3, 3))), "It pours to the south-east: " + outlet.mouthCell());
+        var west = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.WEST);
+        var north = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.NORTH);
+        boolean create = CreateHotSprings.hasCreate();
+        h.assertTrue((west != null) == create && (north != null) == create, "Both faces behind it take pipes, with Create only");
+        h.assertTrue(h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.EAST) == null
+            && h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.SOUTH) == null, "but not the two in front");
+        if (!create) {
+            h.succeed();
+            return;
+        }
+        var trough = flume(h, new BlockPos(4, 1, 3), Direction.EAST);
+        h.setBlock(new BlockPos(5, 1, 3), Blocks.STONE);
+        h.runAfterDelay(5, () -> h.assertTrue(north.fill(BathGameTests.water(500, 330), FluidAction.EXECUTE) == 500, "It takes water from the north"));
+        h.runAfterDelay(120, () -> {
+            h.assertTrue(outlet.amount() == 0 && trough.amount() == 500, "All of it lands diagonally below: " + outlet.amount() + " " + trough.amount());
+            h.succeed();
+        });
+    }
 }

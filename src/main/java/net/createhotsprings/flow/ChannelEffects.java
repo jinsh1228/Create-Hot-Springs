@@ -126,8 +126,16 @@ public final class ChannelEffects {
         // The arc lands a little beyond the front face, as far as a flume's stream of the same height does.
         double reach = NozzleEntity.reach(nozzle.flow(), pos.getY() + nozzle.kind().waterY() - surface);
         var front = nozzle.facing();
-        double cx = pos.getX() + .5 + front.getStepX() * (.5 + reach);
-        double cz = pos.getZ() + .5 + front.getStepZ() * (.5 + reach);
+        double ax = front.getStepX(), az = front.getStepZ();
+        double span = .5 + reach;
+        if (nozzle.kind().diagonal()) {
+            var cw = front.getClockWise();
+            ax = (front.getStepX() + cw.getStepX()) * .7071;
+            az = (front.getStepZ() + cw.getStepZ()) * .7071;
+            span = .44 + reach;
+        }
+        double cx = pos.getX() + .5 + ax * span;
+        double cz = pos.getZ() + .5 + az * span;
         var rng = level.random;
         if (now % 2 == 0) {
             int spray = 2 + Math.min(4, nozzle.flow() / 12);
