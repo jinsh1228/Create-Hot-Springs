@@ -151,9 +151,14 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var edges = spout.spillEdges();
         // The surplus is shared among the sheets, so a long rim shows many thin ones and a short rim a few thick ones.
         int share = Math.max(2, rate / Math.max(1, edges.size()) * 3);
+        // Where the floor lies close below the rim the water spreads over it as one film; where it falls, a sheet falls from each wall cell.
+        BathSpill.draw(spout, level, pose, out, foam, color, rate, edges.size(), time);
         for (var edge : edges) {
             var wall = edge.wall();
             float drop = net.createhotsprings.flow.ChannelEntity.spillDrop(level, edge.lookFrom(), edge.side(), rim + .02);
+            if (drop < 1.0f) {
+                continue;
+            }
             int light = LevelRenderer.getLightColor(level, wall.above());
             pose.pushPose();
             pose.translate(wall.getX() + .5 - origin.getX(), 0, wall.getZ() + .5 - origin.getZ());
