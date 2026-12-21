@@ -317,6 +317,7 @@
   "create_hot_springs.ponder.bath_filter.text_3": "Sand does not take out bacteria, and from half clogged the dirt in it breeds them. Filter together with chlorine or water returned at 60 °C.",
   "create_hot_springs.ponder.bath_filter.text_4": "Sneak and use an empty hand on the filter to backwash the sand clean. Goggles show how clogged it is.",
   "create_hot_springs.ponder.bath_filter.text_5": "Filtered water came out of a bath, so the spout posts it as circulated. Filtering does not bring back what the water lost with time.",
+  "create_hot_springs.ponder.bath_filter.text_6": "For reheating, pump drained water into a Create Fluid Tank over a lit Blaze Burner. Pump the hot water back to the spout.",
   "create_hot_springs.ponder.bath_cover.header": "Covering the bath",
   "create_hot_springs.ponder.bath_cover.text_1": "Lay Bath Covers in the blocks just above the water, resting at the top of the rim. The spout counts the columns covered.",
   "create_hot_springs.ponder.bath_cover.text_2": "A covered column loses heat at 0.15 of the open rate, takes no dirt from the sky and keeps its hydrogen sulfide, carbon dioxide and radon longer.",

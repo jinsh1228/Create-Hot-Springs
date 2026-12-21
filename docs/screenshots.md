@@ -100,3 +100,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### 源泉ごとの濁り
 
 `./gradlew runClient -PdocShots=docs/shots/turbidity.json` の後に `python3 tools/doc_shots.py docs/shots/turbidity.json` を実行します。湯温と水深を揃え、左列の硫黄泉は成分の乱数シードを3に固定して、別々の源泉から引いています。
+
+### Createで排水した湯を温め直す
+
+`./gradlew runClient -PdocShots=docs/shots/reheat.json` の後に `python3 tools/doc_shots.py docs/shots/reheat.json` を実行します。循環ろ過器のPonderの終盤で、往復の配管の間にバーナーとタンクを置いた場面を撮ります。
