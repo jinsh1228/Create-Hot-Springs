@@ -48,6 +48,8 @@ public final class HSItems {
     public static final DeferredItem<Item> FLUME_PADDLE = ITEMS.registerSimpleItem("flume_paddle", new Item.Properties().stacksTo(1));
     public static final DeferredItem<net.createhotsprings.flow.FlumeWrenchItem> FLUME_WRENCH = ITEMS.register("flume_wrench",
         () -> new net.createhotsprings.flow.FlumeWrenchItem(new Item.Properties().stacksTo(1)));
+    /** The rake that gathers the yunohana off the boards of a flume (128 uses). */
+    public static final DeferredItem<Item> YUNOHANA_RAKE = ITEMS.registerSimpleItem("yunohana_rake", new Item.Properties().durability(128));
     public static final DeferredItem<net.createhotsprings.flow.FlumeLidItem> FLUME_LID = ITEMS.register("flume_lid",
         () -> new net.createhotsprings.flow.FlumeLidItem(new Item.Properties()));
     public static final DeferredItem<BlockItem> FLUME_SUPPORT = ITEMS.registerSimpleBlockItem(HSBlocks.FLUME_SUPPORT);

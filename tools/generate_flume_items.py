@@ -73,4 +73,38 @@ write('flume_lid', [
 アイテムの絵はどの木材でも同じです。外したふたは、どの湯どいから外しても1種類のふたに戻ります。
 ''')
 
+def rake_rows():
+    """A wooden rake: a diagonal handle and a head of four teeth, drawn pixel by pixel."""
+    rows = [['.'] * 16 for _ in range(16)]
+    def px(x, y, c):
+        if 0 <= x < 16 and 0 <= y < 16 and rows[y][x] == '.':
+            rows[y][x] = c
+    # Head: a bar across the top with four teeth pointing up.
+    for x in range(7, 16):
+        px(x, 4, 'w')
+        px(x, 5, 'g')
+        px(x, 6, 'k')
+    px(6, 4, 'k'); px(6, 5, 'k'); px(6, 6, 'k')
+    for x in (8, 10, 12, 14):
+        px(x, 2, 'l'); px(x, 3, 'g')
+        px(x, 1, 'k')
+    for x in (7, 9, 11, 13, 15):
+        px(x, 3, 'k'); px(x, 2, 'k')
+    # Handle: two pixels wide, running down to the lower left.
+    for i in range(9):
+        px(8 - i, 7 + i, 'g')
+        px(7 - i, 7 + i, 'b')
+        px(9 - i, 7 + i, 'k')
+        px(6 - i, 7 + i, 'k')
+    return [''.join(row) for row in rows]
+
+
+write('yunohana_rake', rake_rows(), ['PPP', ' S ', ' S '], {'P': {'tag': 'minecraft:planks'}, 'S': {'item': 'minecraft:stick'}}, 1,
+'湯の花かき（木の柄と四本歯の熊手）',
+'''
+## 使い方
+
+湯の花がたまった平らな湯どいを右クリックすると、湯の花をまとめて取れます（1回で耐久を1使います。耐久は128）。素手では取れません。
+''')
+
 # The lid laid on a flume has no texture of its own: ChannelRenderer draws it from the vanilla planks and log textures of the flume's wood.

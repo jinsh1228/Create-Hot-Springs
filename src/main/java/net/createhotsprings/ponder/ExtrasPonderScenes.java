@@ -267,10 +267,11 @@ public final class ExtrasPonderScenes {
             scene.idle(15);
         }
         scene.overlay().showText(130)
-            .text("Sulfur water leaves yunohana, the flowers of sulfur, on the boards of each flume it runs through. Use an empty hand on a flume to gather them.")
+            .text("Sulfur water leaves yunohana, the flowers of sulfur, on the boards of each flume it runs through. They grow from the walls inward in lumps. Gather them with a Yunohana Rake.")
             .pointAt(util.vector().topOf(new BlockPos(2, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(80);
-        scene.overlay().showControls(util.vector().topOf(new BlockPos(2, 1, 2)), Pointing.DOWN, 50).rightClick();
+        scene.overlay().showControls(util.vector().topOf(new BlockPos(2, 1, 2)), Pointing.DOWN, 50).rightClick()
+            .withItem(new ItemStack(HSItems.YUNOHANA_RAKE.get()));
         scene.world().modifyBlockEntity(new BlockPos(2, 1, 2), ChannelEntity.class, flume -> flume.previewDeposit(0));
         scene.idle(60);
         scene.overlay().showText(130)

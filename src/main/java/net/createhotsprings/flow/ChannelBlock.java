@@ -269,20 +269,12 @@ public class ChannelBlock extends BaseEntityBlock {
                 player.displayClientMessage(entity.setting(), true);
                 return InteractionResult.SUCCESS;
             }
-            // A flume connects itself to its neighbours; an empty hand gathers the yunohana on its boards.
-            var yunohana = entity.takeYunohana();
-            if (!yunohana.isEmpty()) {
-                if (!player.getInventory().add(yunohana)) {
-                    player.drop(yunohana, false);
-                }
-                level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, .7f, 1.2f);
+            // A flume connects itself to its neighbours; the yunohana on its boards are gathered with the rake.
+            if (entity.yunohana() > 0) {
+                player.displayClientMessage(Component.translatable("create_hot_springs.flow.need_rake"), true);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
-        }
-        if (level.isClientSide && level.getBlockEntity(pos) instanceof ChannelEntity entity
-            && !(this instanceof Gate) && !(this instanceof Slope) && entity.yunohana() > 0 && !player.isShiftKeyDown()) {
-            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
@@ -304,6 +296,22 @@ public class ChannelBlock extends BaseEntityBlock {
         }
         if (state.hasProperty(FlumePorts.FRONT) && (stack.getItem() instanceof FlumeWrenchItem || stack.getItem() instanceof FlumeLidItem)) {
             stack.getItem().useOn(new UseOnContext(player, hand, hit));
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (stack.is(HSItems.YUNOHANA_RAKE.get()) && !(this instanceof Gate) && !(this instanceof Slope)) {
+            if (!level.isClientSide) {
+                var yunohana = entity.takeYunohana();
+                if (yunohana.isEmpty()) {
+                    player.displayClientMessage(Component.translatable("create_hot_springs.flow.no_yunohana"), true);
+                } else {
+                    if (!player.getInventory().add(yunohana)) {
+                        player.drop(yunohana, false);
+                    }
+                    stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
+                        : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+                    level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, .8f, 1.2f);
+                }
+            }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (state.hasProperty(FlumePorts.FRONT) && stack.is(HSItems.FLUME_PADDLE.get())) {

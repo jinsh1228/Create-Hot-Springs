@@ -37,7 +37,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         if (channel.covered()) {
             renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
         }
-        if (channel.depositStage() > 0 && !channel.slope()) {
+        if (channel.depositFraction() > 0 && !channel.slope()) {
             deposit(channel, pose.last(), buffers.getBuffer(RenderType.solid()), atlas.apply(DEPOSIT), light);
         }
         if (channel.amount() == 0 && channel.flow() == 0) {
@@ -149,24 +149,120 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         pose.popPose();
     }
 
-    /** Yunohana on the floor of the flume: a pale yellow-white crust that widens from the middle with the deposit (one, two, then three stages). */
+    /**
+     * Yunohana on the floor of the flume, grown outward from the walls: the floor is cut into two-pixel cells, those along the walls fill first
+     * and the crust creeps toward the middle as the deposit grows, each cell a little higher than its neighbours by a fixed pseudo-random
+     * amount so that the mass is lumpy. Every open arm of the flume (a branch, a side inlet) is part of the floor, so a fork is crusted all over.
+     */
     private static void deposit(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light) {
-        float half = switch (channel.depositStage()) {
-            case 1 -> 2 / 16f;
-            case 2 -> 3.5f / 16f;
-            default -> 5 / 16f;
-        };
-        boolean alongZ = channel.facing().getAxis() == Direction.Axis.Z;
-        float x0 = alongZ ? .5f - half : 0;
-        float x1 = alongZ ? .5f + half : 1;
-        float z0 = alongZ ? 0 : .5f - half;
-        float z1 = alongZ ? 1 : .5f + half;
-        float y = 2.1f / 16;
-        int color = 0xffefe0a0;
-        out.addVertex(p, x0, y, z0).setColor(color).setUv(sprite.getU0(), sprite.getV0()).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, x0, y, z1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, x1, y, z0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(light).setNormal(p, 0, 1, 0);
+        var state = channel.getBlockState();
+        var front = channel.facing();
+        // Cells are indexed [x][z] in block space; the centre is cells 2..5, and an open arm adds cells 2..5 on that side.
+        boolean[][] floor = new boolean[8][8];
+        for (int x = 2; x <= 5; x++) {
+            for (int z = 2; z <= 5; z++) {
+                floor[x][z] = true;
+            }
+        }
+        for (var side : Direction.Plane.HORIZONTAL) {
+            int bit = side == front ? 1 : side == front.getCounterClockWise() ? 2 : side == front.getClockWise() ? 4 : 8;
+            if (!FlumePorts.open(state, bit)) {
+                continue;
+            }
+            for (int a = 2; a <= 5; a++) {
+                for (int d = 0; d < 2; d++) {
+                    int x = side.getAxis() == Direction.Axis.X ? (side.getStepX() > 0 ? 6 + d : 1 - d) : a;
+                    int z = side.getAxis() == Direction.Axis.Z ? (side.getStepZ() > 0 ? 6 + d : 1 - d) : a;
+                    floor[x][z] = true;
+                }
+            }
+        }
+        // How far each cell is from a wall: 0 beside one, 1 and more toward the middle of the open floor.
+        int[][] depth = new int[8][8];
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                if (!floor[x][z]) {
+                    continue;
+                }
+                int d = 3;
+                for (int step = 1; step <= 3; step++) {
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        int nx = x + side.getStepX() * step;
+                        int nz = z + side.getStepZ() * step;
+                        if (nx >= 0 && nx < 8 && nz >= 0 && nz < 8 && !floor[nx][nz]) {
+                            d = Math.min(d, step - 1);
+                        }
+                    }
+                }
+                depth[x][z] = d;
+            }
+        }
+        float grown = channel.depositFraction() * 3.4f;
+        float[][] height = new float[8][8];
+        long seed = channel.getBlockPos().asLong();
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                if (!floor[x][z]) {
+                    continue;
+                }
+                long h = (seed ^ (x * 73856093L) ^ (z * 19349663L)) * 0x9E3779B97F4A7C15L;
+                float noise = ((h >>> 33) & 1023) / 1023f;
+                float reach = grown - (depth[x][z] * 0.9f + noise * 1.1f);
+                height[x][z] = reach <= 0 ? 0 : Math.min(5, 1 + (int) (reach * 2.2f + noise * 1.5f));
+            }
+        }
+        float base = 2f;
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                if (height[x][z] <= 0) {
+                    continue;
+                }
+                float top = (base + height[x][z]) / 16;
+                long h = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
+                // Low cells are sulfur yellow, the tall lumps are pale; every cell differs a little so the crust reads as rough.
+                int tone = 120 + (int) (height[x][z] * 15) + (int) ((h >>> 40) & 31);
+                int topColor = 0xff000000 | Math.min(255, tone + 25) << 16 | Math.min(255, tone + 14) << 8 | Math.max(0, tone - 95 + (int) (height[x][z] * 14));
+                float x0 = x / 8f;
+                float x1 = (x + 1) / 8f;
+                float z0 = z / 8f;
+                float z1 = (z + 1) / 8f;
+                float low = base / 16;
+                quad(p, out, sprite, light, topColor, x0, top, z0, x0, top, z1, x1, top, z1, x1, top, z0);
+                int side = shadeColor(topColor, .6f);
+                if (x == 0 || height[x - 1][z] < height[x][z]) {
+                    float neighbour = x == 0 ? low : (base + height[x - 1][z]) / 16;
+                    quad(p, out, sprite, light, side, x0, top, z1, x0, top, z0, x0, Math.max(low, neighbour), z0, x0, Math.max(low, neighbour), z1);
+                }
+                if (x == 7 || height[x + 1][z] < height[x][z]) {
+                    float neighbour = x == 7 ? low : (base + height[x + 1][z]) / 16;
+                    quad(p, out, sprite, light, side, x1, top, z0, x1, top, z1, x1, Math.max(low, neighbour), z1, x1, Math.max(low, neighbour), z0);
+                }
+                if (z == 0 || height[x][z - 1] < height[x][z]) {
+                    float neighbour = z == 0 ? low : (base + height[x][z - 1]) / 16;
+                    quad(p, out, sprite, light, side, x0, top, z0, x1, top, z0, x1, Math.max(low, neighbour), z0, x0, Math.max(low, neighbour), z0);
+                }
+                if (z == 7 || height[x][z + 1] < height[x][z]) {
+                    float neighbour = z == 7 ? low : (base + height[x][z + 1]) / 16;
+                    quad(p, out, sprite, light, side, x1, top, z1, x0, top, z1, x0, Math.max(low, neighbour), z1, x1, Math.max(low, neighbour), z1);
+                }
+            }
+        }
+    }
+
+    private static int shadeColor(int color, float shade) {
+        int r = Math.round((color >> 16 & 255) * shade);
+        int g = Math.round((color >> 8 & 255) * shade);
+        int b = Math.round((color & 255) * shade);
+        return 0xff000000 | r << 16 | g << 8 | b;
+    }
+
+    /** A solid quad over a quarter of the sprite, so that no two neighbouring cells repeat the same crumbs. */
+    private static void quad(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int color,
+        float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
+        out.addVertex(p, ax, ay, az).setColor(color).setUv(sprite.getU(0), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, bx, by, bz).setColor(color).setUv(sprite.getU(0), sprite.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, cx, cy, cz).setColor(color).setUv(sprite.getU(.5f), sprite.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, dx, dy, dz).setColor(color).setUv(sprite.getU(.5f), sprite.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
     }
 
     private static final float SHADE_TOP = 1f;

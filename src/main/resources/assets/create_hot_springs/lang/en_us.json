@@ -407,6 +407,9 @@
   "create_hot_springs.ponder.yunohana.text_1": "Spring water runs along flumes without any power. Lay them in a row and it flows from one to the next.",
   "create_hot_springs.ponder.yunohana.text_2": "It gives its heat to the air on the way: the longer the run and the slower the stream, the cooler it gets.",
   "create_hot_springs.ponder.yunohana.text_3": "No water is added and nothing is heated: cooled this way, spring water still counts as spring water at the bath.",
-  "create_hot_springs.ponder.yunohana.text_4": "Sulfur water leaves yunohana, the flowers of sulfur, on the boards of each flume it runs through. Use an empty hand on a flume to gather them.",
-  "create_hot_springs.ponder.yunohana.text_5": "Use yunohana on a bath spout to dissolve them in the water as a bath additive: 20 mg of sulfur each. The spout posts a bath additive."
+  "create_hot_springs.ponder.yunohana.text_4": "Sulfur water leaves yunohana, the flowers of sulfur, on the boards of each flume it runs through. They grow from the walls inward in lumps. Gather them with a Yunohana Rake.",
+  "create_hot_springs.ponder.yunohana.text_5": "Use yunohana on a bath spout to dissolve them in the water as a bath additive: 20 mg of sulfur each. The spout posts a bath additive.",
+  "item.create_hot_springs.yunohana_rake": "Yunohana Rake",
+  "create_hot_springs.flow.need_rake": "Gather the yunohana with a Yunohana Rake",
+  "create_hot_springs.flow.no_yunohana": "No whole yunohana to gather yet"
 }

@@ -20,6 +20,7 @@
 | 湯の花 | [yunohana](yunohana/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 
+| 湯の花かき | [yunohana_rake](yunohana_rake/README.md) | 実装済み |
 | 湯どい用へら | [flume_paddle](flume_paddle/README.md) | 実装済み |
 | 湯どい | [flume](flume/README.md) | 全5分岐・11種の木材の仮モデル・形状プレビュー |
 | 水門 | [sluice_gate](sluice_gate/README.md) | 全5開度の仮モデル・形状プレビュー |

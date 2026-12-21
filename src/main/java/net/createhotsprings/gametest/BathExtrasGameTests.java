@@ -301,12 +301,34 @@ public class BathExtrasGameTests {
             }
             h.assertTrue(buckets > 10 && buckets < 1000, "Sulfur water leaves a yunohana on the boards after " + buckets + " buckets");
             gatherer.previewDeposit(settled);
-            h.assertTrue(gatherer.depositStage() == 1, "which shows on the boards");
+            h.assertTrue(gatherer.depositFraction() > 0, "which shows on the boards");
             var yunohana = gatherer.takeYunohana();
             h.assertTrue(yunohana.is(HSItems.YUNOHANA.get()) && yunohana.getCount() == 1, "and can be taken: " + yunohana);
             h.assertTrue(gatherer.yunohana() == 0, "and is gone from the boards");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "empty", batch = "extras_yunohana_rake", timeoutTicks = 40)
+    public static void onlyTheRakeGathersYunohana(GameTestHelper h) {
+        var pos = new BlockPos(1, 2, 2);
+        h.setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        var flume = (ChannelEntity) h.getBlockEntity(pos);
+        flume.previewDeposit(Settling.SULFUR_PER_YUNOHANA * 3.0);
+        h.assertTrue(flume.yunohana() == 3, "Three yunohana grew: " + flume.yunohana());
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var abs = h.absolutePos(pos);
+        var hit = new net.minecraft.world.phys.BlockHitResult(abs.getCenter(), Direction.UP, abs, false);
+        var state = h.getBlockState(pos);
+        var empty = state.useWithoutItem(h.getLevel(), player, hit);
+        h.assertTrue(flume.yunohana() == 3, "An empty hand takes nothing: " + empty);
+        var rake = new net.minecraft.world.item.ItemStack(HSItems.YUNOHANA_RAKE.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, rake);
+        state.useItemOn(rake, h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(flume.yunohana() == 0, "The rake takes all of it: " + flume.yunohana());
+        h.assertTrue(player.getInventory().countItem(HSItems.YUNOHANA.get()) == 3, "and the player gets three yunohana");
+        h.assertTrue(rake.getDamageValue() == 1, "and the rake wears by one: " + rake.getDamageValue());
+        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "extras_yunohana", timeoutTicks = 100)

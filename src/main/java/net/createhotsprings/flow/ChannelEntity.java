@@ -130,9 +130,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return (int) Math.min(Settling.MAX_YUNOHANA, Math.floor(deposit / Settling.SULFUR_PER_YUNOHANA));
     }
 
-    /** How much of the floor the deposit covers, 0 to 3. */
-    public int depositStage() {
-        return deposit <= 0 ? 0 : Math.min(3, 1 + yunohana() / 6);
+    /** How full the boards are of yunohana, from 0 (clean) to 1 (the most a flume holds). */
+    public float depositFraction() {
+        return (float) Math.min(1, deposit / (Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA));
     }
 
     /** Display only, for scenes and documentation shots: the sulfur (mg) that days of flow would have left on the boards. */

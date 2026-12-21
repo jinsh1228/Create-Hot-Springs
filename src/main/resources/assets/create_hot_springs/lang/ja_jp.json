@@ -407,6 +407,9 @@
   "create_hot_springs.ponder.yunohana.text_1": "源泉の湯は、動力なしで湯どいを流れる。一列に並べると、湯が次の湯どいへ順に流れる。",
   "create_hot_springs.ponder.yunohana.text_2": "流れる間に熱が空気へ逃げる。流れが長く、ゆっくりなほどよく冷める。",
   "create_hot_springs.ponder.yunohana.text_3": "水を足さず温めもしないので、こうして冷ました湯は、浴槽でも源泉の湯として数える。",
-  "create_hot_springs.ponder.yunohana.text_4": "硫黄泉は、通った湯どいの板に湯の花（硫黄の華）を残す。素手で湯どいを右クリックすると取れる。",
-  "create_hot_springs.ponder.yunohana.text_5": "湯の花を浴槽の湯口に使うと、入浴剤として湯に溶ける（1個で硫黄20 mg）。湯口は「入浴剤」と掲示する。"
+  "create_hot_springs.ponder.yunohana.text_4": "硫黄泉は、通った湯どいの板に湯の花（硫黄の華）を残す。壁際から中央へ、ごつごつと育っていく。湯の花かきで湯どいを右クリックすると取れる。",
+  "create_hot_springs.ponder.yunohana.text_5": "湯の花を浴槽の湯口に使うと、入浴剤として湯に溶ける（1個で硫黄20 mg）。湯口は「入浴剤」と掲示する。",
+  "item.create_hot_springs.yunohana_rake": "湯の花かき",
+  "create_hot_springs.flow.need_rake": "湯の花は湯の花かきで取る",
+  "create_hot_springs.flow.no_yunohana": "まだ取れる湯の花がない"
 }
