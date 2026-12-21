@@ -15,8 +15,6 @@
                 "create_hot_springs:spring",
                 "create_hot_springs:temperature_k",
                 "create_hot_springs:board_background",
-                "create_hot_springs:large_report",
-                "create_hot_springs:portrait_report",
                 "create_hot_springs:report_ink"
               ]
             }
@@ -25,34 +23,143 @@
       ],
       "conditions": [
         {
-          "condition": "minecraft:any_of",
-          "terms": [
+          "condition": "minecraft:block_state_property",
+          "block": "create_hot_springs:notice_board",
+          "properties": {
+            "part": "single"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create_hot_springs:report_board",
+          "functions": [
             {
-              "condition": "minecraft:block_state_property",
-              "block": "create_hot_springs:notice_board",
-              "properties": { "part": "single" }
-            },
-            {
-              "condition": "minecraft:block_state_property",
-              "block": "create_hot_springs:notice_board",
-              "properties": { "part": "left" }
-            },
-            {
-              "condition": "minecraft:block_state_property",
-              "block": "create_hot_springs:notice_board",
-              "properties": { "part": "big_0" }
-            },
-            {
-              "condition": "minecraft:block_state_property",
-              "block": "create_hot_springs:notice_board",
-              "properties": { "part": "portrait_0" }
-            },
-            {
-              "condition": "minecraft:block_state_property",
-              "block": "create_hot_springs:notice_board",
-              "properties": { "part": "tall_0" }
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "create_hot_springs:spring",
+                "create_hot_springs:temperature_k",
+                "create_hot_springs:board_background",
+                "create_hot_springs:report_ink"
+              ]
             }
           ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "create_hot_springs:notice_board",
+          "properties": {
+            "part": "left"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create_hot_springs:large_report_board",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "create_hot_springs:spring",
+                "create_hot_springs:temperature_k",
+                "create_hot_springs:board_background",
+                "create_hot_springs:report_ink"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "create_hot_springs:notice_board",
+          "properties": {
+            "part": "big_0"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create_hot_springs:portrait_report_board",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "create_hot_springs:spring",
+                "create_hot_springs:temperature_k",
+                "create_hot_springs:board_background",
+                "create_hot_springs:report_ink"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "create_hot_springs:notice_board",
+          "properties": {
+            "part": "portrait_0"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create_hot_springs:large_portrait_report_board",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "create_hot_springs:spring",
+                "create_hot_springs:temperature_k",
+                "create_hot_springs:board_background",
+                "create_hot_springs:report_ink"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "create_hot_springs:notice_board",
+          "properties": {
+            "part": "tall_0"
+          }
         },
         {
           "condition": "minecraft:survives_explosion"

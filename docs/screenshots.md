@@ -94,4 +94,4 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 ### 海底の熱水噴出孔
 
-`./gradlew runClient -PdocShots=docs/shots/vent.json` の後に `python3 tools/doc_shots.py docs/shots/vent.json` を実行します。水槽内で自然生成と同じ煙突配置処理をシード101で呼び出し、暗視で撮影します。2枚目はCreate併用時のPonderです。
+`./gradlew runClient -PdocShots=docs/shots/vent.json` の後に `python3 tools/doc_shots.py docs/shots/vent.json` を実行します。水槽内で自然生成と同じ煙突配置処理をシード101で呼び出し、暗視で撮影します。2枚目は噴流の近景、3枚目はCreate併用時のPonderです。

@@ -59,9 +59,9 @@ public final class HydrothermalVentBlock extends Block {
 
     /** Approximate mixing with cold seawater. The rising plume carries heat farther upward. */
     public static double temperature(int source, double dx, double dy, double dz) {
-        double vertical = dy > 0 ? dy * .48 : dy * 1.6;
+        double vertical = dy > 0 ? dy * .155 : dy * 1.6;
         double distance = Math.sqrt(dx * dx + vertical * vertical + dz * dz);
-        return 10 + (source - 10) * Math.max(0, 1 - distance / 4);
+        return 10 + (source - 10) * Math.max(0, 1 - distance / 5.5);
     }
 
     private static boolean connected(ServerLevel level, Vec3 from, Vec3 to) {
@@ -86,7 +86,7 @@ public final class HydrothermalVentBlock extends Block {
         Vec3 start = Vec3.atBottomCenterOf(pos.above()).add(0, .1, 0);
         // A zero-count packet passes the heat level as the Y parameter to one client emitter.
         level.sendParticles(ChannelEffects.JET.get(), start.x, start.y, start.z, 0, 0, state.getValue(HEAT), 0, 1);
-        AABB range = new AABB(start, start).inflate(4, 2.5, 4).expandTowards(0, 6, 0);
+        AABB range = new AABB(start, start).inflate(5.5, 3.5, 5.5).expandTowards(0, 32, 0);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, range, e -> e.isAlive() && !e.isSpectator())) {
             Vec3 point = entity.getBoundingBox().getCenter();
             double heat = temperature(celsius(state), point.x - start.x, point.y - start.y, point.z - start.z);

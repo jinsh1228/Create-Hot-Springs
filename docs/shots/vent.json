@@ -31,6 +31,19 @@
       "output": "docs/images/hydrothermal-vent.png"
     },
     {
+      "name": "vent-burst",
+      "camera": [
+        11,
+        -55,
+        15,
+        159,
+        -24
+      ],
+      "wait": 40,
+      "width": 960,
+      "output": "docs/images/vent-burst.png"
+    },
+    {
       "name": "ponder-hydrothermal-vent",
       "ponder": {
         "id": "create_hot_springs:hydrothermal_vent",

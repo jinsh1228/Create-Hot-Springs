@@ -69,4 +69,27 @@ public class HydrothermalVentGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "vent_seabed")
+    public static void tallPlume(GameTestHelper h) {
+        var vent = HSBlocks.HYDROTHERMAL_VENT.get().defaultBlockState();
+        var pos = new BlockPos(15, 2, 15);
+        for (int y = 1; y < 39; y++) {
+            h.setBlock(pos.above(y), Blocks.WATER);
+        }
+        h.setBlock(pos, vent.setValue(HydrothermalVentBlock.HEAT, 6));
+        var inside = h.spawn(EntityType.COW, pos.above(29));
+        var outside = h.spawn(EntityType.COW, pos.above(36));
+        for (var cow : java.util.List.of(inside, outside)) {
+            cow.setNoAi(true);
+            cow.setNoGravity(true);
+        }
+        h.runAfterDelay(4, () -> {
+            h.assertTrue(inside.getHealth() < inside.getMaxHealth(), "No heat at 28 blocks above outlet");
+            h.assertTrue(outside.getHealth() == outside.getMaxHealth(), "Heat beyond plume");
+            h.assertTrue(HydrothermalVentBlock.temperature(100, 0, 20, 0) >= 44 &&
+                HydrothermalVentBlock.temperature(100, 0, 25, 0) < 44, "Low heat plume length");
+            h.succeed();
+        });
+    }
 }

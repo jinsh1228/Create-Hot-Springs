@@ -75,15 +75,10 @@ public final class SpringMeterItem extends Item {
             return;
         }
         var board = player.getOffhandItem();
-        if (board.is(HSItems.NOTICE_BOARD.get()) && !board.has(HSComponents.SPRING.get()) && !board.has(HSComponents.TEMPERATURE_K.get())) {
+        if ((board.is(HSItems.NOTICE_BOARD.get()) || board.getItem() instanceof NoticeBoardItem sized && sized.sized()) && !board.has(HSComponents.SPRING.get()) && !board.has(HSComponents.TEMPERATURE_K.get())) {
             var report = board.copyWithCount(1);
             report.set(HSComponents.SPRING.get(), water.spring());
             report.set(HSComponents.TEMPERATURE_K.get(), water.kelvin());
-            if (player.isShiftKeyDown()) {
-                report.set(HSComponents.LARGE_REPORT.get(), true);
-            } else {
-                report.remove(HSComponents.LARGE_REPORT.get());
-            }
             player.setItemInHand(InteractionHand.OFF_HAND, ItemUtils.createFilledResult(board, player, report));
             player.displayClientMessage(Component.translatable(KEY + "report_printed"), true);
             return;

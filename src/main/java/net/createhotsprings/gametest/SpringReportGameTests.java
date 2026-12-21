@@ -54,10 +54,10 @@ public class SpringReportGameTests {
 
         ready(player);
         read(h, player);
-        h.assertTrue(ItemStack.isSameItemSameComponents(player.getOffhandItem(), printed), "The last board is converted in the off hand");
+        h.assertTrue(sameBoard(player.getOffhandItem(), printed), "The last board is converted in the off hand");
         ready(player);
         read(h, player);
-        h.assertTrue(ItemStack.isSameItemSameComponents(player.getOffhandItem(), printed), "Filled boards cannot be printed again");
+        h.assertTrue(sameBoard(player.getOffhandItem(), printed), "Filled boards cannot be printed again");
         h.assertTrue(player.getMainHandItem().is(HSItems.SPRING_ANALYZER.get()) && player.getMainHandItem().getDamageValue() == 0,
             "Analyzer is reusable");
         h.assertTrue(bath.water().amount() == 9000 && bath.ledger().equals(ledger), "Printing consumes no water");
@@ -99,7 +99,7 @@ public class SpringReportGameTests {
         h.assertTrue(restored.report().orElseThrow().equals(reading), "Update tag syncs the snapshot");
 
         var drops = Block.getDrops(board.getBlockState(), h.getLevel(), board.getBlockPos(), board);
-        h.assertTrue(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.getFirst(), printed),
+        h.assertTrue(drops.size() == 1 && sameBoard(drops.getFirst(), printed),
             "Loot returns one board with the snapshot");
         h.assertTrue(Block.getDrops(h.getBlockState(pos.east()), h.getLevel(), right, h.getBlockEntity(pos.east())).isEmpty(),
             "Right half does not duplicate drops");
@@ -121,7 +121,7 @@ public class SpringReportGameTests {
         h.assertBlockPresent(Blocks.AIR, pos);
         var dropsInWorld = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
             new net.minecraft.world.phys.AABB(h.absolutePos(pos)).inflate(1),
-            item -> item.getItem().is(HSItems.NOTICE_BOARD.get()));
+            item -> item.getItem().getItem() instanceof net.createhotsprings.item.NoticeBoardItem);
         h.assertTrue(dropsInWorld.size() == 1 && dropsInWorld.getFirst().getItem().getCount() == 1
             && !dropsInWorld.getFirst().getItem().has(HSComponents.BACKGROUND.get())
             && dropsInWorld.getFirst().getItem().has(HSComponents.SPRING.get()), "Breaking right returns one reset report");
@@ -163,28 +163,56 @@ public class SpringReportGameTests {
         int count = 0;
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             var stack = player.getInventory().getItem(slot);
-            if (ItemStack.isSameItemSameComponents(stack, reportStack(reading))) {
+            if (sameBoard(stack, reportStack(reading))) {
                 count += stack.getCount();
             }
         }
         h.assertTrue(count == 1, "Creative repeat does not duplicate an identical report");
         var large = reportStack(reading);
         large.set(HSComponents.LARGE_REPORT.get(), true);
-        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.LARGE_REPORT_BOARD.get()));
         ready(player);
         read(h, player);
-        h.assertTrue(player.getInventory().contains(large) && player.getInventory().contains(reportStack(reading)),
+        h.assertTrue(player.getInventory().contains(sized(large)) && player.getInventory().contains(reportStack(reading)),
             "Creative can print both sizes of the same reading");
         ready(player);
         read(h, player);
         count = 0;
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             var stack = player.getInventory().getItem(slot);
-            if (ItemStack.isSameItemSameComponents(stack, large)) {
+            if (sameBoard(stack, large)) {
                 count += stack.getCount();
             }
         }
         h.assertTrue(count == 1, "Creative repeat does not duplicate a large report");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void reportBoardsHaveTheirSizeFromTheItem(GameTestHelper h) {
+        var player = reader(h, GameType.SURVIVAL);
+        var reading = new SpringWaterReading(343.15, BathGameTests.chloride(h, 70));
+        var wall = new BlockPos(7, 2, 2);
+        for (int x = 7; x < 12; x++) {
+            for (int y = 2; y < 6; y++) {
+                h.setBlock(new BlockPos(x, y, 2), Blocks.STONE);
+            }
+        }
+        var absolute = h.absolutePos(wall);
+        var hit = new BlockHitResult(Vec3.atCenterOf(absolute), Direction.SOUTH, absolute, false);
+        var sizes = java.util.Map.of(HSItems.REPORT_BOARD.get(), NoticeBoardBlock.Part.LEFT, HSItems.LARGE_REPORT_BOARD.get(), NoticeBoardBlock.Part.BIG_0,
+            HSItems.PORTRAIT_REPORT_BOARD.get(), NoticeBoardBlock.Part.PORTRAIT_0, HSItems.LARGE_PORTRAIT_REPORT_BOARD.get(), NoticeBoardBlock.Part.TALL_0);
+        sizes.forEach((item, part) -> {
+            var blank = new ItemStack(item);
+            h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(new BlockPlaceContext(player, InteractionHand.OFF_HAND, blank, hit)) == null,
+                "A blank report board cannot be hung: " + item);
+            var printed = blank.copy();
+            printed.set(HSComponents.SPRING.get(), reading.spring());
+            printed.set(HSComponents.TEMPERATURE_K.get(), reading.kelvin());
+            var state = HSBlocks.NOTICE_BOARD.get().getStateForPlacement(new BlockPlaceContext(player, InteractionHand.OFF_HAND, printed, hit));
+            h.assertTrue(state != null && state.getValue(NoticeBoardBlock.PART) == part, "The item alone gives the size: " + item);
+            h.assertTrue(NoticeBoardBlock.itemFor(part) == item, "The part returns to the same item: " + item);
+        });
         h.succeed();
     }
 
@@ -198,11 +226,10 @@ public class SpringReportGameTests {
         var reading = SpringWaterReading.find(h.getLevel(), player).orElseThrow();
         var printed = reportStack(reading);
         printed.set(HSComponents.LARGE_REPORT.get(), true);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.NOTICE_BOARD.get()));
-        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.LARGE_REPORT_BOARD.get()));
         read(h, player);
-        h.assertTrue(ItemStack.isSameItemSameComponents(player.getOffhandItem(), printed), "Sneaking prints a large report");
-        player.setShiftKeyDown(false);
+        h.assertTrue(sameBoard(player.getOffhandItem(), printed) && player.getOffhandItem().is(HSItems.LARGE_REPORT_BOARD.get()),
+            "A large report board prints a large report");
 
         var wall = new BlockPos(7, 2, 2);
         var pos = wall.south();
@@ -260,7 +287,7 @@ public class SpringReportGameTests {
         printed.set(HSComponents.REPORT_INK.get(), DyeColor.WHITE);
         printed.set(HSComponents.BACKGROUND.get(), "minecraft:birch_planks");
         var drops = Block.getDrops(board.getBlockState(), h.getLevel(), board.getBlockPos(), board);
-        h.assertTrue(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.getFirst(), printed), "Anchor loot preserves large size and pattern");
+        h.assertTrue(drops.size() == 1 && sameBoard(drops.getFirst(), printed), "Anchor loot preserves large size and pattern");
         var restored = new NoticeBoardBlockEntity(board.getBlockPos(), board.getBlockState());
         var registries = h.getLevel().registryAccess();
         restored.loadWithComponents(board.saveWithoutMetadata(registries), registries);
@@ -329,20 +356,11 @@ public class SpringReportGameTests {
         printed.set(HSComponents.REPORT_INK.get(), DyeColor.WHITE);
         printed.set(HSComponents.BACKGROUND.get(), "minecraft:birch_planks");
         var landscape = printed.copy();
-        player.setItemInHand(InteractionHand.OFF_HAND, printed);
-        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.OFF_HAND);
-        h.assertTrue(ItemStack.isSameItemSameComponents(printed, landscape), "Offhand reports do not switch orientation");
-
-        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        printed.set(HSComponents.PORTRAIT_REPORT.get(), true);
         player.setItemInHand(InteractionHand.MAIN_HAND, printed);
         HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
-        h.assertTrue(printed.getOrDefault(HSComponents.PORTRAIT_REPORT.get(), false), "Printed report switches to portrait");
-        var portrait = landscape.copy();
-        portrait.set(HSComponents.PORTRAIT_REPORT.get(), true);
-        h.assertTrue(ItemStack.isSameItemSameComponents(printed, portrait), "Switch preserves all other components");
-        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
-        h.assertTrue(ItemStack.isSameItemSameComponents(printed, landscape), "Second switch restores the original landscape");
-        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(printed.getOrDefault(HSComponents.PORTRAIT_REPORT.get(), false), "Using a printed report in the air no longer switches orientation");
+        h.assertTrue(!sameBoard(printed, landscape), "The orientation comes from the item");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         var wall = new BlockPos(7, 2, 2);
@@ -398,7 +416,7 @@ public class SpringReportGameTests {
         var restored = new NoticeBoardBlockEntity(board.getBlockPos(), board.getBlockState());
         restored.loadWithComponents(board.saveWithoutMetadata(registries), registries);
         var restoredDrops = Block.getDrops(restored.getBlockState(), h.getLevel(), restored.getBlockPos(), restored);
-        h.assertTrue(restoredDrops.size() == 1 && ItemStack.isSameItemSameComponents(restoredDrops.getFirst(), printed),
+        h.assertTrue(restoredDrops.size() == 1 && sameBoard(restoredDrops.getFirst(), printed),
             "Saved portrait retains all report components");
 
         var creative = reader(h, GameType.CREATIVE);
@@ -433,13 +451,13 @@ public class SpringReportGameTests {
     private static java.util.List<net.minecraft.world.entity.item.ItemEntity> portraitDrops(GameTestHelper h, BlockPos pos, NoticeBoardBlock.Part part) {
         return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
             new net.minecraft.world.phys.AABB(h.absolutePos(pos)).expandTowards(part.width() - 1, part.height() - 1, 0).inflate(1),
-            item -> item.getItem().is(HSItems.NOTICE_BOARD.get()));
+            item -> item.getItem().getItem() instanceof net.createhotsprings.item.NoticeBoardItem);
     }
 
     private static void assertPortraitRecovered(GameTestHelper h, BlockPos pos, NoticeBoardBlock.Part part, ItemStack expected) {
         var drops = portraitDrops(h, pos, part);
         h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1
-            && ItemStack.isSameItemSameComponents(drops.getFirst().getItem(), expected), "Exactly one matching portrait report is recovered");
+            && sameBoard(drops.getFirst().getItem(), expected), "Exactly one matching portrait report is recovered");
         drops.getFirst().discard();
     }
 
@@ -454,13 +472,13 @@ public class SpringReportGameTests {
     private static java.util.List<net.minecraft.world.entity.item.ItemEntity> reportDrops(GameTestHelper h, BlockPos pos) {
         return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
             new net.minecraft.world.phys.AABB(h.absolutePos(pos)).expandTowards(3, 1, 0).inflate(1),
-            item -> item.getItem().is(HSItems.NOTICE_BOARD.get()));
+            item -> item.getItem().getItem() instanceof net.createhotsprings.item.NoticeBoardItem);
     }
 
     private static void assertRecovered(GameTestHelper h, BlockPos pos, ItemStack expected) {
         var drops = reportDrops(h, pos);
         h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1
-            && ItemStack.isSameItemSameComponents(drops.getFirst().getItem(), expected), "Exactly one matching report is recovered");
+            && sameBoard(drops.getFirst().getItem(), expected), "Exactly one matching report is recovered");
         drops.getFirst().discard();
     }
 
@@ -481,6 +499,23 @@ public class SpringReportGameTests {
         for (int tick = 0; tick < 20; tick++) {
             player.getCooldowns().tick();
         }
+    }
+
+    /** The report board item that matches the size flags on a board stack. */
+    private static ItemStack sized(ItemStack stack) {
+        if (!stack.is(HSItems.NOTICE_BOARD.get()) || !stack.has(HSComponents.SPRING.get())) {
+            return stack;
+        }
+        var part = stack.getOrDefault(HSComponents.PORTRAIT_REPORT.get(), false)
+            ? (stack.getOrDefault(HSComponents.LARGE_REPORT.get(), false) ? NoticeBoardBlock.Part.TALL_0 : NoticeBoardBlock.Part.PORTRAIT_0)
+            : (stack.getOrDefault(HSComponents.LARGE_REPORT.get(), false) ? NoticeBoardBlock.Part.BIG_0 : NoticeBoardBlock.Part.LEFT);
+        var result = new ItemStack(NoticeBoardBlock.itemFor(part));
+        result.applyComponents(stack.getComponents());
+        return result;
+    }
+
+    private static boolean sameBoard(ItemStack a, ItemStack b) {
+        return ItemStack.isSameItemSameComponents(sized(a), sized(b));
     }
 
     private static ItemStack reportStack(SpringWaterReading reading) {
