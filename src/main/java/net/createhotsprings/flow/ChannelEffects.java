@@ -68,7 +68,7 @@ public final class ChannelEffects {
             var toward = edge.side();
             var along = toward.getClockWise();
             var wall = edge.wall();
-            float drop = ChannelEntity.spillDrop(level, wall, toward, rim);
+            float drop = ChannelEntity.spillDrop(level, edge.lookFrom(), toward, rim);
             double reach = ChannelEntity.spillReach((float) Math.sqrt(Math.min(1, spill / 50f)), drop);
             for (int i = 0; i < (2 + Math.min(4, spill / 8)) * (drop < .6f ? .3f : 1); i++) {
                 double offset = (rng.nextDouble() - .5) * .7;

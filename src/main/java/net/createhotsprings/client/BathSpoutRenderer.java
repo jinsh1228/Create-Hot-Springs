@@ -153,14 +153,14 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         int share = Math.max(2, rate / Math.max(1, edges.size()) * 3);
         for (var edge : edges) {
             var wall = edge.wall();
-            float drop = net.createhotsprings.flow.ChannelEntity.spillDrop(level, wall, edge.side(), rim + .02);
+            float drop = net.createhotsprings.flow.ChannelEntity.spillDrop(level, edge.lookFrom(), edge.side(), rim + .02);
             int light = LevelRenderer.getLightColor(level, wall.above());
             pose.pushPose();
             pose.translate(wall.getX() + .5 - origin.getX(), 0, wall.getZ() + .5 - origin.getZ());
-            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - edge.side().toYRot()));
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - edge.yaw()));
             var across = edge.side().getClockWise();
             float anchor = (wall.getX() + .5f) * across.getStepX() + (wall.getZ() + .5f) * across.getStepZ()
-                + edge.side().ordinal() * 7.3f;
+                + edge.side().ordinal() * 7.3f + (edge.other() == null ? 0 : 3.1f);
             ChannelRenderer.overflow(pose.last(), out, water, foam, light, color, (float) (rim - origin.getY()),
                 time, 0, share, drop, anchor, true);
             pose.popPose();

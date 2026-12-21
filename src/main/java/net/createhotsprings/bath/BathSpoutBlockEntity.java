@@ -150,7 +150,20 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private java.util.List<SpillEdge> spillEdges;
 
     /** A wall cell the water of a full bath runs over, and the way it falls. */
-    public record SpillEdge(BlockPos wall, Direction side) { }
+    public record SpillEdge(BlockPos wall, Direction side, Direction other) {
+        /** The way it falls, in degrees of yaw: straight out of a wall, or diagonally round an outside corner. */
+        public float yaw() {
+            if (other == null) {
+                return side.toYRot();
+            }
+            return (float) Math.toDegrees(Math.atan2(-(side.getStepX() + other.getStepX()), side.getStepZ() + other.getStepZ()));
+        }
+
+        /** The wall cell to look past for what the water lands on. */
+        public BlockPos lookFrom() {
+            return other == null ? wall : wall.relative(other);
+        }
+    }
 
     /** How much (mB) the last pour sent over the rim, while it is still running over. */
     public int spillRate() {
@@ -176,7 +189,21 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                         }
                         var wall = cursor.set(column.getX() + side.getStepX(), y, column.getZ() + side.getStepZ());
                         if (level.hasChunkAt(wall) && !level.getBlockState(wall).getCollisionShape(level, wall).isEmpty()) {
-                            found.add(new SpillEdge(wall.immutable(), side));
+                            found.add(new SpillEdge(wall.immutable(), side, null));
+                        }
+                    }
+                }
+                // Round the outside corners too: where two walls meet, the water also runs over the cell between them.
+                for (var column : shape.columns()) {
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        var other = side.getClockWise();
+                        if (shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ())
+                            || shape.contains(column.getX() + other.getStepX(), column.getZ() + other.getStepZ())) {
+                            continue;
+                        }
+                        var corner = cursor.set(column.getX() + side.getStepX() + other.getStepX(), y, column.getZ() + side.getStepZ() + other.getStepZ());
+                        if (level.hasChunkAt(corner) && !level.getBlockState(corner).getCollisionShape(level, corner).isEmpty()) {
+                            found.add(new SpillEdge(corner.immutable(), side, other));
                         }
                     }
                 }
