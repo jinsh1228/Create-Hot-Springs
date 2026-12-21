@@ -26,6 +26,8 @@ import org.jetbrains.annotations.Nullable;
 public final class SlopeModel extends BakedModelWrapper<BakedModel> {
     private final Direction facing;
     private final float rise;
+    private final java.util.concurrent.ConcurrentMap<BakedQuad, BakedQuad> lifted =
+        new java.util.concurrent.ConcurrentHashMap<>();
 
     private SlopeModel(BakedModel original, Direction facing, float rise) {
         super(original);
@@ -78,9 +80,12 @@ public final class SlopeModel extends BakedModelWrapper<BakedModel> {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType type) {
         var quads = super.getQuads(state, side, rand, data, type);
+        if (quads.isEmpty()) {
+            return quads;
+        }
         var sheared = new ArrayList<BakedQuad>(quads.size());
         for (var quad : quads) {
-            sheared.add(lift(quad));
+            sheared.add(lifted.computeIfAbsent(quad, this::lift));
         }
         return sheared;
     }

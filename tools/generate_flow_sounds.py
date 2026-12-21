@@ -1,4 +1,4 @@
-"""Synthesize two original mono water textures, filtered turbulence plus damped air bubbles."""
+"""Synthesize two original mono water textures, filtered turbulence plus short broadband splashes."""
 import ctypes as c
 import math
 from pathlib import Path
@@ -24,17 +24,20 @@ def make(name, fall):
         low += .035 * (v - low)
         mid += .18 * (v - mid)
         high += .64 * (v - high)
-        t = n / rate
-        wash = 1 + .08 * math.sin(13*t) + .06 * math.sin(22*t)
-        data[n] = wash * ((mid - low) * .46 + (high - mid) * (.18 if fall else .09) + low * (1.6 if fall else .25))
-    for _ in range(1100 if fall else 560):
+        # No common amplitude oscillator or pitch sweeps. Independent, band-limited
+        # eddies keep the stream moving without periodic beating between voices.
+        data[n] = (mid - low) * .46 + (high - mid) * (.19 if fall else .12) + low * (.95 if fall else .20)
+    for _ in range(720 if fall else 480):
         start = rng.randrange(count)
-        hz = math.exp(rng.uniform(math.log(350), math.log(4300)))
-        decay = rng.uniform(.003, .019)
-        amp = rng.uniform(.04, .24) * (.57 if fall else 1)
-        for k in range(min(count - start, int(5*decay*rate))):
-            t = k / rate
-            data[start+k] += amp * math.sin(2*math.pi*hz*t*(1+2*t)) * math.exp(-t/decay)
+        duration = rng.randrange(110, 910)
+        amp = rng.uniform(.06, .29) * (.58 if fall else 1)
+        fast = slow = 0.
+        cutoff = rng.uniform(.32, .85)
+        for k in range(min(count - start, duration)):
+            noise = rng.gauss(0, 1)
+            fast += cutoff * (noise - fast)
+            slow += .14 * (noise - slow)
+            data[start+k] += amp * (fast - slow) * math.sin(math.pi * k / duration) ** 2
     peak = max(map(abs, data))
     buf = (c.c_float*count)(*(v * .82 / peak * min(1,n/4800,(count-n)/11000) for n,v in enumerate(data)))
     info = Info(0, rate, 1, 0x200060, 0, 0)

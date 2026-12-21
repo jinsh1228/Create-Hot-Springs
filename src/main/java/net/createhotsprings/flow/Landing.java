@@ -22,10 +22,10 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
         if (!level.hasChunkAt(start)) {
             return null;
         }
-        var pos = start;
+        var pos = start.mutable();
         int drop = 0;
         while (level.getBlockState(pos).isAir() && pos.getY() > level.getMinBuildHeight() && drop < MAX_FALL) {
-            pos = pos.below();
+            pos.move(Direction.DOWN);
             drop++;
         }
         int outlet = ChannelBlock.outletOffset(source);
@@ -40,13 +40,13 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
                 || (slope && channel.facing() == direction.getOpposite())) {
                 return null;
             }
-            return new Landing(pos, difference / 2, false, slope || channel.slope());
+            return new Landing(pos.immutable(), difference / 2, false, slope || channel.slope());
         }
         if (outlet != 0) {
             return null;
         }
         if (BathShape.spout(level.getBlockState(pos)) || level.getBlockEntity(pos) != null) {
-            return new Landing(pos, drop, false, slope);
+            return new Landing(pos.immutable(), drop, false, slope);
         }
         return drop == 0 ? null : new Landing(pos.above(), drop - 1, true, slope);
     }
@@ -97,6 +97,21 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
     }
 
     private static BathSpoutBlockEntity find(ServerLevel level, BlockPos cell, boolean create) {
+        // An unbroken straight path out of the allowed footprint already proves a leak.
+        // Avoid flooding hundreds of empty cells above every shallow waterfall basin.
+        var probe = cell.mutable();
+        for (int n = 1; n <= BathShape.MAX_SIZE; n++) {
+            probe.move(Direction.EAST);
+            if (!level.hasChunkAt(probe)) {
+                return null;
+            }
+            if (!level.getBlockState(probe).isAir()) {
+                break;
+            }
+            if (n == BathShape.MAX_SIZE) {
+                return null;
+            }
+        }
         var queue = new ArrayDeque<BlockPos>();
         var seen = new HashSet<BlockPos>();
         queue.add(cell);

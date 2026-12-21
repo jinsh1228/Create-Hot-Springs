@@ -5,11 +5,11 @@ import net.createhotsprings.flow.ChannelEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
 
-/** Local extinction inside the vapour layer. Never replace underwater or shorter vanilla fog. */
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+
+/** Local vapour density for the translucent mesh. Does not modify camera fog. */
 final class PoolMist {
     private static float density, target;
     private static int remaining, submerged, waterColour;
@@ -29,7 +29,7 @@ final class PoolMist {
         if (above < -.2 || above > 7 || Math.max(pool.water().kelvin(), pool.ventKelvin()) < 313 || mc.level == null) return;
         var shape = pool.shape();
         var pos = BlockPos.containing(eye.x, shape.columns().getFirst().getY(), eye.z);
-        if (surface <= shape.bottomY(pos) || pool.covered(pos)) return;
+        if (!shape.contains(pos.getX(), pos.getZ()) || surface <= shape.bottomY(pos) || pool.covered(pos)) return;
         float climate = mc.level.getBiome(pos).value().getBaseTemperature();
         double cloud = ChannelEffects.cloudDensity(pool.water().kelvin(), climate);
         if (pool.vent() && pool.ventKelvin() > pool.water().kelvin()) {
@@ -58,26 +58,11 @@ final class PoolMist {
         }
     }
 
-    static void distance(ViewportEvent.RenderFog event) {
-        if (submerged == 0 && density < .03f || event.getType() != FogType.NONE) return;
-        float far = Math.min(event.getFarPlaneDistance(), submerged > 0 ? 14f : 2.8f / (density * density));
-        if (far >= event.getFarPlaneDistance()) return;
-        event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), .04f * far));
-        event.setFarPlaneDistance(far);
-        event.setCanceled(true);
+    static float opacity() {
+        return submerged > 0 ? 0 : density;
     }
 
-    static void colour(ViewportEvent.ComputeFogColor event) {
-        if (submerged > 0 && event.getCamera().getFluidInCamera() == FogType.NONE) {
-            event.setRed((waterColour >> 16 & 255) / 870f);
-            event.setGreen((waterColour >> 8 & 255) / 510f);
-            event.setBlue((waterColour & 255) / 420f);
-            return;
-        }
-        if (density < .03f || event.getCamera().getFluidInCamera() != FogType.NONE) return;
-        float brightness = .36f + .6f * Mth.clamp(Mth.cos(Minecraft.getInstance().level.getTimeOfDay(1) * Mth.TWO_PI) * 2, 0, 1);
-        event.setRed(Mth.lerp(density, event.getRed(), brightness * .96f));
-        event.setGreen(Mth.lerp(density, event.getGreen(), brightness * .99f));
-        event.setBlue(Mth.lerp(density, event.getBlue(), brightness));
+    static int underwater() {
+        return submerged > 0 ? waterColour : 0;
     }
 }

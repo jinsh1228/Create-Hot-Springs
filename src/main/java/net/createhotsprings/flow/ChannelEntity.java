@@ -472,7 +472,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (!covered && time % 40 == Math.floorMod(worldPosition.asLong(), 8) * INTERVAL && (!held.isEmpty() || lastFlow > 0)) {
             net.createhotsprings.bath.SnowMelt.around(server, worldPosition, kelvin());
         }
-        if (checkConnections || getBlockState().hasProperty(FlumePorts.FRONT)) {
+        if (checkConnections || getBlockState().hasProperty(FlumePorts.FRONT)
+                && time % 40 == Math.floorMod(worldPosition.hashCode(), 8) * INTERVAL) {
             // Old worlds, commands and structures may lack the derived inlet properties.
             var updated = ChannelBlock.connected(getBlockState(), server, worldPosition);
             if (updated != getBlockState()) {
@@ -498,10 +499,40 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             dirty = true;
         }
         if (dirty && time >= nextSync) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+            if (needsUpdate()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+            }
             nextSync = time + INTERVAL;
             dirty = false;
         }
+    }
+
+    // Compare actual fields, not a hash. An unchanged running channel needs no repeated fluid NBT.
+    private FluidStack sentWater;
+    private int sentFlow, sentGrade, sentTint, sentPorts, sentDisconnect;
+    private boolean sentCover;
+    private double sentTemperature, sentDeposit;
+    private final int[] sentDrops = new int[3];
+
+    private boolean needsUpdate() {
+        if (sentWater != null && spillRate() == 0 && sentFlow == lastFlow && sentGrade == grade
+                && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
+                && sentCover == covered && sentTemperature == lastKelvin && sentDeposit == deposit && java.util.Arrays.equals(sentDrops, falls)
+                && held.getAmount() == sentWater.getAmount()
+                && (held.isEmpty() && sentWater.isEmpty() || FluidStack.isSameFluidSameComponents(held, sentWater))) {
+            return false;
+        }
+        sentWater = held.copy();
+        sentFlow = lastFlow;
+        sentGrade = grade;
+        sentTint = outgoingColor;
+        sentPorts = manualPorts;
+        sentDisconnect = disconnectedPorts;
+        sentCover = covered;
+        sentTemperature = lastKelvin;
+        sentDeposit = deposit;
+        System.arraycopy(falls, 0, sentDrops, 0, falls.length);
+        return true;
     }
 
     private void changed() {

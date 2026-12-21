@@ -54,4 +54,39 @@ public class FlumeWoodGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "spring_basin", batch = "parallel_flumes", timeoutTicks = 120)
+    public static void parallelCascadesConserveWater(GameTestHelper h) {
+        // Nine independent lanes, each crossing a two-block drop into a lower trough.
+        var state = HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST);
+        for (int z = 1; z <= 9; z++) {
+            for (int x = 1; x <= 9; x++) {
+                if (x == 5) {
+                    h.setBlock(new BlockPos(x, 2, z), net.minecraft.world.level.block.Blocks.AIR);
+                    h.setBlock(new BlockPos(x, 3, z), net.minecraft.world.level.block.Blocks.AIR);
+                }
+                h.setBlock(new BlockPos(x, x < 5 ? 3 : 1, z), state);
+            }
+            h.setBlock(new BlockPos(10, 1, z), net.minecraft.world.level.block.Blocks.STONE);
+        }
+        for (int z = 1; z <= 9; z++) {
+            var inlet = (ChannelEntity) h.getBlockEntity(new BlockPos(1, 3, z));
+            ((ChannelEntity) h.getBlockEntity(new BlockPos(4, 3, z))).togglePort(Direction.EAST);
+            h.assertTrue(inlet.fill(BathGameTests.water(960, 350), 0, false) == 960, "Fill lane " + z);
+        }
+        h.runAfterDelay(75, () -> {
+            for (int z = 1; z <= 9; z++) {
+                int total = 0;
+                for (int x = 1; x <= 9; x++) {
+                    var part = (ChannelEntity) h.getBlockEntity(new BlockPos(x, x < 5 ? 3 : 1, z));
+                    total += part.amount();
+                    if (x == 9) {
+                        h.assertTrue(part.amount() > 0, "Water reaches the last trough of lane " + z);
+                    }
+                }
+                h.assertTrue(total == 960, "Water preserved in lane " + z + ": " + total);
+            }
+            h.succeed();
+        });
+    }
 }

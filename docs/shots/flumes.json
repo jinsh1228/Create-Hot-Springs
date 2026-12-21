@@ -230,6 +230,39 @@
       "wait": 60,
       "width": 960,
       "output": "docs/images/hot-spring-cold.png"
+    },
+    {
+      "name": "ramp-before",
+      "camera": [
+        16.5,
+        -58,
+        9,
+        180,
+        9
+      ],
+      "commands": [
+        "fill 15 -58 5 17 -58 5 minecraft:stone",
+        "setblock 16 -57 5 create_hot_springs:sloped_flume[facing=east]"
+      ],
+      "wait": 20
+    },
+    {
+      "name": "ramp-break",
+      "camera": [
+        16.5,
+        -58,
+        9,
+        180,
+        9
+      ],
+      "commands": [
+        "setblock 16 -57 5 air destroy"
+      ],
+      "commandWait": 1,
+      "openWait": 1,
+      "wait": 2,
+      "width": 960,
+      "output": "docs/images/ramp-break.png"
     }
   ]
 }

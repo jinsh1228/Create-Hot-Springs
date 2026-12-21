@@ -1,8 +1,8 @@
 package net.createhotsprings.client;
 
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -24,12 +24,78 @@ final class LakeSteam {
 
     private LakeSteam() { }
 
-    // Finish after translucent terrain. Otherwise the semi-opaque mineral water paints over the mist.
-    static void finish(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            VAPOUR.endBatch(MIST);
-        }
+    static void finish() {
+        VAPOUR.endBatch(MIST);
     }
+
+    // A drifting translucent layer close to the eye, independent of the world's fog planes.
+    static void localCloud(RenderLevelStageEvent event) {
+        var camera = event.getCamera();
+        if (camera.getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
+            return;
+        }
+        int water = PoolMist.underwater();
+        float density = Math.max(IndoorSteam.opacity(), PoolMist.opacity());
+        if (density < .015f && water == 0) {
+            return;
+        }
+        var pose = event.getPoseStack();
+        pose.pushPose();
+        pose.mulPose(camera.rotation());
+        if (ShaderPacks.active()) {
+            // Use the particle atlas for the near layer too when a pack replaces the colour shader.
+            var buffer = SteamLayer.buffer();
+            float alpha = water == 0 ? density : .6f;
+            for (int i = 0; i < 3; i++) {
+                var sprite = SteamLayer.sprite(i);
+                float offset = .08f * Mth.sin(i * 2 + Minecraft.getInstance().level.getGameTime() * .015f);
+                for (int k = 0; k < 4; k++) {
+                    float x = k == 0 || k == 3 ? -1 : 1;
+                    float y = k < 2 ? -1 : 1;
+                    buffer.addVertex(pose.last(), x * .72f + offset, y * .46f, -.17f)
+                        .setUv(sprite.getU(.5f + x * .24f), sprite.getV(.5f + y * .24f))
+                        .setColor(water == 0 ? 244 : 82, water == 0 ? 248 : 155, 252, (int) (155 * alpha))
+                        .setLight(net.minecraft.client.renderer.LevelRenderer.getLightColor(Minecraft.getInstance().level, camera.getBlockPosition()));
+                }
+            }
+            pose.popPose();
+            return;
+        }
+        var out = VAPOUR.getBuffer(MIST);
+        var level = Minecraft.getInstance().level;
+        float clock = (level.getGameTime() % 120000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * .028f;
+        float day = Mth.clamp(Mth.cos(level.getTimeOfDay(1) * Mth.TWO_PI) * 2, 0, 1);
+        int light = 105 + (int) (140 * day);
+        int red = water == 0 ? light - 6 : (water >> 16 & 255) / 3;
+        int green = water == 0 ? light - 2 : (water >> 8 & 255) / 2;
+        int blue = water == 0 ? light : (int) ((water & 255) * .7);
+        float phase = (float) (camera.getPosition().x * .6 + camera.getPosition().z * .35) + clock;
+        // Keep both layers close to the eye so they do not cut a hard line across the lake. The second one fills gaps between rising plumes.
+        for (int layer = 0; layer < 2; layer++) {
+            float z = layer == 0 ? .30f : .14f;
+            for (int y = 0; y <= 12; y++) {
+                for (int x = 0; x <= 24; x++) {
+                    float u = (x - 12) * .34f;
+                    float v = (y - 6) * .34f;
+                    float curl = Mth.sin(phase + 3 * u + Mth.cos(v * 4 - clock) + layer * 3);
+                    float billow = Mth.cos(2 * v - clock + 1.3f * curl);
+                    float alpha = water == 0 ? density * (layer == 0 ? 175 : 103) * (.83f + .18f * curl + .16f * billow) : 85;
+                    int index = (y % 2) * 25 + x;
+                    opacity[index] = (int) alpha;
+                    if (x > 0 && y > 0) {
+                        int prev = index + (y % 2 == 0 ? 25 : -25);
+                        out.addVertex(pose.last(), (u - .34f) * z, (v - .34f) * z, -z).setColor(red, green, blue, opacity[prev - 1]);
+                        out.addVertex(pose.last(), u * z, (v - .34f) * z, -z).setColor(red, green, blue, opacity[prev]);
+                        out.addVertex(pose.last(), u * z, v * z, -z).setColor(red, green, blue, opacity[index]);
+                        out.addVertex(pose.last(), (u - .34f) * z, v * z, -z).setColor(red, green, blue, opacity[index - 1]);
+                    }
+                }
+            }
+        }
+        pose.popPose();
+    }
+
+    private static final int[] opacity = new int[50];
 
     static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose) {
         var level = pool.getLevel();
@@ -51,7 +117,10 @@ final class LakeSteam {
         float angle = .6f + .28f * Mth.sin(time * .18f);
         float dx = Mth.cos(angle), dz = Mth.sin(angle);
         int light = (int) (105 + 145 * Mth.clamp(Mth.cos(level.getTimeOfDay(partial) * Mth.TWO_PI) * 2, 0, 1));
-        var out = VAPOUR.getBuffer(MIST);
+        // Shader packs replace the plain colour pipeline, so the interpolated-alpha mesh breaks up into triangles.
+        // They get soft sprite billboards through the particle pipeline instead.
+        boolean packs = ShaderPacks.active();
+        var out = packs ? SteamLayer.buffer() : VAPOUR.getBuffer(MIST);
         var columns = shape.columns();
         // Dense convection over a few fixed cells interrupts the low drifting banks. Each lobe expands, curls and loses density as it drifts.
         var view = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -92,6 +161,16 @@ final class LakeSteam {
                     height = span * 1.19f;
                     opacity = 240 * heat * Math.min(1, t * 9) * (1 - t * t);
                 }
+                double forward = (cx + origin.getX() - camera.x) * view.getLookVector().x()
+                    + (cy + origin.getY() - camera.y) * view.getLookVector().y()
+                    + (cz + origin.getZ() - camera.z) * view.getLookVector().z();
+                if (forward <= 0 || opacity < 1) {
+                    continue;
+                }
+                if (packs) {
+                    billboard(out, pose, level, origin, right, up, cx, cy, cz, span, height, opacity / 255 * .85f, i + age);
+                    continue;
+                }
                 for (int row = 0; row <= 10; row++) {
                     float v = row * .2f - 1;
                     for (int col = 0; col <= 10; col++) {
@@ -110,6 +189,10 @@ final class LakeSteam {
                         vertices[index + 3] = opacity * a * a * density * Mth.clamp((vertices[index + 1] - y) * 2, 0, 1);
                         if (row > 0 && col > 0) {
                             int prev = index + (row % 2 == 0 ? 44 : -44);
+                            if (vertices[prev - 1] < 1 && vertices[prev + 3] < 1
+                                    && vertices[index + 3] < 1 && vertices[index - 1] < 1) {
+                                continue;
+                            }
                             vertex(out, pose, prev - 4, light);
                             vertex(out, pose, prev, light);
                             vertex(out, pose, index, light);
@@ -118,6 +201,24 @@ final class LakeSteam {
                     }
                 }
             }
+        }
+    }
+
+    private static void billboard(VertexConsumer out, PoseStack pose, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos origin,
+            org.joml.Vector3f right, org.joml.Vector3f up, float cx, float cy, float cz, float span, float height, float alpha, int variant) {
+        int a = Mth.clamp((int) (alpha * 255), 0, 255);
+        if (a < 28) {
+            return;
+        }
+        var sprite = SteamLayer.sprite(variant);
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, net.minecraft.core.BlockPos.containing(origin.getX() + cx, origin.getY() + cy, origin.getZ() + cz));
+        float rx = right.x() * span, ry = right.y() * span, rz = right.z() * span;
+        float ux = up.x() * height, uy = up.y() * height, uz = up.z() * height;
+        float[][] corner = {{-1, -1, 0, 1}, {-1, 1, 0, 0}, {1, 1, 1, 0}, {1, -1, 1, 1}};
+        for (var c : corner) {
+            out.addVertex(pose.last(), cx + rx * c[0] + ux * c[1], cy + ry * c[0] + uy * c[1], cz + rz * c[0] + uz * c[1])
+                .setUv(c[2] == 0 ? sprite.getU0() : sprite.getU1(), c[3] == 0 ? sprite.getV0() : sprite.getV1())
+                .setColor(240, 244, 248, a).setLight(light);
         }
     }
 

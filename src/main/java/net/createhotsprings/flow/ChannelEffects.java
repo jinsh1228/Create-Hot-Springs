@@ -27,6 +27,32 @@ public final class ChannelEffects {
     public static final Supplier<SimpleParticleType> PLUME = PARTICLES.register("plume", () -> new SimpleParticleType(false) { });
 
     public static java.util.function.ObjDoubleConsumer<net.createhotsprings.bath.BathSpoutBlockEntity> localMist = (pool, surface) -> { };
+    public static java.util.function.ToDoubleFunction<BlockPos> distanceSquared = pos -> 0;
+    private static final it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap voices =
+        new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap();
+    private static long lastClean;
+    private static java.lang.ref.WeakReference<Level> scene = new java.lang.ref.WeakReference<>(null);
+
+    // Only one copy of a given recording per acoustic cell. Never retain unloaded levels.
+    private static boolean voice(Level level, BlockPos pos, int track) {
+        long tick = level.getGameTime();
+        if (scene.get() != level || tick < lastClean) {
+            voices.clear();
+            scene = new java.lang.ref.WeakReference<>(level);
+            lastClean = tick;
+        }
+        if (tick - lastClean >= 80) {
+            voices.values().removeIf((long until) -> until <= tick);
+            lastClean = tick;
+        }
+        long key = BlockPos.asLong(pos.getX() >> 3, (pos.getY() >> 3) * 4 + track, pos.getZ() >> 3);
+        if (voices.get(key) > tick) {
+            return false;
+        }
+        voices.put(key, tick + (track == 2 ? 24 : 40));
+        return true;
+    }
+
     private ChannelEffects() { }
 
     /** Cold air condenses more of the vapour into visible droplets. */
@@ -46,6 +72,9 @@ public final class ChannelEffects {
     }
 
     public static void mist(Level level, BlockPos pos, double y, double kelvin, double area, RandomSource random) {
+        if (kelvin <= 282 || distanceSquared.applyAsDouble(pos) > 34 * 34) {
+            return;
+        }
         float climate = level.getBiome(pos).value().getBaseTemperature();
         double ambient = BathHygiene.ambientKelvin(climate);
         double warmth = Mth.clamp((kelvin - ambient - 5) / 55, 0, 1.6);
@@ -72,13 +101,20 @@ public final class ChannelEffects {
     }
 
     public static void tick(ChannelEntity channel, Level level) {
+        if (channel.flow() == 0 && channel.spillRate() == 0 && channel.amount() == 0) {
+            return;
+        }
         var pos = channel.getBlockPos();
+        double distance = distanceSquared.applyAsDouble(pos);
+        if (distance > 34 * 34 && channel.fall(0) <= 0 && channel.fall(1) <= 0 && channel.fall(2) <= 0) {
+            return;
+        }
         long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
         if (!channel.covered() && channel.kelvin() > 0 && now % 5 == 0) {
             mist(level, pos, pos.getY() + .4 + (channel.inletOffset() + channel.outletOffset()) / 2, channel.kelvin(), .38, level.random);
         }
         int spill = channel.spillRate();
-        if (spill > 0 && now % 2 == 0) {
+        if (spill > 0 && distance <= 32 * 32 && now % 2 == 0) {
             var front = channel.facing();
             var side = front.getClockWise();
             var rng = level.random;
@@ -91,7 +127,7 @@ public final class ChannelEffects {
                 level.addParticle(SPRAY.get(), x, pos.getY() + .59 + channel.outletOffset(), z,
                     side.getStepX() * out, .07 + rng.nextDouble() * .19, side.getStepZ() * out);
             }
-            if (now % 12 == 0) {
+            if (now % 12 == 0 && distance <= 256 && voice(level, pos, 2)) {
                 level.playLocalSound(pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5,
                     net.minecraft.sounds.SoundEvents.WATER_AMBIENT, SoundSource.BLOCKS, .35f, 1.18f, false);
             }
@@ -110,6 +146,10 @@ public final class ChannelEffects {
             if (channel.fall(i) > 0 && now % 2 == 0) {
                 var dir = i == 0 ? channel.facing() : i == 1 ? channel.facing().getCounterClockWise() : channel.facing().getClockWise();
                 var hit = pos.relative(dir).below(channel.fall(i));
+                double range = distanceSquared.applyAsDouble(hit);
+                if (range > 34 * 34) {
+                    continue;
+                }
                 double surface = hit.getY() + .32;
                 if (level.getBlockEntity(hit) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
                     surface = bath.shape().surface(bath.water().amount());
@@ -119,7 +159,7 @@ public final class ChannelEffects {
                 double energy = Math.min(1, Math.sqrt(channel.fall(i) / 7.0));
                 for (int n = 0; n < spray; n++) {
                     double angle = rng.nextDouble() * Math.PI * 2;
-                    double dx = Math.cos(angle), dz = Math.sin(angle);
+                    double dx = Mth.cos((float) angle), dz = Mth.sin((float) angle);
                     double radius = .05 + rng.nextDouble() * .23;
                     double speed = (.06 + .16 * rng.nextDouble()) * (.55 + .55 * energy);
                     double lift = .055 + (.16 + .26 * energy) * Math.pow(rng.nextDouble(), 1.6);
@@ -140,20 +180,23 @@ public final class ChannelEffects {
                 loudest = i;
             }
         }
+        if (now % 42 != 0) {
+            return;
+        }
         var side = switch (loudest) {
             case 1 -> channel.facing().getCounterClockWise();
             case 2 -> channel.facing().getClockWise();
             default -> channel.facing();
         };
         var impact = height > 0 ? pos.relative(side).below(height) : pos;
+        if (distanceSquared.applyAsDouble(impact) > 256 || !voice(level, impact, height > 0 ? 1 : 0)) {
+            return;
+        }
         float rate = channel.flow() / (float) ChannelEntity.INTERVAL;
         float speed = (float) Math.sqrt(rate / Math.max(1, outlets) + 2 * height);
-        // Stagger adjacent reaches and limit the number of simultaneous voices in a run of flumes.
-        if (now % 42 == 0 && (height > 0 || channel.gate() || level.random.nextInt(3) == 0)) {
-            float volume = Mth.clamp(.055f + .09f * (float) Math.sqrt(rate) + .025f * speed, .05f, .85f);
-            float pitch = Mth.clamp(.78f + speed * .085f - .009f * rate, .73f, 1.45f);
-            level.playLocalSound(impact.getX() + .5, impact.getY() + .3, impact.getZ() + .5,
-                height > 0 ? FALL.get() : RUN.get(), SoundSource.BLOCKS, volume, pitch, false);
-        }
+        float volume = Mth.clamp(.055f + .09f * (float) Math.sqrt(rate) + .025f * speed, .05f, .85f);
+        float pitch = Mth.clamp(.78f + speed * .085f - .009f * rate, .73f, 1.45f);
+        level.playLocalSound(impact.getX() + .5, impact.getY() + .3, impact.getZ() + .5,
+            height > 0 ? FALL.get() : RUN.get(), SoundSource.BLOCKS, volume, pitch, false);
     }
 }

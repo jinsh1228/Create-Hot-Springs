@@ -9,9 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.material.FogType;
+
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+
 
 final class IndoorSteam {
     private static final Map<BlockPos, Cloud> CLOUDS = new HashMap<>();
@@ -21,6 +21,7 @@ final class IndoorSteam {
 
     private static final class Cloud {
         SteamRoom room;
+        java.util.Set<BlockPos> lookup;
         float density;
         boolean updated;
     }
@@ -46,6 +47,7 @@ final class IndoorSteam {
             }
             var cloud = CLOUDS.computeIfAbsent(bath.getBlockPos(), key -> new Cloud());
             cloud.room = room;
+            cloud.lookup = java.util.Set.copyOf(room.cells());
             cloud.updated = true;
             cloud.density = SteamRoom.advance(cloud.density, bath.water().kelvin() - 273.15, false);
             return;
@@ -93,11 +95,11 @@ final class IndoorSteam {
         var eye = camera.getBlockPosition();
         var random = world.random;
         float target = 0;
-        int budget = 12;
+        int budget = 4;
         for (var cloud : CLOUDS.values()) {
             var cells = cloud.room.cells();
             float bottom = cloud.room.ceiling() + .75f - cloud.density * 7;
-            if (cells.contains(eye)) {
+            if (cloud.lookup.contains(eye)) {
                 target = Math.max(target, cloud.density * Mth.clamp((float) camera.getPosition().y - bottom + 1, 0, 1));
             }
             int count = Math.min(budget, 1 + (int) (cloud.density * cells.size() / 38));
@@ -114,19 +116,7 @@ final class IndoorSteam {
         fog = Mth.approach(fog, target, .025f);
     }
 
-    static void distance(ViewportEvent.RenderFog event) {
-        if (fog > 0 && event.getType() == FogType.NONE) {
-            event.setNearPlaneDistance(0);
-            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), 4.5f / fog));
-            event.setCanceled(true);
-        }
-    }
-
-    static void tint(ViewportEvent.ComputeFogColor event) {
-        if (fog > 0 && event.getCamera().getFluidInCamera() == FogType.NONE) {
-            event.setRed(Mth.lerp(fog, event.getRed(), .94f));
-            event.setGreen(Mth.lerp(fog, event.getGreen(), .96f));
-            event.setBlue(Mth.lerp(fog, event.getBlue(), .97f));
-        }
+    static float opacity() {
+        return fog;
     }
 }

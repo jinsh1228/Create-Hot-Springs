@@ -17,9 +17,9 @@ import net.minecraft.world.level.biome.Biomes;
  * often in the mountains, and there most often well up at the surface.
  */
 public enum SpringRegion {
-    PEAKS("peaks", 0.20, 50, 98, 0.01, 0.55, weights(SpringArchetype.ACIDIC, 4, SpringArchetype.SULFUR, 4, SpringArchetype.SULFATE, 3, SpringArchetype.CHLORIDE, 1)),
+    PEAKS("peaks", 0.20, 38, 98, 0.01, 0.55, weights(SpringArchetype.ACIDIC, 4, SpringArchetype.SULFUR, 4, SpringArchetype.SULFATE, 3, SpringArchetype.CHLORIDE, 1)),
     /** Stony peaks: volcanic peaks that are also granite. */
-    STONY_PEAKS("stony_peaks", 0.20, 50, 98, 0.01, 0.55,
+    STONY_PEAKS("stony_peaks", 0.20, 38, 98, 0.01, 0.55,
         weights(SpringArchetype.ACIDIC, 4, SpringArchetype.SULFUR, 4, SpringArchetype.SULFATE, 3, SpringArchetype.CHLORIDE, 1, SpringArchetype.RADIOACTIVE, 3)),
     FOOTHILLS("foothills", 0.14, 35, 75, 0.04, 0.35,
         weights(SpringArchetype.SIMPLE, 4, SpringArchetype.SULFUR, 3, SpringArchetype.CARBON_DIOXIDE, 3, SpringArchetype.HYDROGEN_CARBONATE, 1)),

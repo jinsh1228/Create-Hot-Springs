@@ -202,6 +202,10 @@ public class ChannelBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
+    // All woods and port states share just twelve collision profiles.
+    private static final java.util.concurrent.ConcurrentMap<Integer, VoxelShape> RAMPS =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (this instanceof Gate) {
@@ -215,12 +219,25 @@ public class ChannelBlock extends BaseEntityBlock {
             return Shapes.or(board, box(0, 0, 0, 16, 8, 16));
         }
         if (this instanceof Slope) {
+            return ramp(state);
+        }
+        return box(0, 0, 0, 16, 9, 16);
+    }
+
+    private static VoxelShape ramp(BlockState state) {
+        int high = inletOffset(state) * 8;
+        int low = outletOffset(state) * 8;
+        var direction = state.getValue(FACING);
+        int key = (high << 8) | (low << 3) | direction.ordinal();
+        var cached = RAMPS.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        return RAMPS.computeIfAbsent(key, ignored -> {
             VoxelShape shape = Shapes.empty();
-            int high = inletOffset(state) * 8;
-            int low = outletOffset(state) * 8;
             for (int step = 0; step < 16; step++) {
                 double offset = high + (low - high) * (step + .5) / 16;
-                var slice = switch (state.getValue(FACING)) {
+                var slice = switch (direction) {
                     case NORTH -> box(0, offset, 15 - step, 16, offset + 9, 16 - step);
                     case SOUTH -> box(0, offset, step, 16, offset + 9, step + 1);
                     case EAST -> box(step, offset, 0, step + 1, offset + 9, 16);
@@ -229,8 +246,7 @@ public class ChannelBlock extends BaseEntityBlock {
                 shape = Shapes.or(shape, slice);
             }
             return shape;
-        }
-        return box(0, 0, 0, 16, 9, 16);
+        });
     }
 
     @Override

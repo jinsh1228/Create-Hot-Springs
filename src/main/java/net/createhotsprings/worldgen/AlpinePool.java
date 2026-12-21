@@ -120,7 +120,7 @@ public final class AlpinePool {
                     continue;
                 }
                 var source = SpringSources.generated(level, anchor);
-                if (source.isEmpty() || !source.get().exposed() || source.get().data().sourceKelvin() < 321.15
+                if (source.isEmpty() || !source.get().exposed() || SpringGenerator.bedCelsius(level.getSeed(), anchor, source.get().region(), HSConfig.settings()) < 48
                     || !MountainPool.mountain(source.get().region())) {
                     continue;
                 }
@@ -188,7 +188,7 @@ public final class AlpinePool {
                 continue;
             }
             var source = SpringSources.generated(level, anchor);
-            if (source.isEmpty() || !source.get().exposed() || source.get().data().sourceKelvin() < 321.15
+            if (source.isEmpty() || !source.get().exposed() || SpringGenerator.bedCelsius(level.getSeed(), anchor, source.get().region(), HSConfig.settings()) < 48
                 || !MountainPool.mountain(source.get().region())) {
                 continue;
             }
@@ -213,7 +213,7 @@ public final class AlpinePool {
                 continue;
             }
             double phase = random.nextDouble() * Math.PI;
-            double temperature = source.get().data().sourceKelvin();
+            double temperature = SpringGenerator.bedCelsius(level.getSeed(), anchor, source.get().region(), HSConfig.settings());
             if (highest == null || height > highest.centre().getY()
                 || height == highest.centre().getY() && temperature > bestTemperature) {
                 highest = new Site(new BlockPos(x, height, z), rx, rz, phase, source.get().region());
