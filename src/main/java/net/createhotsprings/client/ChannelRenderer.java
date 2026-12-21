@@ -211,7 +211,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 long h = (seed ^ (x * 73856093L) ^ (z * 19349663L)) * 0x9E3779B97F4A7C15L;
                 float noise = ((h >>> 33) & 1023) / 1023f;
                 float reach = grown - (depth[x][z] * 0.9f + noise * 1.1f);
-                height[x][z] = reach <= 0 ? 0 : Math.min(5, 1 + (int) (reach * 2.2f + noise * 1.5f));
+                height[x][z] = reach <= 0 ? 0 : Math.min(4, 1 + (int) (reach * 1.6f + noise * .6f));
             }
         }
         float base = 2f;
@@ -223,7 +223,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float top = (base + height[x][z]) / 16;
                 long h = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
                 // Low cells are sulfur yellow, the tall lumps are pale; every cell differs a little so the crust reads as rough.
-                int tone = 120 + (int) (height[x][z] * 15) + (int) ((h >>> 40) & 31);
+                int tone = 170 + (int) (height[x][z] * 10) + (int) ((h >>> 40) & 7);
                 int topColor = 0xff000000 | Math.min(255, tone + 25) << 16 | Math.min(255, tone + 14) << 8 | Math.max(0, tone - 95 + (int) (height[x][z] * 14));
                 float x0 = x / 8f;
                 float x1 = (x + 1) / 8f;
@@ -231,7 +231,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float z1 = (z + 1) / 8f;
                 float low = base / 16;
                 quad(p, out, sprite, light, topColor, x0, top, z0, x0, top, z1, x1, top, z1, x1, top, z0);
-                int side = shadeColor(topColor, .6f);
+                int side = shadeColor(topColor, .8f);
                 if (x == 0 || height[x - 1][z] < height[x][z]) {
                     float neighbour = x == 0 ? low : (base + height[x - 1][z]) / 16;
                     quad(p, out, sprite, light, side, x0, top, z1, x0, top, z0, x0, Math.max(low, neighbour), z0, x0, Math.max(low, neighbour), z1);

@@ -449,19 +449,18 @@ CRYSTAL = {"Y": (252, 248, 214), "y": (240, 228, 150), "o": (222, 200, 96), "s":
 
 
 def yunohana_block():
-    """Yunohana crust: pale sulfur-white with yellow lumps and ochre hollows, like the crust a sulfur spring leaves."""
+    """Yunohana crust: calm, pale sulfur-yellow layers with a few soft pale lumps, like the smooth crust a sulfur spring leaves."""
     image = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            n = (x * 53 + y * 97 + (x * y) * 7 + (x // 3) * 29 + (y // 2) * 13) % 23
-            shade = "Y" if n < 5 else "y" if n < 14 else "o" if n < 20 else "s"
+            # Gentle wavy layers, two pixels thick, in three close tones.
+            band = (y + (1 if (x // 4) % 2 else 0)) // 2 % 4
+            shade = "y" if band in (0, 2) else "Y" if band == 1 else "o"
             image.putpixel((x, y), CRYSTAL[shade] + (255,))
-    # Lumps: a lit top-left edge and a shadowed bottom-right edge on a few bumps.
-    for cx, cy in ((3, 3), (10, 2), (6, 9), (13, 11), (2, 13), (9, 14)):
-        for dx, dy, shade in ((0, 0, "Y"), (-1, 0, "Y"), (0, -1, "Y"), (1, 1, "s"), (1, 0, "o"), (0, 1, "o")):
-            x, y = cx + dx, cy + dy
-            if 0 <= x < 16 and 0 <= y < 16:
-                image.putpixel((x, y), CRYSTAL[shade] + (255,))
+    # A few pale lumps, each with a lit top-left pixel and a soft shadow on the other side.
+    for cx, cy in ((3, 3), (11, 5), (6, 11), (13, 13)):
+        for dx, dy, shade in ((0, 0, "Y"), (1, 0, "Y"), (0, 1, "y"), (1, 1, "o")):
+            image.putpixel((cx + dx, cy + dy), CRYSTAL[shade] + (255,))
     return image
 
 
