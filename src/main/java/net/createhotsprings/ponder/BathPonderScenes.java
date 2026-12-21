@@ -284,4 +284,34 @@ public final class BathPonderScenes {
         scene.idle(120);
         scene.markAsFinished();
     }
+
+    public static void ventilation(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("ventilation", "Venting a bathhouse");
+        scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(.8f);
+        scene.showBasePlate();
+        var vent = new BlockPos(3, 6, 3);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 6, 5), Direction.DOWN);
+        scene.world().setBlock(vent, Blocks.BIRCH_PLANKS.defaultBlockState(), false);
+        scene.idle(15);
+        pour(scene, 9000);
+        scene.overlay().showText(80).text("Steam builds up under a sealed ceiling.")
+            .pointAt(util.vector().centerOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(90);
+        scene.world().setBlock(vent, Blocks.AIR.defaultBlockState(), true);
+        scene.overlay().showText(80).text("Leave a path through the ceiling to let steam escape.")
+            .pointAt(util.vector().topOf(vent)).placeNearTarget().attachKeyFrame();
+        scene.idle(90);
+        scene.world().setBlock(vent, Blocks.BIRCH_PLANKS.defaultBlockState(), false);
+        scene.world().hideSection(util.select().fromTo(1, 6, 1, 5, 6, 4), Direction.UP);
+        scene.idle(15);
+        var fan = new BlockPos(3, 4, 5);
+        scene.world().setBlock(fan, net.createhotsprings.registry.HSBlocks.VENTILATION_FAN.get()
+            .defaultBlockState().setValue(net.minecraft.world.level.block.DirectionalBlock.FACING, Direction.NORTH), true);
+        scene.overlay().showText(120).text("Alternatively, install a fan on the ceiling or high on a wall, with the blades facing into the room.")
+            .pointAt(util.vector().centerOf(fan)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.markAsFinished();
+    }
 }

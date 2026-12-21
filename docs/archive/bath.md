@@ -1,5 +1,13 @@
 # 浴槽と入浴の検証と経緯
 
+## 0.6.3　浴室の換気
+
+基点は `0bff366`。Minecraft 1.21.1、NeoForge 21.1.268、Java 21。浴室を毎秒探索し、天井側からもやの下端を下げます。温度による濃度変化は `SteamRoom.advance`、室内の判定は `SteamRoom.survey`、表示は `IndoorSteam` に分けました。
+
+GameTestは単体85件、Create 6.0.10併用92件が成功しました。
+
+`docs/shots/ventilation.json` では56℃、15,000 mBの浴槽で密閉時と壁面換気扇の設置後を同じカメラから撮影します。ガラス窓も密閉扱いです。テスト構造の外側に自動で作られる天井が通気口を塞がないよう、屋根の試験には `skyAccess = true` が必要です。外部シェーダーを使用した場合の霧の表示は未確認です。
+
 ## 0.5.11　檜風呂
 
 基点は `1da4e60`。Minecraft 1.21.1、NeoForge 21.1.268、Java 21。単体82件、Create 6.0.10併用88件のGameTestが通りました。

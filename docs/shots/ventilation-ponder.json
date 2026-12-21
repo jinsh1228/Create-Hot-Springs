@@ -1,0 +1,16 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "shots": [
+    {
+      "name": "ponder-ventilation",
+      "ponder": {
+        "id": "create_hot_springs:ventilation_fan"
+      },
+      "openWait": 40,
+      "wait": 265,
+      "width": 900,
+      "output": "docs/images/ponder-ventilation.png"
+    }
+  ]
+}

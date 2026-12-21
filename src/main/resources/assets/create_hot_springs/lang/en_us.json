@@ -1,4 +1,9 @@
 {
+  "block.create_hot_springs.ventilation_fan": "Ventilation Fan",
+  "create_hot_springs.ponder.ventilation.header": "Venting a bathhouse",
+  "create_hot_springs.ponder.ventilation.text_1": "Steam builds up under a sealed ceiling.",
+  "create_hot_springs.ponder.ventilation.text_2": "Leave a path through the ceiling to let steam escape.",
+  "create_hot_springs.ponder.ventilation.text_3": "Alternatively, install a fan on the ceiling or high on a wall, with the blades facing into the room.",
   "effect.create_hot_springs.body_odor": "Body Odor",
   "effect.create_hot_springs.fragrance": "Herbal Fragrance",
   "effect.create_hot_springs.beauty": "Radiant Skin",

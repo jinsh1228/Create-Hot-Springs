@@ -462,3 +462,7 @@ Kombinatの[基本的なデザインルール](https://github.com/Chemi-Create-T
 - 環境省[温泉の保護と利用](https://www.env.go.jp/nature/onsen/point/index.html)（療養泉の基準、硫化水素中毒の防止）。
 - 厚生労働省「公衆浴場における衛生等管理要領」（浴槽水の遊離残留塩素、貯湯槽の温度）。数値を実装に使う前に原文で確認する。
 - Create: Kombinat の[開発者の必須方針](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/DESIGN.md#developer-policy)・[流体の状態](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/docs/fluid-states.md)・[公開API](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/docs/api.md)・[有毒ガス](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/docs/toxic-gas.md)。
+
+## 浴室の換気
+
+湯気の蓄積はクライアントの視覚効果として扱う。湯量や熱収支、プレイヤーの体調には影響させない。近くの浴槽ごとに湯面上から天井に沿って探索し、上部の空気の逃げ道を調べる。未読込チャンクや探索上限に達した空間は開放扱いにする。[作り方と制限](docs/bath.md#浴室の換気)
