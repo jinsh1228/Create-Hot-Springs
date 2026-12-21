@@ -34,8 +34,10 @@ public final class SpringPool {
 
     /** The stone-brick curb and floor of a self-flowing artesian well (自噴井戸). */
     public static Materials artesianWell() {
-        return new Materials(List.of(Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS), Blocks.STONE_BRICKS);
+        return ARTESIAN;
     }
+
+    private static final Materials ARTESIAN = new Materials(List.of(Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS), Blocks.STONE_BRICKS);
 
     /** What the rim and the floor are made of: the sinter and rock of volcanic peaks, the stones of the hills, the sand of the desert. */
     public record Materials(List<Block> rim, Block floor) {
@@ -219,5 +221,9 @@ public final class SpringPool {
         level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, site.ventSide().getOpposite()),
             Block.UPDATE_CLIENTS);
         SpringColumn.fill(level, vent, bottom);
+        if (materials == ARTESIAN) {
+            // The stone head of an artesian well stands over the vent.
+            level.setBlock(vent.above(), HSBlocks.ARTESIAN_WELL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 }

@@ -543,12 +543,11 @@ public class BathGameTests {
         h.setBlock(well.below(2), Blocks.BEDROCK);
         h.setBlock(well.below(), Blocks.LIGHTNING_ROD);
         h.setBlock(well, HSBlocks.WELLHEAD.get());
-        h.setBlock(well.west(), HSBlocks.WELL_HANDLE.get().defaultBlockState()
-            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, net.minecraft.core.Direction.WEST));
+        h.setBlock(well.above(), HSBlocks.WELL_HANDLE.get().defaultBlockState());
         h.runAfterDelay(5, () -> {
             h.assertTrue(spout(h).water().amount() == 0, "A well without strokes is idle");
             var wellhead = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(well);
-            int sent = wellhead.handPump(net.minecraft.core.Direction.WEST);
+            int sent = wellhead.handPump(net.minecraft.core.Direction.UP);
             var bath = spout(h);
             h.assertTrue(sent > 0 && sent <= net.createhotsprings.well.WellheadBlockEntity.STROKE && bath.water().amount() == sent,
                 "One stroke fills the bath by what it moved: " + sent + " / " + bath.water().amount());
@@ -571,15 +570,14 @@ public class BathGameTests {
         h.setBlock(well.below(2), Blocks.BEDROCK);
         h.setBlock(well.below(), Blocks.LIGHTNING_ROD);
         h.setBlock(well, HSBlocks.WELLHEAD.get());
-        var handle = HSBlocks.WELL_HANDLE.get().defaultBlockState()
-            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, net.minecraft.core.Direction.EAST);
-        h.setBlock(well.east(), handle);
+        var handle = HSBlocks.WELL_HANDLE.get().defaultBlockState();
+        h.setBlock(well.above(), handle);
         var lonely = well.east(3);
         h.setBlock(lonely, handle);
         var tank = new net.minecraft.core.BlockPos(8, 2, 4);
         h.setBlock(tank, Blocks.STONE);
         h.runAfterDelay(3, () -> {
-            h.assertTrue(h.getBlockState(well.east()).is(HSBlocks.WELL_HANDLE.get()), "A handle stays on a wellhead");
+            h.assertTrue(h.getBlockState(well.above()).is(HSBlocks.WELL_HANDLE.get()), "A handle stays on top of a wellhead");
             h.assertTrue(!h.getBlockState(lonely).is(HSBlocks.WELL_HANDLE.get()) || h.getBlockState(lonely).canSurvive(level, h.absolutePos(lonely)) == false,
                 "A handle with no wellhead behind it cannot stand");
             if (!net.createhotsprings.CreateHotSprings.hasCreate()) {
@@ -587,10 +585,10 @@ public class BathGameTests {
                     "Without Create the wellhead offers no fluid connection");
             }
             var wellhead = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(well);
-            h.assertTrue(wellhead.handPump(net.minecraft.core.Direction.EAST) == 0, "Nothing stands beside to take water");
+            h.assertTrue(wellhead.handPump(net.minecraft.core.Direction.UP) == 0, "Nothing stands beside to take water");
             Player player = h.makeMockPlayer(GameType.SURVIVAL);
-            var hit = new net.minecraft.world.phys.BlockHitResult(h.absoluteVec(well.east().getCenter()), net.minecraft.core.Direction.UP, h.absolutePos(well.east()), false);
-            h.getBlockState(well.east()).useWithoutItem(level, player, hit);
+            var hit = new net.minecraft.world.phys.BlockHitResult(h.absoluteVec(well.above().getCenter()), net.minecraft.core.Direction.UP, h.absolutePos(well.above()), false);
+            h.getBlockState(well.above()).useWithoutItem(level, player, hit);
             h.succeed();
         });
     }

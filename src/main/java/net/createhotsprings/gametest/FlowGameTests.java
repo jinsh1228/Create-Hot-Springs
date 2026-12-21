@@ -284,12 +284,12 @@ public class FlowGameTests {
         h.runAfterDelay(25, () -> {
             h.assertTrue(east.amount() == 0 && south.amount() == 0, "Not even an artesian wellhead pushes water by itself");
             var well = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(pos);
-            int sent = well.handPump(Direction.WEST);
+            int sent = well.handPump(Direction.UP);
             h.assertTrue(sent > 0 && sent <= net.createhotsprings.well.WellheadBlockEntity.STROKE, "A stroke moves up to one stroke: " + sent);
             h.assertTrue(east.amount() + south.amount() == sent, "The stroke goes into the outward flumes: " + east.amount() + " + " + south.amount());
             h.assertTrue(inward.amount() == 0, "A flume facing the well takes nothing");
             h.assertTrue(Math.max(east.kelvin(), south.kelvin()) > 330, "At the spring's temperature: " + Math.max(east.kelvin(), south.kelvin()));
-            h.assertTrue(well.handPump(Direction.WEST) == 0, "Strokes wait for the interval");
+            h.assertTrue(well.handPump(Direction.UP) == 0, "Strokes wait for the interval");
             h.succeed();
         });
     }

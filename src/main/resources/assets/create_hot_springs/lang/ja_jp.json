@@ -72,6 +72,7 @@
   "spring.create_hot_springs.temperature.warm": "温泉",
   "spring.create_hot_springs.temperature.hot": "高温泉",
   "itemGroup.create_hot_springs": "Japanese Hot Springs",
+  "block.create_hot_springs.artesian_well": "自噴井戸の井戸口",
   "block.create_hot_springs.well_handle": "井戸のハンドル",
   "create_hot_springs.well_handle.dry": "井戸頭から湯が出ていない",
   "create_hot_springs.well_handle.nothing_beside": "井戸頭の横に湯を受けるものがない",

@@ -65,16 +65,18 @@ public final class WellheadPonderScenes {
         scene.idle(120);
 
         scene.world().setKineticSpeed(util.select().fromTo(1, 4, 1, 1, 4, 2), 0);
-        var handle = WELLHEAD.east();
+        var handle = WELLHEAD.above();
         scene.world().setBlock(handle, net.createhotsprings.registry.HSBlocks.WELL_HANDLE.get().defaultBlockState()
-            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, Direction.EAST), false);
-        scene.world().showSection(util.select().position(handle), Direction.WEST);
+            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, Direction.SOUTH), false);
+        scene.world().showSection(util.select().position(handle), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showControls(util.vector().centerOf(handle), Pointing.DOWN, 60).rightClick();
         scene.overlay().showText(100)
-            .text("Without Create, fix a Well Handle to a side of the Wellhead and use it with a bare hand: each stroke pushes 100 mB into a flume (its front facing away) or a tank beside the Wellhead.")
+            .text("Without Create, stand a Well Handle on top of the Wellhead and work it with a bare hand: each stroke pushes 100 mB into a flume (its front facing away) or a tank beside the Wellhead.")
             .pointAt(util.vector().centerOf(handle)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
+        scene.world().hideSection(util.select().position(handle), Direction.UP);
+        scene.idle(10);
 
         scene.overlay().showControls(util.vector().blockSurface(WELLHEAD, Direction.UP), Pointing.DOWN, 50).rightClick()
             .withItem(new ItemStack(Items.GLASS_BOTTLE));

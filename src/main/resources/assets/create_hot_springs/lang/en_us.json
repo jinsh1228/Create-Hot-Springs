@@ -72,6 +72,7 @@
   "spring.create_hot_springs.temperature.warm": "Warm Spring",
   "spring.create_hot_springs.temperature.hot": "Hot Spring",
   "itemGroup.create_hot_springs": "Japanese Hot Springs",
+  "block.create_hot_springs.artesian_well": "Artesian Well Head",
   "block.create_hot_springs.well_handle": "Well Handle",
   "create_hot_springs.well_handle.dry": "The wellhead gives no water",
   "create_hot_springs.well_handle.nothing_beside": "Nothing beside the wellhead takes water",

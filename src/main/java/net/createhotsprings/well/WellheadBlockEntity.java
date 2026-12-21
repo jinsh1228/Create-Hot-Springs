@@ -146,8 +146,8 @@ public class WellheadBlockEntity extends BlockEntity implements Inspectable {
     public static final int STROKE_TICKS = 10;
 
     /**
-     * One stroke of the hand pump (a well handle on a side): the spring's water is pushed into what stands beside the wellhead (a flume whose
-     * front faces away, or anything that takes fluid), except on the handle's side and below. Returns the millibuckets moved.
+     * One stroke of the hand pump (the well handle on top): the spring's water is pushed into what stands beside the wellhead (a flume whose
+     * front faces away, or anything that takes fluid), except on the handle's side (up) and below. Returns the millibuckets moved.
      */
     public int handPump(Direction handleSide) {
         if (!(level instanceof ServerLevel server)) {
