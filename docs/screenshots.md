@@ -63,7 +63,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/ventilation.json` ・ `docs/shots/ventilation-ponder.json` | 密閉した浴室、換気扇の設置後、換気扇のPonder（Createあり） |
-| `docs/shots/timber.json` | 杉と檜で組んだ浴槽、木口と踏み段、苗木から開くPonder（Createあり） |
+| `docs/shots/timber.json` | 杉と檜で組んだ浴槽、木口と踏み段、板材と原木を並べた見本、苗木から開くPonder（Createあり） |
 | `docs/shots/hinoki.json` | 檜風呂の全景、湯口の判定、幸運、Ponder（Createあり） |
 | `docs/shots/spa.json` | ハーブ湯への入浴、湯の花のペースト使用、農民との取引（`trade` で近くの村人と取引） |
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |

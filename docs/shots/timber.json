@@ -97,6 +97,37 @@
       "output": "docs/images/timber-baths-detail.png"
     },
     {
+      "name": "timber-surfaces",
+      "commands": [
+        "time set 6000",
+        "weather clear",
+        "fill 20 -61 -2 27 -61 5 minecraft:grass_block",
+        "fill 20 -56 -2 23 -55 -2 create_hot_springs:sugi_planks",
+        "fill 24 -56 -2 27 -55 -2 create_hot_springs:hinoki_planks",
+        "fill 20 -58 -2 23 -57 -2 create_hot_springs:stripped_sugi_log[axis=y]",
+        "fill 24 -58 -2 27 -57 -2 create_hot_springs:stripped_hinoki_log[axis=y]",
+        "fill 20 -60 -2 23 -59 -2 create_hot_springs:sugi_log[axis=y]",
+        "fill 24 -60 -2 27 -59 -2 create_hot_springs:hinoki_log[axis=y]"
+      ],
+      "camera": [
+        24,
+        -58.62,
+        4.5,
+        180,
+        0
+      ],
+      "commandWait": 30,
+      "wait": 60,
+      "width": 880,
+      "output": "docs/images/timber-surfaces.png",
+      "crop": [
+        200,
+        35,
+        880,
+        650
+      ]
+    },
+    {
       "name": "ponder-timber",
       "ponder": {
         "id": "create_hot_springs:sugi_sapling"

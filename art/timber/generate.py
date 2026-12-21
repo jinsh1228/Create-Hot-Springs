@@ -1,11 +1,10 @@
 """Build with Python + Pillow and the local Minecraft 1.21.1 client jar."""
 import json
-import random
 import re
 import sys
 import zipfile
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 
 here = Path(__file__).resolve().parent
 root = here.parents[1] / 'src/main/resources'
@@ -75,70 +74,119 @@ timber('sugi', 'poppy', 'spruce')
 timber('hinoki', 'dandelion', 'pine')
 
 
-def textures(species, wood, bark, leaf):
-    rng = random.Random(species)
-    wood, bark, leaf = [['#' + c for c in p.split()] for p in (wood, bark, leaf)]
-    image = Image.new('RGBA', (16,16))
-    pen = ImageDraw.Draw(image)
+# Each digit is a pigment, dark to light. Grain runs across the rows.
+PLANKS = """
+3333444443333223
+4433322333443334
+3322223343334443
+1111011112111111
+4455544443333444
+3333443222344453
+4443333334444334
+1111111111101111
+3334433333444333
+3222333433332222
+3333344432223333
+1211111011111111
+4443333344445554
+3333445443333443
+4433333334443334
+1111111112111111
+"""
+FIBRE = """
+3344443333344433
+3333333443333333
+2223333333322222
+3333222222233333
+4444333333344444
+3444554444443333
+3333444444333333
+2223333333322222
+3322223332233333
+4433322123344444
+3444332234444333
+3334443333344433
+2223333444333332
+3332223333322233
+4443333334444444
+3333334444333333
+"""
+BARK = """
+1112222111111011
+3444333223333333
+3344454333444433
+3222333433322223
+1101112222111101
+3332221111223333
+4444333333444444
+3334554444333333
+2223333333222112
+1011112222110111
+2333321111233332
+3334443333344443
+4322333455443334
+1111223333222211
+2333311111233322
+3444443333344433
+"""
+END = """
+3344333333344444
+4433322223333334
+4332233442222333
+3323444444443223
+3234432223344432
+3244323342234432
+2243234444323443
+2243243224323443
+3243232124323443
+3244323224323443
+3324433344323443
+4322344443224433
+4433222223344323
+3444333344443223
+3344444443332233
+3333333332223333
+"""
 
-    def save(name):
-        for folder in (here, root / 'assets' / mod / 'textures/block'):
-            folder.mkdir(exist_ok=True, parents=True)
-            image.save(folder / (name + '.png'))
-        image.paste((0,0,0,0), (0,0,16,16))
 
-    for stripped in (False, True):
-        name = ('stripped_' if stripped else '') + species + '_log'
-        palette = wood if stripped else bark
-        for x in range(16):
-            base = rng.choice([2,3,3,4] if stripped else [0,1,2,2,3,4])
-            for y in range(16):
-                if rng.random() < .2:
-                    base = max(int(stripped), min(5,base + rng.choice([-1,1])))
-                pen.point((x,y),palette[base])
-        save(name)
+def timber_tiles(species, wood, bark):
+    dest = root / 'assets' / mod / 'textures/block'
+    dest.mkdir(exist_ok=True, parents=True)
+    wood, bark = [[tuple(bytes.fromhex(c)) for c in palette.split()] for palette in (wood, bark)]
+    hinoki = species == 'hinoki'
+
+    def tile(name, grid, palette, vertical=False, rim=False):
+        image = Image.new('RGB', (16, 16))
+        rows = grid.split()
+        assert len(rows) == 16 and all(len(row) == 16 for row in rows)
         for y in range(16):
             for x in range(16):
-                dx, dy = abs(x-7), abs(y-8)
-                ring = int(max(dx,dy) + .23*min(dx,dy))
-                i = [1,3,2,4,3,4,3,5,4,5][ring]
-                if not stripped and min(x,y,15-x,15-y) < 1:
-                    color = rng.choice(bark[1:4])
+                u, v = (y, x) if vertical else (x, y)
+                if hinoki:
+                    u = 15 - u
+                    v = (v + (5 if vertical else 8)) % 16 if grid != END else 15 - v
+                shade = int(rows[v][u])
+                if rim and min(x, y, 15-x, 15-y) == 0:
+                    color = bark[int(BARK.split()[v][u])]
                 else:
-                    color = wood[min(5,i + (rng.random()<.13))]
-                pen.point((x,y),color)
-        save(name + '_top')
-    for row in range(4):
-        y = row*4
-        for j in range(4):
-            base = [5,3,3,1][j]
-            for x in range(16):
-                if x == 0 or rng.random() < .31:
-                    shade = max(0,min(5,base+rng.choice([-1,0,0,1])))
-                pen.point((x,y+j),wood[shade])
-        joint = (3,12,6,15)[row]
-        pen.line((joint,y,joint,y+2),wood[1])
-        pen.point((joint-1,y+1),wood[4])
-    save(species + '_planks')
-    for y in range(16):
-        for x in range(16):
-            if rng.random() > .18:
-                pen.point((x,y),rng.choice(leaf[:3]))
-    for _ in range(22):
-        x,y = rng.randrange(16),rng.randrange(16)
-        pen.line((x-1,y+1,x+1,y-1),rng.choice(leaf[2:]))
-    save(species + '_leaves')
-    pen.rectangle((7,6,8,15),bark[2])
-    pen.line((8,8,8,15),bark[4])
-    for y,w in [(11,6),(8,5),(5,3),(2,1)]:
-        for x in range(-w,w+1):
-            h = y + (abs(x)//2 if species == 'sugi' else abs(x)//4)
-            pen.line((7+x,h,7+x,h-2),rng.choice(leaf[0:3]))
-            pen.point((7+x,h-2),rng.choice(leaf[3:]))
-    save(species + '_sapling')
+                    color = palette[shade]
+                image.putpixel((x, y), color)
+        for folder in (here, dest):
+            image.save(folder / (name + '.png'))
+
+    tile(species + '_planks', PLANKS, wood)
+    log = species + '_log'
+    tile(log, BARK, bark, vertical=True)
+    tile('stripped_' + log, FIBRE, wood, vertical=True)
+    tile(log + '_top', END, wood, rim=True)
+    tile('stripped_' + log + '_top', END, wood)
+    # The foliage and sapling PNGs in art/timber are independent source art.
+    for suffix in ('_leaves.png', '_sapling.png'):
+        name = species + suffix
+        (dest / name).write_bytes((here / name).read_bytes())
 
 
-textures('sugi', '804027 9f5034 bb6946 cc8056 d88d60 eba877',
-         '3c211b 522d22 653825 79432c 8c5539 a06743', '142f2e 1b4036 275345 396955 58845c')
-textures('hinoki', 'ae7846 c38e59 dda96c e9bf83 f2ce93 ffe3b0',
-         '4c3626 614632 775539 886443 a27d55 b4936a', '21392a 314c30 3c6039 538047 779d59')
+timber_tiles('sugi', '855438 935f43 a97351 b67f5c be8864 c8916c',
+             '432d25 50362a 604133 704d3c 7e5944 89634b')
+timber_tiles('hinoki', 'aa875a b59467 caa878 d6b788 dec092 e6ca9d',
+             '4b3829 594431 6b5139 7a5e43 876b4b 927957')
