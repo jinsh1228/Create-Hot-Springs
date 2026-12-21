@@ -112,6 +112,25 @@ public class SurveyGameTests {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(wellheadPos)), Direction.EAST, h.absolutePos(wellheadPos), false);
         h.runAfterDelay(2, () -> {
+            var wellhead = (WellheadBlockEntity) h.getBlockEntity(wellheadPos);
+            h.assertTrue(wellhead.column().whole(), "The column is whole: " + wellhead.column());
+            h.assertTrue(wellhead.flowingSource().equals(Optional.of(source)), "The well has its spring");
+            var centre = Vec3.atCenterOf(h.absolutePos(wellheadPos));
+            // Look horizontally from inside the test structure. The view vector uses head yaw.
+            player.moveTo(centre.x + 2, centre.y - player.getEyeHeight(), centre.z, 90, 0);
+            player.setYHeadRot(90);
+            var eye = player.getEyePosition();
+            var target = level.clip(new net.minecraft.world.level.ClipContext(eye,
+                eye.add(player.getViewVector(1).scale(player.blockInteractionRange())),
+                net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
+            h.assertTrue(target.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                && target.getBlockPos().equals(h.absolutePos(wellheadPos)), "Player targets the wellhead: " + target.getBlockPos() + " from " + eye);
+            var sources = SpringSources.get(level);
+            int pumped = sources.pumpedThisTick(chunk);
+            var reading = net.createhotsprings.item.SpringWaterReading.find(level, player);
+            h.assertTrue(reading.isPresent() && reading.get().spring().equals(source.data()), "Meter reads the well's actual spring");
+            BathGameTests.near(h, reading.get().kelvin(), sources.outletKelvin(chunk, source), 0.1, "Well outlet temperature");
+            h.assertTrue(sources.pumpedThisTick(chunk) == pumped, "Reading a well does not pump water");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
             h.getBlockState(wellheadPos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
             var sample = player.getMainHandItem();
@@ -128,7 +147,6 @@ public class SurveyGameTests {
             var noPaper = CraftingInput.of(2, 1, List.of(sample.copy(), new ItemStack(Items.STICK)));
             h.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, noPaper, level).isEmpty(), "Paper is needed");
 
-            var wellhead = (WellheadBlockEntity) h.getBlockEntity(wellheadPos);
             var otherChunk = new ChunkPos(chunk.x + 7, chunk.z);
             var other = new ItemStack(HSItems.ANALYSIS_SHEET.get());
             other.set(HSComponents.SPRING.get(), spring(level.dimension(), otherChunk, 52, false).data());

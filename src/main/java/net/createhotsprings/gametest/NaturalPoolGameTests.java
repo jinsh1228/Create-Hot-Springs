@@ -91,6 +91,12 @@ public class NaturalPoolGameTests {
                 "With its chunk's spring water");
             double source = spring.data().sourceKelvin();
             BathGameTests.near(h, vent.water().kelvin(), source, 0, "Initially filled at this chunk's source temperature");
+            var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            var centre = net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(CENTRE));
+            player.moveTo(centre.x, centre.y + 1, centre.z, 0, 90);
+            var measurement = net.createhotsprings.item.SpringWaterReading.find(level, player);
+            h.assertTrue(measurement.isPresent(), "A thermometer can target virtual natural-pool water");
+            BathGameTests.near(h, measurement.get().kelvin(), source, 0.01, "Natural-pool reading");
             long poured = vent.ledger().poured();
             // Snow falling into warm water melts rather than breaking the pool.
             h.setBlock(CENTRE, Blocks.SNOW);

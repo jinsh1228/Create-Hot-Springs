@@ -23,12 +23,20 @@ final class SpringTooltips {
 
     /** The spring type, the temperature and pH, and the table of what each kilogram holds, as a real analysis sheet lists them. */
     static void analysis(SpringData spring, List<Component> tooltip) {
+        summary(spring, tooltip, false);
+        components(spring, tooltip);
+    }
+
+    static void summary(SpringData spring, List<Component> tooltip, boolean live) {
         var classification = SpringClassification.of(spring);
         tooltip.add(classification.fullName().copy().withStyle(ChatFormatting.GOLD));
         origin(spring, tooltip);
-        tooltip.add(Component.translatable(KEY + "temperature_ph", format(spring.sourceKelvin() - 273.15), format(spring.ph()))
+        tooltip.add(Component.translatable(KEY + (live ? "source_temperature_ph" : "temperature_ph"), format(spring.sourceKelvin() - 273.15), format(spring.ph()))
             .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(KEY + "dissolved", format(classification.dissolvedSolids())).withStyle(ChatFormatting.GRAY));
+    }
+
+    static void components(SpringData spring, List<Component> tooltip) {
         for (var kind : Constituent.Kind.values()) {
             boolean header = false;
             double total = 0;

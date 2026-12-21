@@ -411,5 +411,14 @@
   "create_hot_springs.ponder.yunohana.text_5": "湯の花を浴槽の湯口に使うと、入浴剤として湯に溶ける（1個で硫黄20 mg）。湯口は「入浴剤」と掲示する。",
   "item.create_hot_springs.yunohana_rake": "湯の花かき",
   "create_hot_springs.flow.need_rake": "湯の花は湯の花かきで取る",
-  "create_hot_springs.flow.no_yunohana": "まだ取れる湯の花がない"
+  "create_hot_springs.flow.no_yunohana": "まだ取れる湯の花がない",
+  "item.create_hot_springs.thermometer": "温度計",
+  "item.create_hot_springs.spring_analyzer": "泉質調査器",
+  "create_hot_springs.meter.temperature": "現在の湯温：%s ℃",
+  "create_hot_springs.meter.no_water": "届く範囲に温泉水がありません",
+  "create_hot_springs.ponder.meters.header": "温泉水の測定",
+  "create_hot_springs.ponder.meters.text_1": "温度計を利き手に持ち、湯面を右クリックすると現在の湯温が摂氏で表示されます。",
+  "create_hot_springs.ponder.meters.text_2": "泉質調査器で右クリックすると、泉質名・pH・溶存成分がチャットに表示されます。",
+  "create_hot_springs.ponder.meters.text_3": "どちらも繰り返し使えます。野湯や加水した浴槽でも、湯を消費せず測定できます。",
+  "create_hot_springs.analysis.source_temperature_ph": "源泉温度（混合値）：%s ℃、pH %s"
 }

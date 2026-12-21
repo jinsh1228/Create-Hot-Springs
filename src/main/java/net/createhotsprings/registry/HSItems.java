@@ -30,6 +30,10 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.registerSimpleBlockItem(HSBlocks.NOTICE_BOARD);
     public static final DeferredItem<GeothermalMeterItem> GEOTHERMAL_METER = ITEMS.registerItem("geothermal_meter", GeothermalMeterItem::new,
         new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> THERMOMETER = ITEMS.register("thermometer",
+        () -> new net.createhotsprings.item.SpringMeterItem(new Item.Properties().stacksTo(1), false));
+    public static final DeferredItem<Item> SPRING_ANALYZER = ITEMS.register("spring_analyzer",
+        () -> new net.createhotsprings.item.SpringMeterItem(new Item.Properties().stacksTo(1), true));
     public static final DeferredItem<HotSpringSampleItem> HOT_SPRING_SAMPLE = ITEMS.registerItem("hot_spring_sample", HotSpringSampleItem::new,
         new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
     public static final DeferredItem<AnalysisSheetItem> ANALYSIS_SHEET = ITEMS.registerItem("analysis_sheet", AnalysisSheetItem::new,

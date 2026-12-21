@@ -1,0 +1,97 @@
+package net.createhotsprings.item;
+
+import java.util.Optional;
+
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.spring.SpringData;
+import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.well.WellheadBlockEntity;
+import net.createhotsprings.worldgen.AlpinePool;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** A read-only measurement of water. Virtual bath surfaces are tested before the first vanilla ray obstruction. */
+public record SpringWaterReading(double kelvin, SpringData spring) {
+    public static Optional<SpringWaterReading> find(ServerLevel level, Player player) {
+        var start = player.getEyePosition();
+        var end = start.add(player.getViewVector(1).scale(player.blockInteractionRange()));
+        var hit = level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, player));
+        return find(level, start, hit.getLocation(), hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null);
+    }
+
+    /** The endpoint must already be clipped against blocks and real fluids. */
+    public static Optional<SpringWaterReading> find(ServerLevel level, Vec3 start, Vec3 end, BlockPos hitBlock) {
+        double nearest = start.distanceToSqr(end);
+        SpringWaterReading result = null;
+        // A lake's inlet may be several chunks away from the water being pointed at.
+        int radius = AlpinePool.MAX_WIDTH / 16 + 1;
+        var origin = new ChunkPos(BlockPos.containing(start));
+        var target = new ChunkPos(BlockPos.containing(end));
+        int minX = (int) Math.floor(Math.min(start.x, end.x));
+        int maxX = (int) Math.floor(Math.max(start.x, end.x));
+        int minZ = (int) Math.floor(Math.min(start.z, end.z));
+        int maxZ = (int) Math.floor(Math.max(start.z, end.z));
+        for (int x = Math.min(origin.x, target.x) - radius; x <= Math.max(origin.x, target.x) + radius; x++) {
+            for (int z = Math.min(origin.z, target.z) - radius; z <= Math.max(origin.z, target.z) + radius; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (!(entity instanceof BathSpoutBlockEntity bath) || !bath.shape().whole() || bath.water().isEmpty()) {
+                        continue;
+                    }
+                    var shape = bath.shape();
+                    var water = bath.water();
+                    if ((!shape.bounds().contains(start) && shape.bounds().clip(start, end).isEmpty()) || !shape.loaded(level)) {
+                        continue;
+                    }
+                    var analysis = water.analysis();
+                    if (analysis.isEmpty()) {
+                        continue;
+                    }
+                    double surface = shape.surface(water.amount());
+                    for (var column : shape.columns()) {
+                        if (column.getX() < minX || column.getX() > maxX || column.getZ() < minZ || column.getZ() > maxZ) {
+                            continue;
+                        }
+                        int bottom = shape.bottomY(column);
+                        if (surface <= bottom || bath.covered(column)) {
+                            continue;
+                        }
+                        var volume = new AABB(column.getX(), bottom, column.getZ(), column.getX() + 1, surface, column.getZ() + 1);
+                        var point = volume.contains(start) ? Optional.of(start) : volume.clip(start, end);
+                        if (point.isPresent() && start.distanceToSqr(point.get()) < nearest) {
+                            nearest = start.distanceToSqr(point.get());
+                            result = new SpringWaterReading(water.kelvin(), analysis.get());
+                        }
+                    }
+                }
+            }
+        }
+        if (result != null) {
+            return Optional.of(result);
+        }
+        if (hitBlock != null && level.hasChunkAt(hitBlock)) {
+            var entity = level.getBlockEntity(hitBlock);
+            if (entity instanceof BathSpoutBlockEntity bath && bath.shape().whole() && bath.shape().loaded(level)) {
+                return bath.water().analysis().map(spring -> new SpringWaterReading(bath.water().kelvin(), spring));
+            }
+            if (entity instanceof ChannelEntity channel && !channel.covered()) {
+                return channel.measuredSpring().map(spring -> new SpringWaterReading(channel.kelvin(), spring));
+            }
+            if (entity instanceof WellheadBlockEntity well) {
+                return well.flowingSource().map(source -> new SpringWaterReading(
+                    SpringSources.get(level).outletKelvin(new ChunkPos(hitBlock), source), source.data()));
+            }
+        }
+        return Optional.empty();
+    }
+}
