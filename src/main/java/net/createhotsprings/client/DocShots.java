@@ -19,6 +19,7 @@ import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.Settling;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.SpringArchetype;
@@ -76,6 +77,7 @@ public final class DocShots {
     /** While a natural pool is being looked for; then the vent found, if any. */
     private static volatile boolean searching;
     private static volatile BlockPos poolVent;
+    private static volatile net.createhotsprings.worldgen.AlpinePool.Site lakeSite;
 
     private DocShots() {
     }
@@ -292,6 +294,7 @@ public final class DocShots {
                                 LOG.info("DOC SHOTS: summit {}, tectonic {}, biome {}", lake.summit(), SpringSources.tectonic(level.registryAccess()), level.getBiome(lake.centre()).unwrapKey());
                                 LOG.info("DOC SHOTS: alpine site grid {},{} {}, source K {}", cx + dx, cz + dz, lake,
                                     SpringSources.generated(level, new ChunkPos(lake.vent())).map(source -> source.data().sourceKelvin()));
+                                lakeSite = lake;
                                 poolVent = lake.centre();
                                 return;
                             }
@@ -523,7 +526,35 @@ public final class DocShots {
                 }
                 run(mc, current.getAsJsonArray("commands"));
                 Optional<double[]> camera = Optional.empty();
-                if (current.has("poolCamera")) {
+                if (current.has("lakeGate") && poolVent != null) {
+                    var server = mc.getSingleplayerServer();
+                    var site = lakeSite;
+                    var edge = site.centre();
+                    while (site.water(edge.getX(), edge.getZ())) {
+                        edge = edge.east();
+                    }
+                    var gate = edge;
+                    var opening = current.get("lakeGate").getAsInt();
+                    server.execute(() -> {
+                        var level = server.overworld();
+                        if (opening == 0) {
+                            // Clear a walkway beside the outlet for the camera. Leave the lake intact.
+                            for (var p : BlockPos.betweenClosed(gate.offset(0, 1, -1), gate.offset(7, 6, 4))) {
+                                level.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                            }
+                            for (int i = 1; i <= 6; i++) {
+                                var pos = gate.east(i);
+                                level.setBlockAndUpdate(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                                level.setBlockAndUpdate(pos, HSBlocks.FLUME.get().defaultBlockState()
+                                    .setValue(ChannelBlock.FACING, Direction.EAST));
+                            }
+                        }
+                        level.setBlockAndUpdate(gate, HSBlocks.SLUICE_GATE.get().defaultBlockState()
+                            .setValue(ChannelBlock.FACING, Direction.EAST).setValue(ChannelBlock.OPENING, opening));
+                        LOG.info("DOC SHOTS: lake gate {}, vent {}", gate, site.vent());
+                    });
+                    camera = Optional.of(new double[] {gate.getX() + 5.5, gate.getY() + 2.6, gate.getZ() + 1.6, 109, 51});
+                } else if (current.has("poolCamera")) {
                     camera = poolCamera(mc, current.getAsJsonArray("poolCamera"));
                 } else if (current.has("camera")) {
                     var c = current.getAsJsonArray("camera");
@@ -610,6 +641,16 @@ public final class DocShots {
                 }
                 frame = 0;
                 if (poolVent != null && spec.getAsJsonObject("findPool").has("alpine")) {
+                    if (current.has("lakeGate")) {
+                        var edge = lakeSite.centre();
+                        while (lakeSite.water(edge.getX(), edge.getZ())) {
+                            edge = edge.east();
+                        }
+                        if (mc.level.getBlockEntity(edge) instanceof ChannelEntity gate
+                            && mc.level.getBlockEntity(edge.east(6)) instanceof ChannelEntity last) {
+                            LOG.info("DOC SHOTS: gate flow {}, terminal flume {} mB", gate.flow(), last.amount());
+                        }
+                    }
                     var level = mc.level;
                     var eye = mc.gameRenderer.getMainCamera().getPosition();
                     for (int i = 1; i < 49; i++) {

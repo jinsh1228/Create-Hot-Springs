@@ -73,7 +73,7 @@ public final class FlumePorts {
 
     private static boolean feeds(BlockGetter level, BlockPos pos, Direction side, int height, boolean back) {
         var next = pos.relative(side).above(height / 2);
-        if (!loaded(level, next)) {
+        if (!loaded(level, next) || height == 2 && !level.getBlockState(pos.above()).isAir()) {
             return false;
         }
         var other = level.getBlockState(next);
@@ -107,11 +107,28 @@ public final class FlumePorts {
         for (int dy = -1; dy <= 1; dy++) {
             var candidate = next.offset(0, dy, 0);
             var other = level.getBlockState(candidate);
-            if (supports(other, side.getOpposite()) && height == dy * 2 + edgeHeight(other, side.getOpposite())) {
-                return candidate;
+            if (!supports(other, side.getOpposite()) || height != dy * 2 + edgeHeight(other, side.getOpposite())) {
+                continue;
             }
+            // A raised inlet occupies the upper part of its column. A block there
+            // interrupts the diagonal joint, from either side.
+            if (dy < 0 && !level.getBlockState(next).isAir()
+                || dy > 0 && !level.getBlockState(pos.above()).isAir()) {
+                continue;
+            }
+            if ((ChannelBlock.isSlope(state) || ChannelBlock.isSlope(other))
+                && !canJoin(state, other, side) && !canJoin(other, state, side.getOpposite())) {
+                continue;
+            }
+            return candidate;
         }
         return null;
+    }
+
+    private static boolean canJoin(BlockState source, BlockState receiver, Direction side) {
+        return side != source.getValue(ChannelBlock.FACING).getOpposite()
+            && side != receiver.getValue(ChannelBlock.FACING).getOpposite()
+            && (!ChannelBlock.isSlope(receiver) || receiver.getValue(ChannelBlock.FACING) == side);
     }
 
     static ChannelEntity peer(BlockGetter level, BlockPos pos, BlockState state, Direction side) {

@@ -13,6 +13,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,6 +39,131 @@ public class FlumeAttachmentGameTests {
     private static void use(GameTestHelper h, Player player, BlockPos pos, Direction side, ItemStack stack) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         h.getBlockState(pos).useItemOn(stack, h.getLevel(), player, InteractionHand.MAIN_HAND, hit(h, pos, side));
+    }
+
+    private static boolean attach(GameTestHelper h, Player player, BlockPos source, Direction side, BlockItem item) {
+        var stack = new ItemStack(item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var hit = hit(h, source, side);
+        h.assertTrue(h.getBlockState(source).useItemOn(stack, h.getLevel(), player, InteractionHand.MAIN_HAND, hit)
+            == net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION,
+            "Holding a flume allows placement instead of changing the existing channel");
+        return item.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction();
+    }
+
+    @GameTest(template = "empty", batch = "flume_face_placement")
+    public static void placementFollowsClickedOutletDownhill(GameTestHelper h) {
+        // Three blocks of descent must finish above the template's stone floor at y=1.
+        var start = new BlockPos(2, 5, 2);
+        // The clicked side is a lateral outlet. The player is looking the other way.
+        var source = facing(h, start, Direction.NORTH);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setYRot(90);
+        var full = HSItems.SLOPED_FLUME.get();
+        var half = HSItems.HALF_SLOPED_FLUME.get();
+        var flat = HSItems.FLUME.get();
+
+        var first = start.east().below();
+        var second = first.east().below();
+        var upper = second.east().below();
+        var lower = upper.east();
+        var end = lower.east();
+        h.setBlock(first, Blocks.STONE);
+        h.assertTrue(!attach(h, player, start, Direction.EAST, full) && h.getBlockState(first).is(Blocks.STONE)
+            && h.getBlockState(first.above()).isAir(), "A blocked downhill placement does not fall back to another height");
+        h.setBlock(first, Blocks.AIR);
+        h.assertTrue(attach(h, player, start, Direction.EAST, full), "Full slope attaches one block below the clicked side");
+        h.assertTrue(attach(h, player, first, Direction.EAST, full), "Full slopes chain downhill");
+        h.assertTrue(attach(h, player, second, Direction.EAST, half), "Upper half starts at the full slope outlet");
+        h.assertTrue(!attach(h, player, upper, Direction.EAST, flat)
+            && !attach(h, player, upper, Direction.EAST, full), "A half-height outlet requires a matching half-height inlet");
+        h.assertTrue(attach(h, player, upper, Direction.EAST, half), "Second half continues in the same block layer");
+        h.assertTrue(attach(h, player, lower, Direction.EAST, flat), "Flat trough continues from the lower half outlet");
+        h.assertTrue(!attach(h, player, first, Direction.UP, half)
+            && !attach(h, player, first, Direction.WEST, full)
+            && !attach(h, player, first, Direction.NORTH, full), "Upward, backward and lateral slope attachments are rejected");
+        for (var pos : new BlockPos[] {first, second, upper, lower, end}) {
+            h.assertTrue(h.getBlockState(pos).getValue(ChannelBlock.FACING) == Direction.EAST,
+                "Every placed channel faces the clicked outlet");
+        }
+        h.assertTrue(h.getBlockState(upper).getValue(ChannelBlock.UPPER)
+            && !h.getBlockState(lower).getValue(ChannelBlock.UPPER), "Half slopes alternate upper and lower");
+        h.setBlock(end.east(), Blocks.STONE);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(open(source, Direction.EAST), "The clicked lateral outlet opens");
+            for (var pos : new BlockPos[] {first, second, upper, lower}) {
+                var channel = (ChannelEntity) h.getBlockEntity(pos);
+                h.assertTrue(open(channel, Direction.WEST) && open(channel, Direction.EAST),
+                    "Both visual ends of each connected slope open");
+            }
+            var firstChannel = (ChannelEntity) h.getBlockEntity(first);
+            var wrench = new ItemStack(HSItems.FLUME_WRENCH.get());
+            use(h, player, first, Direction.WEST, wrench);
+            h.assertTrue(!open(source, Direction.EAST) && !open(firstChannel, Direction.WEST),
+                "The wrench closes both ends of the new diagonal joint");
+            use(h, player, start, Direction.EAST, wrench);
+            h.assertTrue(open(source, Direction.EAST) && open(firstChannel, Direction.WEST),
+                "The wrench restores the new diagonal joint from either end");
+            source.fill(BathGameTests.water(300, 343), 0, false);
+        });
+        h.runAfterDelay(80, () -> {
+            var receiver = (ChannelEntity) h.getBlockEntity(end);
+            h.assertTrue(receiver.amount() == 300, "The downhill chain transports water continuously");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_half_placement")
+    public static void halfSlopesAlternateAcrossBlockLayers(GameTestHelper h) {
+        var start = new BlockPos(3, 4, 2);
+        var source = place(h, start, HSBlocks.FLUME.get().defaultBlockState());
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var half = HSItems.HALF_SLOPED_FLUME.get();
+        var flat = HSItems.FLUME.get();
+        h.assertTrue(attach(h, player, start, Direction.WEST, flat), "A flat inlet may be extended upstream at the same height");
+        h.assertTrue(h.getBlockState(start.west()).getValue(ChannelBlock.FACING) == Direction.EAST,
+            "The new upstream trough feeds the original");
+        h.assertTrue(!attach(h, player, start, Direction.UP, flat), "Flat troughs do not attach above another trough");
+
+        var previous = start;
+        for (int i = 0; i < 4; i++) {
+            h.assertTrue(attach(h, player, previous, Direction.EAST, half), "Attach the next half slope");
+            previous = start.east(i + 1).below(i / 2 + 1);
+            h.assertTrue(h.getBlockState(previous).is(HSBlocks.HALF_SLOPED_FLUME.get())
+                && h.getBlockState(previous).getValue(ChannelBlock.UPPER) == (i % 2 == 0),
+                "Upper and lower halves alternate as the block layer descends");
+        }
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(open(source, Direction.WEST) && open(source, Direction.EAST),
+                "The original channel keeps its upstream and downstream connections");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_rim_geometry", timeoutTicks = 150)
+    public static void slopeRimsRejectInvalidAttachments(GameTestHelper h) {
+        var start = new BlockPos(4, 3, 2);
+        var source = place(h, start, HSBlocks.FLUME.get().defaultBlockState());
+        var slope = start.east().below();
+        var receiver = place(h, slope, HSBlocks.SLOPED_FLUME.get().defaultBlockState());
+        var uphill = place(h, slope.east(), HSBlocks.SLOPED_FLUME.get().defaultBlockState());
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(open(source, Direction.EAST) && open(receiver, Direction.WEST),
+                "A matching raised inlet opens to its upstream trough");
+            h.assertTrue(!open(receiver, Direction.EAST) && !open(uphill, Direction.WEST),
+                "An inlet above its neighbour's outlet keeps both rails closed");
+            h.setBlock(slope.above(), Blocks.STONE);
+        });
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(!open(source, Direction.EAST) && !open(receiver, Direction.WEST),
+                "An obstruction closes both ends of a diagonal joint");
+            h.setBlock(slope.above(), Blocks.AIR);
+        });
+        h.runAfterDelay(95, () -> {
+            h.assertTrue(open(source, Direction.EAST) && open(receiver, Direction.WEST),
+                "Removing the obstruction restores the incoming joint");
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty", batch = "flume_wrench")

@@ -149,6 +149,9 @@ public class ChannelBlock extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        if (context instanceof FlumeBlockItem.Attachment attachment) {
+            return connected(attachment.state(), context.getLevel(), context.getClickedPos());
+        }
         Direction facing = context.getHorizontalDirection();
         var state = defaultBlockState().setValue(FACING, facing);
         if (this instanceof HalfSlope) {
@@ -307,6 +310,9 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
         InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof FlumeBlockItem) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         if (!(level.getBlockEntity(pos) instanceof ChannelEntity entity)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

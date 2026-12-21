@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.FlumeWood;
+import net.createhotsprings.flow.FlumeBlockItem;
 import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.item.GeothermalMeterItem;
 import net.createhotsprings.item.HotSpringSampleItem;
@@ -66,9 +67,12 @@ public final class HSItems {
 
     static {
         for (var wood : FlumeWood.values()) {
-            FLUMES.put(wood, ITEMS.registerSimpleBlockItem(HSBlocks.FLUMES.get(wood)));
-            SLOPED_FLUMES.put(wood, ITEMS.registerSimpleBlockItem(HSBlocks.SLOPED_FLUMES.get(wood)));
-            HALF_SLOPED_FLUMES.put(wood, ITEMS.registerSimpleBlockItem(HSBlocks.HALF_SLOPED_FLUMES.get(wood)));
+            FLUMES.put(wood, ITEMS.register(wood.blockName("flume"),
+                () -> new FlumeBlockItem(HSBlocks.FLUMES.get(wood).get(), new Item.Properties())));
+            SLOPED_FLUMES.put(wood, ITEMS.register(wood.blockName("sloped_flume"),
+                () -> new FlumeBlockItem(HSBlocks.SLOPED_FLUMES.get(wood).get(), new Item.Properties())));
+            HALF_SLOPED_FLUMES.put(wood, ITEMS.register(wood.blockName("half_sloped_flume"),
+                () -> new FlumeBlockItem(HSBlocks.HALF_SLOPED_FLUMES.get(wood).get(), new Item.Properties())));
         }
     }
 

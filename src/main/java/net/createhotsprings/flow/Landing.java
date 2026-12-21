@@ -2,10 +2,14 @@ package net.createhotsprings.flow;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.worldgen.AlpinePool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -70,34 +74,89 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
         return target == null ? 0 : target.fill(stack, FluidAction.EXECUTE);
     }
 
-    /** Prefer an existing bath (including a two-deep one) before claiming an empty depression. */
-    static BathSpoutBlockEntity basin(ServerLevel level, BlockPos cell, boolean create) {
-        if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity bath) {
-            return bath.shape().whole() ? bath : null;
-        }
-        // Use the generation plan to locate the vent on the opposite shore without a lake-wide search.
-        var alpine = net.createhotsprings.worldgen.AlpinePool.covering(level, new net.minecraft.world.level.ChunkPos(cell));
-        if (alpine.isPresent()) {
-            var vent = alpine.get().vent();
-            if (cell.getY() <= vent.getY() && level.hasChunkAt(vent)
-                && level.getBlockEntity(vent) instanceof BathSpoutBlockEntity lake && lake.vent()
-                && lake.shape().whole() && lake.shape().bottomY(cell) <= cell.getY()) {
-                return lake;
-            }
-        }
-        if (!level.getBlockState(cell).isAir()) {
+    private static final int LOOKUP_LIMIT = 1024;
+    private static final int RETRY_TICKS = 20;
+    private static final Map<ServerLevel, Map<BlockPos, Lookup>> LOOKUPS = new WeakHashMap<>();
+
+    private record Lookup(BlockPos controller, long retryAt) {}
+
+    /** Search only loaded chunks in the largest supported bath's footprint. */
+    private static BathSpoutBlockEntity existing(ServerLevel level, BlockPos cell, boolean retryMiss) {
+        if (!level.hasChunkAt(cell)) {
             return null;
         }
-        if (create && level.getBlockState(cell.above()).isAir()) {
+        var cache = LOOKUPS.computeIfAbsent(level, ignored -> new LinkedHashMap<>(16, .75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<BlockPos, Lookup> eldest) {
+                return size() > LOOKUP_LIMIT;
+            }
+        });
+        var cached = cache.get(cell);
+        if (cached != null) {
+            if (cached.controller() != null) {
+                var at = cached.controller();
+                if (level.hasChunkAt(at) && level.getBlockEntity(at) instanceof BathSpoutBlockEntity bath
+                    && contains(level, bath, cell)) {
+                    return bath;
+                }
+            } else if (!retryMiss && level.getGameTime() < cached.retryAt()) {
+                return null;
+            }
+        }
+        int radius = AlpinePool.MAX_WIDTH;
+        for (int x = (cell.getX() - radius) >> 4; x <= (cell.getX() + radius) >> 4; x++) {
+            for (int z = (cell.getZ() - radius) >> 4; z <= (cell.getZ() + radius) >> 4; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (entity instanceof BathSpoutBlockEntity bath && contains(level, bath, cell)) {
+                        cache.put(cell.immutable(), new Lookup(bath.getBlockPos(), 0));
+                        return bath;
+                    }
+                }
+            }
+        }
+        cache.put(cell.immutable(), new Lookup(null, level.getGameTime() + RETRY_TICKS));
+        return null;
+    }
+
+    private static boolean contains(ServerLevel level, BathSpoutBlockEntity bath, BlockPos cell) {
+        var shape = bath.shape();
+        return !bath.isRemoved() && shape.whole() && shape.bounds().contains(cell.getCenter())
+            && cell.getY() <= shape.columns().getFirst().getY()
+            && shape.contains(cell.getX(), cell.getZ()) && shape.bottomY(cell) <= cell.getY()
+            && shape.loaded(level);
+    }
+
+    /** Prefer an existing bath (including a two-deep one) before claiming an empty depression. */
+    static BathSpoutBlockEntity basin(ServerLevel level, BlockPos cell, boolean create) {
+        if (!level.hasChunkAt(cell)) {
+            return null;
+        }
+        if (create && level.getBlockEntity(cell) instanceof BathSpoutBlockEntity bath) {
+            return bath.shape().whole() && bath.shape().loaded(level) ? bath : null;
+        }
+        var existing = existing(level, cell, create);
+        if (existing != null || !create || !level.getBlockState(cell).isAir()) {
+            return existing;
+        }
+        if (level.getBlockState(cell.above()).isAir()) {
             var upper = find(level, cell.above(), true);
             if (upper != null) {
                 return upper;
             }
         }
-        return find(level, cell, create);
+        return claim(level, cell);
     }
 
     private static BathSpoutBlockEntity find(ServerLevel level, BlockPos cell, boolean create) {
+        var existing = existing(level, cell, create);
+        return existing != null || !create ? existing : claim(level, cell);
+    }
+
+    private static BathSpoutBlockEntity claim(ServerLevel level, BlockPos cell) {
         // An unbroken straight path out of the allowed footprint already proves a leak.
         // Avoid flooding hundreds of empty cells above every shallow waterfall basin.
         var probe = cell.mutable();
@@ -126,8 +185,8 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
                 }
                 BlockState state = level.getBlockState(next);
                 if (BathShape.spout(state)) {
-                    if (level.getBlockEntity(next) instanceof BathSpoutBlockEntity bath && bath.shape().whole()
-                        && bath.shape().contains(cell.getX(), cell.getZ())) {
+                    // A controller may have been surveyed since a cached miss.
+                    if (level.getBlockEntity(next) instanceof BathSpoutBlockEntity bath && contains(level, bath, cell)) {
                         return bath;
                     }
                     return null;
@@ -145,7 +204,7 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
                 }
             }
         }
-        if (!create || !BathShape.depression(level, cell).whole()) {
+        if (!BathShape.depression(level, cell).whole()) {
             return null;
         }
         // The controller occupies an air cell and renders the same surface as a constructed bath.
@@ -153,6 +212,7 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
             && level.getBlockEntity(cell) instanceof BathSpoutBlockEntity bath) {
             bath.refreshShape();
             if (bath.shape().whole()) {
+                LOOKUPS.get(level).put(cell.immutable(), new Lookup(bath.getBlockPos(), 0));
                 return bath;
             }
             level.removeBlock(cell, false);

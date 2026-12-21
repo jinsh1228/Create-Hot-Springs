@@ -314,6 +314,62 @@ public class FlowGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "gravity_gate_natural")
+    public static void gateDrawsFromWideNaturalShore(GameTestHelper h) {
+        // A manually shaped lake wider than the constructed bath limit, with its vent
+        // at the opposite end and an irregular, supported sand shore beside the gate.
+        for (int x = -4; x <= 15; x++) {
+            for (int z = 0; z <= 4; z++) {
+                var cell = new BlockPos(x, 2, z);
+                boolean rim = x == -4 || x == 15 || z == 0 || z == 4 || x == 14 && z == 3;
+                h.setBlock(cell.below(2), Blocks.STONE);
+                h.setBlock(cell.below(), x == 5 && z == 2 ? Blocks.AIR : Blocks.STONE);
+                h.setBlock(cell, rim ? Blocks.STONE : Blocks.AIR);
+            }
+        }
+        h.setBlock(new BlockPos(14, 2, 0), Blocks.SAND);
+        var vent = new BlockPos(-4, 2, 2);
+        h.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState()
+            .setValue(net.createhotsprings.bath.BathSpoutBlock.FACING, Direction.EAST));
+        var gate = new BlockPos(15, 2, 2);
+        h.setBlock(gate, HSBlocks.SLUICE_GATE.get().defaultBlockState()
+            .setValue(ChannelBlock.FACING, Direction.EAST));
+        var first = flume(h, gate.east(), Direction.WEST, 0);
+        h.setBlock(gate.east(2), Blocks.STONE);
+        var dryGate = new BlockPos(14, 2, 4);
+        h.setBlock(dryGate, HSBlocks.SLUICE_GATE.get().defaultBlockState()
+            .setValue(ChannelBlock.FACING, Direction.SOUTH).setValue(ChannelBlock.OPENING, 4));
+        var dryTrough = flume(h, dryGate.south(), Direction.SOUTH, 0);
+        h.setBlock(dryGate.south(2), Blocks.STONE);
+        var lake = (BathSpoutBlockEntity) h.getBlockEntity(vent);
+        lake.refreshShape();
+        h.assertTrue(lake.shape().whole() && lake.shape().bounds().getXsize() > 16 && lake.shape().depth() == 2,
+            "A wide, stepped natural lake is a single bath");
+        lake.pour(BathGameTests.water(lake.shape().capacity(), 343.15), FluidAction.EXECUTE);
+        long drained = lake.ledger().drained();
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(lake.ledger().drained() == drained && dryTrough.amount() == 0,
+                "Closed gate and a gate outside the surveyed footprint retain the lake");
+            h.setBlock(gate, h.getBlockState(gate).setValue(ChannelBlock.OPENING, 4));
+            h.runAfterDelay(20, () -> {
+                h.assertTrue(first.amount() == 0 && lake.ledger().drained() == drained,
+                    "A reversed level flume rejects the gate's outlet");
+                h.setBlock(gate.east(), h.getBlockState(gate.east()).setValue(ChannelBlock.FACING, Direction.EAST));
+                h.runAfterDelay(40, () -> {
+                    var trough = (ChannelEntity) h.getBlockEntity(gate.east());
+                    h.assertTrue(trough.amount() == 160 && lake.ledger().drained() - drained == trough.amount(),
+                        "The open gate supplies an ordinary straight flume at 4 mB/tick with no loss");
+                    trough.toggleConnection(Direction.WEST);
+                    h.runAfterDelay(20, () -> {
+                        h.assertTrue(trough.amount() == 160 && dryTrough.amount() == 0 && lake.ledger().drained() - drained == 160,
+                            "Cutting the inlet stops the gate without draining the lake");
+                        h.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     @GameTest(template = "empty", batch = "gravity_drop")
     public static void waterfallFindsTroughAndCreatesPool(GameTestHelper h) {
         for (int x = 5; x <= 9; x++) {

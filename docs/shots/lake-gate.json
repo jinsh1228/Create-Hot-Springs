@@ -1,0 +1,51 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "alpine": true,
+    "radius": 48,
+    "center": [
+      -9,
+      -11
+    ]
+  },
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p -1669 154 -2008"
+  ],
+  "setupWait": 230,
+  "shots": [
+    {
+      "name": "arrival",
+      "poolCamera": [
+        0,
+        18,
+        1,
+        0,
+        35
+      ],
+      "wait": 70,
+      "width": 1080
+    },
+    {
+      "name": "lake-gate-closed",
+      "lakeGate": 0,
+      "commandWait": 135,
+      "wait": 35,
+      "width": 960,
+      "output": "docs/images/lake-gate-closed.png"
+    },
+    {
+      "name": "lake-gate-open",
+      "lakeGate": 4,
+      "commandWait": 135,
+      "wait": 35,
+      "width": 960,
+      "output": "docs/images/lake-gate-open.png"
+    }
+  ]
+}

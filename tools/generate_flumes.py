@@ -20,7 +20,7 @@ TEXTURES = {
 
 # The woods a flume is built from: vanilla texture names (planks, stripped log side, stripped log end, unstripped log side), the planks and slab
 # items of the recipe, and the flat colours of the art previews. Spruce is the original flume and keeps the plain ids; the others are prefixed
-# (birch_flume ...). The last texture is the inlay (arrows, straps, lid battens): the log's bark, except for acacia, whose grey bark would read as
+# (birch_flume ...). The last texture is for straps and lid battens: the log's bark, except for acacia, whose grey bark would read as
 # metal, so it takes the brown end grain. Keep the list in step with FlumeWood.java.
 WOODS = {
     'spruce': ('spruce_planks', 'stripped_spruce_log', 'stripped_spruce_log_top', 'spruce_log', None),
@@ -63,25 +63,19 @@ def box(elements, start, end, material, **faces):
     return elements[-1]
 
 
-def arrow(elements, direction):
-    # Eight pixels of unstripped log are inlaid to point toward each outlet; leave the junction clear.
-    pixels = [(7, 4), (8, 4), (6, 5), (9, 5), (7, 5), (8, 5), (7, 6), (8, 6)]
-    for x, z in pixels:
-        if direction == 'west':
-            x, z = z, 15 - x
-        elif direction == 'east':
-            x, z = 15 - z, x
-        box(elements, (x, 2, z), (x + 1, 2.0625, z + 1), 'bark')
-
-
 OPENINGS = ('open_front', 'open_back', 'incoming_left', 'incoming_right')
 
 
-def flume(mask):
+def flume_floor():
     elements = []
-    # A square floor and four solid corner posts give every mouth the same
-    # ten-pixel clear width, including at a bend or four-way junction.
     box(elements, (0, 0, 0), (16, 2, 16), 'planks')
+    return elements
+
+
+def flume_walls(mask):
+    elements = []
+    # Four solid corner posts give every mouth the same ten-pixel clear width,
+    # including at a bend or four-way junction.
     for x in (0, 13):
         for z in (0, 13):
             box(elements, (x, 2, z), (x + 3, 9, z + 3), 'wood', up='end')
@@ -90,17 +84,6 @@ def flume(mask):
             ((0, 2, 3), (3, 9, 13)), ((13, 2, 3), (16, 9, 13)))):
         if not mask & (1 << bit):
             box(elements, start, end, 'wood', up='end')
-    return elements
-
-
-def arrows(outlets):
-    """The inlay that points to each outlet; outlets is a mask of the ports the flume sends water out by: 1 front, 2 left, 4 right."""
-    elements = []
-    for direction, enabled in (
-            ('north', outlets & 1), ('west', outlets & 2),
-            ('east', outlets & 4)):
-        if enabled:
-            arrow(elements, direction)
     return elements
 
 
@@ -278,24 +261,21 @@ def model_entry(name, angle):
 
 
 def generate_straight():
-    parts = []
+    floor = flume_floor()
+    write_model('flume', 'flume_floor', floor, 'wood')
+    # The floor is always baked without a Y rotation, so its grain runs
+    # along the same world axis even when the walls turn with the facing.
+    parts = [{'apply': model_entry('flume_floor', 0)}]
     for mask in range(16):
         name = f'flume_mask_{mask}'
-        elements = flume(mask)
-        write_model('flume', name, elements, 'wood')
-        preview(ART / 'flume' / (name + '.png'), elements)
+        walls = flume_walls(mask)
+        write_model('flume', name, walls, 'wood')
+        preview(ART / 'flume' / (name + '.png'), floor + walls)
         for facing, angle in DIRECTIONS.items():
             parts.append({'when': {'facing': facing, **opening_states(mask, OPENINGS)},
                           'apply': model_entry(name, angle)})
-    for branch in range(8):
-        name = f'flume_arrow_{branch}'
-        elements = arrows(branch)
-        write_model('flume', name, elements, 'wood')
-        for facing, angle in DIRECTIONS.items():
-            parts.append({'when': {'facing': facing, 'branch': str(branch)},
-                          'apply': model_entry(name, angle)})
-    # The inventory shows an open, straight trough with its direction inlay.
-    elements = flume(3) + arrows(1)
+    # The inventory shows an open, straight trough.
+    elements = floor + flume_walls(3)
     write_model('flume', 'flume', elements, 'wood')
     preview(ART / 'flume/flume.png', elements)
     dump(ASSETS / 'blockstates/flume.json', {'multipart': parts})
@@ -390,7 +370,7 @@ def generate_wood(wood):
     # The art record shows each wood's flume in flat colours of that wood.
     saved = {key: PALETTE[key] for key in ('planks', 'wood', 'end', 'bark')}
     PALETTE.update(dict(zip(('planks', 'wood', 'end', 'bark'), colors)))
-    preview(ART / 'flume' / f'{wood}_flume.png', flume(3) + arrows(1))
+    preview(ART / 'flume' / f'{wood}_flume.png', flume_floor() + flume_walls(3))
     PALETTE.update(saved)
 
 
