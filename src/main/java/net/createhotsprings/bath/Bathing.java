@@ -1,6 +1,7 @@
 package net.createhotsprings.bath;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -274,7 +275,7 @@ public final class Bathing {
             finish(player, state);
         }
         if (state.soakTicks == 0) {
-            getIn(player, conditions);
+            getIn(player, conditions, foot);
         }
         int before = state.soakTicks;
         state.soakTicks += ticks;
@@ -314,11 +315,19 @@ public final class Bathing {
         }
     }
 
-    /** Getting into sulfur or acidic water clears poison; sulfur water clears withering too. Rotten water poisons and sickens. */
-    private static void getIn(Player player, Conditions conditions) {
+    /** Getting into a bath clears every harmful effect (a foot bath only poison and wither in the right water); sulfur water clears withering too. Rotten water poisons and sickens. */
+    private static void getIn(Player player, Conditions conditions, boolean foot) {
         if (conditions.rotten()) {
             rot(player);
             return;
+        }
+        if (!foot) {
+            // Getting into the water of a bath washes every harmful effect away.
+            for (var effect : List.copyOf(player.getActiveEffects())) {
+                if (effect.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+                    player.removeEffect(effect.getEffect());
+                }
+            }
         }
         if (conditions.has(SpringType.ACIDIC) || conditions.has(SpringType.SULFUR)) {
             player.removeEffect(MobEffects.POISON);
