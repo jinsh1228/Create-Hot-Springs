@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ChannelEffects {
@@ -36,7 +37,7 @@ public final class ChannelEffects {
 
     @FunctionalInterface
     public interface Audio {
-        void emit(Level level, BlockPos pos, WaterSound kind, float rate, float drop);
+        void emit(Level level, Vec3 pos, WaterSound kind, float rate, float drop);
     }
 
     public static Audio audio = (level, pos, kind, rate, drop) -> { };
@@ -144,7 +145,7 @@ public final class ChannelEffects {
             mist(level, BlockPos.containing(cx, surface, cz), surface, nozzle.kelvin(), .18, rng);
         }
         if (now % 4 == 0) {
-            audio.emit(level, BlockPos.containing(cx, surface, cz), WaterSound.SHOWER,
+            audio.emit(level, new Vec3(cx, surface + .04, cz), WaterSound.SHOWER,
                 nozzle.flow() / (float) NozzleEntity.INTERVAL, (float)(pos.getY() + .22 - surface));
         }
     }
@@ -177,7 +178,7 @@ public final class ChannelEffects {
                     side.getStepX() * out, .07 + rng.nextDouble() * .19, side.getStepZ() * out);
             }
             if (now % 4 == 0 && distance <= 256) {
-                audio.emit(level, pos, WaterSound.FALL, spill / (float) ChannelEntity.INTERVAL, .45f);
+                audio.emit(level, Vec3.atBottomCenterOf(pos).add(0, .59 + channel.outletOffset(), 0), WaterSound.FALL, spill / (float) ChannelEntity.INTERVAL, .45f);
             }
         }
         if (channel.flow() == 0) {
@@ -189,7 +190,7 @@ public final class ChannelEffects {
             if (FlumePorts.open(channel.getBlockState(), 1 << i) && channel.fall(i) >= 0) outlets++;
         }
         if (now % 4 == 0 && distance <= 256) {
-            audio.emit(level, pos, WaterSound.STREAM, rate * (channel.covered() ? .18f : 1),
+            audio.emit(level, Vec3.atBottomCenterOf(pos).add(0, .48 + (channel.inletOffset() + channel.outletOffset()) / 2, 0), WaterSound.STREAM, rate * (channel.covered() ? .18f : 1),
                 Math.abs(channel.inletOffset() - channel.outletOffset()));
         }
         for (int i = 0; i < 3; i++) {
@@ -212,7 +213,7 @@ public final class ChannelEffects {
                 }
                 var rng = level.random;
                 if (now % 4 == 0 && range <= 256) {
-                    audio.emit(level, BlockPos.containing(hit.getX(), surface, hit.getZ()), WaterSound.FALL,
+                    audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
                         rate / Math.max(1, outlets), channel.fall(i));
                 }
                 int spray = sprayCount(channel.flow(), channel.fall(i));

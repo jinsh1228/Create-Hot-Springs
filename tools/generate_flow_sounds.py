@@ -1,6 +1,6 @@
 """Generate field-recording-based seamless water ambience and individual water drops.
 
-Usage: python3 tools/generate_flow_sounds.py /path/to/stream-waterfall.zip
+Usage: python3 tools/generate_flow_sounds.py /path/to/stream-waterfall.zip /path/to/atmosbasement.mp3_.flac
 Requires NumPy, SciPy and libsndfile with Ogg Vorbis and MP3 support.
 All stochastic sources are seeded. Loop textures are synthesized on a circular
 timeline, including transients that cross the boundary.
@@ -196,20 +196,26 @@ def make_loop(rng, profile):
     return samples * TARGET_RMS / rms(samples)
 
 
-def make_drip(rng, frequency, decay, duration, splash_level):
-    """One impact, its trapped air resonance, and a short wet surface tail."""
-    samples = np.zeros(round(duration * RATE))
-    start = round(0.012 * RATE)
-    impact = spray(rng, 0.020, 1400, 13500, attack=0.00035)
-    samples[start:start + len(impact)] += 0.43 * impact
-    start += round(rng.uniform(0.001, 0.004) * RATE)
-    resonance = bubble(rng, frequency, decay, rng.uniform(-0.16, 0.1))
-    samples[start:start + len(resonance)] += resonance
-    start += round(rng.uniform(0.004, 0.012) * RATE)
-    splash = spray(rng, duration * 0.46, 450, 8500, attack=0.002)
-    samples[start:start + len(splash)] += splash_level * splash
-    samples *= 0.61 / np.max(np.abs(samples))
-    return samples
+def recorded_drips(path):
+    """Independent.nu, Dripping Water Loop (CC0). See WATER-SOUNDS.txt."""
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == "247c0ef181c8ba8d190a6194f6ea02d9defb23b70194c52c7f9187b5b7b1cc61"
+    info = Info()
+    handle = lib.sf_open(str(path).encode(), 0x10, c.byref(info))
+    assert handle and info.channels == 2 and info.samplerate == RATE
+    try:
+        raw = np.empty((info.frames, 2), np.float32)
+        assert lib.sf_readf_float(handle, raw.ctypes.data_as(c.POINTER(c.c_float)), len(raw)) == len(raw)
+    finally:
+        lib.sf_close(handle)
+    # Remove basement rumble; preserve the original pitch and splash transients.
+    water = signal.sosfilt(signal.butter(2, 160, fs=RATE, btype="highpass", output="sos"), raw.mean(axis=1))
+    for peak, duration, gain in [(5.56, .32, .61), (6.44, .26, .53), (9.56, .37, .64), (17.57, .31, .57)]:
+        start = round((peak - .035) * RATE)
+        drop = water[start:start + round(duration * RATE)].copy()
+        drop[:882] *= np.linspace(0, 1, 882) ** 2
+        drop[-4410:] *= np.linspace(1, 0, 4410) ** 2
+        drop = np.tanh(drop * 2.8 / np.max(np.abs(drop)))
+        yield drop * gain / np.max(np.abs(drop))
 
 
 def preview_clip(samples, fade_seconds):
@@ -297,8 +303,13 @@ def demo(stems, drops):
         parts.extend([drop, np.zeros(RATE - len(drop))])
     samples = np.concatenate(parts).astype(np.float32)
     PREVIEW.parent.mkdir(exist_ok=True)
+    write_mp3(PREVIEW, samples)
+    write_mp3(PREVIEW.with_name("drips.mp3"), samples[25 * RATE:])
+
+
+def write_mp3(path, samples):
     info = Info(0, RATE, 1, 0x230082, 0, 0)  # MPEG Layer III
-    handle = lib.sf_open(str(PREVIEW).encode(), 0x20, c.byref(info))
+    handle = lib.sf_open(str(path).encode(), 0x20, c.byref(info))
     assert handle
     try:
         assert lib.sf_writef_float(handle, samples.ctypes.data_as(c.POINTER(c.c_float)), len(samples)) == len(samples)
@@ -308,26 +319,26 @@ def demo(stems, drops):
 
 def main():
     ROOT.mkdir(parents=True, exist_ok=True)
-    path = Path(sys.argv[1])
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == "71d64573330b49de83e648ca86331d38f5b7147f75873708495e2fffb01f9ac3"
-    archive = zipfile.ZipFile(path)
-    stems, drips = [], []
-    for seed, (name, profile) in enumerate(PROFILES.items(), 3801):
-        samples = mix_field(archive, name, make_loop(np.random.default_rng(seed), profile))
-        path = ROOT / f"{name}.ogg"
-        write_ogg(path, samples)
-        decoded = verify(path, len(samples), loop=True)
-        stems.append(decoded)
-
-    drops = [(920, 0.018, 0.31, 0.20), (1580, 0.012, 0.25, 0.14),
-             (590, 0.026, 0.38, 0.26), (2170, 0.009, 0.23, 0.19)]
-    for number, parameters in enumerate(drops, 1):
-        samples = make_drip(np.random.default_rng(5100 + number), *parameters)
+    if sys.argv[1] == "--drips-only":
+        stems = [read_ogg(ROOT / f"{name}.ogg") for name in PROFILES]
+    else:
+        path = Path(sys.argv[1])
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == "71d64573330b49de83e648ca86331d38f5b7147f75873708495e2fffb01f9ac3"
+        archive = zipfile.ZipFile(path)
+        stems = []
+        for seed, (name, profile) in enumerate(PROFILES.items(), 3801):
+            samples = mix_field(archive, name, make_loop(np.random.default_rng(seed), profile))
+            path = ROOT / f"{name}.ogg"
+            write_ogg(path, samples)
+            decoded = verify(path, len(samples), loop=True)
+            stems.append(decoded)
+        archive.close()
+    drips = []
+    for number, samples in enumerate(recorded_drips(Path(sys.argv[2])), 1):
         path = ROOT / f"drip_{number}.ogg"
         write_ogg(path, samples)
         decoded = verify(path, len(samples), loop=False)
         drips.append(decoded)
-    archive.close()
     demo(stems, drips)
 
 
