@@ -41,11 +41,11 @@ public final class MeterPonderScenes {
         scene.idle(130);
         scene.overlay().showControls(water, Pointing.DOWN, 100).rightClick().withItem(new ItemStack(HSItems.NOTICE_BOARD.get()));
         scene.overlay().showText(130)
-            .text("Keep a blank Notice Board in your off hand and right-click the water with the Spring Analyzer to print a report.")
+            .text("Keep a blank board in your off hand and right-click the water with the Spring Analyzer to print a report. The board you hold sets the size: the Notice Board and Report Board print 2×1, the Large Report Board 4×2, the Portrait Analysis Board 2×3 and the Large Portrait Analysis Board 3×4.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(120)
-            .text("Right-click for a 2×1 report or sneak and right-click for 4×2. Hang it from the bottom left to read all details on the wall.")
+            .text("Hang the board from the bottom left to read all the details on the wall.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showControls(water, Pointing.DOWN, 100).rightClick()
@@ -60,11 +60,6 @@ public final class MeterPonderScenes {
             .text("Right-click with any of the 16 dyes to change just the lettering. Black is the default.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(140);
-        scene.overlay().showControls(water, Pointing.DOWN, 110).rightClick().withItem(new ItemStack(HSItems.NOTICE_BOARD.get()));
-        scene.overlay().showText(150)
-            .text("Hold a printed report in your main hand and right-click the air to switch between landscape and portrait (2×3 or 3×4).")
-            .pointAt(water).placeNearTarget().attachKeyFrame();
-        scene.idle(160);
         scene.markAsFinished();
     }
 }

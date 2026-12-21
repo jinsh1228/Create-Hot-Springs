@@ -1,0 +1,63 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [],
+  "setup": [],
+  "shots": [
+    {
+      "name": "ponder-paddle",
+      "ponder": {
+        "id": "create_hot_springs:flume_paddle",
+        "time": 440
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-paddle.png",
+      "width": 850
+    },
+    {
+      "name": "ponder-flume-fittings",
+      "ponder": {
+        "id": "create_hot_springs:flume_support",
+        "time": 300
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-flume-fittings.png",
+      "width": 850
+    },
+    {
+      "name": "ponder-artesian-well",
+      "ponder": {
+        "id": "create_hot_springs:artesian_well",
+        "time": 300
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-artesian-well.png",
+      "width": 850
+    },
+    {
+      "name": "ponder-herbs",
+      "ponder": {
+        "id": "create_hot_springs:herb_bag",
+        "time": 330
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-herbs.png",
+      "width": 850
+    },
+    {
+      "name": "ponder-well-handle",
+      "ponder": {
+        "id": "create_hot_springs:well_handle",
+        "time": 640
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-well-handle.png",
+      "width": 850
+    }
+  ]
+}

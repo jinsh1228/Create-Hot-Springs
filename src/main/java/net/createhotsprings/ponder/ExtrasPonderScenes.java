@@ -322,4 +322,31 @@ public final class ExtrasPonderScenes {
         scene.idle(50);
         scene.markAsFinished();
     }
+
+    public static void herbs(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("bath_herbs", "Herb baths and yunohana paste");
+        showBath(scene, util);
+        pour(scene, 9000, 314.15);
+        scene.idle(10);
+        var bag = new BlockPos(5, 2, 4);
+        scene.world().setBlock(bag, HSBlocks.HERB_BAG.get().defaultBlockState(), false);
+        scene.world().showSection(util.select().position(bag), Direction.DOWN);
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, BathSpoutBlockEntity::refreshShape);
+        scene.overlay().showText(130)
+            .text("Craft a Herb Bag from string, white wool, a fern and a dandelion, and set it on the floor inside a bath of spring water. One bag scents the whole bath; green particles show it works. Break it to take it back.")
+            .pointAt(util.vector().topOf(bag)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(120)
+            .text("Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs within ten blocks.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 50).rightClick()
+            .withItem(new ItemStack(HSItems.YUNOHANA_PASTE.get()));
+        scene.overlay().showText(130)
+            .text("Yunohana Paste, crafted from a yunohana, a honey bottle and a clay ball, is used on its own in the air: it goes on your face for ten minutes of Radiant Skin.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.markAsFinished();
+    }
 }

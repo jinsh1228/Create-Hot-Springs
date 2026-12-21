@@ -176,6 +176,26 @@ def natural_pool():
     return s
 
 
+def artesian_well():
+    """A natural artesian well: the pool of natural_pool in stone bricks, with the stone head of the well standing over the spring vent."""
+    s = Structure(7, 3, 7)
+    for x in range(7):
+        for z in range(7):
+            inside = 2 <= x <= 4 and 2 <= z <= 4
+            s.block(x, 0, z, "minecraft:stone_bricks" if inside else "minecraft:grass_block", **({} if inside else {"snowy": "false"}))
+    rim = ["minecraft:stone_bricks", "minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks"]
+    for x in range(1, 6):
+        for z in range(1, 6):
+            if 2 <= x <= 4 and 2 <= z <= 4:
+                continue
+            if (x, z) == (1, 3):
+                s.block(x, 1, z, "create_hot_springs:spring_vent", facing="east")
+                s.block(x, 2, z, "create_hot_springs:artesian_well")
+            else:
+                s.block(x, 1, z, rim[(x * 3 + z * 5) % len(rim)])
+    return s
+
+
 def hydrothermal_vent():
     """A rocky submarine chimney, with the surrounding water cut away on the viewer's side."""
     s = Structure(7, 5, 7)
@@ -253,19 +273,6 @@ def slopes():
     return s
 
 
-def pressure():
-    s = Structure(7, 6, 7)
-    for x in range(7):
-        for z in range(7):
-            s.block(x, 0, z, "minecraft:bedrock")
-    for y in range(1, 4):
-        s.block(1, y, 3, "minecraft:lightning_rod", facing="up", powered="false", waterlogged="false")
-    s.block(1, 4, 3, "create_hot_springs:wellhead")
-    for x in (2, 3, 4):
-        s.block(x, 4, 3, "create_hot_springs:flume", open_front=str(x != 4).lower(), open_back="true", facing="east", branch="1" if x != 4 else "0")
-    s.block(5, 1, 3, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="1")
-    return s
-
 
 def bath_boiler():
     """The 3x3 bath of the bath storyboard raised two blocks on a stone brick plinth, with the spout in its west rim. In the west face of the
@@ -340,7 +347,7 @@ def timber():
     return s
 
 
-STORYBOARDS = {"timber": timber, "meters": natural_pool, "ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():
