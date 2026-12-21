@@ -483,12 +483,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             int shift = (int) (h * 31) % perTile;
             var a = laneSection(section(0, y, reach, grade, bend, width), 0, centre, fraction, thin, h);
             int colorA = aerated(color, 0, arc);
-            int edgeA = aerated(color, 1.5f, arc);
             for (int i = 1; i <= steps; i++) {
                 float along = (float) i / steps;
                 var b = laneSection(section(along, y, reach, grade, bend, width), along, centre, fraction, thin, h);
                 int colorB = aerated(color, along * arc, arc);
-                int edgeB = aerated(color, along * arc + 1.5f, arc);
                 int j = (i - 1 + shift) % perTile;
                 // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
                 float v = Mth.lerp(j / (float) perTile, 1 - 1 / 32f, 1 / 32f);
@@ -497,15 +495,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 strip(p, out, water, light, colorA, colorB, a, b, 1, 0, 1, -2, v, next);
                 strip(p, out, water, light, colorA, colorB, a, b, 1, -2, -1, -2, v, next);
                 strip(p, out, water, light, colorA, colorB, a, b, -1, -2, -1, 0, v, next);
-                if (lane == 0) {
-                    strip(p, out, foam, light, edgeA, edgeB, a, b, -.98f, .05f, -.8f, .05f, v, next);
-                }
-                if (lane == lanes - 1) {
-                    strip(p, out, foam, light, edgeA, edgeB, a, b, .8f, .05f, .98f, .05f, v, next);
-                }
                 a = b;
                 colorA = colorB;
-                edgeA = edgeB;
             }
         }
     }
@@ -515,7 +506,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
      * different depths and fan out sideways as they fall, so the stream has a body and ragged edges and does not read as one slab.
      */
     private static Section laneSection(Section s, float t, float centre, float fraction, float thin, float h) {
-        float depth = (Mth.frac(h * 13.1f) - .5f) * (.2f + .5f * t);
+        float depth = (Mth.frac(h * 13.1f) - .5f) * (.1f + .26f * t);
         float lift = (Mth.frac(h * 5.7f) - .5f) * .05f * t;
         float fan = 1 + .45f * t;
         return new Section(s.x() + centre * s.w() * fan, s.y() + lift, s.z() + depth, s.w() * fraction * fan, s.dy() * thin, s.dz() * thin);
