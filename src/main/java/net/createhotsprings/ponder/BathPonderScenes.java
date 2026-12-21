@@ -109,6 +109,15 @@ public final class BathPonderScenes {
             .text("Overflow only keeps the bath full while fresh water runs through it: what a full bath overflows comes out of the drain. Without one it runs over the rim.")
             .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
+        // Pour on into the full bath: with no drain taking it, the surplus runs over the rim and spreads over the floor.
+        pour(scene, 9000);
+        scene.overlay().showText(130)
+            .text("With no drain to take it, what a full bath cannot hold runs over the rim and spreads over the floor in a thin, rippling film that comes and goes. It also rounds the corners.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        for (int i = 0; i < 26; i++) {
+            pour(scene, 60);
+            scene.idle(5);
+        }
         scene.overlay().showText(110)
             .text("A broken rim keeps the water until it is mended, but breaking the spout loses it.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();

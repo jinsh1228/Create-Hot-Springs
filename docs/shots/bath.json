@@ -143,6 +143,17 @@
       "keys": [
         68
       ]
+    },
+    {
+      "name": "ponder-bath-spill",
+      "ponder": {
+        "id": "create_hot_springs:bath_spout",
+        "time": 880
+      },
+      "wait": 40,
+      "output": "docs/images/ponder-bath-spill.png",
+      "width": 800,
+      "openWait": 40
     }
   ]
 }
