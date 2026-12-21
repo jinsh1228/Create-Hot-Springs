@@ -25,21 +25,24 @@ for i in range(4):
     img.save(root / f'textures/particle/{name}.png')
 (root / 'particles/steam.json').write_text(json.dumps({'textures': textures}, indent=2) + '\n')
 
-# A 16x16 tile of aerated ribbons. A descending loop keeps motion continuous between UV tiles.
+# One block of falling water: vertical streaks that repeat seamlessly top to bottom (each column loops a whole number of times), then four
+# frames scrolled down four pixels apiece, so the animation is a fast, steady fall and not a slow wobble.
 tile = Image.new('RGBA', (16, 16))
 rng = random.Random(951)
+cycles = [1, 2, 4, 2, 1, 4, 2, 1, 2, 4, 1, 2, 4, 2, 1, 2]
+phase = [rng.random() for _ in range(16)]
 for x in range(16):
     for y in range(16):
-        warp = .62 * math.sin(y * math.pi / 8 + x * .45)
-        shine = .5 + .5 * math.sin((x + warp) * 2.36)
-        froth = min(1, .26 * rng.random() + .55 * shine ** 3 + .24 * (x % 5 == 2))
+        streak = .5 + .5 * math.sin(2 * math.pi * (cycles[x] * y / 16 + phase[x]))
+        shine = .5 + .5 * math.sin(x * 2.36)
+        froth = min(1, .16 * rng.random() + .5 * streak ** 3 + .3 * shine ** 3 + .14 * (x % 5 == 2))
         # Neutral luminance only. Colour comes from the actual mineral analysis, including dilution.
-        value = int(157 + 98*froth)
-        tile.putpixel((x, y), (value, value, value, int(210 + 45*froth)))
-strip = Image.new('RGBA', (16, 256))
+        value = int(165 + 90 * froth)
+        tile.putpixel((x, y), (value, value, value, int(218 + 37 * froth)))
+strip = Image.new('RGBA', (16, 64))
 from PIL import ImageChops
-for i in range(16):
-    strip.paste(ImageChops.offset(tile, 0, -i), (0, 16 * i))
+for i in range(4):
+    strip.paste(ImageChops.offset(tile, 0, 4 * i), (0, 16 * i))
 path = root / 'textures/block/thermal_cascade.png'
 strip.save(path)
 path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"interpolate":true}}\n')
