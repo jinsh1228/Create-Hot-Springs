@@ -52,7 +52,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float time = (channel.getLevel().getGameTime() % 2000 + partial) / 20f;
         float width = width(channel);
         float y = depth(channel);
-        int color = channel.waterColor();
+        int color = churned(channel.waterColor(), channel.flow(), channel.grade());
         pose.pushPose();
         pose.translate(.5, 0, .5);
         if (channel.slope()) {
@@ -464,30 +464,84 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float reach = Math.min(.88f, (.27f + .042f * Mth.sqrt(flow)) * Mth.sqrt(height)) / (1 + .48f * grade);
         reach = Math.min(reach, height / (grade + .1f));
         float bend = height - grade * reach;
-        impact(p, out, foam, light, color, bottom, -.5f - reach, time, flow, height);
+        impact(p, out, foam, light, aerated(color, 9, 9), bottom, -.5f - reach, time, flow, height);
         // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
         // tiles covers the stream, so no tile is cut short and no seam shows between them.
         float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;
         int tiles = Mth.clamp(Math.round(arc), 1, 140);
         int perTile = 4;
-        // The edges are a lighter shade of the water's own colour, never plain white.
-        int edge = (Math.min(255, ((color >> 16 & 255) + 255 * 2) / 3) << 16) | (Math.min(255, ((color >> 8 & 255) + 255 * 2) / 3) << 8)
-            | Math.min(255, ((color & 255) + 255 * 2) / 3) | (112 << 24);
-        var a = section(0, y, reach, grade, bend, width);
-        for (int i = 1; i <= tiles * perTile; i++) {
-            var b = section((float) i / (tiles * perTile), y, reach, grade, bend, width);
-            int j = (i - 1) % perTile;
-            // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
-            float v = Mth.lerp(j / (float) perTile, 1 - 1 / 32f, 1 / 32f);
-            float next = Mth.lerp((j + 1) / (float) perTile, 1 - 1 / 32f, 1 / 32f);
-            strip(p, out, water, light, color, a, b, -1, 0, 1, 0, v, next);
-            strip(p, out, water, light, color, a, b, 1, 0, 1, -2, v, next);
-            strip(p, out, water, light, color, a, b, 1, -2, -1, -2, v, next);
-            strip(p, out, water, light, color, a, b, -1, -2, -1, 0, v, next);
-            strip(p, out, foam, light, edge, a, b, -.98f, .05f, -.8f, .05f, v, next);
-            strip(p, out, foam, light, edge, a, b, .8f, .05f, .98f, .05f, v, next);
-            a = b;
+        int steps = tiles * perTile;
+        // Falling water takes in air: it leaves the lip as clear, tinted water and turns milky white within a few blocks of fall.
+        // A fall is not one slab: it is several thin strands side by side. Each strand has its own width, thinness and phase in the texture's
+        // scroll, so the streaks run out of step and the strands overlap here and leave a gap there.
+        int lanes = Mth.clamp(Math.round(width * 2 * 12), 4, 12);
+        for (int lane = 0; lane < lanes; lane++) {
+            float h = Mth.frac(Mth.sin(lane * 12.9898f + 3.7f) * 43758.55f);
+            float centre = ((lane + .5f) / lanes * 2 - 1) * .9f;
+            float fraction = 2f / lanes * (.62f + .75f * h);
+            float thin = .28f + .22f * Mth.frac(h * 7.3f);
+            int shift = (int) (h * 31) % perTile;
+            var a = laneSection(section(0, y, reach, grade, bend, width), 0, centre, fraction, thin, h);
+            int colorA = aerated(color, 0, arc);
+            int edgeA = aerated(color, 1.5f, arc);
+            for (int i = 1; i <= steps; i++) {
+                float along = (float) i / steps;
+                var b = laneSection(section(along, y, reach, grade, bend, width), along, centre, fraction, thin, h);
+                int colorB = aerated(color, along * arc, arc);
+                int edgeB = aerated(color, along * arc + 1.5f, arc);
+                int j = (i - 1 + shift) % perTile;
+                // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
+                float v = Mth.lerp(j / (float) perTile, 1 - 1 / 32f, 1 / 32f);
+                float next = Mth.lerp((j + 1) / (float) perTile, 1 - 1 / 32f, 1 / 32f);
+                strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, next);
+                strip(p, out, water, light, colorA, colorB, a, b, 1, 0, 1, -2, v, next);
+                strip(p, out, water, light, colorA, colorB, a, b, 1, -2, -1, -2, v, next);
+                strip(p, out, water, light, colorA, colorB, a, b, -1, -2, -1, 0, v, next);
+                if (lane == 0) {
+                    strip(p, out, foam, light, edgeA, edgeB, a, b, -.98f, .05f, -.8f, .05f, v, next);
+                }
+                if (lane == lanes - 1) {
+                    strip(p, out, foam, light, edgeA, edgeB, a, b, .8f, .05f, .98f, .05f, v, next);
+                }
+                a = b;
+                colorA = colorB;
+                edgeA = edgeB;
+            }
         }
+    }
+
+    /**
+     * One strand of the sheet: centred a fraction of the way across it, a fraction of its width, and thinner than the sheet. Strands sit at
+     * different depths and fan out sideways as they fall, so the stream has a body and ragged edges and does not read as one slab.
+     */
+    private static Section laneSection(Section s, float t, float centre, float fraction, float thin, float h) {
+        float depth = (Mth.frac(h * 13.1f) - .5f) * (.2f + .5f * t);
+        float lift = (Mth.frac(h * 5.7f) - .5f) * .05f * t;
+        float fan = 1 + .45f * t;
+        return new Section(s.x() + centre * s.w() * fan, s.y() + lift, s.z() + depth, s.w() * fraction * (1 + .3f * t), s.dy() * thin, s.dz() * thin);
+    }
+
+    /** Water running fast or down a slope takes in air and goes whitish; standing water keeps its own colour. */
+    private static int churned(int color, int flow, float grade) {
+        if (flow <= 0) {
+            return color;
+        }
+        float milk = Mth.clamp(.08f + .05f * Mth.sqrt(flow) + .22f * Math.max(0, grade), 0, .6f);
+        int alpha = Math.min(255, (color >>> 24) + (int) (60 * milk));
+        int r = (int) Mth.lerp(milk, color >> 16 & 255, 244);
+        int g = (int) Mth.lerp(milk, color >> 8 & 255, 250);
+        int b = (int) Mth.lerp(milk, color & 255, 252);
+        return alpha << 24 | r << 16 | g << 8 | b;
+    }
+
+    /** The colour of falling water after it has dropped a distance: tinted and clearer at the lip, white and opaque further down. */
+    private static int aerated(int color, float fallen, float arc) {
+        float milk = Mth.clamp(.18f + .8f * (1 - (float) Math.exp(-fallen * .7f)), 0, .96f);
+        int alpha = (int) Mth.lerp(milk, Math.max(150, (color >>> 24) * 3 / 4), 255);
+        int r = (int) Mth.lerp(milk, color >> 16 & 255, 244);
+        int g = (int) Mth.lerp(milk, color >> 8 & 255, 250);
+        int b = (int) Mth.lerp(milk, color & 255, 252);
+        return alpha << 24 | r << 16 | g << 8 | b;
     }
 
     // Fast, broken crowns of aerated water around the point of impact.
@@ -523,6 +577,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int color,
         Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
+        strip(p, out, sprite, light, color, color, a, b, x0, h0, x1, h1, from, to);
+    }
+
+    private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int colorA, int colorB,
+        Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
         float nx = (h0 - h1) * .5f;
         float ny = (x1 - x0) * .5f;
         float nz = 0;
@@ -535,10 +594,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float v1 = sprite.getV(Mth.clamp(to, 0, 1));
         float u0 = sprite.getU(.25f);
         float u1 = sprite.getU(Math.min(.999f, .25f + Math.abs(x1 - x0) * a.w + Math.abs(h1 - h0) * .09f));
-        out.addVertex(p, a.x + a.w*x0, a.y + a.dy*h0, a.z + a.dz*h0).setColor(color).setUv(u0, v0).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, a.x + a.w*x1, a.y + a.dy*h1, a.z + a.dz*h1).setColor(color).setUv(u1, v0).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, b.x + b.w*x1, b.y + b.dy*h1, b.z + b.dz*h1).setColor(color).setUv(u1, v1).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, b.x + b.w*x0, b.y + b.dy*h0, b.z + b.dz*h0).setColor(color).setUv(u0, v1).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, a.x + a.w*x0, a.y + a.dy*h0, a.z + a.dz*h0).setColor(colorA).setUv(u0, v0).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, a.x + a.w*x1, a.y + a.dy*h1, a.z + a.dz*h1).setColor(colorA).setUv(u1, v0).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, b.x + b.w*x1, b.y + b.dy*h1, b.z + b.dz*h1).setColor(colorB).setUv(u1, v1).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, b.x + b.w*x0, b.y + b.dy*h0, b.z + b.dz*h0).setColor(colorB).setUv(u0, v1).setLight(light).setNormal(p, nx, ny, nz);
     }
 
     @Override

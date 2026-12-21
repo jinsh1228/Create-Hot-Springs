@@ -25,20 +25,25 @@ for i in range(4):
     img.save(root / f'textures/particle/{name}.png')
 (root / 'particles/steam.json').write_text(json.dumps({'textures': textures}, indent=2) + '\n')
 
-# One block of falling water: vertical streaks that repeat seamlessly top to bottom (each column loops a whole number of times), then four
-# frames scrolled down four pixels apiece, so the animation is a fast, steady fall and not a slow wobble.
+# One block of falling, aerated water: fine vertical streaks plus ragged white froth patches. Everything is periodic in y (every column
+# loops a whole number of times), so it tiles top to bottom; four frames scrolled four pixels apiece make a fast, steady fall.
 tile = Image.new('RGBA', (16, 16))
 rng = random.Random(951)
-cycles = [1, 2, 4, 2, 1, 4, 2, 1, 2, 4, 1, 2, 4, 2, 1, 2]
+cycles = [1, 1, 2, 1, 1, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1]
 phase = [rng.random() for _ in range(16)]
+blobs = [(rng.uniform(0, 16), rng.uniform(0, 16), rng.uniform(.8, 1.5)) for _ in range(6)]
 for x in range(16):
     for y in range(16):
         streak = .5 + .5 * math.sin(2 * math.pi * (cycles[x] * y / 16 + phase[x]))
-        shine = .5 + .5 * math.sin(x * 2.36)
-        froth = min(1, .16 * rng.random() + .5 * streak ** 3 + .3 * shine ** 3 + .14 * (x % 5 == 2))
-        # Neutral luminance only. Colour comes from the actual mineral analysis, including dilution.
-        value = int(165 + 90 * froth)
-        tile.putpixel((x, y), (value, value, value, int(218 + 37 * froth)))
+        patch = 0
+        for bx, by, r in blobs:
+            dx = min(abs(x - bx), 16 - abs(x - bx))
+            dy = min(abs(y - by), 16 - abs(y - by)) / 5
+            patch = max(patch, math.exp(-(dx * dx + dy * dy) / (r * r)))
+        froth = min(1, .06 * rng.random() + .6 * streak ** 1.5 + .4 * patch)
+        # Neutral luminance only; the colour (and the milky whitening with the fall) comes from the renderer.
+        value = int(196 + 59 * froth)
+        tile.putpixel((x, y), (value, value, value, int(215 + 40 * froth)))
 strip = Image.new('RGBA', (16, 64))
 from PIL import ImageChops
 for i in range(4):
