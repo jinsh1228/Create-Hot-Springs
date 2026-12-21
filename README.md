@@ -2,15 +2,21 @@
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
-Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/create-hot-springs-0.6.67.jar) ・ [SHA-256](dist/SHA256SUMS)
+Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/create-hot-springs-0.6.69.jar) ・ [SHA-256](dist/SHA256SUMS)
 
-> **開発中（0.6.67）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、予定の内容は[設計](DESIGN.md)にあります。
+> **開発中（0.6.69）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、予定の内容は[設計](DESIGN.md)にあります。
 
 海底を探検するときは、岩の煙突から上がる泡に注意してください。[熱水噴出孔の見分け方と水温](docs/springs.md#熱水噴出孔)
 
 ![泉質の色を保ったまま落ちる温泉水](docs/images/flume-fall.png)
 
 ![石の縁で囲んだ湯船に、湯口から温泉水を張っている](docs/images/bath-overview.png)
+
+## 水音を試聴する
+
+[流量による変化と設備別の音を聴く（MP3・29秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water.mp3) ・ [ゲーム内での録音（MP3・9秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/in-game.mp3)
+
+冒頭10秒は湯どいの流量が増える様子です。続いて滝、打たせ湯、バイブラ、滴りの順に流れます。[再生の仕組みと音源の出典](docs/audio/README.md)
 
 ## 依存MOD
 

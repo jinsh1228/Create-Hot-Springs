@@ -397,7 +397,7 @@
   "block.create_hot_springs.warped_half_sloped_flume": "Warped Half-Slope Flume",
   "block.create_hot_springs.sluice_gate": "Sluice Gate",
   "block.create_hot_springs.pool_inlet": "Spring Basin",
-  "subtitles.create_hot_springs.running_water": "Water rushes along a flume",
+  "subtitles.create_hot_springs.running_water": "Water runs along a flume",
   "subtitles.create_hot_springs.falling_water": "Water cascades",
   "create_hot_springs.flow.incomplete": "Place a furnace below, with bricks on both sides",
   "create_hot_springs.flow.opening": "Opening %s%% • up to %s mB/s",
@@ -616,5 +616,10 @@
   "create_hot_springs.ponder.vibra.header": "Bubble Jet",
   "create_hot_springs.ponder.vibra.text_1": "Set the bubble jet into the bath floor with its holes facing up.",
   "create_hot_springs.ponder.vibra.text_2": "One active jet sends dense, tiny bubbles swirling in a circle up to 2.5 blocks from its center, churning the surface into milky white foam.",
-  "create_hot_springs.ponder.vibra.text_3": "Right-click the jet with an empty hand to switch it off or on."
+  "create_hot_springs.ponder.vibra.text_3": "Right-click the jet with an empty hand to switch it off or on.",
+  "subtitles.create_hot_springs.trickle": "Water trickles",
+  "subtitles.create_hot_springs.torrent": "Water rushes along a flume",
+  "subtitles.create_hot_springs.shower_jet": "Shower jet splashes",
+  "subtitles.create_hot_springs.water_drip": "Water drips",
+  "subtitles.create_hot_springs.vibra": "Bubble jet burbles"
 }
