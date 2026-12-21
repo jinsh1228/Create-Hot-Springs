@@ -95,3 +95,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### 海底の熱水噴出孔
 
 `./gradlew runClient -PdocShots=docs/shots/vent.json` の後に `python3 tools/doc_shots.py docs/shots/vent.json` を実行します。水槽内で自然生成と同じ煙突配置処理をシード101で呼び出し、暗視で撮影します。2枚目は噴流の近景、3枚目はCreate併用時のPonderです。
+
+### 源泉ごとの濁り
+
+`./gradlew runClient -PdocShots=docs/shots/turbidity.json` の後に `python3 tools/doc_shots.py docs/shots/turbidity.json` を実行します。湯温と水深を揃え、左列の硫黄泉は成分の乱数シードを3に固定して、別々の源泉から引いています。

@@ -11,13 +11,13 @@ import net.createhotsprings.spring.SpringType;
 /** The colour of the bath water by what is in it (DESIGN.md 8.5), as ARGB. */
 public final class BathWaterColor {
     /** Clear water, tinted only a little. */
-    public static final int CLEAR = 0xB05AA8D8;
+    public static final int CLEAR = 0x405AA8D8;
     /** Sulfur water turns milky blue-white. */
-    public static final int SULFUR = 0xE0D0E4EC;
+    public static final int SULFUR = 0xFFF4F3E5;
     /** Acidic water is pale green. */
-    public static final int ACIDIC = 0xB89CCCA0;
+    public static final int ACIDIC = 0xA098CDA0;
     /** Iron that has already oxidised to iron(III) colours the water reddish brown. */
-    public static final int FERRIC = 0xD0A86838;
+    public static final int FERRIC = 0xFFBA713B;
 
     /** Murky water turns a dull green, unlike the natural milky white of sulfur water (DESIGN.md 11.2). */
     public static final int MURKY = 0xC8789060;
@@ -28,6 +28,13 @@ public final class BathWaterColor {
 
     public static int of(BathWater water) {
         return of(water.analysis().orElse(null), water.quality());
+    }
+
+    public static int of(FluidStack stack) {
+        var treatment = stack.get(HSComponents.TREATMENT.get());
+        var quality = treatment == null ? BathHygiene.Quality.FRESH
+            : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
+        return of(stack.get(HSComponents.SPRING.get()), quality);
     }
 
     /** Keep the most recent sample per channel. Flow, volume and temperature change much more often than chemistry. */
@@ -50,7 +57,7 @@ public final class BathWaterColor {
         }
     }
 
-    private static int of(SpringData analysis, BathHygiene.Quality quality) {
+    public static int of(SpringData analysis, BathHygiene.Quality quality) {
         switch (quality) {
             case ROTTEN -> {
                 return ROTTEN;
@@ -63,16 +70,40 @@ public final class BathWaterColor {
         if (analysis == null) {
             return CLEAR;
         }
+        // A source retains its visual variation when drawn into tanks, flumes or baths.
+        // Use the location string rather than ResourceKey identity or mutable analysis values.
+        long seed = analysis.chunk().toLong() ^ (long) analysis.dimension().location().toString().hashCode() * 0x9E3779B97F4A7C15L;
+        seed = (seed ^ (seed >>> 30)) * 0xBF58476D1CE4E5B9L;
+        seed = (seed ^ (seed >>> 27)) * 0x94D049BB133111EBL;
+        seed ^= seed >>> 31;
+        double turbidity = (seed & 0xffff) / 65535.0;
+        double hue = (seed >>> 16 & 0xffff) / 65535.0;
+
+        // Vanilla water sprites already have alpha 180/255. Low vertex alpha
+        // keeps the bottom visible, while the high end uses the full sprite opacity.
         var classification = SpringClassification.of(analysis);
         if (classification.types().contains(SpringType.SULFUR)) {
-            return SULFUR;
+            return palette(0x709ABFCF, SULFUR, turbidity, hue);
         }
         if (classification.specials().contains(SpringClassification.Special.FERRIC_IRON)) {
-            return FERRIC;
+            return palette(0x809E5330, FERRIC, turbidity, hue);
         }
         if (classification.types().contains(SpringType.ACIDIC)) {
-            return ACIDIC;
+            return palette(0x465AA8B1, ACIDIC, turbidity, hue);
         }
-        return CLEAR;
+        return palette(0x305AA8D8, 0x706FC8B9, turbidity, hue);
+    }
+
+    /** Interpolate opacity and hue independently so equally cloudy springs can have different colours. */
+    private static int palette(int low, int high, double turbidity, double hue) {
+        int alpha = interpolate(low >>> 24, high >>> 24, turbidity);
+        int red = interpolate(low >> 16 & 255, high >> 16 & 255, hue);
+        int green = interpolate(low >> 8 & 255, high >> 8 & 255, hue);
+        int blue = interpolate(low & 255, high & 255, hue);
+        return alpha << 24 | red << 16 | green << 8 | blue;
+    }
+
+    private static int interpolate(int low, int high, double fraction) {
+        return (int) Math.round(low + (high - low) * fraction);
     }
 }

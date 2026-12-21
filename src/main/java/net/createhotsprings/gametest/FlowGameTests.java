@@ -118,19 +118,22 @@ public class FlowGameTests {
             java.util.Map.of(Constituent.HYDROGEN_SULFIDE, 4f));
         var packet = BathGameTests.hotSpringWater(sulfur, 20, 343);
         channel.fill(packet, 0, false);
-        h.assertTrue(channel.waterColor() == BathWaterColor.SULFUR, "Milky sulfur in the channel");
+        int sulfurColor = BathWaterColor.of(packet);
+        h.assertTrue(channel.waterColor() == sulfurColor, "Milky sulfur in the channel");
         h.runAfterDelay(10, () -> {
             var client = new ChannelEntity(channel.getBlockPos(), channel.getBlockState());
             client.loadWithComponents(channel.getUpdateTag(h.getLevel().registryAccess()), h.getLevel().registryAccess());
-            h.assertTrue(channel.amount() == 0 && client.outgoingColor() == BathWaterColor.SULFUR,
+            h.assertTrue(channel.amount() == 0 && client.outgoingColor() == sulfurColor,
                 "Last falling batch keeps its colour across the network");
             channel.fill(packet, 0, false);
             channel.fill(BathGameTests.water(180, 343), 0, false);
-            h.assertTrue(channel.waterColor() == BathWaterColor.CLEAR, "Dilution below the sulfur threshold changes the tint");
+            h.assertTrue((channel.waterColor() >>> 24) <= 112 && channel.waterColor() != sulfurColor,
+                "Dilution below the sulfur threshold changes the tint");
             var iron = new SpringData(h.getLevel().dimension(), 0, 0, 343f, 6f,
                 java.util.Map.of(Constituent.FERRIC, 45f));
             var sample = new BathWaterColor.Sample();
-            h.assertTrue(sample.of(BathGameTests.hotSpringWater(iron, 80, 343)) == BathWaterColor.FERRIC,
+            int rust = sample.of(BathGameTests.hotSpringWater(iron, 80, 343));
+            h.assertTrue((rust >> 16 & 255) > (rust >> 8 & 255) && (rust >> 8 & 255) > (rust & 255),
                 "Oxidised iron is brown at the same temperature");
             h.succeed();
         });
