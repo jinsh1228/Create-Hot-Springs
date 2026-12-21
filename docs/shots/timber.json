@@ -97,6 +97,33 @@
       "output": "docs/images/timber-baths-detail.png"
     },
     {
+      "name": "timber-saplings",
+      "commands": [
+        "time set 6000",
+        "weather clear",
+        "fill 20 -61 9 27 -61 18 minecraft:grass_block",
+        "setblock 23 -60 12 create_hot_springs:sugi_sapling",
+        "setblock 24 -60 12 create_hot_springs:hinoki_sapling"
+      ],
+      "camera": [
+        24,
+        -60,
+        14.8,
+        180,
+        26
+      ],
+      "commandWait": 30,
+      "wait": 60,
+      "width": 720,
+      "output": "docs/images/timber-saplings.png",
+      "crop": [
+        280,
+        140,
+        720,
+        440
+      ]
+    },
+    {
       "name": "timber-surfaces",
       "commands": [
         "time set 6000",
