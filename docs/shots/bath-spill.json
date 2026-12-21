@@ -1,0 +1,64 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 8 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
+    "setblock 7 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
+    "item replace entity @p armor.head with create:goggles"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 15000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "bath-spill",
+      "camera": [
+        16.8,
+        -58.9,
+        8.0,
+        140,
+        28
+      ],
+      "wait": 70,
+      "output": "docs/images/bath-spill.png",
+      "width": 800
+    }
+  ],
+  "spills": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 60
+    }
+  ]
+}

@@ -96,6 +96,9 @@ public class BathSpoutBlock extends BaseEntityBlock {
             if (spout.shape().whole() && !spout.water().isEmpty()) {
                 SpringDrag.apply(world, spout.shape(), spout.water().amount());
             }
+            if (world.isClientSide && world.getGameTime() % 2 == 0 && spout.spillRate() > 0) {
+                net.createhotsprings.flow.ChannelEffects.bathSpill(world, spout);
+            }
             if (!world.isClientSide) {
                 spout.serverTick();
             } else if ((world.getGameTime() + pos.hashCode()) % 4 == 0 && spout.shape().whole() && !spout.water().isEmpty()) {

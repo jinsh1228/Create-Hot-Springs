@@ -129,7 +129,42 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 }
             }
         }
+        spill(spout, partialTick, poseStack, buffers);
         LakeSteam.draw(spout, surface, partialTick, poseStack);
+    }
+
+    /** What a full bath cannot hold runs over the wall as thin sheets of water and falls to whatever is below. */
+    private void spill(BathSpoutBlockEntity spout, float partial, PoseStack pose, MultiBufferSource buffers) {
+        int rate = spout.spillRate();
+        if (rate <= 0) {
+            return;
+        }
+        var level = spout.getLevel();
+        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        var water = atlas.apply(ResourceLocation.withDefaultNamespace("block/water_flow"));
+        var foam = atlas.apply(STILL);
+        var out = buffers.getBuffer(RenderType.translucent());
+        int color = BathWaterColor.of(spout.water());
+        var origin = spout.getBlockPos();
+        double rim = spout.rimY();
+        float time = (level.getGameTime() % 2000 + partial) / 20f;
+        var edges = spout.spillEdges();
+        // The surplus is shared among the sheets, so a long rim shows many thin ones and a short rim a few thick ones.
+        int share = Math.max(2, rate / Math.max(1, edges.size()) * 3);
+        for (var edge : edges) {
+            var wall = edge.wall();
+            float drop = net.createhotsprings.flow.ChannelEntity.spillDrop(level, wall, edge.side(), rim + .02);
+            int light = LevelRenderer.getLightColor(level, wall.above());
+            pose.pushPose();
+            pose.translate(wall.getX() + .5 - origin.getX(), 0, wall.getZ() + .5 - origin.getZ());
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - edge.side().toYRot()));
+            var across = edge.side().getClockWise();
+            float anchor = (wall.getX() + .5f) * across.getStepX() + (wall.getZ() + .5f) * across.getStepZ()
+                + edge.side().ordinal() * 7.3f;
+            ChannelRenderer.overflow(pose.last(), out, water, foam, light, color, (float) (rim - origin.getY()),
+                time, 0, share, drop, anchor, true);
+            pose.popPose();
+        }
     }
 
     /** Red light attenuates faster than blue. Preserve the mineral tint at every depth. */

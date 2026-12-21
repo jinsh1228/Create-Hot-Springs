@@ -144,6 +144,55 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private int bathers;
     /** When the bath last overflowed, for the flowing-through notice. */
     private long lastOverflow = Long.MIN_VALUE / 2;
+    /** Until when, and how much (mB per pour) water is running over the rim of a full bath; for the clients' sheets of water. */
+    private long spillUntil = Long.MIN_VALUE / 2;
+    private int spillRate;
+    private java.util.List<SpillEdge> spillEdges;
+
+    /** A wall cell the water of a full bath runs over, and the way it falls. */
+    public record SpillEdge(BlockPos wall, Direction side) { }
+
+    /** How much (mB) the last pour sent over the rim, while it is still running over. */
+    public int spillRate() {
+        return level != null && level.getGameTime() <= spillUntil ? spillRate : 0;
+    }
+
+    /** The y of the water level of a brimful bath. */
+    public double rimY() {
+        return shape.surface(capacity());
+    }
+
+    /** Places along the wall where the surplus runs over (at most 24, spread over the whole rim and chosen by position so they stay put). */
+    public java.util.List<SpillEdge> spillEdges() {
+        if (spillEdges == null) {
+            var found = new ArrayList<SpillEdge>();
+            if (level != null && shape.whole()) {
+                int y = (int) Math.floor(rimY() - 1e-3);
+                var cursor = new BlockPos.MutableBlockPos();
+                for (var column : shape.columns()) {
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        if (shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ())) {
+                            continue;
+                        }
+                        var wall = cursor.set(column.getX() + side.getStepX(), y, column.getZ() + side.getStepZ());
+                        if (level.hasChunkAt(wall) && !level.getBlockState(wall).getCollisionShape(level, wall).isEmpty()) {
+                            found.add(new SpillEdge(wall.immutable(), side));
+                        }
+                    }
+                }
+                found.sort(java.util.Comparator.comparingLong(edge -> edge.wall().asLong() * 31 + edge.side().ordinal()));
+                // Spread over the whole rim: every n-th, not the first few.
+                int step = Math.max(1, found.size() / 24);
+                var picked = new ArrayList<SpillEdge>();
+                for (int i = 0; i < found.size() && picked.size() < 24; i += step) {
+                    picked.add(found.get(i));
+                }
+                found = picked;
+            }
+            spillEdges = found;
+        }
+        return spillEdges;
+    }
     /** The shares of the bath's columns under the open sky and under a bath cover, looked at with its shape. */
     private double openShare = 1;
     private double coveredShare;
@@ -527,6 +576,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         var oldDrains = shape.drains();
         shape = next;
+        spillEdges = null;
         if (shape.whole() && water.amount() > capacity()) {
             int spilled = water.remove(water.amount() - capacity());
             ledger = ledger.overflow(0, spilled);
@@ -589,6 +639,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
         }
         ledger = ledger.overflow(overflow - left, left);
+        if (left > 0 && level != null) {
+            spillUntil = level.getGameTime() + 12;
+            spillRate = left;
+        }
     }
 
     /** Lets water out through a floor drain, stopping when its terrace is exposed. */
@@ -696,6 +750,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         tag.put("water", water.save());
         tag.put("ledger", ledger.save());
         tag.putLong("last_overflow", lastOverflow);
+        tag.putLong("spill_until", spillUntil);
+        tag.putInt("spill_rate", spillRate);
         tag.putFloat("open_share", (float) openShare);
         tag.putFloat("covered_share", (float) coveredShare);
         tag.putBoolean("foot_bath", footBath);
@@ -711,6 +767,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         water.load(tag.getCompound("water"));
         ledger = Ledger.load(tag.getCompound("ledger"));
         lastOverflow = tag.contains("last_overflow") ? tag.getLong("last_overflow") : Long.MIN_VALUE / 2;
+        spillUntil = tag.contains("spill_until") ? tag.getLong("spill_until") : Long.MIN_VALUE / 2;
+        spillRate = tag.getInt("spill_rate");
         openShare = tag.contains("open_share") ? tag.getFloat("open_share") : 1;
         coveredShare = tag.getFloat("covered_share");
         footBath = tag.getBoolean("foot_bath");
@@ -720,6 +778,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         if (tag.contains("shape")) {
             shape = BathShape.load(tag.getCompound("shape"));
+            spillEdges = null;
         }
         bathers = tag.getInt("bathers");
         drainModes = tag.getIntArray("drain_modes");
@@ -768,7 +827,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     /** Where the water surface may be drawn. */
     public AABB renderBounds() {
-        return shape.whole() ? shape.bounds().minmax(new AABB(worldPosition)) : new AABB(worldPosition);
+        var box = shape.whole() ? shape.bounds().minmax(new AABB(worldPosition)) : new AABB(worldPosition);
+        // The surplus runs over the wall and falls below it.
+        return spillRate() > 0 ? box.inflate(2).expandTowards(0, -24, 0) : box;
     }
 
     @Override

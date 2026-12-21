@@ -112,3 +112,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### バイブラ
 
 `./gradlew runClient -PdocShots=docs/shots/vibra.json` の後に `python3 tools/doc_shots.py docs/shots/vibra.json` を実行します。5×5の浴槽にバイブラを中央に1台置いた全景と近景、Ponderの説明を撮ります。
+
+### 瓶入り牛乳
+
+`./gradlew runClient -PdocShots=docs/shots/milk.json` の後に `python3 tools/doc_shots.py docs/shots/milk.json` を実行します。Ponderの「湯上がりの瓶入り牛乳」で飲むタイミングを説明する場面を撮ります。

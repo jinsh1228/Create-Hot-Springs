@@ -56,6 +56,40 @@ public final class ChannelEffects {
     private ChannelEffects() { }
 
     /** Cold air condenses more of the vapour into visible droplets. */
+    /** Droplets thrown off the wall of a brimful bath, and a splash where each sheet of surplus water lands. */
+    public static void bathSpill(net.minecraft.world.level.Level level, net.createhotsprings.bath.BathSpoutBlockEntity bath) {
+        int spill = bath.spillRate();
+        if (spill <= 0) {
+            return;
+        }
+        var rng = level.random;
+        double rim = bath.rimY() + .05;
+        for (var edge : bath.spillEdges()) {
+            var toward = edge.side();
+            var along = toward.getClockWise();
+            var wall = edge.wall();
+            float drop = ChannelEntity.spillDrop(level, wall, toward, rim);
+            double reach = ChannelEntity.spillReach((float) Math.sqrt(Math.min(1, spill / 50f)), drop);
+            for (int i = 0; i < (2 + Math.min(4, spill / 8)) * (drop < .6f ? .3f : 1); i++) {
+                double offset = (rng.nextDouble() - .5) * .7;
+                double speed = .02 + rng.nextDouble() * .04;
+                level.addParticle(SPRAY.get(), wall.getX() + .5 + along.getStepX() * offset + toward.getStepX() * .5, rim,
+                    wall.getZ() + .5 + along.getStepZ() * offset + toward.getStepZ() * .5,
+                    toward.getStepX() * speed, .01 + rng.nextDouble() * .05, toward.getStepZ() * speed);
+            }
+            double gx = wall.getX() + .5 + toward.getStepX() * (.5 + reach);
+            double gz = wall.getZ() + .5 + toward.getStepZ() * (.5 + reach);
+            // Spreading over a floor close below, it only ripples and foams at the edge; the big splashes are for a real fall.
+            float calm = 1 - Math.min(1, drop / 1.5f);
+            for (int i = 0; i < (int) ((2 + Math.min(4, spill / 10)) * (1 - .8f * calm)); i++) {
+                double angle = rng.nextDouble() * Math.PI * 2;
+                double spread = rng.nextDouble() * .3 - .15;
+                level.addParticle(SPRAY.get(), gx + along.getStepX() * spread, rim - drop + .05, gz + along.getStepZ() * spread,
+                    Math.cos(angle) * .05, .06 + rng.nextDouble() * .1, Math.sin(angle) * .05);
+            }
+        }
+    }
+
     public static double condensation(float biomeTemperature) {
         return 1.8 + 1.4 * Mth.clamp((.8 - biomeTemperature) / 1.2, 0, 1);
     }
@@ -177,9 +211,15 @@ public final class ChannelEffects {
             var side = front.getClockWise();
             var rng = level.random;
             // Droplets thrown off the lip and the edges of the sheet, and a splash where each sheet lands, over both side walls and the closed end.
-            var sides = new java.util.ArrayList<net.minecraft.core.Direction>(java.util.List.of(side, side.getOpposite()));
-            if (!channel.slope() && !FlumePorts.open(channel.getBlockState(), 1)) {
+            var sides = new java.util.ArrayList<net.minecraft.core.Direction>();
+            if (channel.slope()) {
                 sides.add(front);
+            } else {
+                sides.add(side);
+                sides.add(side.getOpposite());
+                if (!FlumePorts.open(channel.getBlockState(), 1)) {
+                    sides.add(front);
+                }
             }
             for (int i = 0; i < 4 + Math.min(10, spill / 3); i++) {
                 var toward = sides.get(rng.nextInt(sides.size()));
