@@ -9,6 +9,7 @@
     "create_hot_springs:yunohana_block",
     "create_hot_springs:yunohana_cluster",
     "create_hot_springs:hydrothermal_vent",
-    "create_hot_springs:artesian_well"
+    "create_hot_springs:artesian_well",
+    "create_hot_springs:vibra"
   ]
 }

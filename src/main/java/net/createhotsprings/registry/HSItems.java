@@ -31,6 +31,7 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> YUNOHANA_BLOCK = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_BLOCK);
     public static final DeferredItem<BlockItem> YUNOHANA_CLUSTER = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_CLUSTER);
     public static final DeferredItem<BlockItem> VENTILATION_FAN = ITEMS.registerSimpleBlockItem(HSBlocks.VENTILATION_FAN);
+    public static final DeferredItem<BlockItem> VIBRA = ITEMS.registerSimpleBlockItem(HSBlocks.VIBRA);
     public static final DeferredItem<BlockItem> BATH_DRAIN = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_DRAIN);
     public static final Map<FlumeWood, DeferredItem<BlockItem>> SHOWER_SPOUTS = new EnumMap<>(FlumeWood.class);
     static {

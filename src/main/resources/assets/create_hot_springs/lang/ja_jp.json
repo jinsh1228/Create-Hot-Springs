@@ -604,5 +604,10 @@
   "create_hot_springs.ponder.bath_herbs.header": "ハーブ湯と湯の花のペースト",
   "create_hot_springs.ponder.bath_herbs.text_1": "糸・白色の羊毛・シダ・タンポポでハーブ袋を作り、温泉を張った湯船の内側の床に置く。1袋で湯船全体がハーブ湯になり、緑色の粒子が目印。壊すと回収できる。",
   "create_hot_springs.ponder.bath_herbs.text_2": "5秒間浸かると「良い香り」が付く。湯から上がっても約10分続き、10ブロック以内の友好的なモブが寄ってくる。",
-  "create_hot_springs.ponder.bath_herbs.text_3": "湯の花・ハチミツ入りの瓶・粘土玉で作る湯の花のペーストは、空中に向けて右クリックすると顔に塗れ、10分間「美肌」が付く。"
+  "create_hot_springs.ponder.bath_herbs.text_3": "湯の花・ハチミツ入りの瓶・粘土玉で作る湯の花のペーストは、空中に向けて右クリックすると顔に塗れ、10分間「美肌」が付く。",
+  "block.create_hot_springs.vibra": "バイブラ",
+  "create_hot_springs.ponder.vibra.header": "バイブラ",
+  "create_hot_springs.ponder.vibra.text_1": "バイブラの穴が上を向くように、湯船の床に埋め込む。",
+  "create_hot_springs.ponder.vibra.text_2": "湯を張ると、1台で周囲3×3マスに泡が立ち、水面で弾ける。",
+  "create_hot_springs.ponder.vibra.text_3": "素手でバイブラを右クリックすると、運転と停止を切り替えられる。"
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "enabled=true": {
+      "model": "create_hot_springs:block/vibra"
+    },
+    "enabled=false": {
+      "model": "create_hot_springs:block/vibra_off"
+    }
+  }
+}

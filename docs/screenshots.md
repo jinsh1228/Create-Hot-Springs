@@ -106,3 +106,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### Createで排水した湯を温め直す
 
 `./gradlew runClient -PdocShots=docs/shots/reheat.json` の後に `python3 tools/doc_shots.py docs/shots/reheat.json` を実行します。循環ろ過器のPonderの終盤で、往復の配管の間にバーナーとタンクを置いた場面を撮ります。
+
+### バイブラ
+
+`./gradlew runClient -PdocShots=docs/shots/vibra.json` の後に `python3 tools/doc_shots.py docs/shots/vibra.json` を実行します。5×5の浴槽にバイブラを中央に1台置いた全景と近景、Ponderの説明を撮ります。

@@ -732,7 +732,37 @@ def hydrothermal_vent(top):
     return draw(rows, colors)
 
 
+def vibra(part):
+    image = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15-x, 15-y)
+            if part == 'side':
+                rgb = COPPER['d' if edge == 0 else 'l' if y in (1, 12) else 'm']
+                if 4 <= y <= 10:
+                    rgb = STEEL['m' if x % 4 else 'd']
+            elif edge < 2:
+                rgb = COPPER['d' if edge == 0 else 'l']
+            elif edge == 2:
+                rgb = STEEL['d']
+            else:
+                rgb = STEEL['m' if (x * 7 + y * 13) % 9 < 3 else 'l']
+                if x % 4 in (0,1) and y % 4 in (0,1):
+                    rgb = STEEL['k' if part == 'on' else 'm']
+                if y % 4 == 2 and x % 4 in (0,1):
+                    rgb = STEEL['h']
+            if part != 'side' and x in (2,13) and y in (2,13):
+                rgb = STEEL['h']
+            if part != 'side' and y == 14 and x in (7,8):
+                rgb = (80, 236, 211) if part == 'on' else (105, 46, 28)
+            image.putpixel((x,y), (*rgb, 255))
+    return image
+
+
 TEXTURES = {
+    "block/vibra": ("vibra", lambda: vibra("on")),
+    "block/vibra_off": ("vibra", lambda: vibra("off")),
+    "block/vibra_side": ("vibra", lambda: vibra("side")),
     "block/hydrothermal_vent": ("hydrothermal_vent", lambda: hydrothermal_vent(False)),
     "block/hydrothermal_vent_top": ("hydrothermal_vent", lambda: hydrothermal_vent(True)),
     "block/wellhead_side": ("wellhead", wellhead_side),

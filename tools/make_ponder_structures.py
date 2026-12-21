@@ -93,7 +93,7 @@ def bath(height=4):
     return s
 
 
-def bath_extras():
+def bath_extras(vibra=False):
     """The 3x3 bath of the bath storyboard moved two blocks east, with its water drawn from the drain under the floor by a pump, through a
     Bath Filter west of the bath and back up to the spout by a second pump. The south rim leaves room outside for a notice board."""
     s = Structure(8, 4, 7)
@@ -105,7 +105,10 @@ def bath_extras():
     for x in range(3, 8):
         for z in range(1, 6):
             if (x, z) == (5, 3):
-                s.block(x, 1, z, "create_hot_springs:bath_drain")
+                if vibra:
+                    s.block(x, 1, z, "create_hot_springs:vibra", enabled="true")
+                else:
+                    s.block(x, 1, z, "create_hot_springs:bath_drain")
             elif (x, z) != (3, 3):
                 s.block(x, 1, z, "minecraft:smooth_stone")
             if x in (3, 7) or z in (1, 5):
@@ -114,6 +117,8 @@ def bath_extras():
                 else:
                     s.block(x, 2, z, "minecraft:stone_bricks")
     s.block(3, 1, 3, "minecraft:stone_bricks")
+    if vibra:
+        return s
     # From the drain west under the floor, with a pump, then up into the back of the filter.
     pipe(s, 5, 0, 3, "up", "west")
     pipe(s, 4, 0, 3, "east", "west")
@@ -399,7 +404,7 @@ def timber():
     return s
 
 
-STORYBOARDS = {"shower_spout": shower_spout, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"vibra": lambda: bath_extras(True), "shower_spout": shower_spout, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():
