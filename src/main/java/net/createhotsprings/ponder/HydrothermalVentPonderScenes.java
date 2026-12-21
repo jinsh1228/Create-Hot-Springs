@@ -61,4 +61,30 @@ public final class HydrothermalVentPonderScenes {
         scene.idle(140);
         scene.markAsFinished();
     }
+
+    public static void geyser(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("geyser", "Geysers in Hell Valley");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 2, 6), Direction.DOWN);
+        scene.idle(10);
+        var outlet = util.vector().topOf(new BlockPos(2, 1, 3));
+        var spray = scene.effects().simpleParticleEmitter(ParticleTypes.SPLASH, new Vec3(0, .15, 0));
+        scene.effects().emitParticles(outlet, spray, 3, 90);
+        scene.overlay().showText(90)
+            .text("In Hell Valley, bubbling and a low rumble warn of a coming eruption.")
+            .pointAt(outlet).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        var steam = scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, .45, 0));
+        scene.effects().emitParticles(outlet, steam, 3, 100);
+        scene.overlay().showText(100)
+            .text("Keep two blocks away from the scalding jet. It can throw you into the air.")
+            .independent(20).attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showText(115)
+            .text("Place a flume next to the vent facing away from it to collect hot water during eruptions.")
+            .pointAt(util.vector().topOf(new BlockPos(3, 1, 3))).placeNearTarget().attachKeyFrame();
+        scene.idle(125);
+    }
 }

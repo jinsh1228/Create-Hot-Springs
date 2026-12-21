@@ -525,6 +525,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private long lastTownFeed = Long.MIN_VALUE;
 
     private Optional<SpringSource> ventSource(ServerLevel server) {
+        if (vent() && net.createhotsprings.worldgen.HellValleyFeature.valley(server, worldPosition)) {
+            return Optional.of(net.createhotsprings.worldgen.HellValleyFeature.source(server, worldPosition));
+        }
         var sources = SpringSources.get(server);
         if (supplyChunk == null) {
             var center = new ChunkPos(worldPosition.offset(townOffset));

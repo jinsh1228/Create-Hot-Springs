@@ -748,5 +748,11 @@
   "block.create_hot_springs.yumori_basket": "湯守の採取籠",
   "entity.minecraft.villager.create_hot_springs.yumori": "湯守",
   "entity.minecraft.villager.yumori": "湯守",
-  "create_hot_springs.ponder.furnishings.text_5": "湯守が仕事中に近くの湯どいから湯の花を集める。採取籠が満杯になる前に回収しよう。"
+  "create_hot_springs.ponder.furnishings.text_5": "湯守が仕事中に近くの湯どいから湯の花を集める。採取籠が満杯になる前に回収しよう。",
+  "biome.create_hot_springs.hell_valley": "地獄谷",
+  "block.create_hot_springs.geyser": "間欠泉の噴出口",
+  "create_hot_springs.ponder.geyser.header": "地獄谷の間欠泉",
+  "create_hot_springs.ponder.geyser.text_1": "地獄谷で泡と地鳴りが強くなったら、間欠泉が噴き出す前触れです。",
+  "create_hot_springs.ponder.geyser.text_2": "熱水柱から2ブロック以上離れましょう。巻き込まれるとやけどを負い、吹き上げられます。",
+  "create_hot_springs.ponder.geyser.text_3": "噴出口の横に外向きの湯どいを置くと、噴出中の熱水を引けます。"
 }

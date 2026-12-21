@@ -30,6 +30,7 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> WELL_HANDLE = ITEMS.registerSimpleBlockItem(HSBlocks.WELL_HANDLE);
     public static final DeferredItem<BlockItem> BATH_SPOUT = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_SPOUT);
     public static final DeferredItem<BlockItem> SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_VENT);
+    public static final DeferredItem<BlockItem> GEYSER = ITEMS.registerSimpleBlockItem(HSBlocks.GEYSER);
     public static final DeferredItem<BlockItem> HYDROTHERMAL_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.HYDROTHERMAL_VENT);
     public static final DeferredItem<BlockItem> YUNOHANA_BLOCK = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_BLOCK);
     public static final DeferredItem<BlockItem> YUNOHANA_CLUSTER = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_CLUSTER);

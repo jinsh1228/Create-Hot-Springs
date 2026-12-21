@@ -480,7 +480,18 @@ def sauna():
     return s
 
 
-STORYBOARDS = {"furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+def geyser():
+    s = Structure(7, 6, 7)
+    for x in range(7):
+        for z in range(7):
+            s.block(x, 0, z, 'minecraft:tuff' if x+z < 4 else 'minecraft:calcite')
+    s.block(2, 1, 3, 'create_hot_springs:geyser')
+    for x in range(3,7):
+        s.block(x, 1, 3, 'create_hot_springs:flume', facing='east', open_front='true', open_back='true')
+    return s
+
+
+STORYBOARDS = {"geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

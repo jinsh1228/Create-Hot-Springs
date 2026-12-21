@@ -800,6 +800,14 @@ public final class DocShots {
                 delay = 2;
             }
             default -> {
+                if (current.has("burst")) {
+                    var nozzle = position(current.getAsJsonArray("burst"));
+                    int phase = net.createhotsprings.worldgen.GeyserBlock.phase(nozzle, mc.level.getGameTime());
+                    if (phase < 42 || phase > 90) {
+                        step--;
+                        return;
+                    }
+                }
                 String name = current.get("name").getAsString();
                 int frames = current.has("frames") ? current.get("frames").getAsInt() : 1;
                 String file = frames > 1 ? String.format("%s-%02d.png", name, frame) : name + ".png";

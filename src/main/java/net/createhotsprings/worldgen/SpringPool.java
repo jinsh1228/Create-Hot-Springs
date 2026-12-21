@@ -50,7 +50,7 @@ public final class SpringPool {
                 case ARID -> new Materials(List.of(Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE), Blocks.SANDSTONE);
                 case COAST, STONY_SHORE -> new Materials(List.of(Blocks.STONE, Blocks.COBBLESTONE, Blocks.ANDESITE), Blocks.STONE);
                 case YELLOWSTONE -> new Materials(List.of(Blocks.YELLOW_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.ORANGE_TERRACOTTA), Blocks.YELLOW_TERRACOTTA);
-                case CALDERA -> new Materials(List.of(Blocks.BASALT, Blocks.BLACKSTONE, Blocks.BLACKSTONE, Blocks.TUFF), Blocks.BLACKSTONE);
+                case CALDERA, HELL_VALLEY -> new Materials(List.of(Blocks.BASALT, Blocks.BLACKSTONE, Blocks.BLACKSTONE, Blocks.TUFF), Blocks.BLACKSTONE);
                 case SWAMP -> new Materials(List.of(Blocks.PACKED_MUD, Blocks.MUD), Blocks.CLAY);
                 case LOWLAND, NONE -> new Materials(List.of(Blocks.STONE, Blocks.ANDESITE, Blocks.MOSSY_COBBLESTONE, Blocks.COBBLESTONE), Blocks.STONE);
             };

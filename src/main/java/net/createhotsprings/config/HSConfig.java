@@ -24,7 +24,7 @@ public final class HSConfig {
 
     static {
         for (var region : SpringRegion.values()) {
-            if (region.defaultChance() <= 0) {
+            if (region.defaultChance() <= 0 || region == SpringRegion.HELL_VALLEY) {
                 continue;
             }
             String path = "regions." + region.id() + ".";

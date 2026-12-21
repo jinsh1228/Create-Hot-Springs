@@ -121,14 +121,36 @@ public final class SpringGenerator {
     }
 
     public static double bedCelsius(long seed, ChunkPos chunk, SpringRegion region, Settings settings) {
+        if (region == SpringRegion.HELL_VALLEY) {
+            return valleySource(seed, Level.OVERWORLD, chunk).data().sourceKelvin() - 273.15;
+        }
         double bias = Math.pow(2, 1 - 2 * geothermal(seed, chunk));
         var random = new XoroshiroRandomSource(hash(seed ^ VALUE_SALT, chunk));
         return bedTemperature(region, settings.region(region), Math.pow(random.nextDouble(), bias));
     }
 
+    public static boolean ironValleyPool(ChunkPos chunk) {
+        return Math.floorMod(chunk.x + 2 * chunk.z, 3) == 0;
+    }
+
+    public static SpringSource valleySource(long seed, ResourceKey<Level> dimension, ChunkPos chunk) {
+        var random = new XoroshiroRandomSource(hash(seed ^ VALUE_SALT, chunk));
+        var type = ironValleyPool(chunk) ? SpringArchetype.IRON : SpringArchetype.SULFUR;
+        var mix = type.compose(random);
+        var minerals = new EnumMap<>(mix.constituents());
+        if (type == SpringArchetype.IRON) {
+            minerals.put(Constituent.FERRIC, minerals.remove(Constituent.FERROUS));
+        }
+        var data = new SpringData(dimension, chunk.x, chunk.z, 358.15f + random.nextInt(14), (float) mix.ph(), minerals);
+        return new SpringSource(data, 9, true, SpringRegion.HELL_VALLEY, type, false);
+    }
+
     public static Optional<SpringSource> generate(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
         Settings settings) {
         var regionSettings = settings.region(region);
+        if (region == SpringRegion.HELL_VALLEY) {
+            return Optional.of(valleySource(seed, dimension, chunk));
+        }
         // Yellowstone and the Caldera have a spring in every chunk, however weak the geothermal field: its puddles all need one to be fed from.
         double chance = regionSettings.chance() * settings.chanceMultiplier() * (region.surfaceWaterSprings() ? 1 : geothermalFactor(geothermal));
         if (chance <= 0 || unit(hash(seed ^ CHANCE_SALT, chunk)) >= chance) {

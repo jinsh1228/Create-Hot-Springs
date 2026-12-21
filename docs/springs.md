@@ -20,6 +20,7 @@
 | --- | --- | --- | --- | --- |
 | 峰 | 険しい峰、凍った峰 | 20% | 38〜98 ℃ | 酸性泉4・硫黄泉4・硫酸塩泉3・塩化物泉1 |
 | 石の峰 | 石の峰 | 20% | 38〜98 ℃ | 峰と同じ＋放射能泉3 |
+| [地獄谷](hell-valley.md) | `create_hot_springs:hell_valley` | 100%（固定） | 85〜98 ℃ | 硫黄泉2・含鉄泉1 |
 | Caldera | Terralithの`caldera` | 100%（地熱の強さによらない） | 55〜95 ℃ | 硫黄泉のみ |
 | Yellowstone | Terralithの`yellowstone` | 100%（地熱の強さによらない） | 55〜95 ℃ | 硫黄泉のみ |
 | 山麓 | 草地、木立、雪の斜面、桜の林、吹きさらしの丘（砂利・森を含む）、ほかのModの山（`#minecraft:is_mountain`） | 14% | 35〜75 ℃ | 単純温泉4・硫黄泉3・二酸化炭素泉3・炭酸水素塩泉1 |
@@ -248,7 +249,7 @@ Terralithの`yellowstone`バイオームには、黄色いテラコッタの地�
 
 | 設定 | 既定値 | 内容 |
 | --- | --- | --- |
-| `springs.chanceMultiplier` | 1.0 | すべての地域の確率に掛ける |
+| `springs.chanceMultiplier` | 1.0 | 地獄谷を除く地域の確率に掛ける |
 | `springs.artesianShare` | 0.1 | 圧力を持つ（自噴する）源泉の割合。その約3割が地表に自噴井戸を作る |
 | `regions.<地域>.chance`・`minCelsius`・`maxCelsius` | 上の表 | 地域ごとの確率と泉温の範囲（25〜98 ℃） |
 | `regions.<地域>.coldChance` | [冷鉱泉](#冷鉱泉)の表 | 地域ごとの冷鉱泉の確率（0で出ない） |

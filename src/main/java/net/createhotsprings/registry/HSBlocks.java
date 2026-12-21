@@ -33,6 +33,10 @@ public final class HSBlocks {
         }
     }
 
+    public static final DeferredBlock<net.createhotsprings.worldgen.GeyserBlock> GEYSER = BLOCKS.register("geyser",
+        () -> new net.createhotsprings.worldgen.GeyserBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+            .strength(3, 6).sound(SoundType.BASALT).requiresCorrectToolForDrops()));
+
     public static final DeferredBlock<HydrothermalVentBlock> HYDROTHERMAL_VENT = BLOCKS.register("hydrothermal_vent",
         () -> new HydrothermalVentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3, 6)
             .sound(SoundType.BASALT).requiresCorrectToolForDrops()));

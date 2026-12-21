@@ -748,5 +748,11 @@
   "block.create_hot_springs.yumori_basket": "Yumori Collection Basket",
   "entity.minecraft.villager.create_hot_springs.yumori": "Yumori",
   "entity.minecraft.villager.yumori": "Yumori",
-  "create_hot_springs.ponder.furnishings.text_5": "At work, a yumori clears deposits from nearby flumes and stores the yunohana in the collection basket. Leave room in it."
+  "create_hot_springs.ponder.furnishings.text_5": "At work, a yumori clears deposits from nearby flumes and stores the yunohana in the collection basket. Leave room in it.",
+  "biome.create_hot_springs.hell_valley": "Hell Valley",
+  "block.create_hot_springs.geyser": "Geyser Vent",
+  "create_hot_springs.ponder.geyser.header": "Geysers in Hell Valley",
+  "create_hot_springs.ponder.geyser.text_1": "In Hell Valley, bubbling and a low rumble warn of a coming eruption.",
+  "create_hot_springs.ponder.geyser.text_2": "Keep two blocks away from the scalding jet. It can throw you into the air.",
+  "create_hot_springs.ponder.geyser.text_3": "Place a flume next to the vent facing away from it to collect hot water during eruptions."
 }

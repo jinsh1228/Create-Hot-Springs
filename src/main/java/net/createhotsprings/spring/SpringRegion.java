@@ -36,6 +36,8 @@ public enum SpringRegion {
     YELLOWSTONE("yellowstone", 1.0, 55, 95, 0, 0, weights(SpringArchetype.SULFUR, 1)),
     /** Terralith's Caldera: like Yellowstone, every spring there is a hot sulfur spring, and it is wherever its lakes are. */
     CALDERA("caldera", 1.0, 55, 95, 0, 0, weights(SpringArchetype.SULFUR, 1)),
+    /** Hot iron and sulfur springs feed the mineral pools and geysers. */
+    HELL_VALLEY("hell_valley", 1.0, 85, 98, 0, 0, weights(SpringArchetype.SULFUR, 2, SpringArchetype.IRON, 1)),
     SWAMP("swamp", 0.04, 25, 45, 0.03, 0.02, weights(SpringArchetype.HYDROGEN_CARBONATE, 4, SpringArchetype.IRON, 3, SpringArchetype.SIMPLE, 1)),
     /** Oceans, rivers, caves and other dimensions: no wellhead could stand on the spring. */
     NONE("none", 0, 25, 25, 0, 0, Map.of());
@@ -79,6 +81,9 @@ public enum SpringRegion {
 
     /** Key-based so the same mapping works for the mod and the data pack, without loading either. */
     public static SpringRegion terrainRegion(ResourceLocation id, SpringRegion fallback) {
+        if (id.equals(net.createhotsprings.worldgen.HellValleyBiomes.KEY.location())) {
+            return HELL_VALLEY;
+        }
         if (!id.getNamespace().equals("terralith")) {
             return fallback;
         }
@@ -111,7 +116,7 @@ public enum SpringRegion {
 
     /** Regions whose surface water is all turned into hot sulfur springs, and whose every chunk has a spring to feed them. */
     public boolean surfaceWaterSprings() {
-        return this == YELLOWSTONE || this == CALDERA;
+        return this == YELLOWSTONE || this == CALDERA || this == HELL_VALLEY;
     }
 
     /** Tectonic can lift ordinarily lowland biomes well above the tree line. */

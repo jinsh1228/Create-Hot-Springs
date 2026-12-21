@@ -1,0 +1,67 @@
+{
+  "language": "ja_jp",
+  "normalWorld": true,
+  "seed": 12345,
+  "setupWait": 880,
+  "shots": [
+    {
+      "name": "hell-valley",
+      "camera": [
+        -3201,
+        127,
+        1504,
+        144,
+        42
+      ],
+      "wait": 230,
+      "width": 1120,
+      "output": "docs/images/hell-valley.png"
+    },
+    {
+      "name": "valley-pond",
+      "camera": [
+        -3237,
+        84,
+        1501,
+        140,
+        46
+      ],
+      "wait": 95,
+      "width": 1120,
+      "output": "docs/images/valley-pond.png"
+    },
+    {
+      "name": "geyser",
+      "burst": [
+        -3225,
+        85,
+        1465
+      ],
+      "camera": [
+        -3215,
+        90,
+        1480,
+        147,
+        -5
+      ],
+      "wait": 90,
+      "width": 1120,
+      "output": "docs/images/geyser.png"
+    },
+    {
+      "name": "ponder-geyser",
+      "ponder": {
+        "id": "create_hot_springs:geyser",
+        "time": 150
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-geyser.png"
+    }
+  ],
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a -3225 130 1465"
+  ]
+}

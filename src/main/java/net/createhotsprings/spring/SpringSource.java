@@ -30,7 +30,7 @@ public record SpringSource(SpringData data, int yield, boolean artesian, SpringR
     /** mB per tick that wells up through a natural pool's spring vent: a trickle, so the pool settles where its inflow and its cooling meet. */
     public double ventFlow() {
         return yield * switch (region) {
-            case PEAKS, STONY_PEAKS, FOOTHILLS, YELLOWSTONE, CALDERA -> 0.5;
+            case PEAKS, STONY_PEAKS, FOOTHILLS, YELLOWSTONE, CALDERA, HELL_VALLEY -> 0.5;
             default -> VENT_SHARE;
         };
     }
