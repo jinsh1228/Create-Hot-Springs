@@ -45,6 +45,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private double lastKelvin;
     private SpringData lastSpring;
     private final int[] falls = {-1, -1, -1};
+    /** Where each branch's stream lands, in sixteenths of a block above the world's origin, or NO_SURFACE; the last landing seen, for drawing. */
+    private final int[] surfaces = {NO_SURFACE, NO_SURFACE, NO_SURFACE};
+    public static final int NO_SURFACE = Integer.MIN_VALUE;
     private long nextMove;
     private long nextSync;
     private boolean dirty;
@@ -101,6 +104,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     public int flow() {
         return Math.max(lastFlow, visibleFlow);
+    }
+
+    /** The world height the stream of a branch lands on, or NaN when the drawing should work it out from the drop. */
+    public float surface(int index) {
+        return surfaces[index] == NO_SURFACE ? Float.NaN : surfaces[index] / 16f;
     }
 
     public int fall(int index) {
@@ -348,6 +356,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (sent > 0) {
             deposit = Math.min(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA, deposit + settling.settled() * sent / 1000.0);
             falls[index] = landing.drop();
+            float height = landing.drop() > 0 ? landing.surface(server) : Float.NaN;
+            surfaces[index] = Float.isNaN(height) ? NO_SURFACE : Math.round(height * 16);
             lastFlow += sent;
             lastKelvin = temp;
             lastSpring = outgoing.get(HSComponents.SPRING.get());
@@ -608,11 +618,12 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private boolean sentCover;
     private double sentTemperature, sentDeposit;
     private final int[] sentDrops = new int[3];
+    private final int[] sentSurfaces = new int[3];
 
     private boolean needsUpdate() {
         if (sentWater != null && spillRate() == 0 && sentFlow == lastFlow && sentGrade == grade
                 && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
-                && sentCover == covered && sentTemperature == lastKelvin && sentDeposit == deposit && java.util.Arrays.equals(sentDrops, falls)
+                && sentCover == covered && sentTemperature == lastKelvin && sentDeposit == deposit && java.util.Arrays.equals(sentDrops, falls) && java.util.Arrays.equals(sentSurfaces, surfaces)
                 && held.getAmount() == sentWater.getAmount()
                 && (held.isEmpty() && sentWater.isEmpty() || FluidStack.isSameFluidSameComponents(held, sentWater))) {
             return false;
@@ -627,6 +638,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         sentTemperature = lastKelvin;
         sentDeposit = deposit;
         System.arraycopy(falls, 0, sentDrops, 0, falls.length);
+        System.arraycopy(surfaces, 0, sentSurfaces, 0, surfaces.length);
         return true;
     }
 
@@ -668,6 +680,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (tag.contains("FlowColor")) {
             outgoingColor = tag.getInt("FlowColor");
         }
+        if (tag.contains("Surfaces") && tag.getIntArray("Surfaces").length == 3) {
+            System.arraycopy(tag.getIntArray("Surfaces"), 0, surfaces, 0, 3);
+        }
         if (tag.contains("Falls") && tag.getIntArray("Falls").length == 3) {
             System.arraycopy(tag.getIntArray("Falls"), 0, falls, 0, 3);
             if (lastFlow > 0) {
@@ -687,6 +702,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("FlowColor", outgoingColor);
         tag.putDouble("Temperature", lastKelvin);
         tag.putIntArray("Falls", falls);
+        tag.putIntArray("Surfaces", surfaces);
         return tag;
     }
 

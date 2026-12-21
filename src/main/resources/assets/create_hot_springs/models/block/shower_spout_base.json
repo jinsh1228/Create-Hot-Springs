@@ -2,15 +2,15 @@
   "credit": "Japanese Hot Springs",
   "elements": [
     {
-      "name": "plate",
+      "name": "floor",
       "from": [
         3,
-        3,
-        14
+        0,
+        0
       ],
       "to": [
         13,
-        13,
+        2,
         16
       ],
       "faces": {
@@ -35,266 +35,68 @@
       }
     },
     {
-      "name": "pipe_top",
+      "name": "wall_left",
       "from": [
-        5,
-        10,
-        2
-      ],
-      "to": [
-        11,
-        11,
-        14
-      ],
-      "faces": {
-        "north": {
-          "texture": "#wood"
-        },
-        "east": {
-          "texture": "#wood"
-        },
-        "south": {
-          "texture": "#wood"
-        },
-        "west": {
-          "texture": "#wood"
-        },
-        "up": {
-          "texture": "#wood"
-        },
-        "down": {
-          "texture": "#wood"
-        }
-      }
-    },
-    {
-      "name": "pipe_bottom",
-      "from": [
-        5,
-        5,
-        2
-      ],
-      "to": [
-        11,
-        6,
-        14
-      ],
-      "faces": {
-        "north": {
-          "texture": "#wood"
-        },
-        "east": {
-          "texture": "#wood"
-        },
-        "south": {
-          "texture": "#wood"
-        },
-        "west": {
-          "texture": "#wood"
-        },
-        "up": {
-          "texture": "#wood"
-        },
-        "down": {
-          "texture": "#wood"
-        }
-      }
-    },
-    {
-      "name": "pipe_left",
-      "from": [
-        5,
-        6,
-        2
-      ],
-      "to": [
-        6,
-        10,
-        14
-      ],
-      "faces": {
-        "north": {
-          "texture": "#wood"
-        },
-        "east": {
-          "texture": "#wood"
-        },
-        "south": {
-          "texture": "#wood"
-        },
-        "west": {
-          "texture": "#wood"
-        },
-        "up": {
-          "texture": "#wood"
-        },
-        "down": {
-          "texture": "#wood"
-        }
-      }
-    },
-    {
-      "name": "pipe_right",
-      "from": [
-        10,
-        6,
-        2
-      ],
-      "to": [
-        11,
-        10,
-        14
-      ],
-      "faces": {
-        "north": {
-          "texture": "#wood"
-        },
-        "east": {
-          "texture": "#wood"
-        },
-        "south": {
-          "texture": "#wood"
-        },
-        "west": {
-          "texture": "#wood"
-        },
-        "up": {
-          "texture": "#wood"
-        },
-        "down": {
-          "texture": "#wood"
-        }
-      }
-    },
-    {
-      "name": "lip_top",
-      "from": [
-        4,
-        10,
+        3,
+        2,
         0
       ],
       "to": [
-        12,
-        12,
-        2
+        5,
+        9,
+        16
       ],
       "faces": {
         "north": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "east": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "south": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "west": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "up": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "down": {
-          "texture": "#planks"
+          "texture": "#wood"
         }
       }
     },
     {
-      "name": "lip_bottom",
+      "name": "wall_right",
       "from": [
-        4,
-        4,
+        11,
+        2,
         0
       ],
       "to": [
-        12,
-        6,
-        2
+        13,
+        9,
+        16
       ],
       "faces": {
         "north": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "east": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "south": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "west": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "up": {
-          "texture": "#planks"
+          "texture": "#wood"
         },
         "down": {
-          "texture": "#planks"
-        }
-      }
-    },
-    {
-      "name": "lip_left",
-      "from": [
-        4,
-        6,
-        0
-      ],
-      "to": [
-        6,
-        10,
-        2
-      ],
-      "faces": {
-        "north": {
-          "texture": "#planks"
-        },
-        "east": {
-          "texture": "#planks"
-        },
-        "south": {
-          "texture": "#planks"
-        },
-        "west": {
-          "texture": "#planks"
-        },
-        "up": {
-          "texture": "#planks"
-        },
-        "down": {
-          "texture": "#planks"
-        }
-      }
-    },
-    {
-      "name": "lip_right",
-      "from": [
-        10,
-        6,
-        0
-      ],
-      "to": [
-        12,
-        10,
-        2
-      ],
-      "faces": {
-        "north": {
-          "texture": "#planks"
-        },
-        "east": {
-          "texture": "#planks"
-        },
-        "south": {
-          "texture": "#planks"
-        },
-        "west": {
-          "texture": "#planks"
-        },
-        "up": {
-          "texture": "#planks"
-        },
-        "down": {
-          "texture": "#planks"
+          "texture": "#wood"
         }
       }
     }

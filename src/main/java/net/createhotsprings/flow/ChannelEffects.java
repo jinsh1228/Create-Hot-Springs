@@ -126,7 +126,7 @@ public final class ChannelEffects {
         long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
         double surface = nozzle.bottom();
         // The arc lands a little beyond the front face, as far as a flume's stream of the same height does.
-        double reach = NozzleEntity.reach(nozzle.flow(), pos.getY() + .42 - surface);
+        double reach = NozzleEntity.reach(nozzle.flow(), pos.getY() + .22 - surface);
         var front = nozzle.facing();
         double cx = pos.getX() + .5 + front.getStepX() * (.5 + reach);
         double cz = pos.getZ() + .5 + front.getStepZ() * (.5 + reach);

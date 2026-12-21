@@ -25,18 +25,12 @@ def box(a, b, name, texture):
     return {'name': name, 'from': a, 'to': b, 'faces': {face: {'texture': texture} for face in ('north', 'east', 'south', 'west', 'up', 'down')}}
 
 
-# Running north: the back plate (south side, meets a flume's end or a Create pipe), then a tube of 1 px walls whose front (north) is open,
-# and a wider lip around the mouth. The inside is 4 x 4 px, so the stream leaves straight out of the front.
+# Running north: an open-topped channel of the flume's height (floor 2 px, walls 7 px above it, inner width 6 px) that ends square at the front.
+# Its back meets a flume's end (whose inner width is 10 px), so from above the water runs on from the flume into the narrower channel.
 ELEMENTS = [
-    box([3, 3, 14], [13, 13, 16], 'plate', '#planks'),
-    box([5, 10, 2], [11, 11, 14], 'pipe_top', '#wood'),
-    box([5, 5, 2], [11, 6, 14], 'pipe_bottom', '#wood'),
-    box([5, 6, 2], [6, 10, 14], 'pipe_left', '#wood'),
-    box([10, 6, 2], [11, 10, 14], 'pipe_right', '#wood'),
-    box([4, 10, 0], [12, 12, 2], 'lip_top', '#planks'),
-    box([4, 4, 0], [12, 6, 2], 'lip_bottom', '#planks'),
-    box([4, 6, 0], [6, 10, 2], 'lip_left', '#planks'),
-    box([10, 6, 0], [12, 10, 2], 'lip_right', '#planks'),
+    box([3, 0, 0], [13, 2, 16], 'floor', '#planks'),
+    box([3, 2, 0], [5, 9, 16], 'wall_left', '#wood'),
+    box([11, 2, 0], [13, 9, 16], 'wall_right', '#wood'),
 ]
 write(assets / 'models/block/shower_spout_base.json', {'credit': 'Japanese Hot Springs', 'elements': ELEMENTS})
 write(here / 'shower_spout.model.json', {'credit': 'Japanese Hot Springs', 'elements': ELEMENTS})

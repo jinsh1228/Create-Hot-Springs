@@ -17,7 +17,6 @@
     "fill 9 -62 6 15 -62 10 minecraft:spruce_planks",
     "fill 9 -61 6 15 -61 10 minecraft:stripped_oak_log",
     "fill 10 -61 7 14 -61 9 minecraft:air",
-    "setblock 12 -62 8 create_hot_springs:bath_drain",
     "setblock 9 -61 8 create_hot_springs:bath_spout[facing=east]",
     "fill 8 -60 6 16 -55 6 minecraft:stone_bricks",
     "fill 8 -60 3 8 -55 6 minecraft:stone_bricks",
@@ -34,7 +33,11 @@
     "setblock 14 -58 7 create_hot_springs:shower_spout[facing=south]",
     "fill 8 -60 3 16 -55 3 minecraft:stone_bricks",
     "fill 8 -57 3 16 -57 6 minecraft:stone_bricks",
-    "fill 8 -56 3 16 -55 6 minecraft:stone_bricks"
+    "fill 8 -56 3 16 -55 6 minecraft:stone_bricks",
+    "setblock 10 -58 4 create_hot_springs:flume[facing=south]",
+    "setblock 12 -58 4 create_hot_springs:flume[facing=south]",
+    "setblock 14 -58 4 create_hot_springs:flume[facing=south]",
+    "setblock 12 -62 8 minecraft:stripped_oak_log"
   ],
   "setupWait": 100,
   "baths": [
@@ -53,36 +56,54 @@
       "start": [
         10,
         -58,
-        5
+        4
       ],
-      "count": 2,
+      "count": 3,
       "celsius": 55
     },
     {
       "start": [
         12,
         -58,
-        5
+        4
       ],
-      "count": 2,
+      "count": 3,
       "celsius": 55
     },
     {
       "start": [
         14,
         -58,
-        5
+        4
       ],
-      "count": 2,
+      "count": 3,
       "celsius": 55
     }
   ],
   "shots": [
     {
-      "name": "shower-spout",
-      "wait": 160,
+      "name": "shower-spout-top",
+      "wait": 14,
       "width": 960,
-      "commands": [],
+      "commands": [
+        "fill 8 -57 3 16 -55 6 minecraft:air"
+      ],
+      "camera": [
+        12.5,
+        -54.2,
+        6.2,
+        180,
+        80
+      ],
+      "output": "docs/images/shower-spout-top.png"
+    },
+    {
+      "name": "shower-spout",
+      "wait": 130,
+      "width": 960,
+      "commands": [
+        "fill 8 -57 3 16 -55 6 minecraft:stone_bricks"
+      ],
       "camera": [
         12.5,
         -59.2,

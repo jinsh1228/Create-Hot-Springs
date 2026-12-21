@@ -174,7 +174,7 @@ public class NozzleEntity extends BlockEntity {
 
     /** Long-lasting haste for whoever stands under the stream where it lands. */
     private void invigorate(ServerLevel server) {
-        double height = worldPosition.getY() + .42 - bottom;
+        double height = worldPosition.getY() + .22 - bottom;
         double reach = reach(flow, height);
         var front = facing();
         double x = worldPosition.getX() + .5 + front.getStepX() * (.5 + reach);
@@ -188,22 +188,10 @@ public class NozzleEntity extends BlockEntity {
         }
     }
 
-    /** The world height the stream lands on: the water of a bath, the top of the ground, or the floor of a trough. */
+    /** The world height the stream lands on: the water of a bath, the top of the ground, or just above the floor of a trough. */
     private static float surface(ServerLevel server, Landing landing) {
-        var pos = landing.pos();
-        if (landing.open()) {
-            var pool = Landing.basin(server, pos, false);
-            if (pool != null && pool.shape().whole()) {
-                return (float) pool.shape().surface(pool.water().amount());
-            }
-            var ground = pos.below();
-            var shape = server.getBlockState(ground).getCollisionShape(server, ground);
-            return ground.getY() + (shape.isEmpty() ? 0 : (float) shape.max(Direction.Axis.Y)) + .02f;
-        }
-        if (server.getBlockEntity(pos) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
-            return (float) bath.shape().surface(bath.water().amount());
-        }
-        return pos.getY() + .2f;
+        float height = landing.surface(server);
+        return Float.isNaN(height) ? landing.pos().getY() + .2f : height;
     }
 
     @Override

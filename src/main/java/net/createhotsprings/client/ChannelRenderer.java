@@ -88,14 +88,12 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             if (drop > 0) {
                 var impact = channel.getBlockPos().relative(side).below(drop);
                 float bottom = .19f - drop;
-                if (channel.getLevel().getBlockEntity(impact) instanceof BathSpoutBlockEntity bath && bath.shape().whole()) {
+                float landed = channel.surface(i);
+                if (!Float.isNaN(landed)) {
+                    // The water of the bath or the ground the stream lands on, as the server found it: the stream stops there and splashes.
+                    bottom = landed - channel.getBlockPos().getY() - .03f;
+                } else if (channel.getLevel().getBlockEntity(impact) instanceof BathSpoutBlockEntity bath && bath.shape().whole()) {
                     bottom = (float) (bath.shape().surface(bath.water().amount()) - channel.getBlockPos().getY()) - .035f;
-                }
-                else if (channel.getLevel().getBlockState(impact).isAir()) {
-                    // An open drop ends on the ground: the top of whatever the stream lands on, not a trough's water level above it.
-                    var ground = impact.below();
-                    var shape = channel.getLevel().getBlockState(ground).getCollisionShape(channel.getLevel(), ground);
-                    bottom = (float) (shape.isEmpty() ? 0 : shape.max(net.minecraft.core.Direction.Axis.Y)) - drop + .02f;
                 }
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));

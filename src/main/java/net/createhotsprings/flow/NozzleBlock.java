@@ -27,11 +27,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<NozzleBlock> CODEC = simpleCodec(NozzleBlock::new);
 
-    // Boxes in pixels for a spout running north: the plate on the back, the pipe and the lip round the open front.
+    // Boxes in pixels for a spout running north: an open-topped channel (floor and two walls) cut off square at the front.
     private static final int[][] BOXES = {
-        {3, 3, 14, 13, 13, 16},
-        {5, 5, 2, 11, 11, 14},
-        {4, 4, 0, 12, 12, 2},
+        {3, 0, 0, 13, 2, 16},
+        {3, 2, 0, 5, 9, 16},
+        {11, 2, 0, 13, 9, 16},
     };
 
     private final FlumeWood wood;

@@ -18,9 +18,9 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     private static final ResourceLocation CASCADE = CreateHotSprings.id("block/thermal_cascade");
     private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
-    /** The height of the pipe's axis in the block, and half the width of the stream. */
-    public static final float AXIS = .5f;
-    public static final float HALF_WIDTH = .07f;
+    /** The height of the water in the channel, and half the width of the stream. */
+    public static final float AXIS = .3f;
+    public static final float HALF_WIDTH = .14f;
 
     public NozzleRenderer(BlockEntityRendererProvider.Context context) { }
 
@@ -36,8 +36,20 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         pose.translate(.5, 0, .5);
         // Local -Z is the way the pipe points, as it is for a flume.
         pose.mulPose(Axis.YP.rotationDegrees(180 - nozzle.facing().toYRot()));
+        // The water in the open channel, seen from above, running out through the cut front into the arc.
+        var flow = atlas.apply(FLOW);
+        var out = buffers.getBuffer(RenderType.translucent());
+        float y = AXIS - .08f;
+        float half = .1875f;
+        int color = nozzle.waterColor();
+        float scroll = -time * .5f % 1;
+        var p = pose.last();
+        out.addVertex(p, -half, y, .5f).setColor(color).setUv(flow.getU(0), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, half, y, .5f).setColor(color).setUv(flow.getU(.5f), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
         ChannelRenderer.cascade(pose.last(), buffers.getBuffer(RenderType.translucent()), atlas.apply(CASCADE), atlas.apply(FOAM), light,
-            nozzle.waterColor(), AXIS - .08f, bottom, 0, HALF_WIDTH, time, Math.max(2, nozzle.flow() / 3));
+            color, AXIS - .08f, bottom, 0, HALF_WIDTH, time, Math.max(2, nozzle.flow() / 3));
         pose.popPose();
     }
 
