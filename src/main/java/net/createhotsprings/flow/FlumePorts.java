@@ -47,12 +47,8 @@ public final class FlumePorts {
         return !(level instanceof LevelReader reader) || reader.hasChunkAt(pos);
     }
 
-    /**
-     * Only a flush, correctly oriented joint opens by itself. A vertical gap requires the paddle. A side outlet ({@code lateral}) opens into a
-     * flume that points away from this one, or, from a flume that is itself fed from behind, into the side of one running alongside whose own back is
-     * fed by nothing (the start of a run). A fork starts new lines, and the middle of two parallel lines, or the starts of two, never feed each other.
-     */
-    private static boolean accepts(BlockGetter level, BlockPos pos, Direction side, int height, boolean lateral, boolean fed) {
+    /** A flat trough can receive from its back or sides; a slope receives from its high end. */
+    private static boolean accepts(BlockGetter level, BlockPos pos, Direction side, int height) {
         var next = pos.relative(side);
         if (!loaded(level, next)) {
             return false;
@@ -70,12 +66,7 @@ public final class FlumePorts {
             if (ChannelBlock.isSlope(other)) {
                 return side == front;
             }
-            if (!lateral) {
-                return side != front.getOpposite();
-            }
-            // To the side, a flume takes water from one that points away from it, or, if it runs alongside, at the start of its own run.
-            return side == front || side != front.getOpposite() && height == 0 && fed
-                && !feeds(level, next, front.getOpposite(), ChannelBlock.inletOffset(other), true);
+            return side != front.getOpposite();
         }
         return height == 0 && BathShape.spout(other);
     }
@@ -89,15 +80,8 @@ public final class FlumePorts {
         if (other.is(HSBlocks.WELLHEAD.get())) {
             return back && height == 0;
         }
-        if (!(other.getBlock() instanceof ChannelBlock) || ChannelBlock.outletOffset(other) != height % 2) {
-            return false;
-        }
-        int bit = bit(other.getValue(ChannelBlock.FACING), side.getOpposite());
-        if (!other.hasProperty(ChannelBlock.INCOMING_LEFT)) {
-            return bit == 1;
-        }
-        return (ChannelBlock.outputs(other) & bit) != 0 ||
-            (bit != 8 && level.getBlockEntity(next) instanceof ChannelEntity part && (part.manualPorts() & bit) != 0);
+        return other.getBlock() instanceof ChannelBlock.Gate && height % 2 == 0
+            && other.getValue(ChannelBlock.FACING) == side.getOpposite();
     }
 
     static boolean supports(BlockState state, Direction side) {
@@ -110,8 +94,11 @@ public final class FlumePorts {
             : side == state.getValue(ChannelBlock.FACING).getOpposite() ? ChannelBlock.inletOffset(state) : 0;
     }
 
-    /** Find the facing rim at the same world height, including joints one block up or down. */
-    static ChannelEntity peer(BlockGetter level, BlockPos pos, BlockState state, Direction side) {
+    /** Find a matching physical rim, even before its block entity is created during placement. */
+    private static BlockPos peerPos(BlockGetter level, BlockPos pos, BlockState state, Direction side) {
+        if (!supports(state, side)) {
+            return null;
+        }
         int height = edgeHeight(state, side);
         var next = pos.relative(side);
         if (!loaded(level, next)) {
@@ -120,12 +107,16 @@ public final class FlumePorts {
         for (int dy = -1; dy <= 1; dy++) {
             var candidate = next.offset(0, dy, 0);
             var other = level.getBlockState(candidate);
-            if (supports(other, side.getOpposite()) && height == dy * 2 + edgeHeight(other, side.getOpposite())
-                && level.getBlockEntity(candidate) instanceof ChannelEntity channel) {
-                return channel;
+            if (supports(other, side.getOpposite()) && height == dy * 2 + edgeHeight(other, side.getOpposite())) {
+                return candidate;
             }
         }
         return null;
+    }
+
+    static ChannelEntity peer(BlockGetter level, BlockPos pos, BlockState state, Direction side) {
+        var candidate = peerPos(level, pos, state, side);
+        return candidate != null && level.getBlockEntity(candidate) instanceof ChannelEntity channel ? channel : null;
     }
 
     static boolean disconnected(BlockGetter level, BlockPos pos, BlockState state, Direction side) {
@@ -137,41 +128,36 @@ public final class FlumePorts {
     }
 
     /**
-     * The state a flume takes from what is around it, the way a pipe does. Water leaves by every side that something takes it at (the next
-     * flume in line, a flume branching away to the side, a spout, or a side opened with the paddle) and enters from the sides that feed it. A
-     * side cut with the wrench stays shut. {@code BRANCH} holds the outlets, so routing, the arrows and goggles read one value.
+     * Every compatible neighbouring rim opens automatically. Outlets are derived independently of the open
+     * rails, so a back or a facing inlet can connect without allowing water to run backwards.
      */
     static BlockState connected(BlockState state, BlockGetter level, BlockPos pos, int manual) {
         if (!state.hasProperty(FRONT)) {
             return state;
         }
         var front = state.getValue(ChannelBlock.FACING);
-        boolean flat = state.hasProperty(ChannelBlock.INCOMING_LEFT);
-        boolean forward = (manual & 1) != 0 || accepts(level, pos, front, ChannelBlock.outletOffset(state), false, false);
-        boolean back = (manual & 8) != 0 || feeds(level, pos, front.getOpposite(), ChannelBlock.inletOffset(state), true);
-        state = state.setValue(FRONT, forward).setValue(BACK, back);
-        int outputs = forward ? 1 : 0;
-        if (flat) {
-            var left = front.getCounterClockWise();
-            var right = front.getClockWise();
-            boolean outLeft = (manual & 2) != 0 || accepts(level, pos, left, 0, true, back);
-            boolean outRight = (manual & 4) != 0 || accepts(level, pos, right, 0, true, back);
-            boolean l = outLeft || feeds(level, pos, left, 0, false);
-            boolean r = outRight || feeds(level, pos, right, 0, false);
-            outputs |= (outLeft ? 2 : 0) | (outRight ? 4 : 0);
-            state = state.setValue(ChannelBlock.INCOMING_LEFT, l).setValue(ChannelBlock.INCOMING_RIGHT, r);
-        }
+        int outputs = 0;
         for (var side : Direction.Plane.HORIZONTAL) {
-            if (supports(state, side) && open(state, bit(front, side)) && disconnected(level, pos, state, side)) {
-                outputs &= ~bit(front, side);
-                state = switch (bit(front, side)) {
-                    case 1 -> state.setValue(FRONT, false);
-                    case 2 -> state.setValue(ChannelBlock.INCOMING_LEFT, false);
-                    case 4 -> state.setValue(ChannelBlock.INCOMING_RIGHT, false);
-                    default -> state.setValue(BACK, false);
-                };
+            if (!supports(state, side)) {
+                continue;
             }
+            int bit = bit(front, side);
+            int height = edgeHeight(state, side);
+            boolean manualOpen = (manual & bit) != 0;
+            boolean outlet = bit != 8 && (manualOpen || accepts(level, pos, side, height));
+            boolean opened = !disconnected(level, pos, state, side)
+                && (manualOpen || outlet || peerPos(level, pos, state, side) != null
+                    || feeds(level, pos, side, height, bit == 8));
+            if (opened && outlet) {
+                outputs |= bit;
+            }
+            state = switch (bit) {
+                case 1 -> state.setValue(FRONT, opened);
+                case 2 -> state.setValue(ChannelBlock.INCOMING_LEFT, opened);
+                case 4 -> state.setValue(ChannelBlock.INCOMING_RIGHT, opened);
+                default -> state.setValue(BACK, opened);
+            };
         }
-        return flat ? state.setValue(ChannelBlock.BRANCH, outputs) : state;
+        return state.hasProperty(ChannelBlock.BRANCH) ? state.setValue(ChannelBlock.BRANCH, outputs) : state;
     }
 }

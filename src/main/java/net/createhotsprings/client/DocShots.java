@@ -506,6 +506,13 @@ public final class DocShots {
                     mc.setScreen(null);
                 }
                 mc.options.hideGui = !(current.has("hud") && current.get("hud").getAsBoolean());
+                if (current.has("thirdPerson")) {
+                    mc.options.setCameraType(switch (current.get("thirdPerson").getAsString()) {
+                        case "front" -> net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
+                        case "back" -> net.minecraft.client.CameraType.THIRD_PERSON_BACK;
+                        default -> net.minecraft.client.CameraType.FIRST_PERSON;
+                    });
+                }
                 int scale = current.has("guiScale") ? current.get("guiScale").getAsInt() : spec.has("guiScale") ? spec.get("guiScale").getAsInt() : 0;
                 if (mc.options.guiScale().get() != scale) {
                     mc.options.guiScale().set(scale);

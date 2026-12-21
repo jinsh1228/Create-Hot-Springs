@@ -60,7 +60,8 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
             if (drop == 0 && (direction == channel.facing().getOpposite() || channel.isDisconnected(direction.getOpposite()))) {
                 return 0;
             }
-            return channel.fill(stack, drop == 0 && !resetsGrade ? grade + 1 : 0, false);
+            boolean levelTransfer = drop == 0 && !resetsGrade;
+            return channel.fillFrom(stack, levelTransfer ? grade + 1 : 0, direction.getOpposite(), levelTransfer);
         }
         if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
             return bath.pour(stack, FluidAction.EXECUTE);

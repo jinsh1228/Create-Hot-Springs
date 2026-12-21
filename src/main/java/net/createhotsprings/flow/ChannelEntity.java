@@ -38,6 +38,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private final IFluidHandler inlet = new Inlet();
     private FluidStack held = FluidStack.EMPTY;
     private int grade;
+    // Local inlet bits for the currently held batch, retained across saves until the next fill of an empty trough.
+    private int incomingPorts;
     private int cursor;
     private int lastFlow;
     private double lastKelvin;
@@ -256,6 +258,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             if (held.isEmpty()) {
                 held = stack.copyWithAmount(Math.min(accepted, CAPACITY));
                 grade = incomingGrade;
+                incomingPorts = 0;
                 nextMove = level == null ? 0 : level.getGameTime() + INTERVAL;
             } else {
                 grade = Math.max(grade, incomingGrade);
@@ -271,6 +274,31 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             changed();
         }
         return accepted;
+    }
+
+    int fillFrom(FluidStack stack, int incomingGrade, Direction side, boolean levelTransfer) {
+        int accepted = fill(stack, incomingGrade, false);
+        if (accepted > 0 && levelTransfer) {
+            incomingPorts |= FlumePorts.bit(facing(), side);
+        }
+        return accepted;
+    }
+
+    /** A level lateral joint may carry water either way, but a batch must not return by its inlet. */
+    private boolean canSend(ServerLevel server, Direction side) {
+        var next = worldPosition.relative(side);
+        if (!server.hasChunkAt(next) || FlumePorts.disconnected(server, worldPosition, getBlockState(), side)) {
+            return false;
+        }
+        if (slope() || side.getAxis() == facing().getAxis()
+            || !(server.getBlockEntity(next) instanceof ChannelEntity other)
+            || other.gate() || other.slope() || side.getAxis() == other.facing().getAxis()) {
+            return true;
+        }
+        // Mixing raises a batch's grade to the highest incoming grade. A reciprocal outlet
+        // must not raise the grade of water already held in its neighbour.
+        return (incomingPorts & FlumePorts.bit(facing(), side)) == 0
+            && (other.held.isEmpty() || grade < other.grade);
     }
 
     /** Fraction of the excess over ambient remaining after a shallow reach and an aerated drop. */
@@ -332,7 +360,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private void distribute(ServerLevel server) {
         int mask = outlets();
         for (int bit = 1; bit <= 4; bit <<= 1) {
-            if (!FlumePorts.open(getBlockState(), bit)) {
+            Direction side = bit == 1 ? facing() : bit == 2 ? facing().getCounterClockWise() : facing().getClockWise();
+            if (!FlumePorts.open(getBlockState(), bit) || !canSend(server, side)) {
                 mask &= ~bit;
             }
         }
@@ -557,6 +586,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             tag.put("Water", held.save(registries));
         }
         tag.putInt("Grade", grade);
+        tag.putInt("IncomingPorts", incomingPorts);
         tag.putInt("Cursor", cursor);
         tag.putInt("ManualPorts", manualPorts);
         tag.putInt("DisconnectedPorts", disconnectedPorts);
@@ -569,6 +599,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         super.loadAdditional(tag, registries);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         grade = tag.getInt("Grade");
+        incomingPorts = tag.getInt("IncomingPorts") & 15;
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
         disconnectedPorts = tag.getInt("DisconnectedPorts") & 15;

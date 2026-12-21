@@ -14,11 +14,13 @@ import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -151,10 +153,36 @@ public final class YellowstonePools {
         // A vent in the wall at the surface, on solid ground, over a shaft that reaches bedrock, in a chunk with a spring.
         var candidates = new ArrayList<BlockPos>(pool.stream().filter(cell -> cell.getY() == top).toList());
         candidates.sort((a, b) -> Long.compare(a.asLong(), b.asLong()));
+        // A previously generated vent can be reused only if it faces this pool and is its sole controller.
+        BlockPos existing = null;
+        for (var cell : pool) {
+            for (var side : Direction.values()) {
+                if (side == Direction.UP) {
+                    continue;
+                }
+                var next = cell.relative(side);
+                if (pool.contains(next)) {
+                    continue;
+                }
+                var state = level.getBlockState(next);
+                if (!BathShape.spout(state)) {
+                    continue;
+                }
+                if (cell.getY() != top || !side.getAxis().isHorizontal() || !state.is(HSBlocks.SPRING_VENT.get())
+                    || !pool.contains(next.relative(state.getValue(BathSpoutBlock.FACING)))
+                    || !springChunk.test(new ChunkPos(next)) || existing != null && !existing.equals(next)) {
+                    return false;
+                }
+                existing = next;
+            }
+        }
         BlockPos vent = null;
         Direction towards = null;
         int bottom = 0;
         for (var cell : candidates) {
+            if (existing != null) {
+                break;
+            }
             for (var side : Direction.Plane.HORIZONTAL) {
                 var next = cell.relative(side);
                 if (pool.contains(next) || sealed.contains(next) || !springChunk.test(new ChunkPos(next))) {
@@ -177,9 +205,7 @@ public final class YellowstonePools {
                 break;
             }
         }
-        boolean joined = candidates.stream().anyMatch(cell -> Direction.Plane.HORIZONTAL.stream()
-            .anyMatch(side -> level.getBlockState(cell.relative(side)).is(HSBlocks.SPRING_VENT.get())));
-        if (vent == null && !joined) {
+        if (vent == null && existing == null) {
             return false;
         }
         // Dig out the water, fill in the columns that stood low, and line the pool: walls all round, a floor under every column.
@@ -195,18 +221,28 @@ public final class YellowstonePools {
                 }
             }
         }
+        // Sand above a submerged shelf would fall into the empty basin once the water is removed.
+        // Give it a permanent base while retaining the contour of the shoreline.
+        for (var cell : pool) {
+            var above = cell.above();
+            var state = level.getBlockState(above);
+            if (!pool.contains(above) && state.getBlock() instanceof FallingBlock
+                && (state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL))) {
+                level.setBlock(above, rim[random.nextInt(rim.length)].defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
         for (var cell : pool) {
             level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         for (var cell : pool) {
             for (var side : Direction.Plane.HORIZONTAL) {
                 var next = cell.relative(side);
-                if (!pool.contains(next) && !BathShape.wall(level.getBlockState(next))) {
+                if (!pool.contains(next) && !lining(level.getBlockState(next))) {
                     level.setBlock(next, rim[random.nextInt(rim.length)].defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
             }
             var below = cell.below();
-            if (!pool.contains(below) && !BathShape.wall(level.getBlockState(below))) {
+            if (!pool.contains(below) && !lining(level.getBlockState(below))) {
                 level.setBlock(below, Blocks.YELLOW_TERRACOTTA.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
@@ -216,6 +252,11 @@ public final class YellowstonePools {
         }
         scatter(level, pool, top, random);
         return true;
+    }
+
+    /** Generated lining must stay in place even if a datapack includes falling blocks in bath_walls. */
+    private static boolean lining(BlockState state) {
+        return BathShape.wall(state) && !(state.getBlock() instanceof FallingBlock);
     }
 
     /** Yunohana on the yellow ground round the pool, with clusters on some of it, as a sulfur spring leaves. */

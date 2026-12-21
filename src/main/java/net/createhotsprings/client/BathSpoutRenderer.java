@@ -1,6 +1,8 @@
 package net.createhotsprings.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWaterColor;
@@ -20,6 +22,18 @@ import net.minecraft.world.phys.AABB;
 public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEntity> {
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
 
+    // The surface is a block entity, not chunk terrain. Keep the depth test against opaque
+    // geometry, but never occlude a swimmer whose skin or armour is submitted in a later batch.
+    private static final RenderType SURFACE = RenderType.create("hot_spring_surface", DefaultVertexFormat.BLOCK,
+        VertexFormat.Mode.QUADS, 262144, false, true, RenderType.CompositeState.builder()
+            .setShaderState(RenderType.RENDERTYPE_TRANSLUCENT_MOVING_BLOCK_SHADER)
+            .setTextureState(RenderType.BLOCK_SHEET_MIPPED)
+            .setLightmapState(RenderType.LIGHTMAP)
+            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+            .setOutputState(RenderType.ITEM_ENTITY_TARGET)
+            .setWriteMaskState(RenderType.COLOR_WRITE)
+            .createCompositeState(false));
+
     public BathSpoutRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -35,7 +49,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
-        var consumer = buffers.getBuffer(RenderType.translucent());
+        var consumer = buffers.getBuffer(SURFACE);
         var pose = poseStack.last();
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         var eye = camera.getPosition();

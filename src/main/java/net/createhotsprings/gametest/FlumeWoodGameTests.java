@@ -69,6 +69,13 @@ public class FlumeWoodGameTests {
             }
             h.setBlock(new BlockPos(10, 1, z), net.minecraft.world.level.block.Blocks.STONE);
         }
+        for (int z = 1; z < 9; z++) {
+            for (int x = 1; x <= 9; x++) {
+                var part = (ChannelEntity) h.getBlockEntity(new BlockPos(x, x < 5 ? 3 : 1, z));
+                h.assertTrue(part.toggleConnection(Direction.SOUTH).equals("disconnected"),
+                    "Separate adjacent lanes at " + x + ", " + z);
+            }
+        }
         for (int z = 1; z <= 9; z++) {
             var inlet = (ChannelEntity) h.getBlockEntity(new BlockPos(1, 3, z));
             ((ChannelEntity) h.getBlockEntity(new BlockPos(4, 3, z))).togglePort(Direction.EAST);

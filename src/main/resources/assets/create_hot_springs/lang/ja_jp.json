@@ -373,7 +373,7 @@
   "create_hot_springs.ponder.flumes.header": "高低差で湯を引く",
   "create_hot_springs.ponder.flumes.text_1": "野湯の縁を1つ外し、外向きに水門を置く。湧出口は残す。",
   "create_hot_springs.ponder.flumes.text_2": "素手で右クリックして板を上げる。スニークしながらで下げる。流量が少ないほど冷えやすい。",
-  "create_hot_springs.ponder.flumes.text_3": "湯どいは、Createの配管のように隣の湯どいと自動でつながる。流れの先を向いた湯どいへは自動で分岐する。不要な接続は湯どい用接続レンチで切る。同じ高さの接続は7回まで。その先は1段下げる。",
+  "create_hot_springs.ponder.flumes.text_3": "平らな湯どいは、向きにかかわらず同じ高さの四方の湯どいとつながる。不要な接続は湯どい用接続レンチで切る。同じ高さの接続は7回まで。その先は1段下げる。",
   "create_hot_springs.ponder.flumes.text_4": "へらで端を開けて滝にすると一気に冷える。流量や落差が大きいほど水しぶきが増える。下の湯どいや湯船で受けよう。",
   "create_hot_springs.ponder.slopes.header": "勾配をつけて湯を引く",
   "create_hot_springs.ponder.slopes.text_1": "上流から1段下げ、下流を向いて斜め湯どいを置く。1本で1ブロック下がる。",

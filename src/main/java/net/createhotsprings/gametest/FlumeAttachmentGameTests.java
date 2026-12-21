@@ -76,31 +76,71 @@ public class FlumeAttachmentGameTests {
         return (ChannelEntity) h.getBlockEntity(pos);
     }
 
+    private static boolean open(ChannelEntity entity, Direction side) {
+        return FlumePorts.open(entity.getBlockState(), FlumePorts.bit(entity.facing(), side));
+    }
+
     @GameTest(template = "empty", batch = "flume_auto")
     public static void flumesConnectByThemselvesLikePipes(GameTestHelper h) {
-        // Two lines side by side running east, and a flume to the north of the first line's middle that points away from it.
-        for (int x = 3; x <= 6; x++) {
-            facing(h, new BlockPos(x, 2, 4), Direction.EAST);
-            facing(h, new BlockPos(x, 2, 5), Direction.EAST);
-        }
-        var middle = new BlockPos(5, 2, 4);
-        facing(h, middle.north(), Direction.NORTH);
-        var alongside = new BlockPos(5, 2, 5);
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var pos = new BlockPos(5, 2, 2);
+        var center = facing(h, pos, Direction.EAST);
+        var north = facing(h, pos.north(), Direction.EAST);
+        var south = facing(h, pos.south(), Direction.WEST);
+        var east = facing(h, pos.east(), Direction.WEST);
+        var west = facing(h, pos.west(), Direction.NORTH);
         h.runAfterDelay(10, () -> {
-            var line = h.getBlockState(middle);
-            h.assertTrue(ChannelBlock.outputs(line) == 3 && FlumePorts.open(line, 1) && FlumePorts.open(line, 2),
-                "A flume in a line opens to the next one and to a branch pointing away: " + line);
-            h.assertTrue(FlumePorts.open(h.getBlockState(middle.north()), 8), "and the branch is fed at its back");
-            var beside = h.getBlockState(alongside);
-            h.assertTrue(ChannelBlock.outputs(beside) == 1 && !FlumePorts.open(beside, 2) && !FlumePorts.open(h.getBlockState(middle), 4),
-                "Two lines running side by side do not feed each other: " + beside);
-            use(h, player, middle, Direction.NORTH, new ItemStack(HSItems.FLUME_WRENCH.get()));
-            line = h.getBlockState(middle);
-            h.assertTrue(ChannelBlock.outputs(line) == 1 && !FlumePorts.open(h.getBlockState(middle.north()), 8),
-                "The wrench cuts the connection that was not wanted: " + line);
-            use(h, player, middle, Direction.NORTH, new ItemStack(HSItems.FLUME_WRENCH.get()));
-            h.assertTrue(ChannelBlock.outputs(h.getBlockState(middle)) == 3, "and joins it again");
+            h.assertTrue(open(center, Direction.NORTH) && open(north, Direction.SOUTH)
+                && open(center, Direction.SOUTH) && open(south, Direction.NORTH)
+                && open(center, Direction.EAST) && open(east, Direction.WEST)
+                && open(center, Direction.WEST) && open(west, Direction.EAST),
+                "All four rails open reciprocally, including parallel, opposing and perpendicular flumes");
+            h.assertTrue(ChannelBlock.outputs(center.getBlockState()) == 6,
+                "The back and facing outlet connect geometrically without allowing backward flow");
+            facing(h, pos.north().west(), Direction.EAST);
+            h.runAfterDelay(45, () -> {
+                h.assertTrue(open(center, Direction.NORTH) && open(north, Direction.SOUTH),
+                    "Parallel runs with upstream neighbours still connect");
+                h.setBlock(pos.north(), Blocks.AIR);
+                h.assertTrue(!open(center, Direction.NORTH) && open(center, Direction.SOUTH),
+                    "Removing one neighbour closes only its rail");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_wrench_cross")
+    public static void wrenchCutsSurviveReloadAndNewNeighbours(GameTestHelper h) {
+        var pos = new BlockPos(5, 2, 2);
+        var center = facing(h, pos, Direction.EAST);
+        var north = facing(h, pos.north(), Direction.EAST);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var wrench = new ItemStack(HSItems.FLUME_WRENCH.get());
+        h.runAfterDelay(10, () -> {
+            use(h, player, pos.north(), Direction.SOUTH, wrench);
+            h.assertTrue(!open(center, Direction.NORTH) && !open(north, Direction.SOUTH),
+                "Cutting from the neighbour closes both ends");
+            var registries = h.getLevel().registryAccess();
+            var centerTag = center.saveWithoutMetadata(registries);
+            var northTag = north.saveWithoutMetadata(registries);
+            var restored = new ChannelEntity(center.getBlockPos(), center.getBlockState());
+            restored.loadWithComponents(centerTag, registries);
+            h.assertTrue(restored.isDisconnected(Direction.NORTH)
+                && !restored.isDisconnected(Direction.SOUTH), "Only the selected cut is saved");
+            center.loadWithComponents(centerTag, registries);
+            north.loadWithComponents(northTag, registries);
+            facing(h, pos.east(), Direction.NORTH);
+            facing(h, pos.south(), Direction.SOUTH);
+            facing(h, pos.west(), Direction.WEST);
+        });
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(!open(center, Direction.NORTH) && !open(north, Direction.SOUTH)
+                && open(center, Direction.EAST) && open(center, Direction.SOUTH) && open(center, Direction.WEST),
+                "New neighbours connect automatically while a saved cut persists");
+            use(h, player, pos, Direction.SOUTH, wrench);
+            use(h, player, pos, Direction.NORTH, wrench);
+            h.assertTrue(open(center, Direction.NORTH) && open(north, Direction.SOUTH)
+                && !open(center, Direction.SOUTH) && open(center, Direction.EAST) && open(center, Direction.WEST),
+                "Reconnecting from the opposite end leaves other cuts intact");
             h.succeed();
         });
     }
@@ -110,14 +150,14 @@ public class FlumeAttachmentGameTests {
         var pos = new BlockPos(5, 2, 2);
         place(h, pos.west(), HSBlocks.FLUME.get().defaultBlockState());
         var fork = place(h, pos, HSBlocks.FLUME.get().defaultBlockState());
-        var north = place(h, pos.north(), HSBlocks.FLUME.get().defaultBlockState());
-        var south = place(h, pos.south(), HSBlocks.FLUME.get().defaultBlockState());
+        var north = facing(h, pos.north(), Direction.NORTH);
+        var south = facing(h, pos.south(), Direction.SOUTH);
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         use(h, player, pos, Direction.NORTH, new ItemStack(HSItems.FLUME_WRENCH.get()));
         fork.fill(BathGameTests.water(400, 340), 0, false);
         h.runAfterDelay(40, () -> {
             h.assertTrue(north.amount() == 0 && south.amount() == 400, "Only the selected branch closes " + north.amount() + "/" + south.amount() + " " + fork.getBlockState());
-            h.assertTrue(!FlumePorts.open(north.getBlockState(), 4), "Receiving side closes as well");
+            h.assertTrue(!open(north, Direction.SOUTH), "Receiving side closes as well");
             h.succeed();
         });
     }

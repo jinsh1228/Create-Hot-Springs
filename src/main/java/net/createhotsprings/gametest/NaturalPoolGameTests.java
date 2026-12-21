@@ -128,6 +128,37 @@ public class NaturalPoolGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "sandy_natural_pool", timeoutTicks = 100)
+    public static void existingNaturalVentFillsWithSettledSand(GameTestHelper h) {
+        var level = h.getLevel();
+        SpringPool.build(level, new SpringPool.Site(h.absolutePos(CENTRE), Direction.WEST),
+            SpringRegion.PEAKS, RandomSource.create(7));
+        var ventPos = CENTRE.relative(Direction.WEST, 2);
+        var shore = CENTRE.relative(Direction.EAST, 2);
+        var floor = CENTRE.below();
+        h.setBlock(shore.below(), Blocks.STONE);
+        h.setBlock(shore, Blocks.SAND);
+        // The template's stone floor is the layer we are replacing with red sand.
+        h.setBlock(floor.below(), Blocks.STONE);
+        h.setBlock(floor, Blocks.RED_SAND);
+        var spring = placeSpring(h, ventPos, 70, 6);
+        h.runAfterDelay(25, () -> {
+            var vent = (BathSpoutBlockEntity) h.getBlockEntity(ventPos);
+            h.assertBlockPresent(Blocks.SAND, shore);
+            h.assertBlockPresent(Blocks.RED_SAND, floor);
+            h.assertTrue(vent.shape().whole() && vent.capacity() == 9000, "Settled sand can seal a natural pool: " + vent.shape());
+            h.assertTrue(vent.water().amount() == vent.capacity(), "The natural vent filled the pool: " + vent.water().amount());
+            h.assertTrue(vent.water().mainSpring().filter(spring.data()::equals).isPresent(), "The pool contains its own spring water");
+            h.assertTrue(!BathShape.wall(Blocks.SAND.defaultBlockState()), "Sand is still excluded from artificial bath walls");
+            var absoluteFloor = h.absolutePos(floor);
+            level.setBlock(absoluteFloor.below(), Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            vent.refreshShape();
+            h.assertTrue(vent.shape().problem() == BathShape.Problem.FLOOR && vent.shape().at().equals(absoluteFloor),
+                "A sand floor without support cannot seal a bath: " + vent.shape());
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "natural_pool_vent")
     public static void theVentIsASpoutOfItsBath(GameTestHelper h) {
         var vent = HSBlocks.SPRING_VENT.get().defaultBlockState();

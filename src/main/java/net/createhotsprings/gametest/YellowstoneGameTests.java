@@ -14,6 +14,7 @@ import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.worldgen.YellowstonePools;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
@@ -76,6 +77,58 @@ public final class YellowstoneGameTests {
         int count = writes.size();
         h.assertTrue(YellowstonePools.convert(level, chunk, RandomSource.create(6), pos -> true, c -> true) == 0, "A second pass finds nothing to change");
         h.assertTrue(writes.size() == count, "A second pass changes nothing");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void sandyShorelineAndOverhangAreStabilised(GameTestHelper h) {
+        var chunk = new ChunkPos(2, -3);
+        var shore = new BlockPos(chunk.getMinBlockX() + 10, 62, chunk.getMinBlockZ() + 6);
+        var floor = shore.offset(-2, -2, 0);
+        var overhang = shore.offset(-3, 1, 0);
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        writes.put(shore, Blocks.SAND.defaultBlockState());
+        writes.put(floor, Blocks.RED_SAND.defaultBlockState());
+        writes.put(overhang, Blocks.SAND.defaultBlockState());
+        var level = terrain(writes);
+        h.assertTrue(YellowstonePools.convert(level, chunk, RandomSource.create(5), pos -> true, c -> true) == 1,
+            "A sandy puddle can be converted");
+        for (var pos : new BlockPos[] {shore, floor, overhang}) {
+            h.assertTrue(level.getBlockState(pos).is(net.minecraft.tags.BlockTags.TERRACOTTA),
+                "Unstable sand is replaced with terracotta at " + pos);
+        }
+        var vent = writes.entrySet().stream().filter(e -> e.getValue().is(HSBlocks.SPRING_VENT.get())).findFirst().orElseThrow();
+        var shape = BathShape.find(level, vent.getKey(), vent.getValue().getValue(BathSpoutBlock.FACING));
+        h.assertTrue(shape.whole() && shape.capacity() == 40000, "The entire two-deep pool can fill: " + shape);
+        // Simulate an existing pool whose shoreline has since settled into sand.
+        writes.put(shore, Blocks.SAND.defaultBlockState());
+        writes.put(floor, Blocks.RED_SAND.defaultBlockState());
+        h.assertTrue(BathShape.find(level, vent.getKey(), vent.getValue().getValue(BathSpoutBlock.FACING)).whole(),
+            "A supported sandy lining is valid for a natural vent");
+        writes.put(vent.getKey(), HSBlocks.BATH_SPOUT.get().defaultBlockState()
+            .setValue(BathSpoutBlock.FACING, vent.getValue().getValue(BathSpoutBlock.FACING)));
+        h.assertTrue(!BathShape.find(level, vent.getKey(), writes.get(vent.getKey()).getValue(BathSpoutBlock.FACING)).whole(),
+            "The same sandy lining is invalid for an artificial spout");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void existingVentIsReusedOnlyWhenFacingPool(GameTestHelper h) {
+        var chunk = new ChunkPos(2, -3);
+        var pos = new BlockPos(chunk.getMinBlockX() + 3, 62, chunk.getMinBlockZ() + 6);
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(writes);
+        var vent = HSBlocks.SPRING_VENT.get().defaultBlockState();
+        writes.put(pos, vent.setValue(BathSpoutBlock.FACING, Direction.WEST));
+        h.assertTrue(YellowstonePools.convert(level, chunk, RandomSource.create(5), p -> true, c -> true) == 0,
+            "A vent facing away cannot control this water");
+        h.assertTrue(writes.size() == 1, "Rejected pool is intact");
+        writes.put(pos, vent.setValue(BathSpoutBlock.FACING, Direction.EAST));
+        h.assertTrue(YellowstonePools.convert(level, chunk, RandomSource.create(5), p -> true, c -> true) == 1,
+            "The correctly facing vent can be reused");
+        h.assertTrue(writes.values().stream().filter(state -> state.is(HSBlocks.SPRING_VENT.get())).count() == 1,
+            "No second vent is placed");
+        h.assertTrue(BathShape.find(level, pos, Direction.EAST).whole(), "The reused vent feeds a whole pool");
         h.succeed();
     }
 

@@ -113,7 +113,7 @@ public final class FlowScenes {
             scene.idle(10);
         }
         scene.idle(35);
-        scene.overlay().showText(125).text("Flumes connect to their neighbours by themselves, like pipes: a flume pointing away from a run is fed by it. Cut a link you do not want with the Flume Wrench. Drop one block after seven level connections.")
+        scene.overlay().showText(125).text("Level flumes connect on all four sides regardless of facing. Cut a link you do not want with the Flume Wrench. Drop one block after seven level connections.")
             .pointAt(util.vector().topOf(gate.east())).placeNearTarget().attachKeyFrame();
         scene.idle(135);
         var pool = new BlockPos(7, 1, 4);

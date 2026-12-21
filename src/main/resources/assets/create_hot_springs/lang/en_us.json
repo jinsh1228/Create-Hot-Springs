@@ -373,7 +373,7 @@
   "create_hot_springs.ponder.flumes.header": "Gravity-fed hot springs",
   "create_hot_springs.ponder.flumes.text_1": "Replace a rim block with a Sluice Gate facing away from the pool. Leave the Spring Vent in place.",
   "create_hot_springs.ponder.flumes.text_2": "Right-click with an empty hand to raise the board. Sneak to lower it. A slower stream cools more.",
-  "create_hot_springs.ponder.flumes.text_3": "Flumes connect to their neighbours by themselves, like pipes: a flume pointing away from a run is fed by it. Cut a link you do not want with the Flume Wrench. Drop one block after seven level connections.",
+  "create_hot_springs.ponder.flumes.text_3": "Level flumes connect on all four sides regardless of facing. Cut a link you do not want with the Flume Wrench. Drop one block after seven level connections.",
   "create_hot_springs.ponder.flumes.text_4": "Open the end with a Flume Paddle. Water cools as it falls. A larger drop or a stronger flow throws up more spray.",
   "create_hot_springs.ponder.slopes.header": "Descending flumes",
   "create_hot_springs.ponder.slopes.text_1": "Place a sloped flume one block lower, facing downstream.",

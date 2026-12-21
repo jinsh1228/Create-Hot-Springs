@@ -1,0 +1,79 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        3,
+        4
+      ],
+      "archetype": "sulfur",
+      "celsius": 43,
+      "seed": 7,
+      "artesian": true,
+      "yield": 10
+    }
+  ],
+  "setupWait": 130,
+  "setup": [
+    "time set 2500",
+    "fill -3 -61 -4 14 -61 12 minecraft:grass_block",
+    "fill 1 -60 1 5 -57 7 minecraft:tuff",
+    "fill 1 -56 1 5 -56 7 minecraft:stone_bricks",
+    "setblock 3 -62 4 minecraft:bedrock",
+    "fill 3 -61 4 3 -56 4 minecraft:lightning_rod[facing=up]",
+    "setblock 3 -55 4 create_hot_springs:wellhead",
+    "fill 4 -56 2 8 -56 6 minecraft:stone_bricks",
+    "fill 4 -55 4 8 -55 4 create_hot_springs:flume[facing=east]",
+    "fill 6 -55 2 6 -55 3 create_hot_springs:flume[facing=north]",
+    "fill 6 -55 5 6 -55 6 create_hot_springs:flume[facing=south]",
+    "item replace entity @p hotbar.0 with create_hot_springs:flume_wrench"
+  ],
+  "shots": [
+    {
+      "name": "flume-cross",
+      "camera": [
+        6.5,
+        -52.9,
+        6.0,
+        180,
+        68
+      ],
+      "slot": 0,
+      "wait": 35,
+      "width": 960,
+      "output": "docs/images/flume-cross.png"
+    },
+    {
+      "name": "flume-cross-cut",
+      "camera": [
+        6.5,
+        -52.9,
+        6.0,
+        180,
+        68
+      ],
+      "slot": 0,
+      "wait": 35,
+      "width": 960,
+      "output": "docs/images/flume-cross-cut.png",
+      "use": [
+        6,
+        -55,
+        4,
+        "east"
+      ]
+    },
+    {
+      "name": "ponder-flumes",
+      "ponder": {
+        "id": "create_hot_springs:sluice_gate",
+        "time": 354
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-flumes.png",
+      "width": 850
+    }
+  ]
+}

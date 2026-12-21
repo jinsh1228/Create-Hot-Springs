@@ -15,11 +15,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.server.level.ServerLevel;
 import net.createhotsprings.worldgen.AlpinePool;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -203,6 +206,26 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         return state.is(WALLS) || state.is(HSBlocks.SLUICE_GATE.get()) || spout(state) || state.is(HSBlocks.BATH_DRAIN.get());
     }
 
+    /** Natural shorelines may contain settled sand or gravel. A falling stack must have a solid base. */
+    private static boolean wall(BlockGetter level, BlockPos pos, BlockState state, boolean natural) {
+        if (!natural || !(state.getBlock() instanceof FallingBlock)) {
+            return wall(state);
+        }
+        if (!wall(state) && !state.is(BlockTags.SAND) && !state.is(Blocks.GRAVEL)) {
+            return false;
+        }
+        for (var below = pos.below(); below.getY() >= level.getMinBuildHeight(); below = below.below()) {
+            var support = level.getBlockState(below);
+            if (FallingBlock.isFree(support) || !support.blocksMotion()) {
+                return false;
+            }
+            if (!(support.getBlock() instanceof FallingBlock)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** A functional part of a constructed bath's lining. */
     private static boolean bathFitting(BlockState state) {
         return state.is(HSBlocks.BATH_SPOUT.get())
@@ -264,7 +287,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
                     queue.add(next);
                 } else if (spout(state) && !next.equals(spout)) {
                     return failed(Problem.SECOND_SPOUT, next);
-                } else if (!wall(state)) {
+                } else if (!wall(level, next, state, natural)) {
                     return failed(Problem.OPEN, next);
                 } else if (hinoki && state.is(HINOKI_WALLS)) {
                     hasWood = true;
@@ -335,7 +358,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
                     if (spout(state)) {
                         return failed(Problem.SECOND_SPOUT, next);
                     }
-                    if (!wall(state)) {
+                    if (!wall(level, next, state, natural)) {
                         return failed(Problem.OPEN, next);
                     }
                     if (hinoki && state.is(HINOKI_WALLS)) {
@@ -350,7 +373,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             if (spout(state)) {
                 return failed(Problem.SECOND_SPOUT, floor);
             }
-            if (!wall(state)) {
+            if (!wall(level, floor, state, natural)) {
                 return failed(Problem.FLOOR, floor);
             }
             if (hinoki && state.is(HINOKI_WALLS)) {

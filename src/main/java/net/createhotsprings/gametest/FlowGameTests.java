@@ -132,6 +132,70 @@ public class FlowGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "flume_cross_flow")
+    public static void crossDistributesWaterToThreeOutlets(GameTestHelper h) {
+        var pos = new BlockPos(5, 2, 2);
+        var upstream = flume(h, pos.west(), Direction.EAST, 0);
+        var center = flume(h, pos, Direction.EAST, 0);
+        var east = flume(h, pos.east(), Direction.EAST, 0);
+        var north = flume(h, pos.north(), Direction.NORTH, 0);
+        var south = flume(h, pos.south(), Direction.SOUTH, 0);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(ChannelBlock.outputs(center.getBlockState()) == 7, "All three downstream outlets are open");
+            upstream.fill(BathGameTests.water(480, 330), 0, false);
+        });
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(upstream.amount() == 0 && center.amount() == 0
+                && east.amount() > 0 && north.amount() > 0 && south.amount() > 0,
+                "All three branches receive actual water");
+            h.assertTrue(east.amount() + north.amount() + south.amount() == 480, "Cross conserves water");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_parallel_flow")
+    public static void parallelFlumesTransferWaterWithoutAnUpstreamNeighbour(GameTestHelper h) {
+        var pos = new BlockPos(5, 2, 2);
+        var source = flume(h, pos, Direction.EAST, 0);
+        var branch = flume(h, pos.north(), Direction.EAST, 0);
+        var end = flume(h, pos.north().east(), Direction.EAST, 0);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(ChannelBlock.outputs(source.getBlockState()) == 2,
+                "A parallel neighbour is an outlet without an upstream flume");
+            source.fill(BathGameTests.water(400, 330), 0, false);
+        });
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(end.amount() == 400 && source.amount() == 0 && branch.amount() == 0,
+                "All water reaches the parallel run's downstream end without returning to the source");
+            h.assertTrue(source.amount() + branch.amount() + end.amount() == 400,
+                "Lateral transfers conserve water");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_adjacent_flow")
+    public static void adjacentRunsWithUpstreamNeighboursTransferWater(GameTestHelper h) {
+        var pos = new BlockPos(5, 2, 2);
+        var upstream = flume(h, pos.west(), Direction.EAST, 0);
+        var source = flume(h, pos, Direction.EAST, 0);
+        var dryUpstream = flume(h, pos.north().west(), Direction.EAST, 0);
+        var branch = flume(h, pos.north(), Direction.EAST, 0);
+        var end = flume(h, pos.north().east(), Direction.EAST, 0);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue((ChannelBlock.outputs(source.getBlockState()) & 2) != 0
+                && (ChannelBlock.outputs(branch.getBlockState()) & 4) != 0,
+                "Both parallel outlets remain connected with upstream neighbours");
+            upstream.fill(BathGameTests.water(400, 330), 3, false);
+        });
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(end.amount() == 400 && end.grade() == 6,
+                "Lateral flow reaches the end without consuming grade on return trips");
+            h.assertTrue(upstream.amount() + source.amount() + dryUpstream.amount() + branch.amount() + end.amount() == 400,
+                "Connected runs conserve all their water");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "flume_pressure")
     public static void wellFeedsOpenFlumesWithoutPower(GameTestHelper h) {
         var pos = new BlockPos(4, 2, 2);
