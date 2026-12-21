@@ -100,6 +100,18 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             consumer.addVertex(pose, x0, y, z1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
             consumer.addVertex(pose, x1, y, z0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
+            // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
+            // and reads as submerged instead of pasted on top of the surface.
+            if (!large && shape.columns().size() <= 256) {
+                int layerColor = (Math.max(16, (color >>> 24) / 2)) << 24 | (color & 0xFFFFFF);
+                for (int k = 1; k <= 4 && k * .4 < depth - .05; k++) {
+                    float ly = y - k * .4f;
+                    consumer.addVertex(pose, x0, ly, z0).setColor(layerColor).setUv(sprite.getU0(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
+                    consumer.addVertex(pose, x0, ly, z1).setColor(layerColor).setUv(sprite.getU0(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
+                    consumer.addVertex(pose, x1, ly, z1).setColor(layerColor).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
+                    consumer.addVertex(pose, x1, ly, z0).setColor(layerColor).setUv(sprite.getU1(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
+                }
+            }
         }
         LakeSteam.draw(spout, surface, partialTick, poseStack);
     }

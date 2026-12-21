@@ -4,7 +4,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-/** Virtual lake water is not a vanilla fluid. Predict resistance for the local player too. */
+/**\n * Virtual bath and lake water is not a vanilla fluid, so what water does to a swimmer is done here: resistance at any depth, slow sinking,\n * swimming up with the jump key, and hopping out onto the rim. The local player is predicted too.\n */
 public final class SpringDrag {
     private SpringDrag() {
     }
@@ -22,15 +22,28 @@ public final class SpringDrag {
                 continue;
             }
             double depth = surface - body.getY();
+            if (depth <= .02) {
+                continue;
+            }
             var velocity = body.getDeltaMovement();
-            double drag = 1 - .43 * Math.min(1, depth / .8);
+            // Any depth of water resists, however little the bath holds; it is the full resistance from knee depth.
+            double drag = 1 - .43 * Math.min(1, depth / .4);
             double vertical = velocity.y;
-            if (depth > .45) {
+            if (depth > .1) {
                 body.resetFallDistance();
-                vertical = Math.max(-.12, vertical * .8);
+                // Sinks slowly, and a held jump key swims up, as in vanilla water.
+                vertical = Math.max(-.1, vertical * .8);
+                if (body.jumping) {
+                    vertical += .04;
+                }
                 if (depth > body.getEyeHeight() && !body.isShiftKeyDown()) {
                     vertical = Math.max(.09, vertical);
                 }
+            }
+            // Climbing out: against a ledge no higher than the surface, a swimmer hops onto it, as out of vanilla water.
+            if (body.horizontalCollision && depth <= 1.25
+                && level.noCollision(body, body.getBoundingBox().move(velocity.x, depth + .05, velocity.z))) {
+                vertical = Math.max(vertical, body.jumping ? .42 : .3);
             }
             body.setDeltaMovement(velocity.x * drag, vertical, velocity.z * drag);
         }

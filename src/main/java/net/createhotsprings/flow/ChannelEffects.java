@@ -163,6 +163,11 @@ public final class ChannelEffects {
                     continue;
                 }
                 double surface = hit.getY() + .32;
+                if (level.getBlockState(hit).isAir()) {
+                    // An open drop splashes on the ground itself.
+                    var shape = level.getBlockState(hit.below()).getCollisionShape(level, hit.below());
+                    surface = hit.getY() - 1 + (shape.isEmpty() ? 1 : shape.max(net.minecraft.core.Direction.Axis.Y)) + .04;
+                }
                 if (level.getBlockEntity(hit) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
                     surface = bath.shape().surface(bath.water().amount());
                 }
