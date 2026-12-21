@@ -10,6 +10,9 @@
     "create_hot_springs:yunohana_cluster",
     "create_hot_springs:hydrothermal_vent",
     "create_hot_springs:artesian_well",
-    "create_hot_springs:vibra"
+    "create_hot_springs:vibra",
+    "create_hot_springs:bath_outlet",
+    "create_hot_springs:granite_bath_outlet",
+    "create_hot_springs:diorite_bath_outlet"
   ]
 }

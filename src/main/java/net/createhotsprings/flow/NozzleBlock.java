@@ -27,23 +27,76 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<NozzleBlock> CODEC = simpleCodec(NozzleBlock::new);
 
-    // Boxes in pixels for a spout running north: an open-topped channel (floor and two walls) cut off square at the front.
-    private static final int[][] BOXES = {
-        {3, 0, 0, 13, 2, 16},
-        {3, 2, 0, 5, 9, 16},
-        {11, 2, 0, 13, 9, 16},
-    };
+    /**
+     * The two spouts. The shower spout is a thin wooden channel; the bath outlet (吐水口) is a stone block that pours a broad sheet of water
+     * into a bath, and works only where Create's pipes can feed it.
+     */
+    public enum Kind {
+        /** Boxes in pixels for a spout running north: an open-topped channel (floor and two walls) cut off square at the front. */
+        SHOWER(new int[][] {{3, 0, 0, 13, 2, 16}, {3, 2, 0, 5, 9, 16}, {11, 2, 0, 13, 9, 16}}, 200, 3, .22f, .14f, .1875f),
+        /** A granite block with the water channel cut through its front half, under a roof slab, as the outlets of a bath are. */
+        OUTLET(new int[][] {{0, 0, 8, 16, 16, 16}, {0, 0, 0, 4, 12, 8}, {12, 0, 0, 16, 12, 8}, {4, 0, 0, 12, 2, 8}, {0, 12, 0, 16, 16, 8}},
+            500, 16, .2f, .22f, .25f);
+
+        final int[][] boxes;
+        /** Millibuckets held, and let out a tick. */
+        final int capacity;
+        final int rate;
+        /** The height of the water in the channel, half the width of the stream, and half the width of the water inside. */
+        final float waterY;
+        final float streamHalf;
+        final float channelHalf;
+
+        Kind(int[][] boxes, int capacity, int rate, float waterY, float streamHalf, float channelHalf) {
+            this.boxes = boxes;
+            this.capacity = capacity;
+            this.rate = rate;
+            this.waterY = waterY;
+            this.streamHalf = streamHalf;
+            this.channelHalf = channelHalf;
+        }
+
+        public int capacity() {
+            return capacity;
+        }
+
+        public int rate() {
+            return rate;
+        }
+
+        public float waterY() {
+            return waterY;
+        }
+
+        public float streamHalf() {
+            return streamHalf;
+        }
+
+        public float channelHalf() {
+            return channelHalf;
+        }
+    }
 
     private final FlumeWood wood;
+    private final Kind kind;
 
     public NozzleBlock(Properties properties, FlumeWood wood) {
+        this(properties, wood, Kind.SHOWER);
+    }
+
+    public NozzleBlock(Properties properties, FlumeWood wood, Kind kind) {
         super(properties);
         this.wood = wood;
+        this.kind = kind;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     private NozzleBlock(Properties properties) {
         this(properties, FlumeWood.SPRUCE);
+    }
+
+    public Kind kind() {
+        return kind;
     }
 
     public FlumeWood wood() {
@@ -70,12 +123,16 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return shape(state.getValue(FACING));
+        return shape(kind, state.getValue(FACING));
     }
 
     public static VoxelShape shape(Direction facing) {
+        return shape(Kind.SHOWER, facing);
+    }
+
+    public static VoxelShape shape(Kind kind, Direction facing) {
         VoxelShape result = Shapes.empty();
-        for (var box : BOXES) {
+        for (var box : kind.boxes) {
             int x0 = box[0], z0 = box[2], x1 = box[3], z1 = box[5];
             int[] turned = switch (facing) {
                 case EAST -> new int[] {16 - z1, x0, 16 - z0, x1};

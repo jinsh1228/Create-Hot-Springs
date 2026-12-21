@@ -39,8 +39,9 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         // The water in the open channel, seen from above, running out through the cut front into the arc.
         var flow = atlas.apply(FLOW);
         var out = buffers.getBuffer(RenderType.translucent());
-        float y = AXIS - .08f;
-        float half = .1875f;
+        var kind = nozzle.kind();
+        float y = kind.waterY();
+        float half = kind.channelHalf();
         int color = nozzle.waterColor();
         float scroll = -time * .5f % 1;
         var p = pose.last();
@@ -49,7 +50,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
         out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
         ChannelRenderer.cascade(pose.last(), buffers.getBuffer(RenderType.translucent()), atlas.apply(CASCADE), atlas.apply(FOAM), light,
-            color, AXIS - .08f, bottom, 0, HALF_WIDTH, time, Math.max(2, nozzle.flow() / 3));
+            color, y, bottom, 0, kind.streamHalf(), time, Math.max(2, nozzle.flow() / 3));
         pose.popPose();
     }
 

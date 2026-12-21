@@ -114,4 +114,31 @@ public class ShowerSpoutGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "empty", batch = "shower_spout", timeoutTicks = 300)
+    public static void theBathOutletNeedsCreateAndPoursBroadly(GameTestHelper h) {
+        var pos = new BlockPos(3, 3, 2);
+        h.setBlock(pos, HSBlocks.BATH_OUTLETS.get("diorite").get().defaultBlockState().setValue(NozzleBlock.FACING, Direction.EAST));
+        var outlet = (NozzleEntity) h.getBlockEntity(pos);
+        var back = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.WEST);
+        h.assertTrue((back != null) == CreateHotSprings.hasCreate(), "Its back takes water only where Create is installed: " + back);
+        if (back == null) {
+            h.succeed();
+            return;
+        }
+        h.assertTrue(h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.NORTH) == null, "but not its sides");
+        var trough = flume(h, new BlockPos(4, 1, 2), Direction.EAST);
+        h.setBlock(new BlockPos(5, 1, 2), Blocks.STONE);
+        h.runAfterDelay(5, () -> h.assertTrue(back.fill(BathGameTests.water(500, 330), FluidAction.EXECUTE) == 500, "It holds 500 mB"));
+        int[] peak = new int[1];
+        for (int tick = 10; tick < 100; tick++) {
+            h.runAfterDelay(tick, () -> peak[0] = Math.max(peak[0], outlet.flow()));
+        }
+        h.runAfterDelay(110, () -> {
+            h.assertTrue(peak[0] > NozzleEntity.RATE * NozzleEntity.INTERVAL && peak[0] <= 16 * NozzleEntity.INTERVAL,
+                "It pours more than a shower spout, at most 16 mB a tick: " + peak[0]);
+            h.assertTrue(outlet.amount() == 0 && trough.amount() == 500, "All of it lands below: " + outlet.amount() + " " + trough.amount());
+            h.succeed();
+        });
+    }
 }
