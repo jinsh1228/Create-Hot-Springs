@@ -1,0 +1,116 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 7 -61 -1 17 -61 17 minecraft:grass_block",
+    "fill 9 -61 6 15 -61 10 minecraft:stripped_oak_log",
+    "fill 10 -62 7 14 -62 9 minecraft:birch_planks",
+    "fill 10 -61 7 14 -61 9 minecraft:air",
+    "setblock 12 -62 8 create_hot_springs:bath_drain",
+    "setblock 9 -61 8 create_hot_springs:bath_spout[facing=east]",
+    "time set 1500",
+    "weather clear",
+    "fill 6 -60 4 18 -60 4 minecraft:oak_leaves[persistent=true]",
+    "fill 7 -60 5 7 -60 12 minecraft:oak_leaves[persistent=true]",
+    "setblock 14 -60 5 minecraft:dandelion",
+    "setblock 12 -60 5 minecraft:azure_bluet",
+    "setblock 10 -60 5 minecraft:cornflower",
+    "setblock 15 -60 10 minecraft:lantern",
+    "setblock 9 -60 6 minecraft:lantern",
+    "fill 8 -61 4 16 -61 5 minecraft:oak_planks",
+    "fill 6 -61 4 7 -61 12 minecraft:spruce_planks",
+    "fill 7 -60 4 17 -58 4 minecraft:stripped_spruce_log",
+    "fill 7 -57 4 17 -57 4 minecraft:dark_oak_slab",
+    "fill 7 -60 5 7 -59 12 minecraft:oak_leaves[persistent=true]",
+    "fill 15 -60 3 15 -55 3 minecraft:cherry_log",
+    "fill 12 -55 0 18 -54 6 minecraft:cherry_leaves[persistent=true]",
+    "fill 13 -53 1 17 -53 5 minecraft:cherry_leaves[persistent=true]",
+    "item replace entity @p armor.head with create:goggles"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        8
+      ],
+      "celsius": 38,
+      "amount": 15000
+    }
+  ],
+  "shots": [
+    {
+      "name": "hinoki-bath",
+      "camera": [
+        14.9,
+        -58.9,
+        12.8,
+        151,
+        34
+      ],
+      "wait": 60,
+      "width": 1000,
+      "output": "docs/images/hinoki-bath.png"
+    },
+    {
+      "name": "hinoki-check",
+      "camera": [
+        11.5,
+        -59.6,
+        10.6,
+        135,
+        40
+      ],
+      "wait": 60,
+      "width": 1000,
+      "output": "docs/images/hinoki-check.png",
+      "hud": true,
+      "slot": 3
+    },
+    {
+      "name": "hinoki-luck",
+      "camera": [
+        12.5,
+        -61,
+        9.35,
+        157,
+        13
+      ],
+      "wait": 60,
+      "width": 1000,
+      "output": "docs/images/hinoki-luck.png",
+      "hud": true,
+      "commands": [
+        "item replace entity @p armor.head with minecraft:air"
+      ]
+    },
+    {
+      "name": "ponder-hinoki",
+      "ponder": {
+        "id": "create_hot_springs:bath_drain"
+      },
+      "openWait": 40,
+      "wait": 315,
+      "width": 900,
+      "output": "docs/images/ponder-hinoki.png",
+      "keys": [
+        68,
+        68,
+        68
+      ]
+    }
+  ]
+}

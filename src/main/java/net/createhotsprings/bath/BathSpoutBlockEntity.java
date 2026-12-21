@@ -629,7 +629,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                         continue;
                     }
                     boolean foot = depth < SOAK_DEPTH;
-                    Bathing.soak(player, conditions(), SOAK_INTERVAL, now, foot);
+                    Bathing.soak(player, conditions(), SOAK_INTERVAL, now, foot, shape.hinoki() && !footBath());
                     if (!foot && springBath) {
                         net.createhotsprings.effect.Hygiene.bathe(player, now, SOAK_INTERVAL, herbs);
                     }
@@ -783,6 +783,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         int capacity = capacity();
         tooltip.add(line(Component.translatable(KEY + "size", shape.columns().size(), shape.depth(), capacity)));
+        if (shape.hinoki()) {
+            tooltip.add(line(Component.translatable(KEY + "hinoki").withStyle(ChatFormatting.GOLD)));
+        }
         if (unlimitedVent() && ventKelvin > 0) {
             tooltip.add(line(Component.translatable(KEY + "unlimited", format(ventKelvin - 273.15)).withStyle(ChatFormatting.AQUA)));
         } else if (vent() && ventShownFlow > 0) {
