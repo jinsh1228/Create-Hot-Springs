@@ -110,9 +110,6 @@ public final class FlumePorts {
             return false;
         }
         var state = level.getBlockState(pos);
-        if (state.is(HSBlocks.WELLHEAD.get())) {
-            return true;
-        }
         if (!(state.getBlock() instanceof ChannelBlock)) {
             return false;
         }
@@ -141,9 +138,6 @@ public final class FlumePorts {
             return false;
         }
         var other = level.getBlockState(next);
-        if (other.is(HSBlocks.WELLHEAD.get())) {
-            return back && height == 0;
-        }
         return other.getBlock() instanceof ChannelBlock.Gate && height % 2 == 0
             && other.getValue(ChannelBlock.FACING) == side.getOpposite();
     }

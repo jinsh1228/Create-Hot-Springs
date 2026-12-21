@@ -32,6 +32,11 @@ public final class SpringPool {
     public static final int CLEARANCE = 4;
     private static final int TRIES = 48;
 
+    /** The stone-brick curb and floor of a self-flowing artesian well (自噴井戸). */
+    public static Materials artesianWell() {
+        return new Materials(List.of(Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS), Blocks.STONE_BRICKS);
+    }
+
     /** What the rim and the floor are made of: the sinter and rock of volcanic peaks, the stones of the hills, the sand of the desert. */
     public record Materials(List<Block> rim, Block floor) {
         public static Materials of(SpringRegion region) {
@@ -125,6 +130,11 @@ public final class SpringPool {
 
     /** Places a complete natural pool and its conduit, after the entire site has been surveyed. */
     public static boolean place(LevelAccessor level, ChunkPos chunk, SpringRegion region, RandomSource random) {
+        return place(level, chunk, region, random, Materials.of(region));
+    }
+
+    /** As {@link #place(LevelAccessor, ChunkPos, SpringRegion, RandomSource)}, in the given materials. */
+    public static boolean place(LevelAccessor level, ChunkPos chunk, SpringRegion region, RandomSource random, Materials materials) {
         var site = find(level, chunk, random);
         if (site.isEmpty()) {
             return false;
@@ -134,7 +144,7 @@ public final class SpringPool {
         if (bottom.isEmpty()) {
             return false;
         }
-        build(level, site.get(), region, random, bottom.getAsInt());
+        build(level, site.get(), region, random, bottom.getAsInt(), materials);
         return true;
     }
 
@@ -173,12 +183,11 @@ public final class SpringPool {
     public static void build(LevelAccessor level, Site site, SpringRegion region, RandomSource random) {
         var bottom = SpringColumn.bottom(level, site.vent());
         if (bottom.isPresent()) {
-            build(level, site, region, random, bottom.getAsInt());
+            build(level, site, region, random, bottom.getAsInt(), Materials.of(region));
         }
     }
 
-    private static void build(LevelAccessor level, Site site, SpringRegion region, RandomSource random, int bottom) {
-        var materials = Materials.of(region);
+    private static void build(LevelAccessor level, Site site, SpringRegion region, RandomSource random, int bottom, Materials materials) {
         var centre = site.centre();
         for (int dx = -site.radiusX() - 1; dx <= site.radiusX() + 1; dx++) {
             for (int dz = -site.radiusZ() - 1; dz <= site.radiusZ() + 1; dz++) {

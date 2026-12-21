@@ -61,19 +61,6 @@
   ],
   "shots": [
     {
-      "name": "well-flume",
-      "camera": [
-        8,
-        -54,
-        9,
-        151,
-        24
-      ],
-      "wait": 35,
-      "width": 960,
-      "output": "docs/images/well-flume.png"
-    },
-    {
       "name": "mineral-cascades",
       "camera": [
         15,
@@ -85,17 +72,6 @@
       "wait": 52,
       "width": 1000,
       "output": "docs/images/mineral-cascades.png"
-    },
-    {
-      "name": "ponder-pressure",
-      "ponder": {
-        "id": "create_hot_springs:flume_paddle",
-        "time": 195
-      },
-      "openWait": 25,
-      "wait": 20,
-      "output": "docs/images/ponder-pressure.png",
-      "width": 850
     },
     {
       "name": "ponder-flumes",

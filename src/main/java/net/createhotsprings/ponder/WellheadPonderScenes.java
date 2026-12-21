@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-/** Building a well: pipes from bedrock, the wellhead on top, a pump at its side; over-pumping, artesian flow and the analysis. */
+/** Building a well: pipes from bedrock, the wellhead on top, a pump or a hand pump at its side; over-pumping and the analysis. */
 public final class WellheadPonderScenes {
     private static final BlockPos WELLHEAD = new BlockPos(2, 4, 2);
     private static final BlockPos PUMP = new BlockPos(1, 4, 2);
@@ -65,10 +65,16 @@ public final class WellheadPonderScenes {
         scene.idle(120);
 
         scene.world().setKineticSpeed(util.select().fromTo(1, 4, 1, 1, 4, 2), 0);
-        scene.overlay().showText(90)
-            .text("Artesian springs push a quarter of their rate into tanks beside the Wellhead without a pump.")
-            .pointAt(util.vector().centerOf(TANK)).placeNearTarget().attachKeyFrame();
-        scene.idle(100);
+        var handle = WELLHEAD.east();
+        scene.world().setBlock(handle, net.createhotsprings.registry.HSBlocks.WELL_HANDLE.get().defaultBlockState()
+            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, Direction.EAST), false);
+        scene.world().showSection(util.select().position(handle), Direction.WEST);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().centerOf(handle), Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(100)
+            .text("Without Create, fix a Well Handle to a side of the Wellhead and use it with a bare hand: each stroke pushes 100 mB into a flume (its front facing away) or a tank beside the Wellhead.")
+            .pointAt(util.vector().centerOf(handle)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
 
         scene.overlay().showControls(util.vector().blockSurface(WELLHEAD, Direction.UP), Pointing.DOWN, 50).rightClick()
             .withItem(new ItemStack(Items.GLASS_BOTTLE));

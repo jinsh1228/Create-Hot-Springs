@@ -243,57 +243,6 @@ def effect_overheated():
     ], EFFECT)
 
 
-def wellhead_side():
-    image = plate(COPPER)
-    # A steel band where the body meets the outlets.
-    for x in range(16):
-        for y, shade in ((5, "l"), (6, "m"), (9, "m"), (10, "d")):
-            image.putpixel((x, y), STEEL[shade] + (255,))
-    return image
-
-
-def wellhead_flange():
-    image = plate(STEEL, rivets=False, seam=False)
-    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12), (7, 2), (2, 7), (13, 8), (8, 13)):
-        image.putpixel((x, y), STEEL["k"] + (255,))
-        image.putpixel((x + 1, y), STEEL["h"] + (255,))
-    return image
-
-
-def wellhead_top():
-    image = plate(STEEL, rivets=False, seam=False)
-    wheel = [
-        "................",
-        "................",
-        ".....rrrrrr.....",
-        "....rRRRRRRr....",
-        "...rR..rr..Rr...",
-        "..rR...rr...Rr..",
-        "..rR...rr...Rr..",
-        "..rRrrrRRrrrRr..",
-        "..rRrrrRRrrrRr..",
-        "..rR...rr...Rr..",
-        "..rR...rr...Rr..",
-        "...rR..rr..Rr...",
-        "....rRRRRRRr....",
-        ".....rrrrrr.....",
-        "................",
-        "................",
-    ]
-    overlay = draw(wheel, OTHER)
-    image.alpha_composite(overlay)
-    return image
-
-
-def wellhead_outlet():
-    """The face a pipe meets: a 6x6 opening at uv 5..11 in a copper plate."""
-    full = plate(COPPER, rivets=False, seam=False)
-    for y in range(5, 11):
-        for x in range(5, 11):
-            edge = x in (5, 10) or y in (5, 10)
-            full.putpixel((x, y), (COPPER["l"] if edge and (x == 5 or y == 5) else COPPER["d"] if edge else OTHER["x"]) + (255,))
-    return full
-
 
 def geothermal_meter():
     colors = dict(OTHER)
@@ -735,10 +684,6 @@ def hydrothermal_vent(top):
 TEXTURES = {
     "block/hydrothermal_vent": ("hydrothermal_vent", lambda: hydrothermal_vent(False)),
     "block/hydrothermal_vent_top": ("hydrothermal_vent", lambda: hydrothermal_vent(True)),
-    "block/wellhead_side": ("wellhead", wellhead_side),
-    "block/wellhead_flange": ("wellhead", wellhead_flange),
-    "block/wellhead_top": ("wellhead", wellhead_top),
-    "block/wellhead_outlet": ("wellhead", wellhead_outlet),
     "item/thermometer": ("thermometer", thermometer),
     "item/spring_analyzer": ("spring_analyzer", spring_analyzer),
     "item/geothermal_meter": ("geothermal_meter", geothermal_meter),

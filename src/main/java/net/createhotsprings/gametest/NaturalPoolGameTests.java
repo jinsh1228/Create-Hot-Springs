@@ -53,6 +53,24 @@ public class NaturalPoolGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void artesianWellsAreRareAndTheSameEveryTime(GameTestHelper h) {
+        int wells = 0;
+        for (int x = 0; x < 100; x++) {
+            for (int z = 0; z < 100; z++) {
+                var chunk = new ChunkPos(x, z);
+                boolean once = net.createhotsprings.spring.SpringGenerator.artesianWell(12345L, chunk);
+                h.assertTrue(once == net.createhotsprings.spring.SpringGenerator.artesianWell(12345L, chunk), "Same world, same well");
+                wells += once ? 1 : 0;
+            }
+        }
+        double share = wells / 10000.0;
+        h.assertTrue(Math.abs(share - net.createhotsprings.spring.SpringGenerator.ARTESIAN_WELL_SHARE) < .03, "Share of artesian springs with a well: " + share);
+        h.assertTrue(SpringPool.artesianWell().floor() == Blocks.STONE_BRICKS && SpringPool.artesianWell().rim().contains(Blocks.MOSSY_STONE_BRICKS),
+            "A well is curbed in stone bricks");
+        h.succeed();
+    }
+
     /** The middle of the pool, at the height of the water. */
     private static final BlockPos CENTRE = new BlockPos(3, 2, 2);
 

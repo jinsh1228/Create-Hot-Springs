@@ -1,0 +1,42 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        2,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill -2 -63 -2 8 -61 8 minecraft:grass_block",
+    "fill -2 -63 -2 8 -62 8 minecraft:dirt",
+    "setblock 2 -63 2 minecraft:bedrock",
+    "fill 2 -62 2 2 -61 2 minecraft:lightning_rod[facing=up]",
+    "setblock 2 -60 2 create_hot_springs:wellhead",
+    "setblock 1 -60 2 create_hot_springs:well_handle[facing=west]",
+    "fill 3 -60 2 5 -60 2 create_hot_springs:flume[facing=east]",
+    "setblock 6 -60 2 minecraft:stone"
+  ],
+  "setupWait": 60,
+  "shots": [
+    {
+      "name": "well-handle",
+      "camera": [
+        -0.2,
+        -58.9,
+        4.3,
+        215,
+        25
+      ],
+      "wait": 40,
+      "output": "docs/images/well-handle.png",
+      "width": 960
+    }
+  ]
+}

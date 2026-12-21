@@ -60,6 +60,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | 撮影設定 | 撮るもの |
 | --- | --- |
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
+| `docs/shots/well-handle.json` | 井戸頭の横に付けた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
@@ -82,7 +83,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/meters.json` | 浴槽での温度計・泉質調査器の使用と両方のPonder（Create併用） |
 | `docs/shots/meter-flume.json` | 井戸から湯どいへ流れる温泉水の測定（`-Pstandalone`） |
 | `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。後半は温泉湖の全景、湖岸、湧出口、湯気と湖底を撮影（`-Pstandalone`） |
-| `docs/shots/pressure.json` | 井戸からの直接供給、異なる泉質の落水、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
+| `docs/shots/pressure.json` | 異なる泉質の落水（井戸の自動供給は廃止したため、setupの湯の入れ方は要見直し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
 | `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |

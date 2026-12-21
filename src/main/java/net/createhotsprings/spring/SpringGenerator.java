@@ -26,6 +26,9 @@ public final class SpringGenerator {
     private static final long COLD_CHANCE_SALT = 0xC01D_5EED_17L;
     private static final long COLD_VALUE_SALT = 0xC01D_0A1E_33L;
     private static final long EXPOSED_SALT = 0x0B5E_4ED_9001L;
+    private static final long ARTESIAN_WELL_SALT = 0x4A27_E51A_77E1L;
+    /** Share of the artesian springs that the world generator builds a self-flowing well over. */
+    public static final double ARTESIAN_WELL_SHARE = .3;
     /** Source temperatures of cold mineral springs, °C: below the 25 °C of a hot spring by law. */
     public static final double COLD_MIN_CELSIUS = 8;
     public static final double COLD_MAX_CELSIUS = 24;
@@ -149,6 +152,14 @@ public final class SpringGenerator {
         var data = new SpringData(dimension, chunk.x, chunk.z, (float) (celsius + 273.15), (float) composition.ph(), composition.constituents());
         boolean exposed = unit(hash(seed ^ EXPOSED_SALT, chunk)) < regionSettings.exposedShare();
         return Optional.of(new SpringSource(data, yield, artesian, region, archetype, exposed));
+    }
+
+    /**
+     * Whether a chunk's artesian spring flows out of a stone well built over it (自噴井戸). A roll of its own, so it changes nothing else about
+     * the spring; the share is {@link #ARTESIAN_WELL_SHARE} of the artesian ones, which are themselves a tenth of the springs.
+     */
+    public static boolean artesianWell(long seed, ChunkPos chunk) {
+        return unit(hash(seed ^ ARTESIAN_WELL_SALT, chunk)) < ARTESIAN_WELL_SHARE;
     }
 
     static boolean lowlandExposure(long seed, ChunkPos chunk, Settings settings) {

@@ -33,6 +33,10 @@ public final class HSBlocks {
     public static final DeferredBlock<WellheadBlock> WELLHEAD = BLOCKS.register("wellhead", () -> new WellheadBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));
 
+    public static final DeferredBlock<net.createhotsprings.well.WellHandleBlock> WELL_HANDLE = BLOCKS.register("well_handle",
+        () -> new net.createhotsprings.well.WellHandleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f)
+            .sound(SoundType.METAL).noOcclusion()));
+
     public static final DeferredBlock<BathSpoutBlock> BATH_SPOUT = BLOCKS.register("bath_spout", () -> new BathSpoutBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
     /** Placed only by the world generator, at natural pools; drops nothing. */

@@ -265,34 +265,29 @@ public class FlowGameTests {
     }
 
     @GameTest(template = "empty", batch = "flume_pressure")
-    public static void wellFeedsOpenFlumesWithoutPower(GameTestHelper h) {
+    public static void wellheadGivesNothingByItselfAndAStrokeFeedsAnOutwardFlume(GameTestHelper h) {
         var pos = new BlockPos(4, 2, 2);
         var chunk = new net.minecraft.world.level.ChunkPos(h.absolutePos(pos));
-        var spring = SurveyGameTests.spring(h.getLevel().dimension(), chunk, 68, false);
+        var spring = SurveyGameTests.spring(h.getLevel().dimension(), chunk, 68, true);
         net.createhotsprings.spring.SpringSources.get(h.getLevel()).place(chunk, java.util.Optional.of(spring));
         h.setBlock(pos.below(2), Blocks.BEDROCK);
         h.setBlock(pos.below(), Blocks.LIGHTNING_ROD);
         h.setBlock(pos, HSBlocks.WELLHEAD.get());
         var east = flume(h, pos.east(), Direction.EAST, 0);
-        var west = flume(h, pos.west(), Direction.WEST, 0);
-        var reversed = flume(h, pos.south(), Direction.NORTH, 0);
+        var south = flume(h, pos.south(), Direction.SOUTH, 0);
+        var inward = flume(h, pos.north(), Direction.SOUTH, 0);
         h.setBlock(pos.east(2), Blocks.STONE);
-        h.setBlock(pos.west(2), Blocks.STONE);
+        h.setBlock(pos.south(2), Blocks.STONE);
         h.runAfterDelay(25, () -> {
-            int total = east.amount() + west.amount();
-            h.assertTrue(east.amount() > 0 && west.amount() > 0 && total <= 26, "Pressure shares one budget: " + total);
-            h.assertTrue(h.getBlockState(pos.south()).getValue(ChannelBlock.FACING) == Direction.SOUTH && reversed.amount() > 0 && east.kelvin() > 340,
-                "A flume placed facing the well turns outward and receives hot water");
-            east.toggleConnection(Direction.WEST);
-            int held = east.amount();
-            h.runAfterDelay(15, () -> {
-                h.assertTrue(east.amount() == held && west.amount() > total - held, "A closed well inlet cannot receive water");
-                east.toggleConnection(Direction.WEST);
-                h.runAfterDelay(15, () -> {
-                    h.assertTrue(east.amount() > held, "Reconnected well inlet receives water again");
-                    h.succeed();
-                });
-            });
+            h.assertTrue(east.amount() == 0 && south.amount() == 0, "Not even an artesian wellhead pushes water by itself");
+            var well = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(pos);
+            int sent = well.handPump(Direction.WEST);
+            h.assertTrue(sent > 0 && sent <= net.createhotsprings.well.WellheadBlockEntity.STROKE, "A stroke moves up to one stroke: " + sent);
+            h.assertTrue(east.amount() + south.amount() == sent, "The stroke goes into the outward flumes: " + east.amount() + " + " + south.amount());
+            h.assertTrue(inward.amount() == 0, "A flume facing the well takes nothing");
+            h.assertTrue(Math.max(east.kelvin(), south.kelvin()) > 330, "At the spring's temperature: " + Math.max(east.kelvin(), south.kelvin()));
+            h.assertTrue(well.handPump(Direction.WEST) == 0, "Strokes wait for the interval");
+            h.succeed();
         });
     }
 

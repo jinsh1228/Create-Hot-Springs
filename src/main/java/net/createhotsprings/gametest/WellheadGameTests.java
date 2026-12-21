@@ -123,39 +123,16 @@ public class WellheadGameTests {
     }
 
     @GameTest(templateNamespace = CreateHotSprings.MOD_ID, template = "empty", batch = "wellhead_artesian", timeoutTicks = 200)
-    public static void anArtesianSpringFillsATankBesideTheWellheadWithoutAPump(GameTestHelper h) {
-        var spring = placeSpring(h, true, 8);
+    public static void anArtesianSpringFillsNothingBesideTheWellheadWithoutAPump(GameTestHelper h) {
+        placeSpring(h, true, 8);
         buildWell(h);
         var tank = WELLHEAD.east();
         h.setBlock(tank, AllBlocks.FLUID_TANK.get());
-        int[] before = new int[1];
         h.startSequence()
-            .thenIdle(3)
+            .thenIdle(25)
             .thenExecute(() -> {
-                var handler = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(tank), Direction.WEST);
-                h.assertTrue(handler != null, "The tank takes water");
-                before[0] = handler.getFluidInTank(0).getAmount();
-            })
-            .thenIdle(20)
-            .thenExecute(() -> {
-                var handler = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(tank), Direction.WEST);
-                var held = handler.getFluidInTank(0);
-                h.assertTrue(held.getFluid() == HSFluids.HOT_SPRING_WATER.source().get(), "The tank holds hot spring water: " + held.getFluid());
-                h.assertTrue(spring.data().equals(held.get(HSComponents.SPRING.get())), "With its spring");
-                // A quarter of the yield a tick, for twenty ticks.
-                int flowed = held.getAmount() - before[0];
-                h.assertTrue(flowed >= 2 * 19 && flowed <= 2 * 21, "Flows a quarter of the yield a tick: " + flowed);
-                h.assertTrue(spring.artesianFlow() == 2, "Artesian flow " + spring.artesianFlow());
-                h.assertTrue(SpringSources.get(h.getLevel()).drawdown(new ChunkPos(h.absolutePos(WELLHEAD))) == 0, "Flowing by itself does not lower it");
-                before[0] = held.getAmount();
-                // A pump drawing every tick stops the flow into the tank.
-                outlet(h, Direction.NORTH).drain(1000, IFluidHandler.FluidAction.EXECUTE);
-            })
-            .thenExecuteFor(10, () -> outlet(h, Direction.NORTH).drain(1000, IFluidHandler.FluidAction.EXECUTE))
-            .thenExecute(() -> {
-                var handler = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(tank), Direction.WEST);
-                int flowed = handler.getFluidInTank(0).getAmount() - before[0];
-                h.assertTrue(flowed <= 2, "Hardly any flow while a pump draws: " + flowed);
+                var held = ((FluidTankBlockEntity) h.getBlockEntity(tank)).getTankInventory().getFluid();
+                h.assertTrue(held.isEmpty(), "No pump, no water, whatever the spring's pressure: " + held.getAmount());
             })
             .thenSucceed();
     }

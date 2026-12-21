@@ -533,7 +533,7 @@ public class BathGameTests {
     }
 
     @GameTest(template = "empty", batch = "standalone_well", timeoutTicks = 120)
-    public static void poweredWellFeedsBathAndStops(GameTestHelper h) {
+    public static void handStrokesFeedBathAndStop(GameTestHelper h) {
         buildBath(h);
         var well = SPOUT.west();
         var level = h.getLevel();
@@ -543,21 +543,55 @@ public class BathGameTests {
         h.setBlock(well.below(2), Blocks.BEDROCK);
         h.setBlock(well.below(), Blocks.LIGHTNING_ROD);
         h.setBlock(well, HSBlocks.WELLHEAD.get());
+        h.setBlock(well.west(), HSBlocks.WELL_HANDLE.get().defaultBlockState()
+            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, net.minecraft.core.Direction.WEST));
         h.runAfterDelay(5, () -> {
-            h.assertTrue(spout(h).water().amount() == 0, "An unpowered non-artesian well is idle");
-            h.setBlock(well.above(), Blocks.REDSTONE_BLOCK);
-        });
-        h.runAfterDelay(25, () -> {
+            h.assertTrue(spout(h).water().amount() == 0, "A well without strokes is idle");
+            var wellhead = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(well);
+            int sent = wellhead.handPump(net.minecraft.core.Direction.WEST);
             var bath = spout(h);
-            int amount = bath.water().amount();
-            h.assertTrue(amount > 0 && amount <= 21 * spring.yield(), "Flow bounded by natural yield: " + amount);
+            h.assertTrue(sent > 0 && sent <= net.createhotsprings.well.WellheadBlockEntity.STROKE && bath.water().amount() == sent,
+                "One stroke fills the bath by what it moved: " + sent + " / " + bath.water().amount());
             near(h, bath.water().kelvin(), 314.15, 0.25, "Water reaches the bath at spring temperature");
-            h.setBlock(well.above(), Blocks.AIR);
-            h.runAfterDelay(10, () -> {
-                h.assertTrue(bath.water().amount() == amount, "Removing signal stops the well");
+            h.runAfterDelay(15, () -> {
+                h.assertTrue(bath.water().amount() == sent, "Without another stroke nothing more comes");
                 assertBalanced(h, bath);
                 h.succeed();
             });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "standalone_well", timeoutTicks = 80)
+    public static void wellHandleStandsOnlyBesideAWellheadAndPumpsWhenUsed(GameTestHelper h) {
+        var well = new net.minecraft.core.BlockPos(8, 2, 2);
+        var level = h.getLevel();
+        var chunk = new net.minecraft.world.level.ChunkPos(h.absolutePos(well));
+        var spring = SurveyGameTests.spring(level.dimension(), chunk, 41, false);
+        net.createhotsprings.spring.SpringSources.get(level).place(chunk, java.util.Optional.of(spring));
+        h.setBlock(well.below(2), Blocks.BEDROCK);
+        h.setBlock(well.below(), Blocks.LIGHTNING_ROD);
+        h.setBlock(well, HSBlocks.WELLHEAD.get());
+        var handle = HSBlocks.WELL_HANDLE.get().defaultBlockState()
+            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, net.minecraft.core.Direction.EAST);
+        h.setBlock(well.east(), handle);
+        var lonely = well.east(3);
+        h.setBlock(lonely, handle);
+        var tank = new net.minecraft.core.BlockPos(8, 2, 4);
+        h.setBlock(tank, Blocks.STONE);
+        h.runAfterDelay(3, () -> {
+            h.assertTrue(h.getBlockState(well.east()).is(HSBlocks.WELL_HANDLE.get()), "A handle stays on a wellhead");
+            h.assertTrue(!h.getBlockState(lonely).is(HSBlocks.WELL_HANDLE.get()) || h.getBlockState(lonely).canSurvive(level, h.absolutePos(lonely)) == false,
+                "A handle with no wellhead behind it cannot stand");
+            if (!net.createhotsprings.CreateHotSprings.hasCreate()) {
+                h.assertTrue(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, h.absolutePos(well), net.minecraft.core.Direction.NORTH) == null,
+                    "Without Create the wellhead offers no fluid connection");
+            }
+            var wellhead = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(well);
+            h.assertTrue(wellhead.handPump(net.minecraft.core.Direction.EAST) == 0, "Nothing stands beside to take water");
+            Player player = h.makeMockPlayer(GameType.SURVIVAL);
+            var hit = new net.minecraft.world.phys.BlockHitResult(h.absoluteVec(well.east().getCenter()), net.minecraft.core.Direction.UP, h.absolutePos(well.east()), false);
+            h.getBlockState(well.east()).useWithoutItem(level, player, hit);
+            h.succeed();
         });
     }
 

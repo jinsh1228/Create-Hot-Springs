@@ -38,13 +38,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class WellheadBlock extends BaseEntityBlock {
     private static final String KEY = CreateHotSprings.MOD_ID + ".wellhead.";
     public static final MapCodec<WellheadBlock> CODEC = simpleCodec(WellheadBlock::new);
-    /** A flange at the bottom, a body, a cap and an outlet on each side that a pipe meets at the block's edge. */
-    private static final VoxelShape SHAPE = Shapes.or(
-        box(2, 0, 2, 14, 3, 14),
-        box(4, 3, 4, 12, 13, 12),
-        box(3, 13, 3, 13, 16, 13),
-        box(5, 5, 0, 11, 11, 16),
-        box(0, 5, 5, 16, 11, 11));
+    /** A squat box: base, body with corner pillars, cap and a valve, with a flanged port on each side where a pump's pipe meets it. */
+    private static final VoxelShape SHAPE = Shapes.or(box(0, 0, 0, 16, 15, 16), box(4, 15, 4, 12, 16, 12));
 
     public WellheadBlock(Properties properties) {
         super(properties);
