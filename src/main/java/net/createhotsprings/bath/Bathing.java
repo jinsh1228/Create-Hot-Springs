@@ -59,6 +59,9 @@ public final class Bathing {
      */
     public static final double FOOT_BATH = 0.5;
 
+    /** Five minutes of Luck from a full hinoki bath. */
+    public static final int HINOKI_LUCK_TICKS = 6000;
+
     private Bathing() { }
 
     /** The temperature bands of DESIGN.md 9.2. */
@@ -255,6 +258,17 @@ public final class Bathing {
 
     /** {@code player} soaked for {@code ticks} more in water of {@code conditions}: only the feet when {@code foot}. */
     public static void soak(Player player, Conditions conditions, int ticks, long now, boolean foot) {
+        soak(player, conditions, ticks, now, foot, false);
+    }
+
+    /** A full hinoki bath also grants Luck while the water has not rotted. */
+    public static void soak(Player player, Conditions conditions, int ticks, long now, boolean foot, boolean hinoki) {
+        if (hinoki && !foot && !conditions.rotten()) {
+            var luck = player.getEffect(MobEffects.LUCK);
+            if (luck == null || luck.getAmplifier() == 0 && !luck.isInfiniteDuration() && luck.getDuration() < HINOKI_LUCK_TICKS) {
+                player.addEffect(new MobEffectInstance(MobEffects.LUCK, HINOKI_LUCK_TICKS, 0));
+            }
+        }
         var state = player.getData(HSAttachments.BATHING);
         if (state.soakTicks > 0 && now - state.lastSoak > LEAVE_TICKS) {
             finish(player, state);

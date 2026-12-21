@@ -37,6 +37,13 @@ public final class HSMobEffects {
     /** Water at 44 °C and more (data/create_hot_springs/damage_type/scald.json). */
     public static final ResourceKey<DamageType> SCALD = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("scald"));
 
+    public static final DeferredHolder<MobEffect, MobEffect> BODY_ODOR = EFFECTS.register("body_odor",
+        () -> new MobEffect(MobEffectCategory.HARMFUL, 0x889237) { });
+    public static final DeferredHolder<MobEffect, MobEffect> FRAGRANCE = EFFECTS.register("fragrance",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x82D49B) { });
+    public static final DeferredHolder<MobEffect, MobEffect> BEAUTY = EFFECTS.register("beauty",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xFFAFBA) { });
+
     private HSMobEffects() { }
 
     public static void register(IEventBus bus) {

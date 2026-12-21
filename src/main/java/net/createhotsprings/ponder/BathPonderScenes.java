@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -211,6 +212,39 @@ public final class BathPonderScenes {
             .text("Post the analysis sheet of the bath's spring on the spout and goggles name the spring type. A Display Link shows the temperature, type and water.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
+        scene.markAsFinished();
+    }
+
+    public static void hinoki(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("hinoki", "Building a hinoki bath");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        var floor = util.select().fromTo(1, 1, 1, 5, 1, 5);
+        var rim = util.select().fromTo(1, 2, 1, 5, 2, 5);
+        scene.world().modifyBlocks(floor.substract(util.select().position(DRAIN)), state -> Blocks.BIRCH_PLANKS.defaultBlockState(), false);
+        scene.world().modifyBlocks(rim.substract(util.select().position(SPOUT)),
+            state -> state.isAir() ? state : Blocks.STRIPPED_OAK_LOG.defaultBlockState(), false);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 1, 5), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80)
+            .text("Build the floor from planks or logs. A drain may remain in the floor.")
+            .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
+        scene.idle(90);
+        scene.world().showSection(util.select().fromTo(1, 2, 1, 5, 2, 5), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90)
+            .text("Use wood for all inner walls, including the lower row of a deep bath. Leave the spout in place.")
+            .pointAt(util.vector().topOf(SPOUT)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        for (int step = 0; step < 6; step++) {
+            pour(scene, 1500);
+            scene.idle(5);
+        }
+        scene.overlay().showText(110)
+            .text("Soak in the hinoki bath for Luck I. The effect lasts five minutes after leaving.")
+            .pointAt(util.vector().centerOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
         scene.markAsFinished();
     }
 }

@@ -16,6 +16,11 @@ public final class HSAttachments {
     public static final Supplier<AttachmentType<Bathing.State>> BATHING = TYPES.register("bathing",
         () -> AttachmentType.builder(() -> new Bathing.State()).build());
 
+    public static final Supplier<AttachmentType<Integer>> UNWASHED = TYPES.register("unwashed",
+        () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());
+    public static final Supplier<AttachmentType<net.createhotsprings.effect.Hygiene.Soak>> WASH = TYPES.register("wash",
+        () -> AttachmentType.builder(net.createhotsprings.effect.Hygiene.Soak::new).build());
+
     private HSAttachments() { }
 
     public static void register(IEventBus bus) {

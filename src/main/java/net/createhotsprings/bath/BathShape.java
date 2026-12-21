@@ -26,8 +26,9 @@ import net.minecraft.world.phys.AABB;
 /**
  * The inside of a bath as its spout finds it: the open cells level with the spout, walled in by bath walls, down to a floor of bath walls or drains. Constructed baths have a uniform depth; natural pools may have terraces. The water stands in these cells; no fluid block is placed in the world.
  */
-public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths) {
+public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths, boolean hinoki) {
     public static final TagKey<Block> WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("bath_walls"));
+    public static final TagKey<Block> HINOKI_WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("hinoki_walls"));
     public static final int MIN_SIZE = 2;
     public static final int MAX_SIZE = 16;
     public static final int MAX_DEPTH = 2;
@@ -56,7 +57,11 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     public static final BathShape NONE = new BathShape(Problem.NO_ROOM, BlockPos.ZERO, List.of(), 0, List.of());
 
     public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains) {
-        this(problem, at, columns, depth, drains, Map.of());
+        this(problem, at, columns, depth, drains, Map.of(), false);
+    }
+
+    public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths) {
+        this(problem, at, columns, depth, drains, columnDepths, false);
     }
 
     public BathShape {
@@ -194,6 +199,12 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         return state.is(WALLS) || state.is(HSBlocks.SLUICE_GATE.get()) || spout(state) || state.is(HSBlocks.BATH_DRAIN.get());
     }
 
+    /** A functional part of a constructed bath's lining. */
+    private static boolean bathFitting(BlockState state) {
+        return state.is(HSBlocks.BATH_SPOUT.get())
+            || state.is(HSBlocks.BATH_DRAIN.get()) || state.is(HSBlocks.SLUICE_GATE.get());
+    }
+
     /** A bath spout, or a natural pool's spring vent, which is one too. */
     public static boolean spout(BlockState state) {
         return state.getBlock() instanceof BathSpoutBlock;
@@ -220,6 +231,8 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         if (!catchment && !open(level.getBlockState(start), natural)) {
             return failed(Problem.NO_ROOM, start);
         }
+        boolean hasWood = false;
+        boolean hinoki = !natural && !catchment && level.getBlockState(spout).is(HSBlocks.BATH_SPOUT.get());
         int maxSize = natural ? AlpinePool.MAX_WIDTH : MAX_SIZE;
         int limit = maxSize * maxSize;
         var columns = new ArrayList<BlockPos>();
@@ -249,6 +262,10 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
                     return failed(Problem.SECOND_SPOUT, next);
                 } else if (!wall(state)) {
                     return failed(Problem.OPEN, next);
+                } else if (hinoki && state.is(HINOKI_WALLS)) {
+                    hasWood = true;
+                } else if (hinoki && !bathFitting(state)) {
+                    hinoki = false;
                 }
             }
         }
@@ -275,7 +292,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             depth = 0;
         } else if (wall(below)) {
             depth = 1;
-        } else if (below.isAir() && wall(level.getBlockState(start.below(2)))) {
+        } else if (open(below, natural) && wall(level.getBlockState(start.below(2)))) {
             depth = 2;
         } else {
             return failed(Problem.FLOOR, below.isAir() ? start.below(2) : start.below());
@@ -317,6 +334,11 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
                     if (!wall(state)) {
                         return failed(Problem.OPEN, next);
                     }
+                    if (hinoki && state.is(HINOKI_WALLS)) {
+                        hasWood = true;
+                    } else if (hinoki && !bathFitting(state)) {
+                        hinoki = false;
+                    }
                 }
             }
             var floor = column.below(localDepth);
@@ -327,17 +349,22 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             if (!wall(state)) {
                 return failed(Problem.FLOOR, floor);
             }
+            if (hinoki && state.is(HINOKI_WALLS)) {
+                hasWood = true;
+            } else if (hinoki && !bathFitting(state)) {
+                hinoki = false;
+            }
             if (state.is(HSBlocks.BATH_DRAIN.get())) {
                 drains.add(floor);
             }
         }
         int deepest = maxDepth;
         boolean uniform = depths.values().stream().allMatch(localDepth -> localDepth == deepest);
-        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, uniform ? Map.of() : depths);
+        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, uniform ? Map.of() : depths, hinoki && hasWood);
     }
 
     private static boolean open(BlockState state, boolean natural) {
-        return state.isAir() || natural && state.is(net.minecraft.world.level.block.Blocks.SNOW);
+        return state.isAir() || state.is(HSBlocks.HERB_BAG.get()) || natural && state.is(net.minecraft.world.level.block.Blocks.SNOW);
     }
 
     static boolean loaded(BlockGetter level, BlockPos pos) {
@@ -377,6 +404,9 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         tag.putInt("problem", problem.ordinal());
         tag.putLong("at", at.asLong());
         tag.putInt("depth", depth);
+        if (hinoki) {
+            tag.putBoolean("hinoki", true);
+        }
         tag.put("columns", new LongArrayTag(columns.stream().mapToLong(BlockPos::asLong).toArray()));
         if (!columnDepths.isEmpty()) {
             tag.putIntArray("column_depths", columns.stream().mapToInt(this::depthAt).toArray());
@@ -407,6 +437,6 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             }
         }
         return new BathShape(problems[Math.floorMod(tag.getInt("problem"), problems.length)], BlockPos.of(tag.getLong("at")), columns,
-            tag.getInt("depth"), drains, depths);
+            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"));
     }
 }
