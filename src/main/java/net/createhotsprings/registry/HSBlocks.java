@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.worldgen.HydrothermalVentBlock;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.bath.BathCoverBlock;
@@ -24,6 +25,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class HSBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateHotSprings.MOD_ID);
+
+    public static final DeferredBlock<HydrothermalVentBlock> HYDROTHERMAL_VENT = BLOCKS.register("hydrothermal_vent",
+        () -> new HydrothermalVentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3, 6)
+            .sound(SoundType.BASALT).requiresCorrectToolForDrops()));
 
     public static final DeferredBlock<WellheadBlock> WELLHEAD = BLOCKS.register("wellhead", () -> new WellheadBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));

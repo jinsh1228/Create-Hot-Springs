@@ -37,6 +37,8 @@ public class HotSpringsClient {
     }
 
     private static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.JET.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new HydrothermalJet(level, x, y, z, dy, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.STEAM.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, false));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.PLUME.get(), sprites ->

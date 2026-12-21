@@ -176,6 +176,36 @@ def natural_pool():
     return s
 
 
+def hydrothermal_vent():
+    """A rocky submarine chimney, with the surrounding water cut away on the viewer's side."""
+    s = Structure(7, 5, 7)
+    floor = ("minecraft:deepslate", "minecraft:tuff", "minecraft:basalt")
+    rocks = {
+        (1, 1, 3): "minecraft:blackstone",
+        (2, 1, 2): "minecraft:tuff",
+        (2, 1, 3): "minecraft:deepslate",
+        (2, 1, 4): "minecraft:basalt",
+        (3, 1, 3): "minecraft:blackstone",
+        (2, 2, 3): "minecraft:basalt",
+        (2, 2, 2): "minecraft:blackstone",
+        (2, 3, 3): "create_hot_springs:hydrothermal_vent",
+    }
+    for x in range(7):
+        for z in range(7):
+            s.block(x, 0, z, floor[(x + 2 * z) % len(floor)])
+    for x in range(1, 7):
+        for z in range(1, 6):
+            for y in range(1, 5):
+                rock = rocks.get((x, y, z))
+                if rock == "create_hot_springs:hydrothermal_vent":
+                    s.block(x, y, z, rock, heat="1")
+                elif rock:
+                    s.block(x, y, z, rock)
+                elif y == 1 or z <= 3:
+                    s.block(x, y, z, "minecraft:water", level="0")
+    return s
+
+
 def flumes():
     s = Structure(11, 6, 11)
     for x in range(11):
@@ -310,7 +340,7 @@ def timber():
     return s
 
 
-STORYBOARDS = {"timber": timber, "meters": natural_pool, "ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool}
+STORYBOARDS = {"timber": timber, "meters": natural_pool, "ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

@@ -1,4 +1,6 @@
 {
+  "create_hot_springs.vent.temperature": "噴出口の温度　%s ℃",
+  "create_hot_springs.vent.inactive": "熱水の噴出が止まっています。",
   "block.create_hot_springs.ventilation_fan": "換気扇",
   "create_hot_springs.ponder.ventilation.header": "浴室の湯気を逃がす",
   "create_hot_springs.ponder.ventilation.text_1": "密閉した浴室では天井から湯気が溜まります。",
@@ -573,5 +575,11 @@
   "create_hot_springs.portrait.stamp": "分析",
   "create_hot_springs.notice_board.portrait": "温泉分析書（2×3）",
   "create_hot_springs.notice_board.large_portrait": "大型温泉分析書（3×4）",
-  "create_hot_springs.ponder.meters.text_8": "印刷済みの表を利き手に持ち、空中を右クリックすると縦型（2×3または3×4）と横型を切り替えられます。"
+  "create_hot_springs.ponder.meters.text_8": "印刷済みの表を利き手に持ち、空中を右クリックすると縦型（2×3または3×4）と横型を切り替えられます。",
+  "create_hot_springs.ponder.hydrothermal_vent.header": "熱水噴出孔",
+  "create_hot_springs.ponder.hydrothermal_vent.text_1": "水底の岩でできた煙突から熱水が噴き出します。水中にあるときだけ活動します。",
+  "create_hot_springs.ponder.hydrothermal_vent.text_2": "噴出する熱水の温度は100～350 ℃で、50 ℃刻みの6段階です。",
+  "create_hot_springs.ponder.hydrothermal_vent.text_3": "活動中の噴出孔の近くは非常に高温で危険です。距離を取りましょう！",
+  "create_hot_springs.ponder.hydrothermal_vent.text_4": "噴出孔から離れるほど、周囲の水温は低くなります。",
+  "block.create_hot_springs.hydrothermal_vent": "熱水噴出孔"
 }

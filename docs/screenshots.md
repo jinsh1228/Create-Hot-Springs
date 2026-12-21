@@ -91,3 +91,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/portrait.json` | 縦型の温泉分析書とPonder。`portrait` が true のときは2×3、さらに `large` が true なら3×4を設置します。 |
 | `docs/shots/report.json` | 温泉成分掲示表の2×1と4×2、並べた比較、作り分けのPonder。`ink` に染料の色名（例 `white`）を指定できます。`large` が true のときは左下を起点に4×2を設置します。`boards` の `reportCelsius` に測定湯温、`background` に背景のブロックIDを指定します。 |
 | `docs/shots/extras.json` | 湯畑（湯どい）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯どいの湯の花、循環ろ過器のPonder、湯の花ブロックと湯の花の塊（`setup` で置く）とそのPonder |
+
+### 海底の熱水噴出孔
+
+`./gradlew runClient -PdocShots=docs/shots/vent.json` の後に `python3 tools/doc_shots.py docs/shots/vent.json` を実行します。水槽内で自然生成と同じ煙突配置処理をシード101で呼び出し、暗視で撮影します。2枚目は噴流の近景、3枚目はCreate併用時のPonderです。

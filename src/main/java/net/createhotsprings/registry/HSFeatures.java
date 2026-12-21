@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.worldgen.SpringPoolFeature;
+import net.createhotsprings.worldgen.HydrothermalVentFeature;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.neoforged.bus.api.IEventBus;
@@ -18,6 +19,9 @@ public final class HSFeatures {
 
     public static final Supplier<net.createhotsprings.worldgen.YellowstonePoolFeature> YELLOWSTONE_POOL = FEATURES.register("yellowstone_pool",
         net.createhotsprings.worldgen.YellowstonePoolFeature::new);
+
+    public static final Supplier<HydrothermalVentFeature> HYDROTHERMAL_VENT = FEATURES.register("hydrothermal_vent",
+        HydrothermalVentFeature::new);
 
     private HSFeatures() { }
 

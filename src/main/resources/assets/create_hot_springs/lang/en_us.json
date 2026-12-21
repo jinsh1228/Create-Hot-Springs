@@ -1,4 +1,6 @@
 {
+  "create_hot_springs.vent.temperature": "Vent temperature  %s °C",
+  "create_hot_springs.vent.inactive": "The vent is inactive.",
   "block.create_hot_springs.ventilation_fan": "Ventilation Fan",
   "create_hot_springs.ponder.ventilation.header": "Venting a bathhouse",
   "create_hot_springs.ponder.ventilation.text_1": "Steam builds up under a sealed ceiling.",
@@ -573,5 +575,11 @@
   "create_hot_springs.portrait.stamp": "Lab",
   "create_hot_springs.notice_board.portrait": "Hot Spring Analysis (2×3)",
   "create_hot_springs.notice_board.large_portrait": "Large Hot Spring Analysis (3×4)",
-  "create_hot_springs.ponder.meters.text_8": "Hold a printed report in your main hand and right-click the air to switch between landscape and portrait (2×3 or 3×4)."
+  "create_hot_springs.ponder.meters.text_8": "Hold a printed report in your main hand and right-click the air to switch between landscape and portrait (2×3 or 3×4).",
+  "create_hot_springs.ponder.hydrothermal_vent.header": "Hydrothermal vents",
+  "create_hot_springs.ponder.hydrothermal_vent.text_1": "Hydrothermal vents rise from rocky underwater chimneys and are active only under water.",
+  "create_hot_springs.ponder.hydrothermal_vent.text_2": "Vent temperatures range from 100 to 350 °C, in six levels of 50 °C.",
+  "create_hot_springs.ponder.hydrothermal_vent.text_3": "The extremely hot water near an active vent is dangerous. Keep your distance!",
+  "create_hot_springs.ponder.hydrothermal_vent.text_4": "The surrounding water cools with distance from the vent.",
+  "block.create_hot_springs.hydrothermal_vent": "Hydrothermal Vent"
 }

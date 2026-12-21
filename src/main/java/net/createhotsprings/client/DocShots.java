@@ -244,6 +244,12 @@ public final class DocShots {
         var dimension = mc.level.dimension();
         server.execute(() -> {
             var level = server.getLevel(dimension);
+            if (spec.has("hydrothermalVent")) {
+                var base = position(spec.getAsJsonArray("hydrothermalVent"));
+                if (!net.createhotsprings.worldgen.HydrothermalVentFeature.placeGroup(level, base, net.minecraft.util.RandomSource.create(101))) {
+                    LOG.error("DOC SHOTS: invalid vent site at {}", base);
+                }
+            }
             if (spec.has("troughs")) {
                 for (JsonElement element : spec.getAsJsonArray("troughs")) {
                     var entry = element.getAsJsonObject();

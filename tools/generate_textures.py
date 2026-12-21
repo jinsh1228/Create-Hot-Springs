@@ -711,7 +711,30 @@ def spring_vent_top():
     return image
 
 
+def hydrothermal_vent(top):
+    """A dark sulphide chimney with pale precipitate around the central throat."""
+    colors = dict(zip("0123456789abc", [
+        (9, 15, 24), (23, 28, 38), (36, 42, 51), (50, 55, 65),
+        (62, 68, 74), (83, 86, 87), (108, 117, 112), (144, 159, 150),
+        (177, 196, 182), (208, 218, 193), (101, 80, 54), (162, 132, 74), (213, 192, 115)]))
+    if top:
+        rows = [
+            "3223434212354432", "2343556543535343", "34546788567a5443", "3546799878ba6342",
+            "3468754324796543", "4578532112587634", "5697310000138543", "4685210000137b54",
+            "3764100000028ca4", "35b7210000148765", "34a8641112357654", "3569865445786432",
+            "2456798788655432", "3345657675a54342", "2434345453442321", "3221234342233432"]
+    else:
+        rows = [
+            "4346543434575434", "3257864323675343", "32467534235432a4", "435a5423244323b5",
+            "334b431323522345", "2235422324431434", "3434322423322432", "2453224313323531",
+            "3343124323423422", "2342133224312432", "1243243214412353", "324424a224323342",
+            "235322b324332432", "2343224323422323", "3124324323343124", "3234323422332123"]
+    return draw(rows, colors)
+
+
 TEXTURES = {
+    "block/hydrothermal_vent": ("hydrothermal_vent", lambda: hydrothermal_vent(False)),
+    "block/hydrothermal_vent_top": ("hydrothermal_vent", lambda: hydrothermal_vent(True)),
     "block/wellhead_side": ("wellhead", wellhead_side),
     "block/wellhead_flange": ("wellhead", wellhead_flange),
     "block/wellhead_top": ("wellhead", wellhead_top),
