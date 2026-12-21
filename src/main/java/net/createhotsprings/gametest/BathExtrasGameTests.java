@@ -372,7 +372,8 @@ public class BathExtrasGameTests {
     public static void advancementsLoadAndTheCodeAwardedOnesCanBeGiven(GameTestHelper h) {
         var manager = h.getLevel().getServer().getAdvancements();
         for (var name : java.util.List.of("root", "survey", "well", "hand_pump", "sample", "analysis", "drink", "bad_water", "lightness",
-            "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "vibra")) {
+            "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "vibra", "warmth", "refreshed",
+            "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk")) {
             var advancement = manager.get(net.createhotsprings.CreateHotSprings.id(name));
             h.assertTrue(advancement != null, "The advancement " + name + " loads");
             h.assertTrue(advancement.value().parent().isPresent() == !name.equals("root"), "and only the root has no parent: " + name);
@@ -381,6 +382,13 @@ public class BathExtrasGameTests {
         for (var name : java.util.List.of(net.createhotsprings.registry.HSAdvancements.SOAK, net.createhotsprings.registry.HSAdvancements.DRINK,
             net.createhotsprings.registry.HSAdvancements.BAD_WATER)) {
             h.assertTrue(manager.get(net.createhotsprings.CreateHotSprings.id(name)).value().criteria().containsKey("c"), "Awardable: " + name);
+        }
+        for (var name : java.util.List.of(net.createhotsprings.registry.HSAdvancements.ALL_BATHED, net.createhotsprings.registry.HSAdvancements.ALL_DRUNK)) {
+            var criteria = manager.get(net.createhotsprings.CreateHotSprings.id(name)).value().criteria();
+            for (var type : net.createhotsprings.spring.SpringType.values()) {
+                h.assertTrue(criteria.containsKey((name.equals("all_bathed") ? "soak_" : "drink_") + type.id()), name + " has a criterion for " + type.id());
+            }
+            h.assertTrue(criteria.size() == net.createhotsprings.spring.SpringType.values().length, name + " has one criterion per spring type");
         }
         net.createhotsprings.registry.HSAdvancements.grant(h.makeMockPlayer(GameType.SURVIVAL), net.createhotsprings.registry.HSAdvancements.SOAK);
         h.succeed();

@@ -72,6 +72,11 @@ public final class Drinking {
     public static void drink(Player player, SpringData spring, Treatment treatment) {
         var quality = treatment == null ? BathHygiene.Quality.FRESH : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
         HSAdvancements.grant(player, HSAdvancements.DRINK);
+        if (quality == BathHygiene.Quality.FRESH || quality == BathHygiene.Quality.GOOD) {
+            for (var type : SpringClassification.of(spring).types()) {
+                HSAdvancements.grant(player, HSAdvancements.ALL_DRUNK, "drink_" + type.id());
+            }
+        }
         if (quality == BathHygiene.Quality.MURKY || quality == BathHygiene.Quality.ROTTEN) {
             HSAdvancements.grant(player, HSAdvancements.BAD_WATER);
         }

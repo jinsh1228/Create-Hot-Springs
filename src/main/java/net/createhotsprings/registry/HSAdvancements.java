@@ -9,17 +9,24 @@ public final class HSAdvancements {
     public static final String SOAK = "soak";
     public static final String DRINK = "drink";
     public static final String BAD_WATER = "bad_water";
+    public static final String ALL_BATHED = "all_bathed";
+    public static final String ALL_DRUNK = "all_drunk";
 
     private HSAdvancements() { }
 
     /** Awards the advancement {@code name}'s only criterion ({@code c}) to {@code player}, if it is a server player and has not got it. */
     public static void grant(Player player, String name) {
+        grant(player, name, "c");
+    }
+
+    /** Awards one criterion of the advancement {@code name}: a spring type of the "all spring types" advancements, for instance. */
+    public static void grant(Player player, String name, String criterion) {
         if (!(player instanceof ServerPlayer server) || server.getServer() == null) {
             return;
         }
         var advancement = server.getServer().getAdvancements().get(CreateHotSprings.id(name));
         if (advancement != null) {
-            server.getAdvancements().award(advancement, "c");
+            server.getAdvancements().award(advancement, criterion);
         }
     }
 }

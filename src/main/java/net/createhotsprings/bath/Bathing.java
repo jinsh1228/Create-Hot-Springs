@@ -291,6 +291,9 @@ public final class Bathing {
         if (state.soakTicks == 0) {
             getIn(player, conditions, foot);
             net.createhotsprings.registry.HSAdvancements.grant(player, net.createhotsprings.registry.HSAdvancements.SOAK);
+            for (var type : conditions.types()) {
+                net.createhotsprings.registry.HSAdvancements.grant(player, net.createhotsprings.registry.HSAdvancements.ALL_BATHED, "soak_" + type.id());
+            }
         }
         int before = state.soakTicks;
         state.soakTicks += ticks;
