@@ -176,14 +176,30 @@ public final class ChannelEffects {
             var front = channel.facing();
             var side = front.getClockWise();
             var rng = level.random;
-            for (int i = 0; i < 5 + Math.min(13, spill / 2); i++) {
+            // Droplets thrown off the lip and the edges of the sheet, and a splash where each sheet lands.
+            for (int i = 0; i < 4 + Math.min(10, spill / 3); i++) {
                 double sign = rng.nextBoolean() ? 1 : -1;
-                double along = .13 + rng.nextDouble() * .32;
-                double out = sign * (.045 + rng.nextDouble() * .12);
-                double x = pos.getX() + .5 + front.getStepX() * along + side.getStepX() * sign * .38;
-                double z = pos.getZ() + .5 + front.getStepZ() * along + side.getStepZ() * sign * .38;
-                level.addParticle(SPRAY.get(), x, pos.getY() + .59 + channel.outletOffset(), z,
-                    side.getStepX() * out, .07 + rng.nextDouble() * .19, side.getStepZ() * out);
+                var toward = sign > 0 ? side : side.getOpposite();
+                double along = (rng.nextDouble() - .5) * .7;
+                double x = pos.getX() + .5 + front.getStepX() * along + toward.getStepX() * .5;
+                double z = pos.getZ() + .5 + front.getStepZ() * along + toward.getStepZ() * .5;
+                double speed = .02 + rng.nextDouble() * .05;
+                level.addParticle(SPRAY.get(), x, pos.getY() + .58 + channel.outletOffset(), z,
+                    toward.getStepX() * speed, .01 + rng.nextDouble() * .06, toward.getStepZ() * speed);
+            }
+            for (var toward : new net.minecraft.core.Direction[] {side, side.getOpposite()}) {
+                double rim = pos.getY() + .58 + channel.outletOffset();
+                float drop = ChannelEntity.spillDrop(level, pos, toward, rim);
+                double out = ChannelEntity.spillReach((float) Math.sqrt(Math.min(1, spill / 50f)), drop);
+                double gx = pos.getX() + .5 + toward.getStepX() * (.5 + out);
+                double gz = pos.getZ() + .5 + toward.getStepZ() * (.5 + out);
+                for (int i = 0; i < 3 + Math.min(5, spill / 8); i++) {
+                    double angle = rng.nextDouble() * Math.PI * 2;
+                    double spread = rng.nextDouble() * .3 - .15;
+                    double alongX = front.getStepX() * spread, alongZ = front.getStepZ() * spread;
+                    level.addParticle(SPRAY.get(), gx + alongX + Math.cos(angle) * .03, rim - drop + .05, gz + alongZ + Math.sin(angle) * .03,
+                        Math.cos(angle) * .05, .06 + rng.nextDouble() * .1, Math.sin(angle) * .05);
+                }
             }
             if (now % 4 == 0 && distance <= 256) {
                 audio.emit(level, Vec3.atBottomCenterOf(pos).add(0, .59 + channel.outletOffset(), 0), WaterSound.FALL, spill / (float) ChannelEntity.INTERVAL, .45f);

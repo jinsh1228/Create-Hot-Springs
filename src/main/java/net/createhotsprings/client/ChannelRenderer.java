@@ -70,7 +70,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             for (int sign = -1; sign <= 1; sign += 2) {
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(-90 * sign));
-                overflow(pose.last(), out, water, atlas.apply(FOAM), light, color, y, phase, sign, channel.spillRate());
+                var toward = sign < 0 ? facing.getCounterClockWise() : facing.getClockWise();
+                float drop = ChannelEntity.spillDrop(channel.getLevel(), channel.getBlockPos(), toward, channel.getBlockPos().getY() + y + .02);
+                overflow(pose.last(), out, water, atlas.apply(FOAM), light, color, y, phase, sign, channel.spillRate(), drop);
                 pose.popPose();
             }
             pose.popPose();
@@ -311,37 +313,63 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return 0xff000000 | level << 16 | level << 8 | level;
     }
 
-    // Follow the rim in three independently pulsing streams. Wave phase travels down each sheet.
+    static float spillReach(float volume, float drop) {
+        return ChannelEntity.spillReach(volume, drop);
+    }
+
+    /**
+     * Water running over the rim of the wall as a thin sheet: it swells at the lip, slides over the edge, then falls in a parabola, its width
+     * broken into ribbons that surge and thin out the longer the fall, until it hits whatever lies {@code drop} blocks below and splashes.
+     */
     private static void overflow(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
-        int light, int color, float y, float time, int side, int rate) {
+        int light, int color, float y, float time, int side, int rate, float drop) {
         float volume = Mth.sqrt(Math.min(1, rate / 50f));
-        for (int lane = 0; lane < 3; lane++) {
-            float phase = time * (4.7f + lane * .65f) + lane * 2.2f + side * 1.6f;
+        float reach = spillReach(volume, drop);
+        int lanes = 7;
+        int steps = Math.min(48, 8 + Mth.ceil(drop * 3));
+        for (int lane = 0; lane < lanes; lane++) {
+            float across = (lane - (lanes - 1) / 2f) * .105f;
+            float edge = 1 - Math.abs(across) / .36f;
+            float phase = time * (3.1f + lane * .37f) + lane * 1.7f + side * 1.1f;
             float surge = .5f + .5f * Mth.sin(phase);
-            float head = .03f + .074f * volume + .052f * surge;
-            float width = (.036f + .058f * volume) * (.6f + .4f * surge);
-            float center = -side * (.075f + lane * .13f + .025f * Mth.sin(phase * .7f));
-            var a = new Section(center, y - .008f, -.15f, width, .016f, 0);
-            for (int n = 0; n <= 12; n++) {
-                float t = n / 12f;
-                float pulse = Mth.sin(phase - t * 6);
-                float down = .48f + .39f * volume + .16f * surge;
-                float arc = .06f + volume * .13f;
-                float thick = .025f * (1 - .83f * t);
-                float w = width * (1 - .83f * t) * (1 + .22f * pulse);
-                var b = new Section(center + .045f * t * pulse, y + head + arc * t - down * t * t,
-                    -.5f - t * (.14f + .21f * volume + .079f * surge), w, thick * (1 - t), -thick * t);
-                int tint = (color & 0xffffff) | (int) ((color >>> 24) * (1 - t*t)) << 24;
-                float v = 1 - t;
-                strip(pose, out, water, light, tint, a, b, -1, 0, 1, 0, v, v - .08f);
-                strip(pose, out, water, light, tint, a, b, 1, 0, 1, -2, v, v - .08f);
-                strip(pose, out, water, light, tint, a, b, 1, -2, -1, -2, v, v - .08f);
-                strip(pose, out, water, light, tint, a, b, -1, -2, -1, 0, v, v - .08f);
-                int glint = 0xe8ffff | (int) ((100 + 80 * pulse) * (1 - t)) << 24;
-                strip(pose, out, foam, light, glint, a, b, -.93f, .08f, -.56f + .23f * pulse, .08f, v, v - .08f);
+            float half = .062f * (.9f + .2f * surge);
+            float thick = (.012f + .022f * volume) * (.7f + .3f * edge) * (.8f + .2f * surge);
+            // The sheet swells just before the rim, then runs flat over the wall's top face.
+            var a = new Section(across, y + .03f, -.27f, half, thick, 0);
+            var lip = new Section(across, y + .02f, -.5f, half, thick, 0);
+            overflowStrip(pose, out, water, foam, light, color, a, lip, 1, 0, 0);
+            a = lip;
+            for (int n = 1; n <= steps; n++) {
+                float s = (float) n / steps;
+                float pulse = Mth.sin(phase - s * 9);
+                float y1 = y + .02f - drop * s * s;
+                float tangent = 2 * drop * s / Math.max(.05f, reach);
+                float inv = 1 / Mth.sqrt(1 + tangent * tangent);
+                float fade = drop > 3 ? Mth.clamp((s - .7f) / .3f, 0, 1) : 0;
+                float w = half * (1 + .12f * s) * (1 + .14f * pulse * s);
+                var b = new Section(across + .02f * pulse * s, y1, -.5f - reach * s, w, thick * (1 - .4f * s) * inv, -tangent * thick * inv);
+                int tint = (color & 0xffffff) | (int) ((color >>> 24) * (1 - .85f * fade)) << 24;
+                overflowStrip(pose, out, water, foam, light, tint, a, b, 1 - s, pulse, fade);
                 a = b;
             }
         }
+        // Where it lands.
+        for (int k = -1; k <= 1; k++) {
+            pose.pose().translate(k * .22f, 0, 0);
+            impact(pose, out, foam, light, color, y + .02f - drop, -.5f - reach, time + k * .37f, Math.max(2, rate / 3), drop);
+            pose.pose().translate(-k * .22f, 0, 0);
+        }
+    }
+
+    private static void overflowStrip(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam, int light,
+        int tint, Section a, Section b, float v, float pulse, float fade) {
+        float to = v - .08f;
+        strip(pose, out, water, light, tint, a, b, -1, 0, 1, 0, v, to);
+        strip(pose, out, water, light, tint, a, b, 1, 0, 1, -2, v, to);
+        strip(pose, out, water, light, tint, a, b, 1, -2, -1, -2, v, to);
+        strip(pose, out, water, light, tint, a, b, -1, -2, -1, 0, v, to);
+        int glint = 0xe8ffff | (int) ((90 + 80 * pulse) * (1 - fade)) << 24;
+        strip(pose, out, foam, light, glint, a, b, -.9f, .08f, -.4f + .25f * pulse, .08f, v, to);
     }
 
     private static float width(ChannelEntity part) {
