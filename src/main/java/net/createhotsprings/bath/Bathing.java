@@ -23,6 +23,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -176,6 +177,10 @@ public final class Bathing {
             return therapeutic && quality != BathHygiene.Quality.ROTTEN;
         }
 
+        public boolean regenerating() {
+            return healing() && band() == Band.COMFORTABLE;
+        }
+
         public boolean rotten() {
             return quality == BathHygiene.Quality.ROTTEN;
         }
@@ -228,9 +233,9 @@ public final class Bathing {
         private Conditions conditions = Conditions.NONE;
         private float lastExhaustion;
         private int overheatStage;
-        /** Tracks regeneration actually granted by this soak so III can stop it immediately. */
+        /** Regeneration owned by the bath, also tracked for animals and villagers. */
         private MobEffectInstance bathRegeneration;
-        private int bathRegenerationAmplifier;
+        private MobEffectInstance applyingRegeneration;
 
         public int soakTicks() {
             return soakTicks;
@@ -258,7 +263,6 @@ public final class Bathing {
             lastSoak = Long.MIN_VALUE;
             conditions = Conditions.NONE;
             overheatStage = 0;
-            bathRegeneration = null;
         }
     }
 
@@ -301,10 +305,9 @@ public final class Bathing {
      */
     public static void soakAnimal(LivingEntity animal, Conditions conditions, int ticks, long now) {
         var band = conditions.band();
+        updateRegeneration(animal, animal.getData(HSAttachments.BATHING), conditions.regenerating(), 0);
         if (conditions.rotten()) {
             refresh(animal, MobEffects.POISON, 100, 0, 40);
-        } else if (conditions.healing() && band != Band.COOL) {
-            refresh(animal, MobEffects.REGENERATION, 200, 0, 60);
         }
         if (band == Band.TOO_HOT && now / 60 != (now - ticks) / 60) {
             animal.hurt(scald(animal), 1);
@@ -374,6 +377,7 @@ public final class Bathing {
             scaldDamage = scaldDamage(conditions.kelvin());
         }
         if (foot) {
+            updateRegeneration(player, state, false, 0);
             state.overheatStage = 0;
             if (scaldDamage > 0) {
                 player.hurt(scald(player), scaldDamage);
@@ -384,22 +388,7 @@ public final class Bathing {
         double delay = conditions.overheatTicks();
         double third = delay * 2;
         int stage = soaked >= third ? 3 : soaked >= delay * 1.5 ? 2 : soaked >= delay ? 1 : 0;
-        if (stage == 3) {
-            var regeneration = player.getEffect(MobEffects.REGENERATION);
-            if (regeneration != null && regeneration == state.bathRegeneration
-                    && regeneration.getAmplifier() == state.bathRegenerationAmplifier
-                    && !regeneration.isInfiniteDuration() && regeneration.getDuration() <= 200) {
-                player.removeEffect(MobEffects.REGENERATION);
-            }
-            state.bathRegeneration = null;
-        } else if (conditions.healing() && band != Band.COOL) {
-            // Regeneration heals each time its time left reaches a multiple of 50 ticks; topped up only when low so that it keeps that pace.
-            int amplifier = conditions.has(SpringType.SULFATE) ? 1 : 0;
-            if (refresh(player, MobEffects.REGENERATION, 200, amplifier, 60)) {
-                state.bathRegeneration = player.getEffect(MobEffects.REGENERATION);
-                state.bathRegenerationAmplifier = amplifier;
-            }
-        }
+        updateRegeneration(player, state, stage < 3 && conditions.regenerating(), conditions.has(SpringType.SULFATE) ? 1 : 0);
         if (conditions.has(SpringType.ACIDIC)) {
             player.removeEffect(MobEffects.POISON);
         }
@@ -511,6 +500,59 @@ public final class Bathing {
             return;
         }
         player.addEffect(new MobEffectInstance(effect, ticks, amplifier));
+    }
+
+    /** External regeneration takes priority, including shorter beacon refreshes. */
+    public static void onRegenerationApplicable(MobEffectEvent.Applicable event) {
+        var entity = event.getEntity();
+        if (entity.level().isClientSide || !event.getEffectInstance().getEffect().equals(MobEffects.REGENERATION)
+                || !entity.hasData(HSAttachments.BATHING)) {
+            return;
+        }
+        var state = entity.getData(HSAttachments.BATHING);
+        if (state.bathRegeneration != null && event.getEffectInstance() != state.applyingRegeneration
+                && event.getApplicationResult()) {
+            // Applicable runs before vanilla reads and merges the active effect.
+            stopRegeneration(entity, state);
+        }
+    }
+
+    private static void stopRegeneration(LivingEntity entity, State state) {
+        var owned = state.bathRegeneration;
+        state.bathRegeneration = null;
+        if (owned != null && entity.getEffect(MobEffects.REGENERATION) == owned) {
+            entity.removeEffect(MobEffects.REGENERATION);
+        }
+    }
+
+    private static void updateRegeneration(LivingEntity entity, State state, boolean allowed, int amplifier) {
+        if (!allowed) {
+            stopRegeneration(entity, state);
+            return;
+        }
+        var current = entity.getEffect(MobEffects.REGENERATION);
+        if (current != state.bathRegeneration) {
+            state.bathRegeneration = null;
+        }
+        if (current != null && current != state.bathRegeneration) {
+            return;
+        }
+        if (current != null && current.getAmplifier() != amplifier) {
+            stopRegeneration(entity, state);
+            current = null;
+        }
+        // Top up only when low so vanilla's duration-based healing ticks keep their pace.
+        if (current == null || current.endsWithin(60)) {
+            var next = new MobEffectInstance(MobEffects.REGENERATION, 200, amplifier, true, true);
+            state.applyingRegeneration = next;
+            try {
+                if (entity.addEffect(next)) {
+                    state.bathRegeneration = entity.getEffect(MobEffects.REGENERATION);
+                }
+            } finally {
+                state.applyingRegeneration = null;
+            }
+        }
     }
 
     private static boolean refresh(LivingEntity entity, Holder<MobEffect> effect, int ticks, int amplifier, int below) {

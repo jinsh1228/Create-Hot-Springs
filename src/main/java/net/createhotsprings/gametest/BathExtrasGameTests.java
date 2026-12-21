@@ -489,15 +489,25 @@ public class BathExtrasGameTests {
             inlet(h).fill(BathGameTests.hotSpringWater(spring, CAPACITY, BATH), IFluidHandler.FluidAction.EXECUTE);
             var cow = h.spawn(EntityType.COW, new BlockPos(3, 2, 2));
             cow.setNoAi(true);
+            cow.setHealth(5);
             h.runAfterDelay(30, () -> {
-                h.assertTrue(cow.hasEffect(MobEffects.REGENERATION), "A cow in a therapeutic bath regenerates");
+                h.assertTrue(cow.hasEffect(MobEffects.REGENERATION) && cow.getHealth() > 5, "A cow in a comfortable therapeutic bath regains health");
                 var spout = (BathSpoutBlockEntity) h.getBlockEntity(SPOUT);
                 near(h, spout.surroundings().bathers(), 1, 1e-9, "and counts as a bather for the dirt");
-                spout.soil(60, 90);
-                cow.removeAllEffects();
+                spout.drain(CAPACITY, IFluidHandler.FluidAction.EXECUTE);
+                inlet(h).fill(BathGameTests.hotSpringWater(spring, CAPACITY, 316.15), IFluidHandler.FluidAction.EXECUTE);
                 h.runAfterDelay(20, () -> {
-                    h.assertTrue(cow.hasEffect(MobEffects.POISON) && !cow.hasEffect(MobEffects.REGENERATION), "Rotten water poisons it");
-                    h.succeed();
+                    h.assertTrue(!cow.hasEffect(MobEffects.REGENERATION), "Heating the bath ends the cow's regeneration");
+                    spout.drain(CAPACITY, IFluidHandler.FluidAction.EXECUTE);
+                    inlet(h).fill(BathGameTests.hotSpringWater(spring, CAPACITY, BATH), IFluidHandler.FluidAction.EXECUTE);
+                    h.runAfterDelay(20, () -> {
+                        h.assertTrue(cow.hasEffect(MobEffects.REGENERATION), "Comfortable water regenerates it again");
+                        spout.soil(60, 90);
+                        h.runAfterDelay(20, () -> {
+                            h.assertTrue(cow.hasEffect(MobEffects.POISON) && !cow.hasEffect(MobEffects.REGENERATION), "Rotten water poisons it");
+                            h.succeed();
+                        });
+                    });
                 });
             });
         });

@@ -195,7 +195,7 @@ public final class BathPonderScenes {
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(130)
-            .text("A therapeutic spring regenerates you as you soak. Getting out leaves the Afterglow, which slows hunger, and the effects of the spring types.")
+            .text("Only therapeutic water from 38 °C to below 42 °C grants Regeneration. Afterglow and spring effects can still last after bathing.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(100)

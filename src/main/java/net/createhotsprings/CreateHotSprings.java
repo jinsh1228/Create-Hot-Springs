@@ -68,6 +68,7 @@ public class CreateHotSprings {
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.Hygiene::tick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.SpaTrades::opened);
         NeoForge.EVENT_BUS.addListener(Bathing::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Bathing::onRegenerationApplicable);
     }
 
     private static void payloads(RegisterPayloadHandlersEvent event) {

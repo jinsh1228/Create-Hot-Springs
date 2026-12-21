@@ -207,7 +207,7 @@ public final class ExtrasPonderScenes {
         });
         scene.idle(10);
         scene.overlay().showText(120)
-            .text("Animals and villagers soak too: therapeutic water regenerates them, rotten water poisons them and water too hot scalds them.")
+            .text("Animals and villagers regenerate only in therapeutic water from 38 °C to below 42 °C. Rotten water poisons them and very hot water scalds them.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.world().modifyEntity(cow, entity -> entity.discard());

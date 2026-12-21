@@ -26,7 +26,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
@@ -273,6 +275,88 @@ public class BathGameTests {
                 h.assertTrue(!brief.hasEffect(HSMobEffects.AFTERGLOW), "and a short soak leaves no afterglow");
             })
             .thenSucceed();
+    }
+
+    @GameTest(template = "empty", batch = "bath_regeneration")
+    public static void regenerationRequiresComfortableWater(GameTestHelper h) {
+        double[] temperatures = {305.15, Math.nextDown(311.15), 311.15, 313.15, Math.nextDown(315.15), 315.15, 319.15, 323.15};
+        boolean[] regenerates = {false, false, true, true, true, false, false, false};
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        var cow = h.spawn(EntityType.COW, new BlockPos(3, 2, 2));
+        var villager = h.spawn(EntityType.VILLAGER, new BlockPos(4, 2, 2));
+        long now = h.getLevel().getGameTime();
+        for (int i = 0; i < temperatures.length; i++) {
+            var conditions = regenerationConditions(temperatures[i]);
+            Bathing.soak(player, conditions, 1, now);
+            Bathing.soakAnimal(cow, conditions, 1, now);
+            Bathing.soakAnimal(villager, conditions, 1, now);
+            h.assertTrue(player.hasEffect(MobEffects.REGENERATION) == regenerates[i]
+                && cow.hasEffect(MobEffects.REGENERATION) == regenerates[i]
+                && villager.hasEffect(MobEffects.REGENERATION) == regenerates[i], "Regeneration eligibility at " + temperatures[i] + " K");
+            if (regenerates[i]) {
+                h.assertTrue(player.getEffect(MobEffects.REGENERATION).getAmplifier() == 1, "Sulfate still gives regeneration II");
+            }
+            now++;
+        }
+
+        var comfortable = regenerationConditions(313.15);
+        Bathing.soak(player, comfortable, 1, now);
+        Bathing.soak(player, regenerationConditions(310.15), 1, ++now);
+        h.assertTrue(!player.hasEffect(MobEffects.REGENERATION), "Cooling below comfortable ends regeneration during a soak");
+        Bathing.soak(player, comfortable, 1, ++now);
+        Bathing.soak(player, comfortable, 1, ++now, true);
+        h.assertTrue(!player.hasEffect(MobEffects.REGENERATION), "Moving to foot-depth water ends bath regeneration");
+
+        Player hot = h.makeMockPlayer(GameType.SURVIVAL);
+        Bathing.soak(hot, regenerationConditions(315.15), Bathing.FULL_SOAK, now);
+        Bathing.getOut(hot);
+        h.assertTrue(hot.hasEffect(HSMobEffects.AFTERGLOW) && hot.hasEffect(MobEffects.ABSORPTION),
+            "Hot sulfate water still grants its afterglow and absorption");
+        cow.discard();
+        villager.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "bath_regeneration")
+    public static void externalRegenerationSurvivesTemperatureChanges(GameTestHelper h) {
+        var comfortable = regenerationConditions(313.15);
+        var hot = regenerationConditions(315.15);
+        long now = h.getLevel().getGameTime();
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        var cow = h.spawn(EntityType.COW, new BlockPos(3, 2, 2));
+        // A preexisting potion, including a shorter/weaker effect, keeps its duration.
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 0));
+        Bathing.soak(player, comfortable, 1, now);
+        Bathing.soak(player, hot, 1, now + 1);
+        var potion = player.getEffect(MobEffects.REGENERATION);
+        h.assertTrue(potion != null && potion.getDuration() == 40 && potion.getAmplifier() == 0, "Preexisting potion survives");
+        player.removeEffect(MobEffects.REGENERATION);
+
+        Bathing.soak(player, comfortable, 1, now + 2);
+        Bathing.soakAnimal(cow, comfortable, 1, now + 2);
+        // A beacon can apply a shorter ambient effect even while bath regeneration is active.
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 180, 0, true, true));
+        cow.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 180, 0, true, true));
+        Bathing.soak(player, hot, 1, now + 3);
+        Bathing.soakAnimal(cow, hot, 1, now + 3);
+        for (var entity : List.of(player, cow)) {
+            var effect = entity.getEffect(MobEffects.REGENERATION);
+            h.assertTrue(effect != null && effect.getDuration() == 180 && effect.getAmplifier() == 0 && effect.isAmbient(),
+                "Beacon regeneration retains its own duration and level");
+        }
+        player.removeEffect(MobEffects.REGENERATION);
+        Bathing.soak(player, comfortable, 1, now + 4);
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 1000, 2));
+        Bathing.soak(player, hot, 1, now + 5);
+        var stronger = player.getEffect(MobEffects.REGENERATION);
+        h.assertTrue(stronger != null && stronger.getDuration() == 1000 && stronger.getAmplifier() == 2, "Stronger potion survives");
+        cow.discard();
+        h.succeed();
+    }
+
+    private static Bathing.Conditions regenerationConditions(double kelvin) {
+        return new Bathing.Conditions(kelvin, true, Set.of(SpringType.SULFATE), Map.of(), false, false,
+            BathHygiene.Quality.FRESH, 0, false);
     }
 
     @GameTest(template = "empty", batch = "bath_heat", timeoutTicks = 100)
