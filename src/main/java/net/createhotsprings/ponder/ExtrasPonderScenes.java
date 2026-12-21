@@ -78,6 +78,43 @@ public final class ExtrasPonderScenes {
         scene.idle(10);
     }
 
+    public static void vibra(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("vibra", "Bubble jets");
+        showBath(scene, util);
+        var plate = new BlockPos(5, 1, 3);
+        var outlet = util.vector().topOf(plate);
+        scene.overlay().showText(90)
+            .text("Set the bubble jet into the bath floor with its holes facing up.")
+            .pointAt(outlet).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        // Ponder replays the water and bubble columns locally without a server bath controller.
+        for (int x = 4; x <= 6; x++) {
+            for (int z = 2; z <= 4; z++) {
+                scene.world().setBlock(new BlockPos(x, 2, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), false);
+            }
+        }
+        var stream = scene.effects().simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, new Vec3(0, .05, 0));
+        var pop = scene.effects().simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, Vec3.ZERO);
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                scene.effects().emitParticles(outlet.add(x, .07, z), stream, 1, 110);
+                scene.effects().emitParticles(outlet.add(x, 1, z), pop, 1, 115);
+            }
+        }
+        scene.overlay().showText(100)
+            .text("One submerged jet fills a 3×3 area with bubbles that pop at the surface.")
+            .pointAt(outlet.add(0, 1, 0)).placeNearTarget().attachKeyFrame();
+        scene.idle(115);
+        scene.overlay().showControls(outlet, Pointing.DOWN, 60).rightClick();
+        scene.world().modifyBlock(plate, state -> state.cycle(net.createhotsprings.bath.VibraBlock.ENABLED), false);
+        scene.overlay().showText(100)
+            .text("Right-click the jet with an empty hand to switch it off or on.")
+            .pointAt(outlet).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.markAsFinished();
+    }
+
     public static void filter(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("bath_filter", "Filtering the bath water");

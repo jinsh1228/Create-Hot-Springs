@@ -72,6 +72,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/hinoki.json` | 檜風呂の全景、湯口の判定、幸運、Ponder（Createあり） |
 | `docs/shots/spa.json` | ハーブ湯への入浴、湯の花のペースト使用、農民との取引（`trade` で近くの村人と取引） |
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |
+| `docs/shots/shower.json` ・ `docs/shots/shower-ponder.json` | 湯どいの端に付けた3つの打たせ湯の注ぎ口と湯の筋、その横からの弧、Ponder（Createあり） |
 | `docs/shots/supports.json` | 1～4段の支持台と湯どいの比較（単体） |
 | `docs/shots/slopes.json` | 分岐の先で1段と半段の坂を比較。平らな湯どいと坂の保温ぶた、同じ継ぎ目を切断・再接続した状態とPonderも撮影（Createあり） |
 | `docs/shots/lowland.json` | 通常ワールド（シード1）でチャンク（19, 22）の平野（`lowland`）の野湯を探し、`docs/images/lowland-pool.png` に出力 |
@@ -106,3 +107,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### Createで排水した湯を温め直す
 
 `./gradlew runClient -PdocShots=docs/shots/reheat.json` の後に `python3 tools/doc_shots.py docs/shots/reheat.json` を実行します。循環ろ過器のPonderの終盤で、往復の配管の間にバーナーとタンクを置いた場面を撮ります。
+
+### バイブラ
+
+`./gradlew runClient -PdocShots=docs/shots/vibra.json` の後に `python3 tools/doc_shots.py docs/shots/vibra.json` を実行します。5×5の浴槽にバイブラを中央に1台置いた全景と近景、Ponderの説明を撮ります。

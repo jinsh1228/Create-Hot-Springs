@@ -41,6 +41,8 @@ public class HotSpringsClient {
     }
 
     private static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.VIBRA.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new VibraBubble(level, x, y, z, dy, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.JET.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new HydrothermalJet(level, x, y, z, dy, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.STEAM.get(), sprites ->
@@ -59,6 +61,7 @@ public class HotSpringsClient {
 
     private static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(HSBlockEntities.CHANNEL.get(), ChannelRenderer::new);
+        event.registerBlockEntityRenderer(HSBlockEntities.NOZZLE.get(), NozzleRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.BATH_SPOUT.get(), BathSpoutRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.NOTICE_BOARD.get(), NoticeBoardRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.WELL_HANDLE.get(), WellHandleRenderer::new);

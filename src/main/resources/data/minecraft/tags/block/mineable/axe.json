@@ -35,6 +35,17 @@
     "create_hot_springs:crimson_half_sloped_flume",
     "create_hot_springs:warped_flume",
     "create_hot_springs:warped_sloped_flume",
-    "create_hot_springs:warped_half_sloped_flume"
+    "create_hot_springs:warped_half_sloped_flume",
+    "create_hot_springs:shower_spout",
+    "create_hot_springs:oak_shower_spout",
+    "create_hot_springs:birch_shower_spout",
+    "create_hot_springs:jungle_shower_spout",
+    "create_hot_springs:acacia_shower_spout",
+    "create_hot_springs:dark_oak_shower_spout",
+    "create_hot_springs:mangrove_shower_spout",
+    "create_hot_springs:cherry_shower_spout",
+    "create_hot_springs:bamboo_shower_spout",
+    "create_hot_springs:crimson_shower_spout",
+    "create_hot_springs:warped_shower_spout"
   ]
 }

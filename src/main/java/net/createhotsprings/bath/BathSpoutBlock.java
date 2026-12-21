@@ -102,6 +102,9 @@ public class BathSpoutBlock extends BaseEntityBlock {
                 var columns = spout.shape().columns();
                 double surface = spout.shape().surface(spout.water().amount());
                 net.createhotsprings.flow.ChannelEffects.localMist.accept(spout, surface);
+                if (!spout.vent()) {
+                    VibraBlock.bubble(world, spout, surface);
+                }
                 if (columns.size() <= 256 && spout.vent() && spout.ventKelvin() > 0) {
                     var mouth = pos.relative(spout.facing());
                     if (surface > spout.shape().bottomY(mouth) && !spout.covered(mouth)) {

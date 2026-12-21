@@ -93,7 +93,7 @@ def bath(height=4):
     return s
 
 
-def bath_extras():
+def bath_extras(vibra=False):
     """The 3x3 bath of the bath storyboard moved two blocks east, with its water drawn from the drain under the floor by a pump, through a
     Bath Filter west of the bath and back up to the spout by a second pump. The south rim leaves room outside for a notice board."""
     s = Structure(8, 4, 7)
@@ -105,7 +105,10 @@ def bath_extras():
     for x in range(3, 8):
         for z in range(1, 6):
             if (x, z) == (5, 3):
-                s.block(x, 1, z, "create_hot_springs:bath_drain")
+                if vibra:
+                    s.block(x, 1, z, "create_hot_springs:vibra", enabled="true")
+                else:
+                    s.block(x, 1, z, "create_hot_springs:bath_drain")
             elif (x, z) != (3, 3):
                 s.block(x, 1, z, "minecraft:smooth_stone")
             if x in (3, 7) or z in (1, 5):
@@ -114,6 +117,8 @@ def bath_extras():
                 else:
                     s.block(x, 2, z, "minecraft:stone_bricks")
     s.block(3, 1, 3, "minecraft:stone_bricks")
+    if vibra:
+        return s
     # From the drain west under the floor, with a pump, then up into the back of the filter.
     pipe(s, 5, 0, 3, "up", "west")
     pipe(s, 4, 0, 3, "east", "west")
@@ -313,6 +318,58 @@ def ventilation():
     return s
 
 
+def shower_spout():
+    """A 3x3 bath one block deep with a wall along its north side: a flume runs out of the wall to a waterfall spout over the bath, and a
+    Create pipe from the south runs to a second spout. Both let a thin stream fall into the bath."""
+    s = Structure(7, 7, 8)
+    for x in range(7):
+        for z in range(8):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            if (x, z) == (3, 3):
+                s.block(x, 1, z, "create_hot_springs:bath_drain")
+            else:
+                s.block(x, 1, z, "minecraft:smooth_stone")
+            if x in (1, 5) or z in (1, 5):
+                if (x, z) == (1, 3):
+                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                else:
+                    s.block(x, 2, z, "minecraft:stone_bricks")
+    for x in range(1, 6):
+        for y in range(3, 6):
+            if (x, y) == (3, 4):
+                s.block(x, y, 1, "create_hot_springs:flume", facing="south", open_front="true", open_back="true", incoming_left="false",
+                        incoming_right="false", branch="1")
+            else:
+                s.block(x, y, 1, "minecraft:stone_bricks")
+    s.block(3, 4, 0, "create_hot_springs:flume", facing="south", open_front="true", open_back="true", incoming_left="false",
+            incoming_right="false", branch="1")
+    s.block(3, 4, 2, "create_hot_springs:shower_spout", facing="south")
+    pipe(s, 3, 4, 6, "north", "south")
+    pipe(s, 3, 4, 7, "north", "south")
+    s.block(3, 4, 5, "create_hot_springs:shower_spout", facing="north")
+    return mirrored(s)
+
+
+def mirrored(s):
+    """The same structure seen from the other side (z reversed, north and south swapped), so that the wall does not hide the bath."""
+    flip = {"north": "south", "south": "north"}
+    m = Structure(*s.size)
+    for x, y, z, index in s.blocks:
+        name, properties = s.palette[index]
+        turned = {}
+        for key, value in properties:
+            if key in flip:
+                turned[flip[key]] = value
+            elif key == "facing" and value in flip:
+                turned[key] = flip[value]
+            else:
+                turned[key] = value
+        m.block(x, y, s.size[2] - 1 - z, name, **turned)
+    return m
+
+
 def timber():
     """Two small wooden baths and a representative tree of each species."""
     s = Structure(11, 9, 11)
@@ -347,7 +404,7 @@ def timber():
     return s
 
 
-STORYBOARDS = {"timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"vibra": lambda: bath_extras(True), "shower_spout": shower_spout, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

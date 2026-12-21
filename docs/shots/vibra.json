@@ -1,0 +1,78 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "simple",
+      "celsius": 42,
+      "seed": 3,
+      "yield": 5
+    }
+  ],
+  "setup": [
+    "time set 2500",
+    "weather clear",
+    "fill -6 -61 -12 30 -61 18 minecraft:spruce_planks",
+    "fill 8 -61 -2 16 -61 6 minecraft:polished_deepslate",
+    "fill 9 -61 -1 15 -61 5 minecraft:stripped_birch_wood",
+    "fill 10 -62 0 14 -62 4 minecraft:polished_andesite",
+    "fill 10 -61 0 14 -61 4 minecraft:air",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 12 -62 2 create_hot_springs:vibra"
+  ],
+  "setupWait": 80,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "amount": 25000,
+      "celsius": 38,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "vibra",
+      "camera": [
+        14.8,
+        -58.9,
+        7.1,
+        154,
+        35
+      ],
+      "wait": 60,
+      "output": "docs/images/vibra.png",
+      "width": 1080
+    },
+    {
+      "name": "vibra-close",
+      "camera": [
+        13.65,
+        -60.25,
+        5.08,
+        156,
+        32
+      ],
+      "wait": 60,
+      "output": "docs/images/vibra-close.png",
+      "width": 1080
+    },
+    {
+      "name": "ponder-vibra",
+      "ponder": {
+        "id": "create_hot_springs:vibra"
+      },
+      "openWait": 35,
+      "wait": 138,
+      "output": "docs/images/ponder-vibra.png",
+      "width": 850
+    }
+  ]
+}

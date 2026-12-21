@@ -1,0 +1,254 @@
+package net.createhotsprings.flow;
+
+import net.createhotsprings.bath.BathHygiene;
+import net.createhotsprings.bath.BathWater;
+import net.createhotsprings.bath.BathWaterColor;
+import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.spring.WaterTemperature;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
+/**
+ * The tank and the stream of a {@link NozzleBlock}. It takes water by its back only, holds up to {@link #CAPACITY} mB and lets
+ * {@link #RATE} mB a tick arc out of its open front into whatever lies below: a bath, a flume or the ground. A flume's end or a Create pipe is
+ * therefore the only way to feed it, and the stream is always much thinner than a flume's own.
+ */
+public class NozzleEntity extends BlockEntity {
+    public static final int INTERVAL = ChannelEntity.INTERVAL;
+    public static final int CAPACITY = 200;
+    /** Millibuckets a tick: a fifth of a flume's flow. */
+    public static final int RATE = 3;
+    /** The haste a bather gets under the stream: ten minutes. */
+    public static final int HASTE_TICKS = 12000;
+
+    private final IFluidHandler inlet = new Inlet();
+    private final BathWaterColor.Sample sample = new BathWaterColor.Sample();
+    private FluidStack held = FluidStack.EMPTY;
+    /** What fell in the last interval, the temperature, colour and the height of the surface it fell on (a world y), for drawing. */
+    private int flow;
+    private double kelvin;
+    private int color = BathWaterColor.CLEAR;
+    private float bottom;
+    private int fall = -1;
+    private int idle;
+    private int sentFlow = -1;
+    private float sentBottom;
+
+    public NozzleEntity(BlockPos pos, BlockState state) {
+        super(HSBlockEntities.NOZZLE.get(), pos, state);
+    }
+
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.NOZZLE.get(), (nozzle, side) ->
+            side == null || side == nozzle.facing().getOpposite() ? nozzle.inlet : null);
+    }
+
+    public Direction facing() {
+        return getBlockState().getValue(NozzleBlock.FACING);
+    }
+
+    public int amount() {
+        return held.getAmount();
+    }
+
+    /** Millibuckets that fell in the last interval. */
+    public int flow() {
+        return flow;
+    }
+
+    public int waterColor() {
+        return color;
+    }
+
+    public double kelvin() {
+        return kelvin;
+    }
+
+    /** The world height of what the stream lands on, valid while {@link #flow()} is above 0. */
+    public float bottom() {
+        return bottom;
+    }
+
+    /** Blocks the stream falls from the pipe to the landing; -1 when nothing falls. */
+    public int fall() {
+        return fall;
+    }
+
+    /** Display only, for scenes without a ticking server. */
+    public void preview(double temperature, int millibucketsPerInterval, float surface) {
+        kelvin = temperature;
+        flow = millibucketsPerInterval;
+        bottom = surface;
+        fall = flow > 0 ? Math.max(0, (int) Math.floor(getBlockPos().getY() - surface)) : -1;
+        color = BathWaterColor.CLEAR;
+    }
+
+    public int fill(FluidStack stack, boolean simulate) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        var incoming = BathWater.Incoming.of(stack);
+        int accepted = Math.min(CAPACITY - held.getAmount(), stack.getAmount());
+        if (incoming.isEmpty() || incoming.get().disinfectant() || accepted <= 0) {
+            return 0;
+        }
+        if (!simulate) {
+            if (held.isEmpty()) {
+                held = stack.copyWithAmount(accepted);
+            } else if (FluidStack.isSameFluidSameComponents(held, stack)) {
+                held.grow(accepted);
+            } else {
+                var blend = new BathWater();
+                blend.add(BathWater.Incoming.of(held).orElseThrow(), held.getAmount(), CAPACITY);
+                blend.add(incoming.get(), accepted, CAPACITY);
+                held = blend.stack(blend.amount());
+            }
+            setChanged();
+        }
+        return accepted;
+    }
+
+    public void serverTick(Level level) {
+        if (!(level instanceof ServerLevel server) || server.getGameTime() % INTERVAL != Math.floorMod(worldPosition.asLong(), INTERVAL)) {
+            return;
+        }
+        int before = flow;
+        flow = 0;
+        if (!held.isEmpty()) {
+            pour(server);
+        }
+        if (flow > 0) {
+            idle = 0;
+        } else if (++idle == 3) {
+            kelvin = 0;
+            fall = -1;
+        }
+        if (flow != before || flow > 0 && sentBottom != bottom || flow == 0 && sentFlow != 0) {
+            sentFlow = flow;
+            sentBottom = bottom;
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
+    }
+
+    private void pour(ServerLevel server) {
+        var landing = Landing.trace(server, worldPosition.relative(facing()), getBlockState(), facing());
+        if (landing == null) {
+            return;
+        }
+        var stack = held.copyWithAmount(Math.min(held.getAmount(), RATE * INTERVAL));
+        var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
+        double temp = ChannelEntity.cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL, landing.drop(), false);
+        var outgoing = WaterTemperature.with(stack, temp);
+        int sent = landing.receive(server, facing(), outgoing, 0);
+        if (sent <= 0) {
+            return;
+        }
+        held.shrink(sent);
+        if (held.isEmpty()) {
+            held = FluidStack.EMPTY;
+        }
+        flow = sent;
+        kelvin = temp;
+        color = sample.of(outgoing);
+        bottom = surface(server, landing);
+        fall = Math.max(0, (int) Math.floor(worldPosition.getY() - bottom));
+        invigorate(server);
+        setChanged();
+    }
+
+    /** How far beyond its front face the arc of a stream falling {@code height} blocks lands; a flume's stream of the same height lands as far. */
+    public static double reach(int flow, double height) {
+        return Math.min(.88, (.27 + .042 * Math.sqrt(Math.max(2, flow / 3))) * Math.sqrt(Math.max(.05, height)));
+    }
+
+    /** Long-lasting haste for whoever stands under the stream where it lands. */
+    private void invigorate(ServerLevel server) {
+        double height = worldPosition.getY() + .42 - bottom;
+        double reach = reach(flow, height);
+        var front = facing();
+        double x = worldPosition.getX() + .5 + front.getStepX() * (.5 + reach);
+        double z = worldPosition.getZ() + .5 + front.getStepZ() * (.5 + reach);
+        var area = new net.minecraft.world.phys.AABB(x - .3, bottom - .2, z - .3, x + .3, Math.min(worldPosition.getY() + .9, bottom + 2), z + .3);
+        for (var entity : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area)) {
+            var current = entity.getEffect(net.minecraft.world.effect.MobEffects.DIG_SPEED);
+            if (current == null || current.getDuration() < HASTE_TICKS - 2 * INTERVAL) {
+                entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DIG_SPEED, HASTE_TICKS, 0, true, true));
+            }
+        }
+    }
+
+    /** The world height the stream lands on: the water of a bath, the top of the ground, or the floor of a trough. */
+    private static float surface(ServerLevel server, Landing landing) {
+        var pos = landing.pos();
+        if (landing.open()) {
+            var pool = Landing.basin(server, pos, false);
+            if (pool != null && pool.shape().whole()) {
+                return (float) pool.shape().surface(pool.water().amount());
+            }
+            var ground = pos.below();
+            var shape = server.getBlockState(ground).getCollisionShape(server, ground);
+            return ground.getY() + (shape.isEmpty() ? 0 : (float) shape.max(Direction.Axis.Y)) + .02f;
+        }
+        if (server.getBlockEntity(pos) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
+            return (float) bath.shape().surface(bath.water().amount());
+        }
+        return pos.getY() + .2f;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (!held.isEmpty()) {
+            tag.put("Water", held.save(registries));
+        }
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
+        flow = tag.getInt("Flow");
+        kelvin = tag.getDouble("Temperature");
+        if (tag.contains("Color")) {
+            color = tag.getInt("Color");
+        }
+        bottom = tag.getFloat("Bottom");
+        fall = flow > 0 ? Math.max(0, (int) Math.floor(worldPosition.getY() - bottom)) : -1;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = saveWithoutMetadata(registries);
+        tag.putInt("Flow", flow);
+        tag.putDouble("Temperature", kelvin);
+        tag.putInt("Color", color);
+        tag.putFloat("Bottom", bottom);
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    private final class Inlet implements IFluidHandler {
+        public int getTanks() { return 1; }
+        public int getTankCapacity(int tank) { return CAPACITY; }
+        public FluidStack getFluidInTank(int tank) { return held.copy(); }
+        public boolean isFluidValid(int tank, FluidStack stack) { return NozzleEntity.this.fill(stack, true) > 0; }
+        public int fill(FluidStack stack, FluidAction action) { return NozzleEntity.this.fill(stack, action.simulate()); }
+        public FluidStack drain(FluidStack stack, FluidAction action) { return FluidStack.EMPTY; }
+        public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
+    }
+}
