@@ -86,6 +86,42 @@ public final class FlumePorts {
             (bit != 8 && level.getBlockEntity(next) instanceof ChannelEntity part && (part.manualPorts() & bit) != 0);
     }
 
+    static boolean supports(BlockState state, Direction side) {
+        return state.hasProperty(FRONT) && side.getAxis().isHorizontal()
+            && (!ChannelBlock.isSlope(state) || side.getAxis() == state.getValue(ChannelBlock.FACING).getAxis());
+    }
+
+    private static int edgeHeight(BlockState state, Direction side) {
+        return side == state.getValue(ChannelBlock.FACING) ? ChannelBlock.outletOffset(state)
+            : side == state.getValue(ChannelBlock.FACING).getOpposite() ? ChannelBlock.inletOffset(state) : 0;
+    }
+
+    /** Find the facing rim at the same world height, including joints one block up or down. */
+    static ChannelEntity peer(BlockGetter level, BlockPos pos, BlockState state, Direction side) {
+        int height = edgeHeight(state, side);
+        var next = pos.relative(side);
+        if (!loaded(level, next)) {
+            return null;
+        }
+        for (int dy = -1; dy <= 1; dy++) {
+            var candidate = next.offset(0, dy, 0);
+            var other = level.getBlockState(candidate);
+            if (supports(other, side.getOpposite()) && height == dy * 2 + edgeHeight(other, side.getOpposite())
+                && level.getBlockEntity(candidate) instanceof ChannelEntity channel) {
+                return channel;
+            }
+        }
+        return null;
+    }
+
+    static boolean disconnected(BlockGetter level, BlockPos pos, BlockState state, Direction side) {
+        if (level.getBlockEntity(pos) instanceof ChannelEntity channel && channel.isDisconnected(side)) {
+            return true;
+        }
+        var other = peer(level, pos, state, side);
+        return other != null && other.isDisconnected(side.getOpposite());
+    }
+
     static BlockState connected(BlockState state, BlockGetter level, BlockPos pos, int manual) {
         if (!state.hasProperty(FRONT)) {
             return state;
@@ -102,6 +138,16 @@ public final class FlumePorts {
             boolean l = (manual & 2) != 0 || (allowed & 2) != 0 && accepts(level, pos, left, 0) || feeds(level, pos, left, 0, false);
             boolean r = (manual & 4) != 0 || (allowed & 4) != 0 && accepts(level, pos, right, 0) || feeds(level, pos, right, 0, false);
             state = state.setValue(ChannelBlock.INCOMING_LEFT, l).setValue(ChannelBlock.INCOMING_RIGHT, r);
+        }
+        for (var side : Direction.Plane.HORIZONTAL) {
+            if (supports(state, side) && open(state, bit(front, side)) && disconnected(level, pos, state, side)) {
+                state = switch (bit(front, side)) {
+                    case 1 -> state.setValue(FRONT, false);
+                    case 2 -> state.setValue(ChannelBlock.INCOMING_LEFT, false);
+                    case 4 -> state.setValue(ChannelBlock.INCOMING_RIGHT, false);
+                    default -> state.setValue(BACK, false);
+                };
+            }
         }
         return state;
     }

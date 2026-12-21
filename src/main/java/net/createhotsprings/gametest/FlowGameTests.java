@@ -147,7 +147,16 @@ public class FlowGameTests {
             int total = east.amount() + west.amount();
             h.assertTrue(east.amount() > 0 && west.amount() > 0 && total <= 26, "Pressure shares one budget: " + total);
             h.assertTrue(reversed.amount() == 0 && east.kelvin() > 340, "Only outward runs receive hot water");
-            h.succeed();
+            east.toggleConnection(Direction.WEST);
+            int held = east.amount();
+            h.runAfterDelay(15, () -> {
+                h.assertTrue(east.amount() == held && west.amount() > total - held, "A closed well inlet cannot receive water");
+                east.toggleConnection(Direction.WEST);
+                h.runAfterDelay(15, () -> {
+                    h.assertTrue(east.amount() > held, "Reconnected well inlet receives water again");
+                    h.succeed();
+                });
+            });
         });
     }
 

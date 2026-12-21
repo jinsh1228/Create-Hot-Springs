@@ -34,29 +34,29 @@
     "setblock 5 -55 0 minecraft:moss_block",
     "fill 0 -55 8 3 -55 8 minecraft:moss_block",
     "fill 0 -55 0 5 -55 0 minecraft:moss_block",
-    "fill 8 -60 3 8 -57 3 minecraft:stripped_spruce_log",
+    "fill 8 -60 3 8 -57 3 create_hot_springs:flume_support",
     "setblock 8 -56 3 create_hot_springs:sloped_flume[facing=east]",
-    "fill 9 -60 3 9 -58 3 minecraft:stripped_spruce_log",
+    "fill 9 -60 3 9 -58 3 create_hot_springs:flume_support",
     "setblock 9 -57 3 create_hot_springs:sloped_flume[facing=east]",
-    "fill 10 -60 3 10 -59 3 minecraft:stripped_spruce_log",
+    "fill 10 -60 3 10 -59 3 create_hot_springs:flume_support",
     "setblock 10 -58 3 create_hot_springs:sloped_flume[facing=east]",
-    "fill 11 -60 3 11 -59 3 minecraft:stripped_spruce_log",
+    "fill 11 -60 3 11 -59 3 create_hot_springs:flume_support",
     "setblock 11 -58 3 create_hot_springs:flume[facing=east]",
-    "fill 12 -60 3 12 -59 3 minecraft:stripped_spruce_log",
+    "fill 12 -60 3 12 -59 3 create_hot_springs:flume_support",
     "setblock 12 -58 3 create_hot_springs:flume[facing=east]",
-    "fill 13 -60 3 13 -59 3 minecraft:stripped_spruce_log",
+    "fill 13 -60 3 13 -59 3 create_hot_springs:flume_support",
     "setblock 13 -58 3 create_hot_springs:flume[facing=east]",
-    "fill 8 -60 5 8 -57 5 minecraft:stripped_spruce_log",
+    "fill 8 -60 5 8 -57 5 create_hot_springs:flume_support",
     "setblock 8 -56 5 create_hot_springs:half_sloped_flume[facing=east,upper=true]",
-    "fill 9 -60 5 9 -57 5 minecraft:stripped_spruce_log",
+    "fill 9 -60 5 9 -57 5 create_hot_springs:flume_support",
     "setblock 9 -56 5 create_hot_springs:half_sloped_flume[facing=east,upper=false]",
-    "fill 10 -60 5 10 -58 5 minecraft:stripped_spruce_log",
+    "fill 10 -60 5 10 -58 5 create_hot_springs:flume_support",
     "setblock 10 -57 5 create_hot_springs:half_sloped_flume[facing=east,upper=true]",
-    "fill 11 -60 5 11 -58 5 minecraft:stripped_spruce_log",
+    "fill 11 -60 5 11 -58 5 create_hot_springs:flume_support",
     "setblock 11 -57 5 create_hot_springs:half_sloped_flume[facing=east,upper=false]",
-    "fill 12 -60 5 12 -59 5 minecraft:stripped_spruce_log",
+    "fill 12 -60 5 12 -59 5 create_hot_springs:flume_support",
     "setblock 12 -58 5 create_hot_springs:half_sloped_flume[facing=east,upper=true]",
-    "fill 13 -60 5 13 -59 5 minecraft:stripped_spruce_log",
+    "fill 13 -60 5 13 -59 5 create_hot_springs:flume_support",
     "setblock 13 -58 5 create_hot_springs:half_sloped_flume[facing=east,upper=false]",
     "setblock 7 -55 3 create_hot_springs:flume[facing=east]",
     "setblock 7 -55 5 create_hot_springs:flume[facing=east]",
@@ -136,6 +136,66 @@
       "wait": 45,
       "width": 960,
       "output": "docs/images/slope-pair.png"
+    },
+    {
+      "name": "flume-lid",
+      "commands": [
+        "data merge block 8 -56 3 {Covered:1b}",
+        "data merge block 9 -57 3 {Covered:1b}",
+        "data merge block 10 -58 3 {Covered:1b}",
+        "data merge block 9 -56 5 {Covered:1b}",
+        "data merge block 10 -57 5 {Covered:1b}",
+        "data merge block 11 -57 5 {Covered:1b}",
+        "data merge block 12 -58 3 {Covered:1b}",
+        "data merge block 12 -58 5 {Covered:1b}"
+      ],
+      "camera": [
+        14,
+        -54.5,
+        9,
+        143,
+        28
+      ],
+      "commandWait": 30,
+      "wait": 50,
+      "width": 1000,
+      "output": "docs/images/flume-lid.png"
+    },
+    {
+      "name": "flume-disconnect",
+      "commands": [
+        "data merge block 11 -57 5 {Covered:0b,DisconnectedPorts:1}",
+        "data merge block 12 -58 5 {Covered:0b,DisconnectedPorts:8}"
+      ],
+      "camera": [
+        12.3,
+        -56.2,
+        7.6,
+        174,
+        42
+      ],
+      "commandWait": 30,
+      "wait": 50,
+      "width": 1000,
+      "output": "docs/images/flume-disconnect.png"
+    },
+    {
+      "name": "flume-reconnect",
+      "commands": [
+        "data merge block 11 -57 5 {DisconnectedPorts:0}",
+        "data merge block 12 -58 5 {DisconnectedPorts:0}"
+      ],
+      "camera": [
+        12.3,
+        -56.2,
+        7.6,
+        174,
+        42
+      ],
+      "commandWait": 30,
+      "wait": 50,
+      "width": 1000,
+      "output": "docs/images/flume-reconnect.png"
     },
     {
       "name": "ponder-slopes",

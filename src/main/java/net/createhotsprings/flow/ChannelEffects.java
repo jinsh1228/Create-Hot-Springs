@@ -74,7 +74,7 @@ public final class ChannelEffects {
     public static void tick(ChannelEntity channel, Level level) {
         var pos = channel.getBlockPos();
         long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
-        if (channel.kelvin() > 0 && now % 5 == 0) {
+        if (!channel.covered() && channel.kelvin() > 0 && now % 5 == 0) {
             mist(level, pos, pos.getY() + (channel.heater() ? 1 : .4 + (channel.inletOffset() + channel.outletOffset()) / 2), channel.kelvin(), .38, level.random);
         }
         int spill = channel.spillRate();
@@ -126,12 +126,14 @@ public final class ChannelEffects {
                     level.addParticle(SPRAY.get(), hit.getX() + .5 + dx * radius, surface + .04,
                         hit.getZ() + .5 + dz * radius, dx * speed, lift, dz * speed);
                 }
-                // Atomised water drifts away even when the falling water is cold.
-                for (int n = 0; n < spray / 13; n++) {
-                    level.addParticle(STEAM.get(), hit.getX() + .5, surface + .1, hit.getZ() + .5,
-                        rng.nextGaussian() * .06, .015 + .023 * rng.nextDouble(), rng.nextGaussian() * .06);
+                if (!channel.covered()) {
+                    // Atomised water drifts away even when the falling water is cold.
+                    for (int n = 0; n < spray / 13; n++) {
+                        level.addParticle(STEAM.get(), hit.getX() + .5, surface + .1, hit.getZ() + .5,
+                            rng.nextGaussian() * .06, .015 + .023 * rng.nextDouble(), rng.nextGaussian() * .06);
+                    }
+                    mist(level, hit, surface, channel.kelvin(), .23, level.random);
                 }
-                mist(level, hit, surface, channel.kelvin(), .23, level.random);
             }
             if (channel.fall(i) > height) {
                 height = channel.fall(i);

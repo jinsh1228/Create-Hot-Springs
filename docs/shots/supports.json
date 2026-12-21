@@ -1,0 +1,45 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "time set 2000",
+    "fill -7 -61 -7 16 -61 12 minecraft:grass_block",
+    "fill -5 -60 -4 14 -59 -2 minecraft:moss_block",
+    "fill -3 -60 1 11 -60 3 minecraft:polished_andesite",
+    "fill 0 -59 2 0 -59 2 create_hot_springs:flume_support",
+    "setblock 0 -58 2 create_hot_springs:flume[facing=east]",
+    "fill 2 -59 2 2 -58 2 create_hot_springs:flume_support",
+    "setblock 2 -57 2 create_hot_springs:flume[facing=east]",
+    "fill 4 -59 2 4 -57 2 create_hot_springs:flume_support",
+    "setblock 4 -56 2 create_hot_springs:flume[facing=east]",
+    "fill 6 -59 2 6 -56 2 create_hot_springs:flume_support",
+    "setblock 6 -55 2 create_hot_springs:flume[facing=east]",
+    "fill -2 -58 -3 -2 -54 -3 minecraft:spruce_log",
+    "fill -4 -56 -5 0 -54 -2 minecraft:spruce_leaves[persistent=true]",
+    "fill -3 -53 -4 -1 -52 -2 minecraft:spruce_leaves[persistent=true]",
+    "fill 2 -58 -3 2 -54 -3 minecraft:spruce_log",
+    "fill 0 -56 -5 4 -54 -2 minecraft:spruce_leaves[persistent=true]",
+    "fill 1 -53 -4 3 -52 -2 minecraft:spruce_leaves[persistent=true]",
+    "fill 7 -58 -3 7 -54 -3 minecraft:spruce_log",
+    "fill 5 -56 -5 9 -54 -2 minecraft:spruce_leaves[persistent=true]",
+    "fill 6 -53 -4 8 -52 -2 minecraft:spruce_leaves[persistent=true]",
+    "fill 10 -58 -3 10 -54 -3 minecraft:spruce_log",
+    "fill 8 -56 -5 12 -54 -2 minecraft:spruce_leaves[persistent=true]",
+    "fill 9 -53 -4 11 -52 -2 minecraft:spruce_leaves[persistent=true]"
+  ],
+  "shots": [
+    {
+      "name": "flume-support",
+      "camera": [
+        6,
+        -57.7,
+        9,
+        160,
+        12
+      ],
+      "wait": 80,
+      "width": 1000,
+      "output": "docs/images/flume-support.png"
+    }
+  ]
+}

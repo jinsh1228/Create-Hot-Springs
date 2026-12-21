@@ -57,7 +57,7 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
             return pool == null ? stack.getAmount() : pool.pour(stack, FluidAction.EXECUTE);
         }
         if (level.getBlockEntity(pos) instanceof ChannelEntity channel) {
-            if (drop == 0 && direction == channel.facing().getOpposite()) {
+            if (drop == 0 && (direction == channel.facing().getOpposite() || channel.isDisconnected(direction.getOpposite()))) {
                 return 0;
             }
             return channel.fill(stack, drop == 0 && !resetsGrade ? grade + 1 : 0, false);

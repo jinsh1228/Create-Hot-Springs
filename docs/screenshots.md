@@ -63,7 +63,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、湯けむり、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |
-| `docs/shots/slopes.json` | 分岐の先で1段と半段の坂を比較。横からの勾配とPonderも撮影（Createあり） |
+| `docs/shots/supports.json` | 1～4段の支持台と湯どいの比較（単体） |
+| `docs/shots/slopes.json` | 分岐の先で1段と半段の坂を比較。平らな湯どいと坂の保温ぶた、同じ継ぎ目を切断・再接続した状態とPonderも撮影（Createあり） |
 | `docs/shots/lowland.json` | 通常ワールド（シード1）でチャンク（19, 22）の平野（`lowland`）の野湯を探し、`docs/images/lowland-pool.png` に出力 |
 | `docs/shots/summit.json` | 山頂の温泉湖。下記の地形MODを併用し、`findPool.summit` で山頂の候補だけを探して全景と岸辺を撮影 |
 | `docs/shots/terrain.json` | `-Pstandalone` でTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れ、シード1の通常地形に自然生成された野湯を撮影 |

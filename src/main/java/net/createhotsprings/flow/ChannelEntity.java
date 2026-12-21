@@ -65,6 +65,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.CHANNEL.get(), (channel, side) ->
             channel.gate() || side == Direction.DOWN || side == channel.facing()
+                || side != null && channel.isDisconnected(side)
                 || (channel.slope() && side != null && side != Direction.UP && side != channel.facing().getOpposite())
                 ? null : channel.inlet);
     }
@@ -296,7 +297,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         }
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
         double temp = cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL,
-            landing.drop(), !gate() && !heater());
+            landing.drop(), !gate() && !heater() && !covered);
         var outgoing = WaterTemperature.with(stack, temp);
         int sent = landing.receive(server, direction, outgoing, grade);
         if (sent > 0) {
@@ -368,6 +369,51 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private int manualPorts;
+    private int disconnectedPorts;
+    private boolean covered;
+
+    public boolean covered() {
+        return covered;
+    }
+
+    public boolean setCovered(boolean value) {
+        if (level == null || level.isClientSide || !getBlockState().hasProperty(FlumePorts.FRONT) || covered == value) {
+            return false;
+        }
+        covered = value;
+        changed();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        return true;
+    }
+
+    public boolean isDisconnected(Direction side) {
+        return FlumePorts.supports(getBlockState(), side) && (disconnectedPorts & FlumePorts.bit(facing(), side)) != 0;
+    }
+
+    private void setDisconnected(Direction side, boolean value) {
+        int bit = FlumePorts.bit(facing(), side);
+        disconnectedPorts = value ? disconnectedPorts | bit : disconnectedPorts & ~bit;
+        level.invalidateCapabilities(worldPosition);
+        changed();
+    }
+
+    public String toggleConnection(Direction side) {
+        var state = getBlockState();
+        if (level == null || level.isClientSide || !FlumePorts.supports(state, side)) {
+            return "end_only";
+        }
+        boolean disconnect = !FlumePorts.disconnected(level, worldPosition, state, side);
+        var peer = FlumePorts.peer(level, worldPosition, state, side);
+        setDisconnected(side, disconnect);
+        if (peer != null) {
+            peer.setDisconnected(side.getOpposite(), disconnect);
+        }
+        level.setBlockAndUpdate(worldPosition, ChannelBlock.connected(state, level, worldPosition));
+        if (peer != null) {
+            level.setBlockAndUpdate(peer.worldPosition, ChannelBlock.connected(peer.getBlockState(), level, peer.worldPosition));
+        }
+        return disconnect ? "disconnected" : "reconnected";
+    }
 
     int manualPorts() {
         return manualPorts;
@@ -378,6 +424,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         int bit = FlumePorts.bit(facing(), side);
         if (level == null || !state.hasProperty(FlumePorts.FRONT) || slope() && (bit & 6) != 0) {
             return "end_only";
+        }
+        if (FlumePorts.disconnected(level, worldPosition, state, side)) {
+            return "disconnected";
         }
         if (FlumePorts.open(FlumePorts.connected(state, level, worldPosition, 0), bit)) {
             return "connected";
@@ -409,7 +458,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (time % INTERVAL != 0 || !(level instanceof ServerLevel server)) {
             return;
         }
-        if (time % 40 == Math.floorMod(worldPosition.asLong(), 8) * INTERVAL && (!held.isEmpty() || lastFlow > 0)) {
+        if (!covered && time % 40 == Math.floorMod(worldPosition.asLong(), 8) * INTERVAL && (!held.isEmpty() || lastFlow > 0)) {
             net.createhotsprings.bath.SnowMelt.around(server, worldPosition, kelvin());
         }
         if (checkConnections || getBlockState().hasProperty(FlumePorts.FRONT)) {
@@ -459,6 +508,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("Grade", grade);
         tag.putInt("Cursor", cursor);
         tag.putInt("ManualPorts", manualPorts);
+        tag.putInt("DisconnectedPorts", disconnectedPorts);
+        tag.putBoolean("Covered", covered);
     }
 
     @Override
@@ -469,6 +520,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         fuel = tag.getInt("Fuel");
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
+        disconnectedPorts = tag.getInt("DisconnectedPorts") & 15;
+        covered = tag.getBoolean("Covered") && getBlockState().hasProperty(FlumePorts.FRONT);
         spillRate = tag.getInt("Spill");
         spillTicks = spillRate > 0 ? INTERVAL * 3 : 0;
         lastFlow = tag.getInt("Flow");

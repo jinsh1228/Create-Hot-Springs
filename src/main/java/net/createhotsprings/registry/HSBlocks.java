@@ -42,6 +42,9 @@ public final class HSBlocks {
     public static final DeferredBlock<YubatakeBlock> YUBATAKE = BLOCKS.register("yubatake", () -> new YubatakeBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
 
+    public static final DeferredBlock<net.createhotsprings.flow.FlumeSupportBlock> FLUME_SUPPORT = BLOCKS.register("flume_support",
+        () -> new net.createhotsprings.flow.FlumeSupportBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+            .strength(2).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<ChannelBlock> FLUME = BLOCKS.register("flume", () ->
         new ChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<ChannelBlock.Slope> SLOPED_FLUME = BLOCKS.register("sloped_flume", () ->

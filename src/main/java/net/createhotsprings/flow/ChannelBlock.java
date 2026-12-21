@@ -2,6 +2,7 @@ package net.createhotsprings.flow;
 
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
@@ -243,6 +245,14 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChannelEntity entity) {
+            if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && entity.setCovered(false)) {
+                var lid = new ItemStack(HSItems.FLUME_LID.get());
+                if (!player.getInventory().add(lid)) {
+                    player.drop(lid, false);
+                }
+                level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .65f, .86f);
+                return InteractionResult.SUCCESS;
+            }
             if (this instanceof HalfSlope) {
                 level.setBlockAndUpdate(pos, connected(state.cycle(UPPER), level, pos));
                 level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .6f, 1);
@@ -260,12 +270,25 @@ public class ChannelBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!level.isClientSide && !state.is(newState.getBlock()) && !moving
+            && level.getBlockEntity(pos) instanceof ChannelEntity entity && entity.setCovered(false)) {
+            popResource(level, pos, new ItemStack(HSItems.FLUME_LID.get()));
+        }
+        super.onRemove(state, level, pos, newState, moving);
+    }
+
+    @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
         InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof ChannelEntity entity)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (state.hasProperty(FlumePorts.FRONT) && stack.is(net.createhotsprings.registry.HSItems.FLUME_PADDLE.get())) {
+        if (state.hasProperty(FlumePorts.FRONT) && (stack.getItem() instanceof FlumeWrenchItem || stack.getItem() instanceof FlumeLidItem)) {
+            stack.getItem().useOn(new UseOnContext(player, hand, hit));
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (state.hasProperty(FlumePorts.FRONT) && stack.is(HSItems.FLUME_PADDLE.get())) {
             if (!level.isClientSide) {
                 var side = FlumePorts.selected(hit, state);
                 String result = entity.togglePort(side);

@@ -23,16 +23,20 @@ import net.minecraft.world.phys.AABB;
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     private static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
+    private static final ResourceLocation LID = net.createhotsprings.CreateHotSprings.id("block/flume_lid");
     private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
 
     public ChannelRenderer(BlockEntityRendererProvider.Context context) { }
 
     @Override
     public void render(ChannelEntity channel, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        if (channel.covered()) {
+            renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas.apply(LID), light);
+        }
         if (channel.amount() == 0 && channel.flow() == 0) {
             return;
         }
-        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         var water = atlas.apply(FLOW);
         var out = buffers.getBuffer(RenderType.translucent());
         var facing = channel.facing();
@@ -43,9 +47,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         pose.pushPose();
         pose.translate(.5, 0, .5);
         if (channel.slope()) {
-            run(pose, out, water, light, color, facing, .5f, y + channel.inletOffset(), -.5f, y + channel.outletOffset(), width);
+            if (!channel.covered()) {
+                run(pose, out, water, light, color, facing, .5f, y + channel.inletOffset(), -.5f, y + channel.outletOffset(), width);
+            }
             y += channel.outletOffset();
-        } else {
+        } else if (!channel.covered()) {
             surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y);
         }
         if (channel.spillRate() > 0) {
@@ -84,6 +90,41 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             }
         }
         pose.popPose();
+    }
+
+    private static void renderLid(ChannelEntity channel, PoseStack pose, VertexConsumer out, TextureAtlasSprite sprite, int light) {
+        pose.pushPose();
+        pose.translate(.5, 0, .5);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - channel.facing().toYRot()));
+        var p = pose.last();
+        float high = .625f + channel.inletOffset();
+        float low = .625f + channel.outletOffset();
+        float thickness = .0625f;
+        float slope = high - low;
+        float normal = 1 / Mth.sqrt(1 + slope * slope);
+        lidQuad(p, out, sprite, light, 0, normal, -slope * normal, 1,
+            -.5f, high, .5f, .5f, high, .5f, .5f, low, -.5f, -.5f, low, -.5f);
+        lidQuad(p, out, sprite, light, 0, -normal, slope * normal, 1,
+            -.5f, low - thickness, -.5f, .5f, low - thickness, -.5f, .5f, high - thickness, .5f, -.5f, high - thickness, .5f);
+        lidQuad(p, out, sprite, light, 0, 0, 1, thickness,
+            .5f, high, .5f, -.5f, high, .5f, -.5f, high - thickness, .5f, .5f, high - thickness, .5f);
+        lidQuad(p, out, sprite, light, 0, 0, -1, thickness,
+            -.5f, low, -.5f, .5f, low, -.5f, .5f, low - thickness, -.5f, -.5f, low - thickness, -.5f);
+        lidQuad(p, out, sprite, light, -1, 0, 0, thickness,
+            -.5f, high, .5f, -.5f, low, -.5f, -.5f, low - thickness, -.5f, -.5f, high - thickness, .5f);
+        lidQuad(p, out, sprite, light, 1, 0, 0, thickness,
+            .5f, low, -.5f, .5f, high, .5f, .5f, high - thickness, .5f, .5f, low - thickness, -.5f);
+        pose.popPose();
+    }
+
+    private static void lidQuad(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light,
+        float nx, float ny, float nz, float textureHeight,
+        float ax, float ay, float az, float bx, float by, float bz,
+        float cx, float cy, float cz, float dx, float dy, float dz) {
+        out.addVertex(p, ax, ay, az).setColor(0xffffffff).setUv(sprite.getU(0), sprite.getV(0)).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, bx, by, bz).setColor(0xffffffff).setUv(sprite.getU(1), sprite.getV(0)).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, cx, cy, cz).setColor(0xffffffff).setUv(sprite.getU(1), sprite.getV(textureHeight)).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, dx, dy, dz).setColor(0xffffffff).setUv(sprite.getU(0), sprite.getV(textureHeight)).setLight(light).setNormal(p, nx, ny, nz);
     }
 
     // Follow the rim in three independently pulsing streams. Wave phase travels down each sheet.

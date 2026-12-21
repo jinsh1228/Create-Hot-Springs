@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "part=single": {
+      "model": "create_hot_springs:block/flume_support"
+    },
+    "part=base": {
+      "model": "create_hot_springs:block/flume_support_base"
+    },
+    "part=middle": {
+      "model": "create_hot_springs:block/flume_support_middle"
+    },
+    "part=top": {
+      "model": "create_hot_springs:block/flume_support_top"
+    }
+  }
+}

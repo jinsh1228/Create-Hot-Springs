@@ -162,7 +162,8 @@ public class WellheadBlockEntity extends BlockEntity implements Inspectable {
             var direction = Direction.from2DDataValue((int) (now + i) & 3);
             var pos = worldPosition.relative(direction);
             if (!server.hasChunkAt(pos) || !(server.getBlockEntity(pos) instanceof ChannelEntity channel)
-                || channel.gate() || channel.heater() || channel.slope() || channel.facing() != direction) {
+                || channel.gate() || channel.heater() || channel.slope() || channel.facing() != direction
+                || channel.isDisconnected(direction.getOpposite())) {
                 continue;
             }
             left -= channel.fill(water(spring, left, server), 0, false);
