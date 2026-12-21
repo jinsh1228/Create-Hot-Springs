@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.Bathing;
+import net.createhotsprings.effect.OdorExposure;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -20,6 +21,9 @@ public final class HSAttachments {
         () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());
     public static final Supplier<AttachmentType<net.createhotsprings.effect.Hygiene.Soak>> WASH = TYPES.register("wash",
         () -> AttachmentType.builder(net.createhotsprings.effect.Hygiene.Soak::new).build());
+
+    public static final Supplier<AttachmentType<OdorExposure>> ODOR_EXPOSURE = TYPES.register("odor_exposure",
+        () -> AttachmentType.builder(OdorExposure::new).build());
 
     private HSAttachments() { }
 
