@@ -368,7 +368,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             float half = .04f * (varied ? .55f + .45f * Math.min(1, strength) : 1);
             float thick = (.012f + .022f * volume) * (.75f + .25f * edge) * (.88f + .12f * surge);
             // The sheet swells just before the rim, then runs flat over the wall's top face.
-            var a = new Section(across, y + .03f, -.27f, half, thick, 0);
+            // A bath's water lies right up to the inner edge of the wall, so the sheet runs across the whole top of the wall without a gap.
+            var a = new Section(across, y + .03f, varied ? .5f : -.27f, half, thick, 0);
             var lip = new Section(across, y + .02f, -.5f, half, thick, 0);
             overflowStrip(pose, out, water, foam, light, color, a, lip, 1, 0, 0);
             a = lip;
