@@ -1,0 +1,151 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 41,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 8 -61 -1 16 -61 5 minecraft:grass_block",
+    "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 12 -62 2 create_hot_springs:bath_drain",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 8 -63 2 minecraft:bedrock",
+    "setblock 8 -62 2 minecraft:lightning_rod[facing=up]",
+    "setblock 8 -61 2 create_hot_springs:wellhead",
+    "setblock 7 -61 2 minecraft:redstone_block",
+    "setblock 9 -62 2 minecraft:smooth_stone",
+    "setblock 9 -63 2 minecraft:campfire[lit=false]"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 15000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "probe-hop",
+      "camera": [
+        12.5,
+        -61,
+        2.5,
+        270,
+        0
+      ],
+      "commands": [
+        "gamemode survival @a",
+        "effect clear @a"
+      ],
+      "probe": [
+        {
+          "ticks": 15
+        },
+        {
+          "ticks": 50,
+          "forward": true,
+          "jump": true
+        },
+        {
+          "ticks": 5
+        }
+      ],
+      "openWait": 75,
+      "wait": 2,
+      "width": 480,
+      "output": "docs/images/probe-hop.png"
+    },
+    {
+      "name": "probe-up",
+      "camera": [
+        12.5,
+        -61,
+        2.5,
+        270,
+        0
+      ],
+      "commands": [
+        "gamemode survival @a",
+        "effect clear @a"
+      ],
+      "probe": [
+        {
+          "ticks": 15
+        },
+        {
+          "ticks": 30,
+          "jump": true
+        },
+        {
+          "ticks": 10
+        }
+      ],
+      "openWait": 60,
+      "wait": 2,
+      "width": 480,
+      "output": "docs/images/probe-up.png"
+    },
+    {
+      "name": "probe-outside",
+      "camera": [
+        12.5,
+        -60,
+        -0.5,
+        0,
+        0
+      ],
+      "commands": [
+        "gamemode survival @a",
+        "effect give @a minecraft:poison 100 0",
+        "effect give @a minecraft:weakness 100 0",
+        "effect give @a minecraft:slowness 100 0"
+      ],
+      "probe": [
+        {
+          "ticks": 10
+        }
+      ],
+      "openWait": 20,
+      "wait": 2,
+      "width": 480,
+      "output": "docs/images/probe-outside.png"
+    },
+    {
+      "name": "probe-enter",
+      "camera": [
+        12.5,
+        -61,
+        2.5,
+        0,
+        0
+      ],
+      "commands": [],
+      "probe": [
+        {
+          "ticks": 60
+        }
+      ],
+      "openWait": 70,
+      "wait": 2,
+      "width": 480,
+      "output": "docs/images/probe-enter.png"
+    }
+  ]
+}

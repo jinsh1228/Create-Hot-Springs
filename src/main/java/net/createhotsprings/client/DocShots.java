@@ -82,6 +82,40 @@ public final class DocShots {
     private DocShots() {
     }
 
+    /** "probe": [{"ticks": 40, "forward": true, "jump": true, "sneak": false}] presses those keys in turn and logs the player's motion each tick. */
+    private static JsonArray probe;
+    private static int probeTick;
+
+    private static void probeTick(Minecraft mc) {
+        if (probe == null || mc.player == null) {
+            return;
+        }
+        int left = probeTick++;
+        JsonObject phase = null;
+        for (JsonElement element : probe) {
+            var candidate = element.getAsJsonObject();
+            if (left < candidate.get("ticks").getAsInt()) {
+                phase = candidate;
+                break;
+            }
+            left -= candidate.get("ticks").getAsInt();
+        }
+        boolean on = phase != null;
+        mc.options.keyUp.setDown(on && phase.has("forward") && phase.get("forward").getAsBoolean());
+        mc.options.keyJump.setDown(on && phase.has("jump") && phase.get("jump").getAsBoolean());
+        mc.options.keyShift.setDown(on && phase.has("sneak") && phase.get("sneak").getAsBoolean());
+        if (!on) {
+            probe = null;
+            return;
+        }
+        var p = mc.player;
+        var effects = new StringBuilder();
+        p.getActiveEffects().forEach(e -> effects.append(e.getEffect().getRegisteredName()).append(' '));
+        LOG.info("PROBE t={} pos=({}, {}, {}) vy={} ground={} fall={} effects=[{}]", probeTick - 1, String.format("%.2f", p.getX()),
+            String.format("%.2f", p.getY()), String.format("%.2f", p.getZ()), String.format("%.3f", p.getDeltaMovement().y), p.onGround(),
+            String.format("%.1f", p.fallDistance), effects.toString().trim());
+    }
+
     public static void register() {
         String file = System.getProperty("createhotsprings.docShots");
         if (file == null) {
@@ -457,6 +491,7 @@ public final class DocShots {
         if (mc.player == null || mc.getSingleplayerServer() == null) {
             return;
         }
+        probeTick(mc);
         wait++;
         if (!ready) {
             if (wait < 60) {
@@ -570,7 +605,7 @@ public final class DocShots {
                     var server = mc.getSingleplayerServer();
                     server.execute(() -> {
                         var player = server.getPlayerList().getPlayers().getFirst();
-                        player.getAbilities().flying = true;
+                        player.getAbilities().flying = !current.has("probe");
                         player.onUpdateAbilities();
                         player.connection.teleport(x, y, z, yaw, pitch);
                     });
@@ -578,6 +613,10 @@ public final class DocShots {
                 delay = current.has("commandWait") ? current.get("commandWait").getAsInt() : 10;
             }
             case 1 -> {
+                if (current.has("probe")) {
+                    probe = current.getAsJsonArray("probe");
+                    probeTick = 0;
+                }
                 if (current.has("use")) {
                     var u = current.getAsJsonArray("use");
                     var pos = new BlockPos(u.get(0).getAsInt(), u.get(1).getAsInt(), u.get(2).getAsInt());

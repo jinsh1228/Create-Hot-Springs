@@ -285,6 +285,24 @@ public class BathCareGameTests {
         Bathing.getOut(sick);
         h.assertTrue(!sick.hasEffect(HSMobEffects.AFTERGLOW), "nor leave an afterglow");
 
+        Player washed = h.makeMockPlayer(GameType.SURVIVAL);
+        washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 2000));
+        washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 2000));
+        washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.CONFUSION, 2000));
+        washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(HSMobEffects.OVERHEATED, 2000));
+        Bathing.soak(washed, Bathing.Conditions.of(good), 20, now);
+        h.assertTrue(!washed.hasEffect(MobEffects.POISON) && !washed.hasEffect(MobEffects.WEAKNESS) && !washed.hasEffect(MobEffects.CONFUSION),
+            "Getting into a clean bath washes the harmful effects away");
+        h.assertTrue(washed.hasEffect(HSMobEffects.OVERHEATED), "but not the overheating");
+        Player flushed = h.makeMockPlayer(GameType.SURVIVAL);
+        flushed.getPersistentData().putLong("chs_soak_debuff", now + 700);
+        flushed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 2000));
+        flushed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 2000));
+        flushed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.CONFUSION, 2000));
+        Bathing.soak(flushed, Bathing.Conditions.of(good), 20, now);
+        h.assertTrue(!flushed.hasEffect(MobEffects.POISON) && flushed.hasEffect(MobEffects.WEAKNESS) && flushed.hasEffect(MobEffects.CONFUSION),
+            "The nausea and weakness of soaking too long stay");
+
         var smelly = fresh(h, CAPACITY, BATH);
         dose(smelly, 40);
         h.assertTrue(smelly.chlorine() > Bathing.STRONG_CHLORINE_SMELL, "Too much chlorine: " + smelly.chlorine());
