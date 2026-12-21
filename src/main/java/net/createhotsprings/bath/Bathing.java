@@ -47,6 +47,8 @@ public final class Bathing {
     public static final double HYPERTONIC_OVERHEAT = 0.75;
     /** Acidic and sulfur water roughens the skin after this long. */
     public static final int ROUGH_SKIN_TICKS = 2400;
+    /** Player data: the game time until which nausea and weakness come from soaking too long. */
+    private static final String SOAK_DEBUFF = "chs_soak_debuff";
     /** Only spring water flowing through untreated (源泉かけ流し) makes the effects last this much longer. */
     public static final double SOURCE_FLOWING = 1.25;
     /** Above these residual chlorine levels (mg/L) the smell of chlorine shortens the afterglow to these shares. */
@@ -323,8 +325,12 @@ public final class Bathing {
         }
         if (!foot) {
             // Getting into the water of a bath washes every harmful effect away.
+            // The debuffs a long soak itself causes (overheating, rough skin and their nausea and weakness) are not washed away.
+            boolean own = player.level().getGameTime() < player.getPersistentData().getLong(SOAK_DEBUFF);
             for (var effect : List.copyOf(player.getActiveEffects())) {
-                if (effect.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+                var type = effect.getEffect();
+                if (type.value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL && !type.equals(HSMobEffects.OVERHEATED)
+                        && !(own && (type.equals(MobEffects.CONFUSION) || type.equals(MobEffects.WEAKNESS)))) {
                     player.removeEffect(effect.getEffect());
                 }
             }
@@ -360,9 +366,11 @@ public final class Bathing {
         if (soaked > conditions.overheatTicks()) {
             refresh(player, HSMobEffects.OVERHEATED, 600, 0, 200);
             refresh(player, MobEffects.CONFUSION, 200, 0, 100);
+            player.getPersistentData().putLong(SOAK_DEBUFF, player.level().getGameTime() + 700);
         }
         if ((conditions.has(SpringType.ACIDIC) || conditions.has(SpringType.SULFUR)) && soaked > ROUGH_SKIN_TICKS) {
             refresh(player, MobEffects.WEAKNESS, 200, 0, 100);
+            player.getPersistentData().putLong(SOAK_DEBUFF, player.level().getGameTime() + 300);
         }
     }
 
