@@ -51,7 +51,11 @@ public final class BathPonderScenes {
     }
 
     private static void pour(CreateSceneBuilder scene, int amount) {
-        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> {
+        pour(scene, SPOUT, amount);
+    }
+
+    private static void pour(CreateSceneBuilder scene, BlockPos at, int amount) {
+        scene.world().modifyBlockEntity(at, BathSpoutBlockEntity.class, spout -> {
             spout.refreshShape();
             spout.pour(hotSpringWater(amount), IFluidHandler.FluidAction.EXECUTE);
         });
@@ -160,7 +164,7 @@ public final class BathPonderScenes {
         scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 0);
 
         scene.overlay().showText(140)
-            .text("Leave one solid block under the spout, then light a campfire or Blaze Burner below it. More water takes longer to heat. Stop heating at 38–42 °C.")
+            .text("Leave one solid block under the spout, then light a campfire or Blaze Burner below it. With Create, a boiler (a water-filled fluid tank over a Blaze Burner) works too. More water takes longer to heat. Stop heating at 38–42 °C.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showText(130)
@@ -212,6 +216,39 @@ public final class BathPonderScenes {
             .text("Post the analysis sheet of the bath's spring on the spout and goggles name the spring type. A Display Link shows the temperature, type and water.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
+        scene.markAsFinished();
+    }
+
+    /** The bath raised on a plinth, with Create's boiler (a fluid tank over a Blaze Burner) two blocks under the spout. */
+    public static void boiler(SceneBuilder builder, SceneBuildingUtil util) {
+        var spout = new BlockPos(1, 4, 3);
+        var tank = new BlockPos(1, 2, 3);
+        var burner = new BlockPos(1, 1, 3);
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("bath_boiler", "Heating a bath with a boiler");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 4, 5).substract(util.select().fromTo(1, 1, 3, 1, 2, 3)), Direction.DOWN);
+        scene.idle(10);
+        pour(scene, spout, 9000);
+        scene.idle(20);
+        scene.overlay().showText(110)
+            .text("With Create, a boiler heats the bath. The block under the spout is a wall block, and two blocks under the spout stands a fluid tank.")
+            .pointAt(util.vector().centerOf(tank)).placeNearTarget().attachKeyFrame();
+        scene.world().showSection(util.select().position(tank), Direction.EAST);
+        scene.idle(120);
+        scene.world().showSection(util.select().position(burner), Direction.UP);
+        scene.idle(10);
+        scene.overlay().showText(110)
+            .text("Put a Blaze Burner under the tank and fill the tank with water. Other heat sources Create counts for boilers add to it.")
+            .pointAt(util.vector().centerOf(burner)).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlockEntity(tank, com.simibubi.create.content.fluids.tank.FluidTankBlockEntity.class,
+            be -> be.getTankInventory().fill(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 8000), IFluidHandler.FluidAction.EXECUTE));
+        scene.idle(120);
+        scene.overlay().showText(140)
+            .text("While the tank holds water, it gives the bath the heat of a normal Blaze Burner for every heat source under it: 418 J/tick, 836 J/tick for a seething one. The water is not used up. An empty tank gives no heat. Stop heating at 38–42 °C.")
+            .pointAt(util.vector().blockSurface(spout, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
         scene.markAsFinished();
     }
 

@@ -224,7 +224,34 @@ def pressure():
     return s
 
 
-STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yubatake": yubatake, "natural_pool": natural_pool}
+def bath_boiler():
+    """The 3x3 bath of the bath storyboard raised two blocks on a stone brick plinth, with the spout in its west rim. In the west face of the
+    plinth, under the spout and one wall block (the floor), stand a fluid tank and, below it, a kindled Blaze Burner: Create's boiler."""
+    s = Structure(7, 6, 7)
+    for x in range(7):
+        for z in range(7):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            for y in (1, 2):
+                if (x, y, z) in ((1, 1, 3), (1, 2, 3)):
+                    continue
+                s.block(x, y, z, "minecraft:stone_bricks")
+            if (x, z) == (3, 3):
+                s.block(x, 3, z, "create_hot_springs:bath_drain")
+            else:
+                s.block(x, 3, z, "minecraft:smooth_stone")
+            if x in (1, 5) or z in (1, 5):
+                if (x, z) == (1, 3):
+                    s.block(x, 4, z, "create_hot_springs:bath_spout", facing="east")
+                else:
+                    s.block(x, 4, z, "minecraft:stone_bricks")
+    s.block(1, 1, 3, "create:blaze_burner", blaze="kindled")
+    s.block(1, 2, 3, "create:fluid_tank", bottom="true", top="true", shape="window")
+    return s
+
+
+STORYBOARDS = {"pressure": pressure, "slopes": slopes, "flumes": flumes, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "bath_boiler": bath_boiler, "yubatake": yubatake, "natural_pool": natural_pool}
 
 
 def main():

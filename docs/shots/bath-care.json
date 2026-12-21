@@ -146,6 +146,22 @@
       "wait": 805,
       "output": "docs/images/ponder-bath-care.png",
       "width": 800
+    },
+    {
+      "name": "ponder-bath-boiler",
+      "ponder": {
+        "id": "create_hot_springs:bath_spout"
+      },
+      "openWait": 40,
+      "wait": 330,
+      "output": "docs/images/ponder-bath-boiler.png",
+      "width": 800,
+      "keys": [
+        68,
+        68,
+        68,
+        68
+      ]
     }
   ]
 }

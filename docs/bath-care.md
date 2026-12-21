@@ -87,6 +87,10 @@ Create導入時に利用できます。
 
 ![Ponderで湯口を指し、焚き火やブレイズバーナーで追い焚きする位置と適温を説明している](images/ponder-bath-care.png)
 
+Createがあれば、湯口でもう1つのPonder「ボイラーで湯を温める」を開けます。湯口の下の壁材、2ブロック下の水入りの流体タンク、その下のブレイズバーナー、渡る熱量（418 J/tick、超加熱は836 J/tick）を順に示します。
+
+![Ponderで、浴槽の湯口の2ブロック下に置いた水入りの流体タンクとブレイズバーナー（ボイラー）の熱量を説明している](images/ponder-bath-boiler.png)
+
 ## 確認
 
 GameTest（`./gradlew runGameTestServer`）の `BathCareGameTests`：
