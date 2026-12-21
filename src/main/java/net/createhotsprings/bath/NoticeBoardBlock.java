@@ -134,6 +134,10 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         var facing = face.getAxis().isHorizontal() ? face : context.getHorizontalDirection().getOpposite();
         var state = defaultBlockState().setValue(FACING, facing);
         var stack = context.getItemInHand();
+        if (stack.getItem() instanceof net.createhotsprings.item.NoticeBoardItem board && board.sized()
+            && !(stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get()))) {
+            return null;
+        }
         if (stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get())) {
             var level = context.getLevel();
             var pos = context.getClickedPos();
@@ -172,6 +176,22 @@ public class NoticeBoardBlock extends BaseEntityBlock {
                 level.setBlock(target, state.setValue(PART, part.at(column, row)), UPDATE_ALL);
             }
         }
+    }
+
+    /** The item that hangs the board this part belongs to: a report board of its size, or the plain notice board. */
+    public static net.minecraft.world.item.Item itemFor(Part part) {
+        if (part == Part.SINGLE) {
+            return HSItems.NOTICE_BOARD.get();
+        }
+        if (part.isPortrait()) {
+            return (part.isLarge() ? HSItems.LARGE_PORTRAIT_REPORT_BOARD : HSItems.PORTRAIT_REPORT_BOARD).get();
+        }
+        return (part.isLarge() ? HSItems.LARGE_REPORT_BOARD : HSItems.REPORT_BOARD).get();
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(itemFor(state.getValue(PART)));
     }
 
     public static BlockPos anchor(BlockState state, BlockPos pos) {

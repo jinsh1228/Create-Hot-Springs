@@ -44,13 +44,13 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::filter);
         helper.forComponents(CreateHotSprings.id("bath_cover"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::cover);
-        helper.forComponents(CreateHotSprings.id("notice_board"))
+        helper.forComponents(CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::noticeBoard);
         helper.forComponents(plus(woods("flume"), "yunohana", "yunohana_rake"))
             .addStoryBoard("yunohana", ExtrasPonderScenes::yunohana);
         helper.forComponents(CreateHotSprings.id("yunohana_block"), CreateHotSprings.id("yunohana_cluster"))
             .addStoryBoard("yunohana_cluster", ExtrasPonderScenes::yunohanaCluster);
-        helper.forComponents(CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"), CreateHotSprings.id("notice_board"))
+        helper.forComponents(CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"), CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))
             .addStoryBoard("meters", MeterPonderScenes::meters);
         helper.forComponents(timber())
             .addStoryBoard("timber", TimberPonderScenes::timber);

@@ -3,17 +3,31 @@ package net.createhotsprings.item;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 public final class NoticeBoardItem extends BlockItem {
+    private final boolean sized;
+
     public NoticeBoardItem(Block block, Properties properties) {
+        this(block, properties, false);
+    }
+
+    /** {@code sized}: a report board, whose size the item fixes; it cannot be hung before it has a reading. */
+    public NoticeBoardItem(Block block, Properties properties, boolean sized) {
         super(block, properties);
+        this.sized = sized;
+    }
+
+    public boolean sized() {
+        return sized;
+    }
+
+    @Override
+    public String getDescriptionId() {
+        return sized ? net.minecraft.Util.makeDescriptionId("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(this))
+            : super.getDescriptionId();
     }
 
     @Override
@@ -25,22 +39,5 @@ public final class NoticeBoardItem extends BlockItem {
             return Component.translatable(CreateHotSprings.MOD_ID + ".notice_board." + name);
         }
         return super.getName(stack);
-    }
-
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        var stack = player.getItemInHand(hand);
-        if (hand != InteractionHand.MAIN_HAND || !stack.has(HSComponents.SPRING.get()) || !stack.has(HSComponents.TEMPERATURE_K.get())) {
-            return super.use(level, player, hand);
-        }
-        if (!level.isClientSide) {
-            if (stack.getOrDefault(HSComponents.PORTRAIT_REPORT.get(), false)) {
-                stack.remove(HSComponents.PORTRAIT_REPORT.get());
-            } else {
-                stack.set(HSComponents.PORTRAIT_REPORT.get(), true);
-            }
-            player.displayClientMessage(stack.getHoverName(), true);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

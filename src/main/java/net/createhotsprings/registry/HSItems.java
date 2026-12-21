@@ -33,6 +33,19 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> BATH_COVER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_COVER);
     public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.register("notice_board",
         () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties()));
+    /** Report boards (温泉成分掲示表): the size is fixed by the item, from the recipe. They can only be printed on, not hung blank. */
+    public static final DeferredItem<BlockItem> REPORT_BOARD = ITEMS.register("report_board",
+        () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties(), true));
+    public static final DeferredItem<BlockItem> LARGE_REPORT_BOARD = ITEMS.register("large_report_board",
+        () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties()
+            .component(net.createhotsprings.registry.HSComponents.LARGE_REPORT.get(), true), true));
+    public static final DeferredItem<BlockItem> PORTRAIT_REPORT_BOARD = ITEMS.register("portrait_report_board",
+        () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties()
+            .component(net.createhotsprings.registry.HSComponents.PORTRAIT_REPORT.get(), true), true));
+    public static final DeferredItem<BlockItem> LARGE_PORTRAIT_REPORT_BOARD = ITEMS.register("large_portrait_report_board",
+        () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties()
+            .component(net.createhotsprings.registry.HSComponents.LARGE_REPORT.get(), true)
+            .component(net.createhotsprings.registry.HSComponents.PORTRAIT_REPORT.get(), true), true));
     public static final DeferredItem<GeothermalMeterItem> GEOTHERMAL_METER = ITEMS.registerItem("geothermal_meter", GeothermalMeterItem::new,
         new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> THERMOMETER = ITEMS.register("thermometer",
