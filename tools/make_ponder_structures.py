@@ -276,7 +276,7 @@ def ventilation():
     return s
 
 
-STORYBOARDS = {"ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool}
+STORYBOARDS = {"meters": natural_pool, "ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool}
 
 
 def main():

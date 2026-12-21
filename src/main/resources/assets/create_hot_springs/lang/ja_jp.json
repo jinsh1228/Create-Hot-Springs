@@ -417,5 +417,14 @@
   "create_hot_springs.ponder.yunohana_cluster.header": "湯の花ブロックと湯の花の塊",
   "create_hot_springs.ponder.yunohana_cluster.text_1": "硫黄泉は、湯だまりの周りに湯の花の殻を作る。湯の花ブロックと、そこから生える湯の花の塊だ。",
   "create_hot_springs.ponder.yunohana_cluster.text_2": "4ブロック以内に水か温泉の湯があると、湯の花ブロックは面に塊を育てる。とてもゆっくりで、合わせて数時間かかる。",
-  "create_hot_springs.ponder.yunohana_cluster.text_3": "芽・中間の2段階・大きな塊の4段階がある。大きな塊はつるはしで掘ると湯の花が2〜4個（幸運で増える）。シルクタッチなら塊そのものが取れる。"
+  "create_hot_springs.ponder.yunohana_cluster.text_3": "芽・中間の2段階・大きな塊の4段階がある。大きな塊はつるはしで掘ると湯の花が2〜4個（幸運で増える）。シルクタッチなら塊そのものが取れる。",
+  "item.create_hot_springs.thermometer": "温度計",
+  "item.create_hot_springs.spring_analyzer": "泉質調査器",
+  "create_hot_springs.meter.temperature": "現在の湯温：%s ℃",
+  "create_hot_springs.meter.no_water": "届く範囲に温泉水がありません",
+  "create_hot_springs.ponder.meters.header": "温泉水の測定",
+  "create_hot_springs.ponder.meters.text_1": "温度計を利き手に持ち、湯面を右クリックすると現在の湯温が摂氏で表示されます。",
+  "create_hot_springs.ponder.meters.text_2": "泉質調査器で右クリックすると、泉質名・pH・溶存成分がチャットに表示されます。",
+  "create_hot_springs.ponder.meters.text_3": "どちらも繰り返し使えます。野湯や加水した浴槽でも、湯を消費せず測定できます。",
+  "create_hot_springs.analysis.source_temperature_ph": "源泉温度（混合値）：%s ℃、pH %s"
 }

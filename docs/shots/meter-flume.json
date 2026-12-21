@@ -1,0 +1,85 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        3,
+        4
+      ],
+      "archetype": "sulfur",
+      "celsius": 81,
+      "seed": 7,
+      "artesian": true,
+      "yield": 10
+    },
+    {
+      "block": [
+        3,
+        -2
+      ],
+      "archetype": "chloride",
+      "celsius": 81,
+      "seed": 7,
+      "artesian": true,
+      "yield": 10
+    }
+  ],
+  "setupWait": 130,
+  "setup": [
+    "time set 2500",
+    "fill -3 -61 -4 14 -61 12 minecraft:grass_block",
+    "fill 1 -60 1 5 -57 7 minecraft:tuff",
+    "fill 1 -56 1 5 -56 7 minecraft:stone_bricks",
+    "setblock 3 -62 4 minecraft:bedrock",
+    "fill 3 -61 4 3 -56 4 minecraft:lightning_rod[facing=up]",
+    "setblock 3 -55 4 create_hot_springs:wellhead",
+    "fill 4 -55 4 7 -55 4 create_hot_springs:flume[facing=east]",
+    "fill 6 -60 4 6 -56 4 minecraft:stripped_spruce_log",
+    "setblock 7 -56 4 minecraft:stripped_spruce_log",
+    "fill 7 -61 2 11 -61 6 minecraft:polished_andesite",
+    "fill 8 -61 3 10 -61 5 minecraft:air",
+    "fill 8 -62 3 10 -62 5 minecraft:stone",
+    "setblock 2 -55 2 minecraft:lantern",
+    "setblock 5 -55 6 minecraft:lantern",
+    "fill 1 -60 -4 5 -57 0 minecraft:tuff",
+    "fill 1 -56 -4 5 -56 0 minecraft:stone_bricks",
+    "setblock 3 -62 -2 minecraft:bedrock",
+    "fill 3 -61 -2 3 -56 -2 minecraft:lightning_rod[facing=up]",
+    "setblock 3 -55 -2 create_hot_springs:wellhead",
+    "fill 4 -55 -2 7 -55 -2 create_hot_springs:flume[facing=east]",
+    "fill 6 -60 -2 6 -56 -2 minecraft:stripped_spruce_log",
+    "setblock 7 -56 -2 minecraft:stripped_spruce_log",
+    "fill 7 -61 -4 11 -61 0 minecraft:polished_andesite",
+    "fill 8 -61 -3 10 -61 -1 minecraft:air",
+    "fill 8 -62 -3 10 -62 -1 minecraft:stone",
+    "setblock 2 -55 -3 minecraft:lantern",
+    "setblock 5 -55 0 minecraft:lantern",
+    "fill 5 -60 0 5 -57 3 minecraft:tuff",
+    "data merge block 7 -55 4 {ManualPorts:1}",
+    "data merge block 7 -55 -2 {ManualPorts:1}",
+    "item replace entity @p hotbar.0 with create_hot_springs:thermometer"
+  ],
+  "shots": [
+    {
+      "name": "meter-flume",
+      "camera": [
+        6.5,
+        -54.5,
+        7.5,
+        180,
+        32
+      ],
+      "hud": true,
+      "slot": 0,
+      "use": [
+        6,
+        -55,
+        4
+      ],
+      "wait": 10,
+      "width": 960,
+      "output": "docs/images/meter-flume.png"
+    }
+  ]
+}

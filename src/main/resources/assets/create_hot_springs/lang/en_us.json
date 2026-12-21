@@ -417,5 +417,14 @@
   "create_hot_springs.ponder.yunohana_cluster.header": "Yunohana blocks and clusters",
   "create_hot_springs.ponder.yunohana_cluster.text_1": "Sulfur springs leave a crust round their pools: yunohana blocks, with clusters of yunohana growing out of them.",
   "create_hot_springs.ponder.yunohana_cluster.text_2": "With water or hot spring water within four blocks, a yunohana block grows clusters on its faces. It is slow: hours in all.",
-  "create_hot_springs.ponder.yunohana_cluster.text_3": "The bud, two middle stages and the full cluster are four stages. Mine a full cluster with a pickaxe for 2 to 4 yunohana (Fortune adds more); Silk Touch takes the cluster itself."
+  "create_hot_springs.ponder.yunohana_cluster.text_3": "The bud, two middle stages and the full cluster are four stages. Mine a full cluster with a pickaxe for 2 to 4 yunohana (Fortune adds more); Silk Touch takes the cluster itself.",
+  "item.create_hot_springs.thermometer": "Thermometer",
+  "item.create_hot_springs.spring_analyzer": "Spring Analyzer",
+  "create_hot_springs.meter.temperature": "Current water temperature: %s °C",
+  "create_hot_springs.meter.no_water": "No hot spring water in reach",
+  "create_hot_springs.ponder.meters.header": "Measuring hot spring water",
+  "create_hot_springs.ponder.meters.text_1": "Hold a Thermometer in your main hand and right-click the water to read its current temperature in Celsius.",
+  "create_hot_springs.ponder.meters.text_2": "Right-click with a Spring Analyzer to see the spring type, pH and dissolved constituents in chat.",
+  "create_hot_springs.ponder.meters.text_3": "Both tools are reusable. They work on natural pools and baths, including mixed water, without taking water.",
+  "create_hot_springs.analysis.source_temperature_ph": "Source temperature (mixed): %s °C, pH %s"
 }

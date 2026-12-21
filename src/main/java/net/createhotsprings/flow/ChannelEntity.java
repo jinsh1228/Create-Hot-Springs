@@ -10,6 +10,8 @@ import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +41,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private int cursor;
     private int lastFlow;
     private double lastKelvin;
+    private SpringData lastSpring;
     private final int[] falls = {-1, -1, -1};
     private long nextMove;
     private long nextSync;
@@ -100,6 +103,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     public int fall(int index) {
         return lastFlow > 0 ? falls[index] : visibleDrops[index];
+    }
+
+    /** Keep the most recent reading between transfer ticks without retaining any fluid. */
+    public java.util.Optional<SpringData> measuredSpring() {
+        return java.util.Optional.ofNullable(held.isEmpty() ? lastSpring : held.get(HSComponents.SPRING.get()));
     }
 
     public double kelvin() {
@@ -314,6 +322,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             falls[index] = landing.drop();
             lastFlow += sent;
             lastKelvin = temp;
+            lastSpring = outgoing.get(HSComponents.SPRING.get());
             outgoingColor = sample.of(outgoing);
             changed();
         }
@@ -496,6 +505,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             idle = 0;
         } else if (++idle == 4) {
             lastKelvin = 0;
+            lastSpring = null;
             dirty = true;
         }
         if (dirty && time >= nextSync) {

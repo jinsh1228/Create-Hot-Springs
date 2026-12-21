@@ -318,6 +318,52 @@ def geothermal_meter():
     ], colors)
 
 
+def thermometer():
+    colors = dict(OTHER)
+    colors.update({"1": BRASS["k"], "2": BRASS["d"], "3": BRASS["m"], "5": BRASS["h"], "6": STEEL["d"], "7": STEEL["l"]})
+    return draw([
+        "..........ss....",
+        ".........sbs....",
+        "........sBns....",
+        ".......sBnS.....",
+        "......sBnS......",
+        ".....sBnS.......",
+        "....sBnS........",
+        "...sBnS.........",
+        "..sBnS..........",
+        "..snS...........",
+        ".snnS...........",
+        ".snnS...........",
+        ".SnnS...........",
+        "..SS............",
+        "................",
+        "................",
+    ], colors)
+
+
+def spring_analyzer():
+    colors = dict(OTHER)
+    colors.update({"1": BRASS["k"], "2": BRASS["d"], "3": BRASS["m"], "5": BRASS["h"], "6": STEEL["d"], "7": STEEL["l"]})
+    return draw([
+        ".........6776...",
+        ".........6776...",
+        "........666666..",
+        ".......1333311..",
+        "......13555531..",
+        ".....135bbb531..",
+        "....135bqBb531..",
+        "...135bBqb531...",
+        "..135bbbb531....",
+        "..135555531.....",
+        "..13333331......",
+        "..132r231.......",
+        "..132231........",
+        "..11111.........",
+        "...666..........",
+        "...666..........",
+    ], colors)
+
+
 def hot_spring_sample():
     return draw([
         "................",
@@ -660,6 +706,8 @@ TEXTURES = {
     "block/wellhead_flange": ("wellhead", wellhead_flange),
     "block/wellhead_top": ("wellhead", wellhead_top),
     "block/wellhead_outlet": ("wellhead", wellhead_outlet),
+    "item/thermometer": ("thermometer", thermometer),
+    "item/spring_analyzer": ("spring_analyzer", spring_analyzer),
     "item/geothermal_meter": ("geothermal_meter", geothermal_meter),
     "item/hot_spring_sample": ("hot_spring_sample", hot_spring_sample),
     "item/analysis_sheet": ("analysis_sheet", analysis_sheet),
