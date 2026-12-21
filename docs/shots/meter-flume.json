@@ -81,5 +81,17 @@
       "width": 960,
       "output": "docs/images/meter-flume.png"
     }
+  ],
+  "handPump": [
+    [
+      3,
+      -55,
+      4
+    ],
+    [
+      3,
+      -55,
+      -2
+    ]
   ]
 }

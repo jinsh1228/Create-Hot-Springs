@@ -39,6 +39,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 - `language` は撮影する言語です。`build.gradle` が起動前に `run/options.txt` へ書きます（ゲームの中で切り替えると、全リソースの再読み込みでソフトウェア描画が止まるため）。
 - `springs` は、そのブロックを含むチャンクに、指定した型（`springs.md` の泉質の型）・泉温・適正揚湯量の源泉を置きます。平坦ワールドの平原には源泉がほとんどないためです。湯けむりは、チャンクがプレイヤーへ送られるときに伝わるので、湯けむりを撮る源泉は描画距離の外（例：x=600）に置き、カメラを移します。
+- `handPump` は、指定した井戸頭を、上に井戸のハンドルを乗せたときと同じように10 tickごとに1回押し上げます（井戸頭の自動供給は廃止したため、横の湯どいや湯口へ湯を入れる撮影で使います）。
 - `analyzed` は、`setup` の後でその井戸頭に分析書を掲示した状態にします。
 - `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。続けて、`water`（mB）の水、`overflow`（mB）の源泉の湯（満水の湯船から溢れさせ、かけ流しの状態にする）を入れ、`dirt`・`bacteria` で汚れと細菌を日数が経ったときの値にします。浴槽の縁と床は `setup` で組んでおきます。かけ流しの掲示は溢れてから200 tickしか出ないので、その場面は最初に撮ります。
 - `baths` の `"footBath": true` は湯船を足湯にし、`"yunohana"`（個数）はその数の湯の花を湯口で溶かします。
@@ -84,7 +85,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/meters.json` | 浴槽での温度計・泉質調査器の使用と両方のPonder（Create併用） |
 | `docs/shots/meter-flume.json` | 井戸から湯どいへ流れる温泉水の測定（`-Pstandalone`） |
 | `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。後半は温泉湖の全景、湖岸、湧出口、湯気と湖底を撮影（`-Pstandalone`） |
-| `docs/shots/pressure.json` | 異なる泉質の落水（井戸の自動供給は廃止したため、setupの湯の入れ方は要見直し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
+| `docs/shots/pressure.json` | 異なる泉質の落水（`handPump` で井戸頭を10 tickごとに手押し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
 | `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |

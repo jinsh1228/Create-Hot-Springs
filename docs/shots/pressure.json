@@ -95,5 +95,17 @@
       "width": 850,
       "output": "docs/images/ponder-spring-lake.png"
     }
+  ],
+  "handPump": [
+    [
+      3,
+      -55,
+      4
+    ],
+    [
+      3,
+      -55,
+      -2
+    ]
   ]
 }

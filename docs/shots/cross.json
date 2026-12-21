@@ -75,5 +75,12 @@
       "output": "docs/images/ponder-flumes.png",
       "width": 850
     }
+  ],
+  "handPump": [
+    [
+      3,
+      -55,
+      4
+    ]
   ]
 }

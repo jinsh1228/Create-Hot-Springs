@@ -23,7 +23,6 @@
     "setblock 8 -63 2 minecraft:bedrock",
     "setblock 8 -62 2 minecraft:lightning_rod[facing=up]",
     "setblock 8 -61 2 create_hot_springs:wellhead",
-    "setblock 7 -61 2 minecraft:redstone_block",
     "setblock 9 -62 2 minecraft:smooth_stone",
     "setblock 9 -63 2 minecraft:campfire[lit=false]"
   ],
@@ -147,5 +146,12 @@
       "width": 480,
       "output": "docs/images/probe-enter.png"
     }
+  ],
+  "handPump": [
+    [
+      8,
+      -61,
+      2
+    ]
   ]
 }
