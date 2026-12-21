@@ -529,8 +529,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     /** The colour of falling water after it has dropped a distance: tinted and clearer at the lip, white and opaque further down. */
     private static int aerated(int color, float fallen, float arc) {
-        float milk = Mth.clamp(.18f + .8f * (1 - (float) Math.exp(-fallen * .7f)), 0, .96f);
-        int alpha = (int) Mth.lerp(milk, Math.max(150, (color >>> 24) * 3 / 4), 255);
+        float milk = Mth.clamp(.96f * (1 - (float) Math.exp(-fallen * .55f)), 0, .96f);
+        // Nearly clear as it leaves the flume, then a smooth gradient to opaque white.
+        int alpha = (int) Mth.lerp(milk, 62, 255);
         int r = (int) Mth.lerp(milk, color >> 16 & 255, 244);
         int g = (int) Mth.lerp(milk, color >> 8 & 255, 250);
         int b = (int) Mth.lerp(milk, color & 255, 252);
