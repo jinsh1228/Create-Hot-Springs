@@ -88,13 +88,13 @@ public final class SaunaPonderScenes {
         cutaway(scene, util);
         scene.world().showSection(util.select().position(CHAIR), Direction.DOWN);
         scene.idle(10);
-        scene.overlay().showText(90).text("1. Sweat in the sauna until you have taken in enough heat, about a minute at 60 °C or more.")
+        scene.overlay().showText(90).text("Sweat in the sauna until you have taken in enough heat, about a minute at 60 °C or more.")
             .pointAt(util.vector().centerOf(THERMOMETER)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
-        scene.overlay().showText(110).text("2. Cool down in cold water for ten seconds: a bath of 25 °C or less. Plain water and cold springs both work.")
+        scene.overlay().showText(110).text("Cool down in cold water for ten seconds: a bath of 25 °C or less. Plain water and cold springs both work.")
             .pointAt(util.vector().centerOf(new BlockPos(5, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(120);
-        scene.overlay().showText(110).text("3. Sit in a rest chair under the open sky for fifteen seconds. Standing does not count.")
+        scene.overlay().showText(110).text("Sit in a rest chair under the open sky for fifteen seconds. Standing does not count.")
             .pointAt(util.vector().centerOf(CHAIR)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.overlay().showText(110).text("Totonou! You heal slowly and move a little faster for five minutes. Going back into the sauna starts the round again.")
