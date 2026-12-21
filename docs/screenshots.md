@@ -60,7 +60,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | 撮影設定 | 撮るもの |
 | --- | --- |
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
-| `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、湯けむり、Ponder |
+| `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/ventilation.json` ・ `docs/shots/ventilation-ponder.json` | 密閉した浴室、換気扇の設置後、換気扇のPonder（Createあり） |
 | `docs/shots/hinoki.json` | 檜風呂の全景、湯口の判定、幸運、Ponder（Createあり） |
@@ -72,6 +72,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/summit.json` | 山頂の温泉湖。下記の地形MODを併用し、`findPool.summit` で山頂の候補だけを探して全景と岸辺を撮影 |
 | `docs/shots/terrain.json` | `-Pstandalone` でTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れ、シード1の通常地形に自然生成された野湯を撮影 |
 | `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中。`findPool.alpine` は12×12チャンクの区画を探索し、`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
+| `docs/shots/steam-trees.json` | 同じ源泉チャンクで木を置く前と後の地表の湯けむり（`-Pstandalone`） |
 | `docs/shots/meters.json` | 浴槽での温度計・泉質調査器の使用と両方のPonder（Create併用） |
 | `docs/shots/meter-flume.json` | 井戸から湯どいへ流れる温泉水の測定（`-Pstandalone`） |
 | `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。後半は温泉湖の全景、湖岸、湧出口、湯気と湖底を撮影（`-Pstandalone`） |

@@ -1,0 +1,116 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        692,
+        6
+      ],
+      "archetype": "sulfur",
+      "celsius": 82,
+      "seed": 5,
+      "yield": 4
+    }
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "spring-steam",
+      "camera": [
+        695,
+        -57,
+        -8,
+        0,
+        18
+      ],
+      "wait": 70,
+      "width": 960,
+      "output": "docs/images/spring-steam.png",
+      "commandWait": 140
+    },
+    {
+      "name": "steam-trees0",
+      "camera": [
+        695,
+        -59.8,
+        -7,
+        0,
+        -6
+      ],
+      "commandWait": 140,
+      "wait": 20,
+      "width": 960,
+      "output": "docs/images/steam-trees.png",
+      "commands": [
+        "fill 689 -56 4 693 -56 8 minecraft:spruce_leaves[persistent=true]",
+        "fill 689 -55 4 693 -55 8 minecraft:spruce_leaves[persistent=true]",
+        "fill 690 -54 5 692 -54 7 minecraft:spruce_leaves[persistent=true]",
+        "fill 690 -53 5 692 -53 7 minecraft:spruce_leaves[persistent=true]",
+        "fill 691 -52 6 691 -52 6 minecraft:spruce_leaves[persistent=true]",
+        "fill 691 -60 6 691 -54 6 minecraft:spruce_log",
+        "fill 696 -55 -1 700 -55 3 minecraft:spruce_leaves[persistent=true]",
+        "fill 696 -54 -1 700 -54 3 minecraft:spruce_leaves[persistent=true]",
+        "fill 697 -53 0 699 -53 2 minecraft:spruce_leaves[persistent=true]",
+        "fill 697 -52 0 699 -52 2 minecraft:spruce_leaves[persistent=true]",
+        "fill 698 -51 1 698 -51 1 minecraft:spruce_leaves[persistent=true]",
+        "fill 698 -60 1 698 -53 1 minecraft:spruce_log",
+        "fill 700 -56 6 704 -56 10 minecraft:spruce_leaves[persistent=true]",
+        "fill 700 -55 6 704 -55 10 minecraft:spruce_leaves[persistent=true]",
+        "fill 701 -54 7 703 -54 9 minecraft:spruce_leaves[persistent=true]",
+        "fill 701 -53 7 703 -53 9 minecraft:spruce_leaves[persistent=true]",
+        "fill 702 -52 8 702 -52 8 minecraft:spruce_leaves[persistent=true]",
+        "fill 702 -60 8 702 -54 8 minecraft:spruce_log",
+        "fill 693 -54 10 697 -54 14 minecraft:spruce_leaves[persistent=true]",
+        "fill 693 -53 10 697 -53 14 minecraft:spruce_leaves[persistent=true]",
+        "fill 694 -52 11 696 -52 13 minecraft:spruce_leaves[persistent=true]",
+        "fill 694 -51 11 696 -51 13 minecraft:spruce_leaves[persistent=true]",
+        "fill 695 -50 12 695 -50 12 minecraft:spruce_leaves[persistent=true]",
+        "fill 695 -60 12 695 -52 12 minecraft:spruce_log",
+        "fill 685 -55 8 689 -55 12 minecraft:spruce_leaves[persistent=true]",
+        "fill 685 -54 8 689 -54 12 minecraft:spruce_leaves[persistent=true]",
+        "fill 686 -53 9 688 -53 11 minecraft:spruce_leaves[persistent=true]",
+        "fill 686 -52 9 688 -52 11 minecraft:spruce_leaves[persistent=true]",
+        "fill 687 -51 10 687 -51 10 minecraft:spruce_leaves[persistent=true]",
+        "fill 687 -60 10 687 -53 10 minecraft:spruce_log",
+        "fill 686 -56 -1 690 -56 3 minecraft:spruce_leaves[persistent=true]",
+        "fill 686 -55 -1 690 -55 3 minecraft:spruce_leaves[persistent=true]",
+        "fill 687 -54 0 689 -54 2 minecraft:spruce_leaves[persistent=true]",
+        "fill 687 -53 0 689 -53 2 minecraft:spruce_leaves[persistent=true]",
+        "fill 688 -52 1 688 -52 1 minecraft:spruce_leaves[persistent=true]",
+        "fill 688 -60 1 688 -54 1 minecraft:spruce_log",
+        "fill 700 -57 -3 704 -57 1 minecraft:spruce_leaves[persistent=true]",
+        "fill 700 -56 -3 704 -56 1 minecraft:spruce_leaves[persistent=true]",
+        "fill 701 -55 -2 703 -55 0 minecraft:spruce_leaves[persistent=true]",
+        "fill 701 -54 -2 703 -54 0 minecraft:spruce_leaves[persistent=true]",
+        "fill 702 -53 -1 702 -53 -1 minecraft:spruce_leaves[persistent=true]",
+        "fill 702 -60 -1 702 -55 -1 minecraft:spruce_log",
+        "fill 697 -54 13 701 -54 17 minecraft:spruce_leaves[persistent=true]",
+        "fill 697 -53 13 701 -53 17 minecraft:spruce_leaves[persistent=true]",
+        "fill 698 -52 14 700 -52 16 minecraft:spruce_leaves[persistent=true]",
+        "fill 698 -51 14 700 -51 16 minecraft:spruce_leaves[persistent=true]",
+        "fill 699 -50 15 699 -50 15 minecraft:spruce_leaves[persistent=true]",
+        "fill 699 -60 15 699 -52 15 minecraft:spruce_log",
+        "fill 691 -56 16 695 -56 20 minecraft:spruce_leaves[persistent=true]",
+        "fill 691 -55 16 695 -55 20 minecraft:spruce_leaves[persistent=true]",
+        "fill 692 -54 17 694 -54 19 minecraft:spruce_leaves[persistent=true]",
+        "fill 692 -53 17 694 -53 19 minecraft:spruce_leaves[persistent=true]",
+        "fill 693 -52 18 693 -52 18 minecraft:spruce_leaves[persistent=true]",
+        "fill 693 -60 18 693 -54 18 minecraft:spruce_log"
+      ]
+    },
+    {
+      "name": "steam-trees1",
+      "camera": [
+        695,
+        -59.8,
+        -7,
+        0,
+        -6
+      ],
+      "commandWait": 40,
+      "wait": 20,
+      "width": 960
+    }
+  ]
+}

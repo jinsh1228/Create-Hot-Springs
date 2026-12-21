@@ -188,26 +188,6 @@
       "commandWait": 40
     },
     {
-      "name": "spring-steam",
-      "camera": [
-        599.5,
-        -58.5,
-        -5,
-        0,
-        18
-      ],
-      "commandWait": 120,
-      "wait": 100,
-      "output": "docs/images/spring-steam.png",
-      "crop": [
-        160,
-        60,
-        960,
-        600
-      ],
-      "width": 640
-    },
-    {
       "name": "ponder-wellhead",
       "ponder": {
         "id": "create_hot_springs:wellhead",

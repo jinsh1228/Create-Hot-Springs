@@ -7,7 +7,7 @@ import net.createhotsprings.network.SteamPayload;
 import net.minecraft.client.Minecraft;
 import net.createhotsprings.flow.ChannelEffects;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.createhotsprings.spring.SteamSurface;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
@@ -64,8 +64,15 @@ public final class SteamParticles {
                 hash ^= hash >>> 29;
                 int x = chunk.getMinBlockX() + (int) Math.floorMod(hash, 16L);
                 int z = chunk.getMinBlockZ() + (int) Math.floorMod(hash >>> 8, 16L);
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                float climate = level.getBiome(new net.minecraft.core.BlockPos(x, y, z)).value().getBaseTemperature();
+                var surface = SteamSurface.find(level, x, z);
+                if (surface.isEmpty()) {
+                    continue;
+                }
+                var origin = surface.get();
+                x = origin.getX();
+                int y = origin.getY();
+                z = origin.getZ();
+                float climate = level.getBiome(origin).value().getBaseTemperature();
                 int puffs = PUFFS + (int) Math.round(2 * (ChannelEffects.condensation(climate) - 1.8));
                 for (int puff = 0; puff < puffs; puff++) {
                     level.addParticle(ChannelEffects.STEAM.get(), x + 0.5 + random.nextGaussian() * 0.25, y + 0.1 + puff * 0.18,
