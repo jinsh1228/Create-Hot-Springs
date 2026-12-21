@@ -337,6 +337,8 @@
   "create_hot_springs.drink.metabolism": "lightness",
   "create_hot_springs.drink.blood": "health boost",
   "create_hot_springs.drink.too_acidic": "too acidic to drink",
+  "create_hot_springs.drink.risky": "slightly dirty: may upset the stomach",
+  "create_hot_springs.drink.dirty": "dirty: nausea and poison",
   "create_hot_springs.drink.rotten": "rotten: poisonous",
   "create_hot_springs.ponder.bath_filter.header": "Filtering the bath water",
   "create_hot_springs.ponder.bath_filter.text_1": "A Bath Filter takes water drained from a bath at its back and holds it filtered at its front, for a pump to send back to the spout.",

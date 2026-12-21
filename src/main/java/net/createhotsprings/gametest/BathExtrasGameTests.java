@@ -403,10 +403,26 @@ public class BathExtrasGameTests {
         Drinking.drink(sick, iron(h), Treatment.rounded(0, 0, 50, 80, 0, BATH, 0));
         h.assertTrue(sick.hasEffect(MobEffects.POISON) && !sick.hasEffect(MobEffects.HEALTH_BOOST), "Rotten bath water poisons");
 
+        // Bath water: clean water gives a short effect, slightly dirty water sometimes upsets the stomach, dirty water always does and poisons.
+        Player clean = h.makeMockPlayer(GameType.SURVIVAL);
+        Drinking.drink(clean, iron(h), Treatment.rounded(0, 0, 5, 0, 0, BATH, 0));
+        int full = iron.getEffect(MobEffects.HEALTH_BOOST).getDuration();
+        near(h, clean.getEffect(MobEffects.HEALTH_BOOST).getDuration(), full * Drinking.BATH_SHARE, 2, "Clean bath water gives a short effect");
+        h.assertTrue(!clean.hasEffect(MobEffects.CONFUSION) && !clean.hasEffect(MobEffects.POISON), "and does no harm");
+
+        int upset = 0;
+        for (int i = 0; i < 200; i++) {
+            Player slight = h.makeMockPlayer(GameType.SURVIVAL);
+            Drinking.drink(slight, iron(h), Treatment.rounded(0, 0, 15, 0, 0, BATH, 0));
+            h.assertTrue(!slight.hasEffect(MobEffects.POISON), "Slightly dirty water does not poison");
+            upset += slight.hasEffect(MobEffects.CONFUSION) ? 1 : 0;
+        }
+        h.assertTrue(upset > 10 && upset < 80, "Slightly dirty water upsets the stomach now and then: " + upset + " of 200");
+
         Player murky = h.makeMockPlayer(GameType.SURVIVAL);
         Drinking.drink(murky, iron(h), Treatment.rounded(0, 0, 35, 0, 0, BATH, 0));
-        int full = iron.getEffect(MobEffects.HEALTH_BOOST).getDuration();
-        near(h, murky.getEffect(MobEffects.HEALTH_BOOST).getDuration(), full * 0.5, 2, "Murky water gives half");
+        h.assertTrue(murky.hasEffect(MobEffects.POISON) && murky.hasEffect(MobEffects.CONFUSION) && !murky.hasEffect(MobEffects.HEALTH_BOOST),
+            "Dirty water always upsets the stomach and poisons");
 
         // Drunk from the bottle: the bottle comes back and the next waits a minute.
         Player drinker = h.makeMockPlayer(GameType.SURVIVAL);
