@@ -25,6 +25,7 @@ public class HotSpringsClient {
         modEventBus.addListener(HotSpringsClient::renderers);
         modEventBus.addListener(HotSpringsClient::particles);
         modEventBus.addListener(SlopeModel::wrap);
+        modEventBus.addListener(WellHandleRenderer::register);
         net.createhotsprings.flow.ChannelEffects.distanceSquared = pos -> {
             var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
@@ -61,6 +62,7 @@ public class HotSpringsClient {
         event.registerBlockEntityRenderer(HSBlockEntities.NOZZLE.get(), NozzleRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.BATH_SPOUT.get(), BathSpoutRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.NOTICE_BOARD.get(), NoticeBoardRenderer::new);
+        event.registerBlockEntityRenderer(HSBlockEntities.WELL_HANDLE.get(), WellHandleRenderer::new);
     }
 
     /** Hot spring water is drawn with the tinted water textures. */

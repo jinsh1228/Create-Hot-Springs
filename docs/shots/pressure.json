@@ -85,17 +85,6 @@
       "width": 850
     },
     {
-      "name": "ponder-paddle",
-      "ponder": {
-        "id": "create_hot_springs:flume_paddle",
-        "time": 451
-      },
-      "openWait": 25,
-      "wait": 20,
-      "output": "docs/images/ponder-paddle.png",
-      "width": 850
-    },
-    {
       "name": "ponder-spring-lake",
       "ponder": {
         "id": "create_hot_springs:spring_vent",
@@ -105,17 +94,6 @@
       "wait": 20,
       "width": 850,
       "output": "docs/images/ponder-spring-lake.png"
-    },
-    {
-      "name": "ponder-spill",
-      "ponder": {
-        "id": "create_hot_springs:flume_paddle",
-        "time": 324
-      },
-      "openWait": 25,
-      "wait": 20,
-      "output": "docs/images/ponder-spill.png",
-      "width": 850
     }
   ]
 }

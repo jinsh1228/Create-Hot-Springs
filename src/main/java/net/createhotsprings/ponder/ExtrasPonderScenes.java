@@ -2,6 +2,8 @@ package net.createhotsprings.ponder;
 
 import java.util.Map;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createhotsprings.bath.BathFilterBlockEntity;
@@ -111,6 +113,15 @@ public final class ExtrasPonderScenes {
             .text("Filtered water came out of a bath, so the spout posts it as circulated. Filtering does not bring back what the water lost with time.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget();
         scene.idle(120);
+        // Reuse the two pumps to demonstrate a heating loop instead of the sand filter.
+        scene.world().setBlock(FILTER.below(), AllBlocks.BLAZE_BURNER.getDefaultState()
+            .setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED), false);
+        scene.world().setBlock(FILTER, AllBlocks.FLUID_TANK.getDefaultState(), false);
+        scene.idle(15);
+        scene.overlay().showText(150)
+            .text("For reheating, pump drained water into a Create Fluid Tank over a lit Blaze Burner. Pump the hot water back to the spout.")
+            .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
+        scene.idle(160);
         scene.markAsFinished();
     }
 
@@ -320,6 +331,33 @@ public final class ExtrasPonderScenes {
         scene.overlay().showControls(util.vector().topOf(up), Pointing.DOWN, 40).rightClick()
             .withItem(new ItemStack(Items.IRON_PICKAXE));
         scene.idle(50);
+        scene.markAsFinished();
+    }
+
+    public static void herbs(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("bath_herbs", "Herb baths and yunohana paste");
+        showBath(scene, util);
+        pour(scene, 9000, 314.15);
+        scene.idle(10);
+        var bag = new BlockPos(5, 2, 4);
+        scene.world().setBlock(bag, HSBlocks.HERB_BAG.get().defaultBlockState(), false);
+        scene.world().showSection(util.select().position(bag), Direction.DOWN);
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, BathSpoutBlockEntity::refreshShape);
+        scene.overlay().showText(130)
+            .text("Craft a Herb Bag from string, white wool, a fern and a dandelion, and set it on the floor inside a bath of spring water. One bag scents the whole bath; green particles show it works. Break it to take it back.")
+            .pointAt(util.vector().topOf(bag)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(120)
+            .text("Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs within ten blocks.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 50).rightClick()
+            .withItem(new ItemStack(HSItems.YUNOHANA_PASTE.get()));
+        scene.overlay().showText(130)
+            .text("Yunohana Paste, crafted from a yunohana, a honey bottle and a clay ball, is used on its own in the air: it goes on your face for ten minutes of Radiant Skin.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
         scene.markAsFinished();
     }
 }

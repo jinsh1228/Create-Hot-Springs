@@ -23,6 +23,7 @@ public final class HSItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateHotSprings.MOD_ID);
 
     public static final DeferredItem<BlockItem> WELLHEAD = ITEMS.registerSimpleBlockItem(HSBlocks.WELLHEAD);
+    public static final DeferredItem<BlockItem> ARTESIAN_WELL = ITEMS.registerSimpleBlockItem(HSBlocks.ARTESIAN_WELL);
     public static final DeferredItem<BlockItem> WELL_HANDLE = ITEMS.registerSimpleBlockItem(HSBlocks.WELL_HANDLE);
     public static final DeferredItem<BlockItem> BATH_SPOUT = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_SPOUT);
     public static final DeferredItem<BlockItem> SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_VENT);

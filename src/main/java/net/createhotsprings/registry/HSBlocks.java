@@ -33,6 +33,10 @@ public final class HSBlocks {
     public static final DeferredBlock<WellheadBlock> WELLHEAD = BLOCKS.register("wellhead", () -> new WellheadBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));
 
+    /** The stone head of a natural artesian well; the world generator stands it over the spring's vent. */
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> ARTESIAN_WELL = BLOCKS.register("artesian_well", () -> new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of()
+        .mapColor(MapColor.STONE).strength(3.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion()));
+
     public static final DeferredBlock<net.createhotsprings.well.WellHandleBlock> WELL_HANDLE = BLOCKS.register("well_handle",
         () -> new net.createhotsprings.well.WellHandleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f)
             .sound(SoundType.METAL).noOcclusion()));

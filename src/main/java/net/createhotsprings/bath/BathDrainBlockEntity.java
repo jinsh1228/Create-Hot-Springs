@@ -39,7 +39,10 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        // Not upward: above is the bath.
+        // Reusable water is available only with Create. Above is the bath.
+        if (!CreateHotSprings.hasCreate()) {
+            return;
+        }
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.BATH_DRAIN.get(),
             (drain, side) -> side == Direction.UP ? null : drain.outlet);
     }
@@ -95,7 +98,7 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
         }
     }
 
-    /** An open outlet discards water. A filter directly below returns it to the same bath. */
+    /** An open outlet discards water by gravity. */
     void gravityFlow() {
         if (mode == DrainMode.CLOSED || level == null) {
             return;
@@ -103,15 +106,6 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
         var below = worldPosition.below();
         if (level.isEmptyBlock(below)) {
             take(250, IFluidHandler.FluidAction.EXECUTE);
-        } else if (mode == DrainMode.DRAIN && level.getBlockEntity(below) instanceof BathFilterBlockEntity filter) {
-            var bath = spoutEntity();
-            if (bath != null && bath.shape().whole()) {
-                var sample = take(50, IFluidHandler.FluidAction.SIMULATE);
-                if (!sample.isEmpty() && bath.pour(filter.filter(sample, false), IFluidHandler.FluidAction.SIMULATE) == sample.getAmount()) {
-                    var drawn = take(sample.getAmount(), IFluidHandler.FluidAction.EXECUTE);
-                    bath.pour(filter.filter(drawn, true), IFluidHandler.FluidAction.EXECUTE);
-                }
-            }
         }
     }
 
@@ -205,7 +199,7 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            return tank == 0 ? take(Integer.MAX_VALUE, FluidAction.SIMULATE) : FluidStack.EMPTY;
+            return CreateHotSprings.hasCreate() && tank == 0 ? take(Integer.MAX_VALUE, FluidAction.SIMULATE) : FluidStack.EMPTY;
         }
 
         @Override
@@ -225,7 +219,7 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
 
         @Override
         public FluidStack drain(FluidStack resource, FluidAction action) {
-            if (resource.isEmpty()) {
+            if (!CreateHotSprings.hasCreate() || resource.isEmpty()) {
                 return FluidStack.EMPTY;
             }
             var available = take(resource.getAmount(), FluidAction.SIMULATE);
@@ -237,7 +231,7 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
-            return take(maxDrain, action);
+            return CreateHotSprings.hasCreate() ? take(maxDrain, action) : FluidStack.EMPTY;
         }
     }
 }

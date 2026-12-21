@@ -191,7 +191,7 @@ public final class BathPonderScenes {
         pour(scene, 9000);
         scene.idle(20);
         scene.overlay().showText(90)
-            .text("Stand in the water, with at least half a block of it over your feet, to soak.")
+            .text("Stand in the water, with at least half a block of it over your feet, to soak. Getting in clears harmful effects, except overheating and the nausea and weakness it leaves. Jump to swim up in deep water.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(130)

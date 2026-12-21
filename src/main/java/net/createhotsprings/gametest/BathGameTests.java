@@ -136,18 +136,25 @@ public class BathGameTests {
                 var drain = (BathDrainBlockEntity) h.getBlockEntity(DRAIN);
                 h.assertTrue(drain.linked(), "The drain knows its bath");
                 var below = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(DRAIN), Direction.DOWN);
-                h.assertTrue(below.drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "A closed drain lets nothing out");
+                h.assertTrue((below != null) == CreateHotSprings.hasCreate(), "Only Create exposes a pump outlet");
+                h.assertTrue(below == null || below.drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "A closed drain lets nothing out");
                 drain.setMode(DrainMode.OVERFLOW);
                 inlet(h, Direction.WEST).fill(hotSpringWater(spring, 1500, 341.15), IFluidHandler.FluidAction.EXECUTE);
                 h.assertTrue(drain.held().getAmount() == 1000, "The overflow goes to the drain, as much as it holds: " + drain.held().getAmount());
                 h.assertTrue(spout.ledger().toDrains() == 1000 && spout.ledger().spilled() == 1500, "and the rest over the rim: " + spout.ledger());
                 h.assertTrue(spout.water().amount() == 9000, "The bath stays full");
-                var out = below.drain(300, IFluidHandler.FluidAction.EXECUTE);
-                h.assertTrue(out.getAmount() == 300 && drain.held().getAmount() == 700, "A pump draws the overflow: " + out.getAmount());
-                h.assertTrue(spout.water().amount() == 9000, "but not the bath");
-                drain.setMode(DrainMode.DRAIN);
-                out = below.drain(2000, IFluidHandler.FluidAction.EXECUTE);
-                h.assertTrue(out.getAmount() == 2000 && spout.water().amount() == 7000, "Set to drain, the bath water itself: " + spout.water().amount());
+                if (CreateHotSprings.hasCreate()) {
+                    var out = below.drain(300, IFluidHandler.FluidAction.EXECUTE);
+                    h.assertTrue(out.getAmount() == 300 && drain.held().getAmount() == 700, "A pump draws the overflow: " + out.getAmount());
+                    h.assertTrue(spout.water().amount() == 9000, "but not the bath");
+                    drain.setMode(DrainMode.DRAIN);
+                    out = below.drain(2000, IFluidHandler.FluidAction.EXECUTE);
+                    h.assertTrue(out.getAmount() == 2000 && spout.water().amount() == 7000, "Set to drain, the bath water itself: " + spout.water().amount());
+                } else {
+                    // Exercise the same internal withdrawal used for disposal without exposing a pipe.
+                    drain.setMode(DrainMode.DRAIN);
+                    spout.drainAt(h.absolutePos(DRAIN), 2000, IFluidHandler.FluidAction.EXECUTE);
+                }
                 h.assertTrue(spout.ledger().drained() == 2000, "counted as drained");
                 drain.setMode(DrainMode.CLOSED); // Keep gravity drainage off during the resizing checks.
                 assertBalanced(h, spout);
@@ -543,12 +550,11 @@ public class BathGameTests {
         h.setBlock(well.below(2), Blocks.BEDROCK);
         h.setBlock(well.below(), Blocks.LIGHTNING_ROD);
         h.setBlock(well, HSBlocks.WELLHEAD.get());
-        h.setBlock(well.west(), HSBlocks.WELL_HANDLE.get().defaultBlockState()
-            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, net.minecraft.core.Direction.WEST));
+        h.setBlock(well.above(), HSBlocks.WELL_HANDLE.get().defaultBlockState());
         h.runAfterDelay(5, () -> {
             h.assertTrue(spout(h).water().amount() == 0, "A well without strokes is idle");
             var wellhead = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(well);
-            int sent = wellhead.handPump(net.minecraft.core.Direction.WEST);
+            int sent = wellhead.handPump(net.minecraft.core.Direction.UP);
             var bath = spout(h);
             h.assertTrue(sent > 0 && sent <= net.createhotsprings.well.WellheadBlockEntity.STROKE && bath.water().amount() == sent,
                 "One stroke fills the bath by what it moved: " + sent + " / " + bath.water().amount());
@@ -571,15 +577,14 @@ public class BathGameTests {
         h.setBlock(well.below(2), Blocks.BEDROCK);
         h.setBlock(well.below(), Blocks.LIGHTNING_ROD);
         h.setBlock(well, HSBlocks.WELLHEAD.get());
-        var handle = HSBlocks.WELL_HANDLE.get().defaultBlockState()
-            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, net.minecraft.core.Direction.EAST);
-        h.setBlock(well.east(), handle);
+        var handle = HSBlocks.WELL_HANDLE.get().defaultBlockState();
+        h.setBlock(well.above(), handle);
         var lonely = well.east(3);
         h.setBlock(lonely, handle);
         var tank = new net.minecraft.core.BlockPos(8, 2, 4);
         h.setBlock(tank, Blocks.STONE);
         h.runAfterDelay(3, () -> {
-            h.assertTrue(h.getBlockState(well.east()).is(HSBlocks.WELL_HANDLE.get()), "A handle stays on a wellhead");
+            h.assertTrue(h.getBlockState(well.above()).is(HSBlocks.WELL_HANDLE.get()), "A handle stays on top of a wellhead");
             h.assertTrue(!h.getBlockState(lonely).is(HSBlocks.WELL_HANDLE.get()) || h.getBlockState(lonely).canSurvive(level, h.absolutePos(lonely)) == false,
                 "A handle with no wellhead behind it cannot stand");
             if (!net.createhotsprings.CreateHotSprings.hasCreate()) {
@@ -587,16 +592,16 @@ public class BathGameTests {
                     "Without Create the wellhead offers no fluid connection");
             }
             var wellhead = (net.createhotsprings.well.WellheadBlockEntity) h.getBlockEntity(well);
-            h.assertTrue(wellhead.handPump(net.minecraft.core.Direction.EAST) == 0, "Nothing stands beside to take water");
+            h.assertTrue(wellhead.handPump(net.minecraft.core.Direction.UP) == 0, "Nothing stands beside to take water");
             Player player = h.makeMockPlayer(GameType.SURVIVAL);
-            var hit = new net.minecraft.world.phys.BlockHitResult(h.absoluteVec(well.east().getCenter()), net.minecraft.core.Direction.UP, h.absolutePos(well.east()), false);
-            h.getBlockState(well.east()).useWithoutItem(level, player, hit);
+            var hit = new net.minecraft.world.phys.BlockHitResult(h.absoluteVec(well.above().getCenter()), net.minecraft.core.Direction.UP, h.absolutePos(well.above()), false);
+            h.getBlockState(well.above()).useWithoutItem(level, player, hit);
             h.succeed();
         });
     }
 
     @GameTest(template = "empty", batch = "standalone_filter", timeoutTicks = 120)
-    public static void filterUnderDrainCirculatesWithoutLoss(GameTestHelper h) {
+    public static void filterUnderDrainNeedsPipes(GameTestHelper h) {
         buildBath(h);
         h.setBlock(DRAIN, HSBlocks.BATH_DRAIN.get());
         h.setBlock(DRAIN.below(), HSBlocks.BATH_FILTER.get());
@@ -607,7 +612,7 @@ public class BathGameTests {
             var drain = (BathDrainBlockEntity) h.getBlockEntity(DRAIN);
             drain.setMode(DrainMode.DRAIN);
             h.runAfterDelay(25, () -> {
-                h.assertTrue(bath.water().amount() == 2000 && bath.water().dirt() < 50, "Filter removes dirt without losing water");
+                h.assertTrue(bath.water().amount() == 2000 && bath.water().dirt() >= 49 && bath.water().circulatedShare() == 0, "No passive return beneath a drain");
                 assertBalanced(h, bath);
                 h.setBlock(DRAIN.below(), Blocks.AIR);
                 h.runAfterDelay(12, () -> {

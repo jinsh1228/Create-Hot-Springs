@@ -27,17 +27,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.createhotsprings.CreateHotSprings;
 
 /**
- * The handle of a hand pump, fixed to a side of a wellhead. Working it draws one stroke of the spring's water out of the wellhead into what
- * stands beside it, for a world without Create's pumps. Its {@code FACING} points away from the wellhead.
+ * The hand pump that stands on top of a wellhead. Working its lever draws one stroke of the spring's water out of the wellhead into what
+ * stands beside it, for a world without Create's pumps. Its {@code FACING} is the side the lever's grip points to.
  */
-public class WellHandleBlock extends HorizontalDirectionalBlock {
+public class WellHandleBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
     public static final MapCodec<WellHandleBlock> CODEC = simpleCodec(WellHandleBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final String KEY = CreateHotSprings.MOD_ID + ".well_handle.";
-    private static final VoxelShape NORTH = box(3, 0, 0, 16, 16, 16);
-    private static final VoxelShape SOUTH = box(0, 0, 0, 13, 16, 16);
-    private static final VoxelShape WEST = box(0, 0, 3, 16, 16, 16);
-    private static final VoxelShape EAST = box(0, 0, 0, 16, 16, 13);
+    private static final VoxelShape SHAPE = box(3, 0, 3, 13, 16, 13);
 
     public WellHandleBlock(Properties properties) {
         super(properties);
@@ -54,36 +51,37 @@ public class WellHandleBlock extends HorizontalDirectionalBlock {
         builder.add(FACING);
     }
 
-    /** Fixed to the side of the wellhead that was clicked, pointing away from it. */
+    /** Stands on a wellhead, its lever toward the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        var face = context.getClickedFace();
-        if (!face.getAxis().isHorizontal()) {
-            return null;
-        }
-        var state = defaultBlockState().setValue(FACING, face);
+        var state = defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
         return canSurvive(state, context.getLevel(), context.getClickedPos()) ? state : null;
     }
 
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.relative(state.getValue(FACING).getOpposite())).getBlock() instanceof WellheadBlock;
+        return level.getBlockState(pos.below()).getBlock() instanceof WellheadBlock;
     }
 
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return direction == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos)
+        return direction == Direction.DOWN && !canSurvive(state, level, pos)
             ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : state;
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return switch (state.getValue(FACING)) {
-            case SOUTH -> SOUTH;
-            case WEST -> WEST;
-            case EAST -> EAST;
-            default -> NORTH;
-        };
+        return SHAPE;
+    }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new WellHandleBlockEntity(pos, state);
+    }
+
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
     }
 
     @Override
@@ -91,12 +89,15 @@ public class WellHandleBlock extends HorizontalDirectionalBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        var wellheadPos = pos.relative(state.getValue(FACING).getOpposite());
+        var wellheadPos = pos.below();
         if (!(level.getBlockEntity(wellheadPos) instanceof WellheadBlockEntity wellhead)) {
             return InteractionResult.PASS;
         }
-        int moved = wellhead.handPump(state.getValue(FACING).getOpposite());
+        int moved = wellhead.handPump(Direction.UP);
         if (moved > 0) {
+            if (level.getBlockEntity(pos) instanceof WellHandleBlockEntity lever) {
+                lever.stroke(level.getGameTime());
+            }
             level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, .8f, .7f + level.random.nextFloat() * .2f);
         } else {
             player.displayClientMessage(Component.translatable(KEY + (wellhead.flowingSource().isEmpty() ? "dry" : "nothing_beside")), true);

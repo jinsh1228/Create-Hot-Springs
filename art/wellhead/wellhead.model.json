@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/cobblestone",
-    "side": "minecraft:block/cobblestone",
-    "flange": "minecraft:block/stone",
-    "top": "minecraft:block/smooth_stone",
-    "outlet": "minecraft:block/dispenser_front_vertical",
-    "moss": "minecraft:block/mossy_cobblestone"
+    "particle": "create_hot_springs:block/wellhead_side",
+    "side": "create_hot_springs:block/wellhead_side",
+    "flange": "create_hot_springs:block/wellhead_flange",
+    "top": "create_hot_springs:block/wellhead_top",
+    "outlet": "create_hot_springs:block/wellhead_outlet",
+    "moss": "create_hot_springs:block/wellhead_flange"
   },
   "elements": [
     {

@@ -23,8 +23,10 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(plus(woods("sloped_flume", "half_sloped_flume", "flume")))
             .addStoryBoard("slopes", FlowScenes::slopes);
-        helper.forComponents(plus(woods("flume"), "sluice_gate"))
+        helper.forComponents(plus(woods("flume"), "sluice_gate", "flume_paddle", "flume_wrench", "pool_inlet"))
             .addStoryBoard("flumes", FlowScenes::flumes);
+        helper.forComponents(plus(woods("flume"), "flume_support", "flume_lid"))
+            .addStoryBoard("flumes", FlowScenes::fittings);
         helper.forComponents(CreateHotSprings.id("wellhead"), CreateHotSprings.id("well_handle"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("hot_spring_sample"),
                 CreateHotSprings.id("analysis_sheet"))
             .addStoryBoard("wellhead", WellheadPonderScenes::well);
@@ -41,7 +43,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("ventilation", BathPonderScenes::ventilation);
         helper.forComponents(CreateHotSprings.id("bath_spout"), CreateHotSprings.id("onsen_egg"), CreateHotSprings.id("boiled_egg"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::pleasures);
-        helper.forComponents(CreateHotSprings.id("bath_filter"))
+        helper.forComponents(CreateHotSprings.id("bath_filter"), CreateHotSprings.id("bath_drain"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::filter);
         helper.forComponents(CreateHotSprings.id("bath_cover"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::cover);
@@ -57,6 +59,10 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("timber", TimberPonderScenes::timber);
         helper.forComponents(CreateHotSprings.id("spring_vent"))
             .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
+        helper.forComponents(CreateHotSprings.id("artesian_well"), CreateHotSprings.id("spring_vent"))
+            .addStoryBoard("artesian_well", NaturalPoolPonderScenes::artesian);
+        helper.forComponents(CreateHotSprings.id("herb_bag"), CreateHotSprings.id("yunohana_paste"))
+            .addStoryBoard("bath_extras", ExtrasPonderScenes::herbs);
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))
             .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
     }

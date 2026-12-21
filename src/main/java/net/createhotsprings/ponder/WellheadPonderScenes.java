@@ -56,7 +56,7 @@ public final class WellheadPonderScenes {
         scene.world().modifyBlockEntity(TANK, FluidTankBlockEntity.class, tank -> tank.getTankInventory()
             .fill(new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), 6000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE));
         scene.overlay().showText(100)
-            .text("Water comes out of the Wellhead's sides. A Mechanical Pump draws it, up to twice the spring's sustainable rate.")
+            .text("Water comes out of the Wellhead's sides. With Create, a Mechanical Pump draws it automatically, up to twice the spring's proper yield.")
             .pointAt(util.vector().centerOf(PUMP)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showText(110)
@@ -65,16 +65,23 @@ public final class WellheadPonderScenes {
         scene.idle(120);
 
         scene.world().setKineticSpeed(util.select().fromTo(1, 4, 1, 1, 4, 2), 0);
-        var handle = WELLHEAD.east();
+        var handle = WELLHEAD.above();
         scene.world().setBlock(handle, net.createhotsprings.registry.HSBlocks.WELL_HANDLE.get().defaultBlockState()
-            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, Direction.EAST), false);
-        scene.world().showSection(util.select().position(handle), Direction.WEST);
+            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, Direction.SOUTH), false);
+        scene.world().showSection(util.select().position(handle), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showControls(util.vector().centerOf(handle), Pointing.DOWN, 60).rightClick();
+        for (int stroke = 0; stroke < 3; stroke++) {
+            scene.idle(12);
+            scene.world().modifyBlockEntity(handle, net.createhotsprings.well.WellHandleBlockEntity.class,
+                lever -> lever.stroke(lever.getLevel().getGameTime()));
+        }
         scene.overlay().showText(100)
-            .text("Without Create, fix a Well Handle to a side of the Wellhead and use it with a bare hand: each stroke pushes 100 mB into a flume (its front facing away) or a tank beside the Wellhead.")
+            .text("Without Create, stand a Well Handle on top of the Wellhead and work it with a bare hand: each stroke pushes 100 mB into a flume (its front facing away) or a tank beside the Wellhead.")
             .pointAt(util.vector().centerOf(handle)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
+        scene.world().hideSection(util.select().position(handle), Direction.UP);
+        scene.idle(10);
 
         scene.overlay().showControls(util.vector().blockSurface(WELLHEAD, Direction.UP), Pointing.DOWN, 50).rightClick()
             .withItem(new ItemStack(Items.GLASS_BOTTLE));
