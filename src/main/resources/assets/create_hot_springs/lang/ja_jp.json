@@ -391,7 +391,7 @@
   "block.create_hot_springs.sluice_gate": "水門",
   "block.create_hot_springs.pool_inlet": "湯溜まり",
   "subtitles.create_hot_springs.running_water": "湯どいを湯が流れる",
-  "subtitles.create_hot_springs.falling_water": "湯が滝となって落ちる",
+  "subtitles.create_hot_springs.falling_water": "滝の湯が打ちつける",
   "create_hot_springs.flow.incomplete": "真下にかまど、その左右にレンガブロックが必要",
   "create_hot_springs.flow.opening": "開度 %s%%・最大 %s mB/秒",
   "create_hot_springs.flow.rate": "流量 %s mB/秒・滞留量 %s mB",
@@ -609,5 +609,10 @@
   "create_hot_springs.ponder.vibra.header": "バイブラ",
   "create_hot_springs.ponder.vibra.text_1": "バイブラの穴が上を向くように、湯船の床に埋め込む。",
   "create_hot_springs.ponder.vibra.text_2": "運転中は半径2.5マスの円内で不規則に微細な気泡が密に渦を巻いて立ち上がり、水面が乳白色の泡で激しく波立つ。",
-  "create_hot_springs.ponder.vibra.text_3": "素手でバイブラを右クリックすると、運転と停止を切り替えられる。"
+  "create_hot_springs.ponder.vibra.text_3": "素手でバイブラを右クリックすると、運転と停止を切り替えられる。",
+  "subtitles.create_hot_springs.trickle": "湯がちょろちょろ流れる",
+  "subtitles.create_hot_springs.torrent": "湯どいを勢いよく湯が流れる",
+  "subtitles.create_hot_springs.shower_jet": "打たせ湯が降り注ぐ",
+  "subtitles.create_hot_springs.water_drip": "湯が滴る",
+  "subtitles.create_hot_springs.vibra": "バイブラが泡立つ"
 }
