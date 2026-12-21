@@ -2,6 +2,7 @@ package net.createhotsprings.bath;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
+import net.createhotsprings.flow.ChannelEffects;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -79,16 +80,15 @@ public final class VibraBlock extends Block {
         }
         var cells = bubblingColumns(level, spout, surface);
         spout.foamCells = cells;
-        boolean sound = level.random.nextInt(5) == 0;
+
         for (var cell : cells.keySet()) {
             double distance = player.distanceToSqr(cell.getX() + .5, surface, cell.getZ() + .5);
             if (distance > 576) {
                 continue;
             }
-            if (sound) {
-                level.playLocalSound(cell.getX() + .5, surface, cell.getZ() + .5,
-                    SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.BLOCKS, .32f, .95f + level.random.nextFloat() * .25f, false);
-                sound = false;
+            if (distance < 256 && cells.get(cell).contains(cell)) {
+                ChannelEffects.audio.emit(level, BlockPos.containing(cell.getX(), surface, cell.getZ()),
+                    ChannelEffects.WaterSound.BUBBLES, 1, 0);
             }
             int bottom = spout.shape().bottomY(cell);
             int rate = distance < 100 ? Math.min(17, 240 / cells.size() + 1) : 3;

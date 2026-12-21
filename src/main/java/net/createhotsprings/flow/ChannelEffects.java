@@ -9,7 +9,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
+
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -17,8 +17,30 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ChannelEffects {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, CreateHotSprings.MOD_ID);
-    private static final Supplier<SoundEvent> RUN = SOUNDS.register("running_water", SoundEvent::createVariableRangeEvent);
-    private static final Supplier<SoundEvent> FALL = SOUNDS.register("falling_water", SoundEvent::createVariableRangeEvent);
+    public static final Supplier<SoundEvent> DRIP = SOUNDS.register("water_drip", SoundEvent::createVariableRangeEvent);
+
+    public enum WaterSound {
+        TRICKLE("trickle"), STREAM("running_water"), RUSH("torrent"),
+        FALL("falling_water"), SHOWER("shower_jet"), BUBBLES("vibra");
+
+        public final Supplier<SoundEvent> event;
+
+        WaterSound(String id) {
+            event = SOUNDS.register(id, SoundEvent::createVariableRangeEvent);
+        }
+    }
+
+    static {
+        WaterSound.values(); // register before the deferred registry is attached
+    }
+
+    @FunctionalInterface
+    public interface Audio {
+        void emit(Level level, BlockPos pos, WaterSound kind, float rate, float drop);
+    }
+
+    public static Audio audio = (level, pos, kind, rate, drop) -> { };
+
 
     public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, CreateHotSprings.MOD_ID);
     public static final Supplier<SimpleParticleType> STEAM = PARTICLES.register("steam", () -> new SimpleParticleType(false) { });
@@ -30,31 +52,6 @@ public final class ChannelEffects {
 
     public static java.util.function.ObjDoubleConsumer<net.createhotsprings.bath.BathSpoutBlockEntity> localMist = (pool, surface) -> { };
     public static java.util.function.ToDoubleFunction<BlockPos> distanceSquared = pos -> 0;
-    private static final it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap voices =
-        new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap();
-    private static long lastClean;
-    private static java.lang.ref.WeakReference<Level> scene = new java.lang.ref.WeakReference<>(null);
-
-    // Only one copy of a given recording per acoustic cell. Never retain unloaded levels.
-    private static boolean voice(Level level, BlockPos pos, int track) {
-        long tick = level.getGameTime();
-        if (scene.get() != level || tick < lastClean) {
-            voices.clear();
-            scene = new java.lang.ref.WeakReference<>(level);
-            lastClean = tick;
-        }
-        if (tick - lastClean >= 80) {
-            voices.values().removeIf((long until) -> until <= tick);
-            lastClean = tick;
-        }
-        long key = BlockPos.asLong(pos.getX() >> 3, (pos.getY() >> 3) * 4 + track, pos.getZ() >> 3);
-        if (voices.get(key) > tick) {
-            return false;
-        }
-        voices.put(key, tick + (track == 2 ? 24 : 40));
-        return true;
-    }
-
     private ChannelEffects() { }
 
     /** Cold air condenses more of the vapour into visible droplets. */
@@ -146,9 +143,9 @@ public final class ChannelEffects {
         if (now % 10 == 0 && nozzle.kelvin() > 0) {
             mist(level, BlockPos.containing(cx, surface, cz), surface, nozzle.kelvin(), .18, rng);
         }
-        if (now % 40 == 0 && distance <= 256 && voice(level, pos, 1)) {
-            level.playLocalSound(cx, surface, cz, net.minecraft.sounds.SoundEvents.WATER_AMBIENT,
-                SoundSource.BLOCKS, .25f, 1.35f, false);
+        if (now % 4 == 0) {
+            audio.emit(level, BlockPos.containing(cx, surface, cz), WaterSound.SHOWER,
+                nozzle.flow() / (float) NozzleEntity.INTERVAL, (float)(pos.getY() + .22 - surface));
         }
     }
 
@@ -179,22 +176,24 @@ public final class ChannelEffects {
                 level.addParticle(SPRAY.get(), x, pos.getY() + .59 + channel.outletOffset(), z,
                     side.getStepX() * out, .07 + rng.nextDouble() * .19, side.getStepZ() * out);
             }
-            if (now % 12 == 0 && distance <= 256 && voice(level, pos, 2)) {
-                level.playLocalSound(pos.getX() + .5, pos.getY() + .6, pos.getZ() + .5,
-                    net.minecraft.sounds.SoundEvents.WATER_AMBIENT, SoundSource.BLOCKS, .35f, 1.18f, false);
+            if (now % 4 == 0 && distance <= 256) {
+                audio.emit(level, pos, WaterSound.FALL, spill / (float) ChannelEntity.INTERVAL, .45f);
             }
         }
         if (channel.flow() == 0) {
             return;
         }
-        int height = 0;
-        int loudest = 0;
+        float rate = channel.flow() / (float) ChannelEntity.INTERVAL;
         int outlets = 0;
         for (int i = 0; i < 3; i++) {
+            if (FlumePorts.open(channel.getBlockState(), 1 << i) && channel.fall(i) >= 0) outlets++;
+        }
+        if (now % 4 == 0 && distance <= 256) {
+            audio.emit(level, pos, WaterSound.STREAM, rate * (channel.covered() ? .18f : 1),
+                Math.abs(channel.inletOffset() - channel.outletOffset()));
+        }
+        for (int i = 0; i < 3; i++) {
             if (!FlumePorts.open(channel.getBlockState(), 1 << i)) continue;
-            if (channel.fall(i) >= 0) {
-                outlets++;
-            }
             if (channel.fall(i) > 0 && now % 2 == 0) {
                 var dir = i == 0 ? channel.facing() : i == 1 ? channel.facing().getCounterClockWise() : channel.facing().getClockWise();
                 var hit = pos.relative(dir).below(channel.fall(i));
@@ -212,6 +211,10 @@ public final class ChannelEffects {
                     surface = bath.shape().surface(bath.water().amount());
                 }
                 var rng = level.random;
+                if (now % 4 == 0 && range <= 256) {
+                    audio.emit(level, BlockPos.containing(hit.getX(), surface, hit.getZ()), WaterSound.FALL,
+                        rate / Math.max(1, outlets), channel.fall(i));
+                }
                 int spray = sprayCount(channel.flow(), channel.fall(i));
                 double energy = Math.min(1, Math.sqrt(channel.fall(i) / 7.0));
                 for (int n = 0; n < spray; n++) {
@@ -232,28 +235,6 @@ public final class ChannelEffects {
                     mist(level, hit, surface, channel.kelvin(), .23, level.random);
                 }
             }
-            if (channel.fall(i) > height) {
-                height = channel.fall(i);
-                loudest = i;
-            }
         }
-        if (now % 42 != 0) {
-            return;
-        }
-        var side = switch (loudest) {
-            case 1 -> channel.facing().getCounterClockWise();
-            case 2 -> channel.facing().getClockWise();
-            default -> channel.facing();
-        };
-        var impact = height > 0 ? pos.relative(side).below(height) : pos;
-        if (distanceSquared.applyAsDouble(impact) > 256 || !voice(level, impact, height > 0 ? 1 : 0)) {
-            return;
-        }
-        float rate = channel.flow() / (float) ChannelEntity.INTERVAL;
-        float speed = (float) Math.sqrt(rate / Math.max(1, outlets) + 2 * height);
-        float volume = Mth.clamp(.055f + .09f * (float) Math.sqrt(rate) + .025f * speed, .05f, .85f);
-        float pitch = Mth.clamp(.78f + speed * .085f - .009f * rate, .73f, 1.45f);
-        level.playLocalSound(impact.getX() + .5, impact.getY() + .3, impact.getZ() + .5,
-            height > 0 ? FALL.get() : RUN.get(), SoundSource.BLOCKS, volume, pitch, false);
     }
 }
