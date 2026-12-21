@@ -2,7 +2,6 @@ package net.createhotsprings.client;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -24,11 +23,10 @@ final class LakeSteam {
 
     private LakeSteam() { }
 
-    // Finish after translucent terrain. Otherwise the semi-opaque mineral water paints over the mist.
-    static void finish(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            VAPOUR.endBatch(MIST);
-        }
+    // Finished by SteamLayer after the weather: later than translucent terrain, so the semi-opaque mineral water cannot paint
+    // over the mist, and later than the clouds, which would otherwise show through it.
+    static void finish() {
+        VAPOUR.endBatch(MIST);
     }
 
     static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose) {
@@ -51,7 +49,10 @@ final class LakeSteam {
         float angle = .6f + .28f * Mth.sin(time * .18f);
         float dx = Mth.cos(angle), dz = Mth.sin(angle);
         int light = (int) (105 + 145 * Mth.clamp(Mth.cos(level.getTimeOfDay(partial) * Mth.TWO_PI) * 2, 0, 1));
-        var out = VAPOUR.getBuffer(MIST);
+        // Shader packs replace the plain colour pipeline, so the interpolated-alpha mesh breaks up into triangles.
+        // They get soft sprite billboards through the particle pipeline instead.
+        boolean packs = ShaderPacks.active();
+        var out = packs ? SteamLayer.buffer() : VAPOUR.getBuffer(MIST);
         var columns = shape.columns();
         // Dense convection over a few fixed cells interrupts the low drifting banks. Each lobe expands, curls and loses density as it drifts.
         var view = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -92,6 +93,10 @@ final class LakeSteam {
                     height = span * 1.19f;
                     opacity = 240 * heat * Math.min(1, t * 9) * (1 - t * t);
                 }
+                if (packs) {
+                    billboard(out, pose, level, origin, right, up, cx, cy, cz, span, height, opacity / 255 * .85f, i + age);
+                    continue;
+                }
                 for (int row = 0; row <= 10; row++) {
                     float v = row * .2f - 1;
                     for (int col = 0; col <= 10; col++) {
@@ -118,6 +123,24 @@ final class LakeSteam {
                     }
                 }
             }
+        }
+    }
+
+    private static void billboard(VertexConsumer out, PoseStack pose, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos origin,
+            org.joml.Vector3f right, org.joml.Vector3f up, float cx, float cy, float cz, float span, float height, float alpha, int variant) {
+        int a = Mth.clamp((int) (alpha * 255), 0, 255);
+        if (a < 28) {
+            return;
+        }
+        var sprite = SteamLayer.sprite(variant);
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, net.minecraft.core.BlockPos.containing(origin.getX() + cx, origin.getY() + cy, origin.getZ() + cz));
+        float rx = right.x() * span, ry = right.y() * span, rz = right.z() * span;
+        float ux = up.x() * height, uy = up.y() * height, uz = up.z() * height;
+        float[][] corner = {{-1, -1, 0, 1}, {-1, 1, 0, 0}, {1, 1, 1, 0}, {1, -1, 1, 1}};
+        for (var c : corner) {
+            out.addVertex(pose.last(), cx + rx * c[0] + ux * c[1], cy + ry * c[0] + uy * c[1], cz + rz * c[0] + uz * c[1])
+                .setUv(c[2] == 0 ? sprite.getU0() : sprite.getU1(), c[3] == 0 ? sprite.getV0() : sprite.getV1())
+                .setColor(240, 244, 248, a).setLight(light);
         }
     }
 

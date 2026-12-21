@@ -11,6 +11,8 @@ final class SteamParticle extends TextureSheetParticle {
     private final float radius;
     private final float opacity;
     private final float spin;
+    /** Drawn by SteamLayer after the clouds. With a shader pack the pack's own particle pipeline draws it. */
+    private final boolean deferred = !ShaderPacks.active();
 
     SteamParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, boolean plume) {
         super(level, x, y, z);
@@ -29,6 +31,9 @@ final class SteamParticle extends TextureSheetParticle {
         friction = plume ? .987f : .991f;
         alpha = 0;
         setSize(.08f, .08f);
+        if (deferred) {
+            SteamLayer.add(this);
+        }
     }
 
     @Override
@@ -49,6 +54,6 @@ final class SteamParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return deferred ? ParticleRenderType.NO_RENDER : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 }
