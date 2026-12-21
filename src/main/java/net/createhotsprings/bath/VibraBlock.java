@@ -32,10 +32,10 @@ public final class VibraBlock extends Block {
     }
 
     /** Collect the horizontal union first, so two adjacent units never double the particle rate. */
-    public static java.util.Set<BlockPos> bubblingColumns(Level level, BathSpoutBlockEntity spout, double surface) {
+    public static java.util.Map<BlockPos, java.util.List<BlockPos>> bubblingColumns(Level level, BathSpoutBlockEntity spout, double surface) {
         var shape = spout.shape();
         var floor = new BlockPos.MutableBlockPos();
-        java.util.Set<BlockPos> area = null;
+        java.util.Map<BlockPos, java.util.List<BlockPos>> area = null;
         for (var cell : shape.columns()) {
             int bottom = shape.bottomY(cell);
             floor.set(cell.getX(), bottom - 1, cell.getZ());
@@ -43,32 +43,44 @@ public final class VibraBlock extends Block {
                 continue;
             }
             if (area == null) {
-                area = new java.util.HashSet<>();
+                area = new java.util.HashMap<>();
             }
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    area.add(cell.offset(dx, 0, dz));
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    area.computeIfAbsent(cell.offset(dx, 0, dz), key -> new java.util.ArrayList<>()).add(cell);
                 }
             }
         }
         if (area == null) {
-            return java.util.Set.of();
+            return java.util.Map.of();
         }
-        area.retainAll(new java.util.HashSet<>(shape.columns()));
-        area.removeIf(cell -> surface <= shape.bottomY(cell) + .002 || spout.covered(cell));
+        area.keySet().retainAll(new java.util.HashSet<>(shape.columns()));
+        area.keySet().removeIf(cell -> surface <= shape.bottomY(cell) + .002 || spout.covered(cell));
         return area;
+    }
+
+    /** Nearest active plate controls both the surface and the particle density. */
+    public static float density(java.util.List<BlockPos> jets, BlockPos cell, float u, float v) {
+        float nearest = 6.25f;
+        for (var jet : jets) {
+            float dx = (cell.getX() - jet.getX()) + u - .5f;
+            float dz = (cell.getZ() - jet.getZ()) + v - .5f;
+            nearest = Math.min(nearest, dx * dx + dz * dz);
+        }
+        float f = Math.min(1, (6.25f - nearest) / 4);
+        return f * f * (3 - 2 * f);
     }
 
     static void bubble(Level level, BathSpoutBlockEntity spout, double surface) {
         var player = level.getNearestPlayer(spout.getBlockPos().getX(), surface, spout.getBlockPos().getZ(), 48, entity -> true);
         if (player == null) {
-            spout.foamCells = java.util.Set.of();
+            spout.foamCells = java.util.Map.of();
             return;
         }
         var cells = bubblingColumns(level, spout, surface);
         spout.foamCells = cells;
         boolean sound = level.random.nextInt(5) == 0;
-        for (var cell : cells) {
+        for (var cell : cells.keySet()) {
             double distance = player.distanceToSqr(cell.getX() + .5, surface, cell.getZ() + .5);
             if (distance > 576) {
                 continue;
@@ -80,10 +92,15 @@ public final class VibraBlock extends Block {
             }
             int bottom = spout.shape().bottomY(cell);
             int rate = distance < 100 ? Math.min(17, 240 / cells.size() + 1) : 3;
+            rate = level.random.nextInt(rate + 1) + rate / 2;
             for (int i = 0; i < rate; i++) {
+                float u = level.random.nextFloat(), v = level.random.nextFloat();
+                if (level.random.nextFloat() >= density(cells.get(cell), cell, u, v)) {
+                    continue;
+                }
                 level.addParticle(net.createhotsprings.flow.ChannelEffects.VIBRA.get(),
-                    cell.getX() + .1 + level.random.nextDouble() * .8, bottom + .001,
-                    cell.getZ() + .1 + level.random.nextDouble() * .8, 0, surface, 0);
+                    cell.getX() + u, bottom + .001,
+                    cell.getZ() + v, 0, surface, 0);
             }
         }
     }

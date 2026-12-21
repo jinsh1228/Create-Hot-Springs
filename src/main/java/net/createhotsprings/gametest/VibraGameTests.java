@@ -78,14 +78,18 @@ public class VibraGameTests {
             double bottom = bath.shape().bottomY();
             h.assertTrue(VibraBlock.bubblingColumns(level, bath, bottom).isEmpty(), "Dry floor");
             double surface = bottom + .6;
-            h.assertTrue(VibraBlock.bubblingColumns(level, bath, surface).size() == 9, "One jet covers 3 by 3");
+            h.assertTrue(VibraBlock.bubblingColumns(level, bath, surface).size() == 9, "Small bath clips the circle");
             h.setBlock(corner, HSBlocks.VIBRA.get());
             h.assertTrue(VibraBlock.bubblingColumns(level, bath, surface).size() == 9, "No duplicated streams");
             h.setBlock(center, Blocks.SMOOTH_STONE);
+            var jets = java.util.List.of(corner);
+            h.assertTrue(VibraBlock.density(jets, corner.east(2), .5f, .5f) > 0, "Spreads beyond 3x3");
+            h.assertTrue(VibraBlock.density(jets, corner.east(2).south(2), .5f, .5f) == 0, "No square corners");
+            h.assertTrue(VibraBlock.density(jets, corner.east(2), 1, .5f) == 0, "Radial boundary");
             var clipped = VibraBlock.bubblingColumns(level, bath, surface);
-            h.assertTrue(clipped.size() == 4 && clipped.contains(h.absolutePos(center.above())), "Corner covers only four bath cells");
+            h.assertTrue(clipped.size() == 9 && clipped.containsKey(h.absolutePos(center.above())), "Corner circle intersects nine cells");
             h.setBlock(center.above(2), HSBlocks.BATH_COVER.get());
-            h.assertTrue(VibraBlock.bubblingColumns(level, bath, surface).size() == 3, "Covered water excluded");
+            h.assertTrue(VibraBlock.bubblingColumns(level, bath, surface).size() == 8, "Covered water excluded");
             h.succeed();
         });
     }

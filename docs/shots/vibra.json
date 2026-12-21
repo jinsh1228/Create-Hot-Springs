@@ -41,11 +41,11 @@
     {
       "name": "vibra",
       "camera": [
-        14.8,
-        -58.9,
-        7.1,
-        154,
-        35
+        12.5,
+        -55.7,
+        3.3,
+        180,
+        83
       ],
       "wait": 60,
       "output": "docs/images/vibra.png",
