@@ -402,7 +402,7 @@ public final class ExtrasPonderScenes {
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)
-            .text("Follow the noren into the changing room. Nearby springs can supply different water to the outdoor baths and footbath.")
+            .text("Past the town changing rooms, try the sauna and cold plunge. Rest outside beside the open-air bath.")
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)

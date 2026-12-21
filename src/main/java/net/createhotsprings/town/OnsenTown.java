@@ -36,6 +36,19 @@ public final class OnsenTown extends Structure {
     private static final MapCodec<OnsenTown> CODEC = simpleCodec(OnsenTown::new);
     private static final Supplier<StructureType<OnsenTown>> TYPE = TYPES.register("onsen_town", () -> () -> CODEC);
 
+    public static final int TILE_COUNT = 6;
+    public static final int TILE_SIZE = 32;
+    public static final int TILE_HEIGHT = 36;
+    private static final int RADIUS = TILE_COUNT * TILE_SIZE / 2;
+
+    public static String tileName(int x, int z) {
+        return "onsen_town/" + x + "_" + z;
+    }
+
+    public static BlockPos tileOrigin(BlockPos center, int x, int z, Rotation rotation) {
+        return center.offset(new BlockPos(x * TILE_SIZE - RADIUS, -4, z * TILE_SIZE - RADIUS).rotate(rotation));
+    }
+
     private OnsenTown(StructureSettings settings) {
         super(settings);
     }
@@ -55,7 +68,7 @@ public final class OnsenTown extends Structure {
         int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
         int y = height(c, x, z);
         int sea = c.chunkGenerator().getSeaLevel();
-        if (y <= sea || y + 11 >= c.heightAccessor().getMaxBuildHeight() || y - 4 < c.heightAccessor().getMinBuildHeight()) {
+        if (y <= sea || y - 4 + TILE_HEIGHT > c.heightAccessor().getMaxBuildHeight() || y - 4 < c.heightAccessor().getMinBuildHeight()) {
             return Optional.empty();
         }
         // Mirror SpringSources.region without touching loaded chunks or saved data.
@@ -67,10 +80,11 @@ public final class OnsenTown extends Structure {
         if (source.isEmpty() || source.get().data().sourceKelvin() < 298.15f) {
             return Optional.empty();
         }
-        for (int dx = -28; dx <= 28; dx += 14) {
-            for (int dz = -28; dz <= 28; dz += 14) {
+        // Cover the complete footprint in every orientation, including its outer edges.
+        for (int dx = -RADIUS; dx <= RADIUS; dx += 16) {
+            for (int dz = -RADIUS; dz <= RADIUS; dz += 16) {
                 int h = height(c, x + dx, z + dz);
-                if (h <= sea || h < y - 3 || h > y + 5) {
+                if (h <= sea || h < y - 4 || h > y + 10) {
                     return Optional.empty();
                 }
             }
@@ -106,28 +120,7 @@ public final class OnsenTown extends Structure {
             return Optional.empty();
         }
         BlockPos center = new BlockPos(x, y, z);
-        Rotation rotation = null;
-        int first = c.random().nextInt(4);
-        for (int turn = 0; turn < 4; turn++) {
-            var candidate = Rotation.values()[(first + turn) % 4];
-            boolean clear = true;
-            for (int distance = 32; distance <= 48; distance += 4) {
-                var point = center.offset(new BlockPos(0, 0, -distance).rotate(candidate));
-                int h = height(c, point.getX(), point.getZ());
-                if (h < y - 3 || h > y + 6) {
-                    clear = false;
-                    break;
-                }
-            }
-            if (clear) {
-                rotation = candidate;
-                break;
-            }
-        }
-        if (rotation == null) {
-            return Optional.empty();
-        }
-        var orientation = rotation;
+        var orientation = Rotation.values()[c.random().nextInt(4)];
         var lines = new ArrayList<Long>();
         double ambient = BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
         for (int i = 0; i < 3; i++) {
@@ -136,13 +129,19 @@ public final class OnsenTown extends Structure {
             lines.add(TownPlan.equipment(water.sourceKelvin(), ambient));
         }
         return Optional.of(new GenerationStub(center, builder -> {
-            var origin = center.offset(new BlockPos(-28, -4, -48).rotate(orientation));
             var processors = Holder.direct(new StructureProcessorList(List.of(new TownPlan(lines))));
-            var element = StructurePoolElement.single("create_hot_springs:onsen_town", processors)
-                .apply(StructureTemplatePool.Projection.RIGID);
             var manager = c.structureTemplateManager();
-            builder.addPiece(new PoolElementStructurePiece(manager, element, origin, 4, orientation,
-                element.getBoundingBox(manager, origin, orientation), LiquidSettings.IGNORE_WATERLOGGING));
+            // Vanilla clips each pool element to the chunk being decorated. All coordinates
+            // use the same pivot and orientation, so neighboring tiles meet without overlap.
+            for (int tx = 0; tx < TILE_COUNT; tx++) {
+                for (int tz = 0; tz < TILE_COUNT; tz++) {
+                    var origin = tileOrigin(center, tx, tz, orientation);
+                    var element = StructurePoolElement.single(CreateHotSprings.MOD_ID + ":" + tileName(tx, tz), processors)
+                        .apply(StructureTemplatePool.Projection.RIGID);
+                    builder.addPiece(new PoolElementStructurePiece(manager, element, origin, 4, orientation,
+                        element.getBoundingBox(manager, origin, orientation), LiquidSettings.IGNORE_WATERLOGGING));
+                }
+            }
         }));
     }
 }

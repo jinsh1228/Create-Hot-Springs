@@ -742,7 +742,7 @@
   "create_hot_springs.ponder.furnishings.text_1": "番台を置くと、職に就いていない村人が番頭になれる。瓶入り牛乳を買ってみよう。",
   "create_hot_springs.ponder.furnishings.text_2": "のれんをくぐって脱衣籠に荷物を預け、風呂椅子を右クリックして座る。降りるときはスニーク。",
   "create_hot_springs.ponder.furnishings.text_3": "時計を右クリックすると時刻が分かる。鹿威しは隣に水を置くと音を立てる。",
-  "create_hot_springs.ponder.furnishings.text_4": "男女ののれんの先は脱衣所。周辺の泉質によっては露天風呂や足湯で別の泉質を楽しめる。",
+  "create_hot_springs.ponder.furnishings.text_4": "温泉街の大浴場では脱衣所の奥にサウナと水風呂がある。露天風呂の横で外気浴をしよう。",
   "block.create_hot_springs.men_noren": "男湯のれん",
   "block.create_hot_springs.women_noren": "女湯のれん",
   "block.create_hot_springs.yumori_basket": "湯守の採取籠",

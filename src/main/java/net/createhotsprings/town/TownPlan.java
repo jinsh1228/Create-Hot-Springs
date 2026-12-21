@@ -89,7 +89,7 @@ public final class TownPlan extends StructureProcessor {
         }
         if (tag.contains("town_intake")) {
             tag.putLong("town_supply", lines.get(2 * lane));
-            var receiver = new BlockPos(24 + lane * 4, 4, 41).subtract(original.pos()).rotate(settings.getRotation());
+            var receiver = BlockPos.of(tag.getLong("town_offset")).rotate(settings.getRotation());
             tag.putLong("town_offset", receiver.asLong());
         }
         return new StructureBlockInfo(current.pos(), current.state(), tag);

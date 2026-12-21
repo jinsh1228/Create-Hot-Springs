@@ -13,6 +13,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 
+import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWater;
@@ -28,6 +29,7 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.town.OnsenTown;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.client.Minecraft;
@@ -45,6 +47,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -617,7 +620,6 @@ public final class DocShots {
                 server.execute(() -> {
                     var world = server.overworld();
                     var manager = world.getStructureManager();
-                    var template = manager.get(net.createhotsprings.CreateHotSprings.id("onsen_town")).orElseThrow();
                     var lines = new java.util.ArrayList<Long>();
                     var sources = SpringSources.get(world);
                     var ambient = net.createhotsprings.bath.BathHygiene.ambientKelvin(world.getBiome(new BlockPos(8,-60,8)).value().getBaseTemperature());
@@ -628,8 +630,17 @@ public final class DocShots {
                     }
                     var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
                         .addProcessor(new net.createhotsprings.town.TownPlan(lines));
-                    var origin = new BlockPos(-20, -64, -40);
-                    template.placeInWorld(world, origin, origin, settings, world.random, 2);
+                    var center = new BlockPos(8, -60, 8);
+                    for (int tx = 0; tx < OnsenTown.TILE_COUNT; tx++) {
+                        for (int tz = 0; tz < OnsenTown.TILE_COUNT; tz++) {
+                            var origin = OnsenTown.tileOrigin(center, tx, tz,
+                                Rotation.NONE);
+                            var template = manager.get(CreateHotSprings.id(OnsenTown.tileName(tx, tz))).orElseThrow();
+                            if (!template.placeInWorld(world, origin, origin, settings, world.random, 2)) {
+                                LOG.warn("DOC SHOTS: town tile {}, {} had no blocks or entities", tx, tz);
+                            }
+                        }
+                    }
                 });
             }
             findPool(mc);
@@ -823,17 +834,23 @@ public final class DocShots {
                     var server = mc.getSingleplayerServer();
                     server.execute(() -> {
                         var world = server.overworld();
+                        for (int x : new int[]{-1, 13}) {
+                            var room = net.createhotsprings.sauna.SaunaRoom.survey(world, new BlockPos(x, -59, 70));
+                            LOG.info("DOC SHOTS: sauna {} leaky {} stoves {} thermometers {} target {}", x, room.leaky(),
+                                room.stoves().size(), room.thermometers().size(),
+                                net.createhotsprings.sauna.SaunaStoveBlockEntity.target(room, true));
+                        }
                         for (int x : new int[]{4, 8, 12}) {
                             for (int i : new int[]{-1, 0, 5, 6, 17, 29, 35}) {
-                                var at = new BlockPos(x, -53 - Math.max(0, i) / 6, i - 35);
+                                var at = new BlockPos(x, -53 - Math.max(0, i) / 6, i - 15);
                                 if (world.getBlockEntity(at) instanceof ChannelEntity channel) {
                                     LOG.info("DOC SHOTS: town line {} segment {} flow {} held {} K {} state {}",
                                         x, i, channel.flow(), channel.amount(), channel.kelvin(), channel.getBlockState());
                                 }
                             }
                         }
-                        for (int[] site : new int[][]{{4,-53,-39},{4,-60,1},{8,-60,1},{12,-60,1},
-                                {4,-60,7},{12,-60,7},{1,-60,9},{15,-60,9},{15,-60,4}}) {
+                        for (int[] site : new int[][]{{4,-53,-19},{4,-60,21},{8,-60,21},{12,-60,21},
+                                {-17,-60,79},{33,-60,79},{-17,-60,94},{33,-60,94},{15,-60,24}}) {
                             var at = new BlockPos(site[0], site[1], site[2]);
                             if (world.getBlockEntity(at) instanceof BathSpoutBlockEntity bath) {
                                 LOG.info("DOC SHOTS: town {} whole {} amount {} K {} ledger {}", at, bath.shape().whole(),

@@ -1,5 +1,6 @@
 package net.createhotsprings.gametest;
 
+import java.util.List;
 import java.util.Optional;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.spring.SpringArchetype;
@@ -7,6 +8,7 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.town.OnsenTown;
 import net.createhotsprings.town.TownSprings;
 import net.createhotsprings.town.TownPlan;
 import net.createhotsprings.town.Yumori;
@@ -24,6 +26,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -39,9 +42,46 @@ public class TownGameTests {
         var access = level.registryAccess();
         var id = CreateHotSprings.id("onsen_town");
         var manager = level.getStructureManager();
-        var template = manager.get(id).orElseThrow();
-        h.assertTrue(template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSBlocks.SPRING_VENT.get()).size() == 3,
-            "Three independent headwaters");
+        for (var floor : List.of(net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS,
+                net.minecraft.world.level.block.Blocks.SEA_LANTERN)) {
+            h.assertTrue(net.createhotsprings.bath.BathShape.wall(floor.defaultBlockState()), "Town bath floor must hold water");
+        }
+        int vents = 0;
+        int intakes = 0;
+        int saunaStoves = 0;
+        int chairs = 0;
+        var plan = new TownPlan(List.of(0L, 0L, 1L, 0L, 2L, 0L));
+        var size = new net.minecraft.core.Vec3i(32, 36, 32);
+        for (int tx = 0; tx < 6; tx++) {
+            for (int tz = 0; tz < 6; tz++) {
+                var template = manager.get(CreateHotSprings.id(OnsenTown.tileName(tx, tz))).orElseThrow();
+                h.assertTrue(template.getSize().equals(size), "Every tile has the fixed size");
+                saunaStoves += template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSBlocks.SAUNA_STOVE.get()).size();
+                chairs += template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSBlocks.REST_CHAIR.get()).size();
+                vents += template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSBlocks.SPRING_VENT.get()).size();
+                var origin = OnsenTown.tileOrigin(BlockPos.ZERO, tx, tz, Rotation.NONE);
+                for (var block : List.of(HSBlocks.SPRING_VENT.get(), HSBlocks.BATH_SPOUT.get())) {
+                    for (var info : template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block)) {
+                        if (info.nbt() == null || !info.nbt().contains("town_intake")) {
+                            continue;
+                        }
+                        intakes++;
+                        int lane = info.nbt().getInt("town_line");
+                        var receiver = new BlockPos(-4 + lane * 4, 0, 13);
+                        for (var rotation : Rotation.values()) {
+                            var settings = new StructurePlaceSettings().setRotation(rotation);
+                            var processed = plan.processBlock(level, origin, origin, info, info, settings);
+                            var offset = BlockPos.of(processed.nbt().getLong("town_offset"));
+                            var actual = origin.offset(info.pos()).rotate(rotation).offset(offset);
+                            h.assertTrue(actual.equals(receiver.rotate(rotation)), "Intake targets its rotated receiver across tiles");
+                            h.assertTrue(processed.nbt().getLong("town_supply") == lane, "Intake uses its assigned spring");
+                        }
+                    }
+                }
+            }
+        }
+        h.assertTrue(vents == 3 && intakes == 8, "Three sources, four baths and one footbath");
+        h.assertTrue(saunaStoves == 2 && chairs >= 8, "Both wings have a sauna and open-air seating");
         var town = access.registryOrThrow(Registries.STRUCTURE).getOrThrow(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, id));
         var flat = new FlatLevelSource(FlatLevelGeneratorSettings.getDefault(access.lookupOrThrow(Registries.BIOME),
             access.lookupOrThrow(Registries.STRUCTURE_SET), access.lookupOrThrow(Registries.PLACED_FEATURE)));
@@ -50,10 +90,28 @@ public class TownGameTests {
             var start = town.generate(access, flat, flat.getBiomeSource(), level.getChunkSource().randomState(),
                 manager, 42L, pos, 0, level, town.biomes()::contains);
             if (start.isValid()) {
-                var bounds = start.getPieces().getFirst().getBoundingBox();
-                h.assertTrue(bounds.getXSpan() * bounds.getZSpan() == 57 * 77
-                    && bounds.isInside(pos.getMiddleBlockPosition(-60)),
-                    "Rotated town must include its spring and intake lines");
+                var pieces = start.getPieces();
+                h.assertTrue(pieces.size() == 36, "Town has 36 pieces");
+                int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+                int maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+                int centerPieces = 0;
+                for (int a = 0; a < pieces.size(); a++) {
+                    var bounds = pieces.get(a).getBoundingBox();
+                    h.assertTrue(bounds.getXSpan() == 32 && bounds.getYSpan() == 36 && bounds.getZSpan() == 32,
+                        "Rotated tile dimensions");
+                    minX = Math.min(minX, bounds.minX());
+                    minZ = Math.min(minZ, bounds.minZ());
+                    maxX = Math.max(maxX, bounds.maxX());
+                    maxZ = Math.max(maxZ, bounds.maxZ());
+                    if (bounds.isInside(pos.getMiddleBlockPosition(-60))) {
+                        centerPieces++;
+                    }
+                    for (int b = 0; b < a; b++) {
+                        h.assertTrue(!bounds.intersects(pieces.get(b).getBoundingBox()), "Tiles must not overlap");
+                    }
+                }
+                h.assertTrue(maxX - minX + 1 == 192 && maxZ - minZ + 1 == 192 && centerPieces == 1,
+                    "Rotated town must cover the full footprint around its spring");
                 h.succeed();
                 return;
             }

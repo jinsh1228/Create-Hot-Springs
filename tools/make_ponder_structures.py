@@ -67,6 +67,8 @@ def furnishings():
         ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
         ("shishi_odoshi",7,1,7), ("bamboo_fence",7,1,3)]:
         s.block(x, y, 8-z, "create_hot_springs:"+name, facing="north", open="false")
+    s.block(1, 1, 5, "create_hot_springs:sauna_stove", facing="north", lit="false")
+    s.block(6, 1, 1, "create_hot_springs:rest_chair", facing="west")
     return s
 
 
