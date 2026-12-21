@@ -107,6 +107,22 @@ public final class SpringGenerator {
      * only fills chunks without a hot spring, so adding cold springs left every hot spring of a seed as it was. Whether a hot spring wells up
      * at the surface is a roll of its own too, so it changes nothing else about the spring.
      */
+    /** Keep the high-altitude siting roll independent of cooling during ascent. */
+    private static double bedTemperature(SpringRegion region, RegionSettings limits, double roll) {
+        double min = limits.minCelsius();
+        if ((region == SpringRegion.PEAKS || region == SpringRegion.STONY_PEAKS)
+                && min == 38 && limits.maxCelsius() == 98) {
+            min = 50;
+        }
+        return Mth.lerp(roll, min, limits.maxCelsius());
+    }
+
+    public static double bedCelsius(long seed, ChunkPos chunk, SpringRegion region, Settings settings) {
+        double bias = Math.pow(2, 1 - 2 * geothermal(seed, chunk));
+        var random = new XoroshiroRandomSource(hash(seed ^ VALUE_SALT, chunk));
+        return bedTemperature(region, settings.region(region), Math.pow(random.nextDouble(), bias));
+    }
+
     public static Optional<SpringSource> generate(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
         Settings settings) {
         var regionSettings = settings.region(region);
@@ -117,7 +133,14 @@ public final class SpringGenerator {
         var random = new XoroshiroRandomSource(hash(seed ^ VALUE_SALT, chunk));
         // A strong field pulls the temperature and the yield toward the top of their ranges, a weak one toward the bottom.
         double bias = Math.pow(2, 1 - 2 * geothermal);
-        double celsius = Mth.lerp(Math.pow(random.nextDouble(), bias), regionSettings.minCelsius(), regionSettings.maxCelsius());
+        double celsius = bedTemperature(region, regionSettings, Math.pow(random.nextDouble(), bias));
+        // Independent roll: leave the existing draws for yield, composition and exposure untouched.
+        double cooling = unit(hash(seed ^ 0x31A89ED45B70C621L, chunk));
+        double lower = Math.max(38.1, regionSettings.minCelsius());
+        double upper = Math.min(41.9, regionSettings.maxCelsius());
+        if (celsius >= 42 && cooling < .2 && lower <= upper) {
+            celsius = Mth.lerp(cooling * 5, lower, upper);
+        }
         int yield = MIN_YIELD + (int) Math.round(Math.pow(random.nextDouble(), bias) * (MAX_YIELD - MIN_YIELD));
         boolean artesian = random.nextDouble() < settings.artesianShare();
         var archetype = pick(region, random.nextInt(total(region)));

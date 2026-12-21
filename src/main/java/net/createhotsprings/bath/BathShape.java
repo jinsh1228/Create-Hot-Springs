@@ -3,7 +3,7 @@ package net.createhotsprings.bath;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.Map;
 import java.util.List;
 
@@ -26,7 +26,7 @@ import net.minecraft.world.phys.AABB;
 /**
  * The inside of a bath as its spout finds it: the open cells level with the spout, walled in by bath walls, down to a floor of bath walls or drains. Constructed baths have a uniform depth; natural pools may have terraces. The water stands in these cells; no fluid block is placed in the world.
  */
-public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths, boolean hinoki) {
+public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths, boolean hinoki, AABB bounds, List<Integer> layerAreas, int capacity) {
     public static final TagKey<Block> WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("bath_walls"));
     public static final TagKey<Block> HINOKI_WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("hinoki_walls"));
     public static final int MIN_SIZE = 2;
@@ -64,23 +64,29 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         this(problem, at, columns, depth, drains, columnDepths, false);
     }
 
+    public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains,
+            Map<Long, Integer> columnDepths, boolean hinoki) {
+        this(problem, at, columns, depth, drains, columnDepths, hinoki, null, null, 0);
+    }
+
     public BathShape {
         columns = List.copyOf(columns);
         drains = List.copyOf(drains);
-        columnDepths = Map.copyOf(columnDepths);
+        // The boxed Long hash (x XOR z) clusters almost all nearby lake columns.
+        columnDepths = columnDepths.isEmpty() ? Map.of()
+            : it.unimi.dsi.fastutil.longs.Long2IntMaps.unmodifiable(new Long2IntOpenHashMap(columnDepths));
+        bounds = measure(at, columns, depth);
+        layerAreas = measureLayers(columns, depth, columnDepths);
+        capacity = 0;
+        if (problem == Problem.WHOLE) {
+            for (int layer = 1; layer <= depth; layer++) {
+                capacity += layerAreas.get(layer) * MILLIBUCKETS_PER_CELL;
+            }
+        }
     }
 
     public boolean whole() {
         return problem == Problem.WHOLE;
-    }
-
-    /** Millibuckets the bath holds when full. */
-    public int capacity() {
-        if (!whole()) {
-            return 0;
-        }
-        int cells = columnDepths.isEmpty() ? columns.size() * depth : columnDepths.values().stream().mapToInt(Integer::intValue).sum();
-        return cells * MILLIBUCKETS_PER_CELL;
     }
 
     /** The y of the lowest water cells; the floor is the layer below. */
@@ -117,10 +123,9 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         if (columnDepths.isEmpty()) {
             return bottomY() + depth * Math.min(1.0, amount / (double) capacity());
         }
-        int[] areas = layerAreas();
         int remaining = amount;
         for (int layer = depth; layer >= 1; layer--) {
-            int volume = areas[layer] * MILLIBUCKETS_PER_CELL;
+            int volume = layerAreas.get(layer) * MILLIBUCKETS_PER_CELL;
             if (remaining <= volume) {
                 return bottomY() + depth - layer + remaining / (double) volume;
             }
@@ -135,15 +140,14 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             return 0;
         }
         double volume = 0;
-        int[] areas = layerAreas();
         for (int layer = depth; layer >= 1; layer--) {
             double height = Math.clamp(surface - (bottomY() + depth - layer), 0, 1);
-            volume += areas[layer] * height * MILLIBUCKETS_PER_CELL;
+            volume += layerAreas.get(layer) * height * MILLIBUCKETS_PER_CELL;
         }
         return (int) Math.round(volume);
     }
 
-    private int[] layerAreas() {
+    private static List<Integer> measureLayers(List<BlockPos> columns, int depth, Map<Long, Integer> columnDepths) {
         int[] areas = new int[depth + 1];
         if (columnDepths.isEmpty()) {
             areas[depth] = columns.size();
@@ -155,7 +159,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         for (int layer = depth - 1; layer >= 1; layer--) {
             areas[layer] += areas[layer + 1];
         }
-        return areas;
+        return java.util.Arrays.stream(areas).boxed().toList();
     }
 
     public boolean contains(int x, int z) {
@@ -176,7 +180,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     }
 
     /** The space the water may fill, and a little above it, where bathers are looked for. */
-    public AABB bounds() {
+    private static AABB measure(BlockPos at, List<BlockPos> columns, int depth) {
         if (columns.isEmpty()) {
             return new AABB(at);
         }
@@ -191,7 +195,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             maxZ = Math.max(maxZ, column.getZ());
         }
         int top = columns.getFirst().getY();
-        return new AABB(minX, bottomY(), minZ, maxX + 1, top + 2, maxZ + 1);
+        return new AABB(minX, top - depth + 1, minZ, maxX + 1, top + 2, maxZ + 1);
     }
 
     /** Whether a block may stand around or under the water. The spout and drains are bath walls too. */
@@ -298,7 +302,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             return failed(Problem.FLOOR, below.isAir() ? start.below(2) : start.below());
         }
 
-        Map<Long, Integer> depths = new HashMap<>();
+        var depths = new Long2IntOpenHashMap(columns.size());
         int maxDepth = depth;
         for (var column : columns) {
             int localDepth = depth;
@@ -364,7 +368,20 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     }
 
     private static boolean open(BlockState state, boolean natural) {
-        return state.isAir() || state.is(HSBlocks.HERB_BAG.get()) || natural && state.is(net.minecraft.world.level.block.Blocks.SNOW);
+        if (state.isAir() || state.is(HSBlocks.HERB_BAG.get())) {
+            return true;
+        }
+        if (!natural || state.hasBlockEntity()) {
+            return false;
+        }
+        // Submerged vegetation is part of the water volume, never a substitute for a sealed lake bed.
+        var block = state.getBlock();
+        return block == net.minecraft.world.level.block.Blocks.SNOW
+            || block == net.minecraft.world.level.block.Blocks.VINE
+            || block == net.minecraft.world.level.block.Blocks.GLOW_LICHEN
+            || block instanceof net.minecraft.world.level.block.BushBlock
+            || block instanceof net.minecraft.world.level.block.GrowingPlantBlock
+            || block == net.minecraft.world.level.block.Blocks.HANGING_ROOTS;
     }
 
     static boolean loaded(BlockGetter level, BlockPos pos) {
@@ -428,7 +445,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         for (long packed : tag.getLongArray("drains")) {
             drains.add(BlockPos.of(packed));
         }
-        Map<Long, Integer> depths = new HashMap<>();
+        var depths = new Long2IntOpenHashMap(columns.size());
         int[] savedDepths = tag.getIntArray("column_depths");
         if (savedDepths.length == columns.size()) {
             for (int i = 0; i < savedDepths.length; i++) {

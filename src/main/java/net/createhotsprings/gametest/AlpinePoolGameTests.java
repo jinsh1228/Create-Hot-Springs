@@ -63,6 +63,16 @@ public class AlpinePoolGameTests {
             "A broad alpine pool across many chunks");
         h.assertTrue(shape.columns().stream().map(ChunkPos::new).distinct().count() > 12, "Water spans more than twelve chunks");
         h.assertTrue(shape.contains(site.centre().getX(), site.centre().getZ()), "Bathers can stand at the centre");
+        var planted = new java.util.HashMap<>(first);
+        planted.put(site.centre(), Blocks.SHORT_GRASS.defaultBlockState());
+        planted.put(site.centre().below(), Blocks.VINE.defaultBlockState());
+        planted.put(site.centre().below(2), Blocks.GLOW_LICHEN.defaultBlockState());
+        var garden = BathShape.find(terrain(null, planted), site.vent(), Direction.EAST);
+        h.assertTrue(garden.whole() && garden.capacity() == shape.capacity(), "Submerged plants preserve lake volume");
+        for (int i = 1; i <= AlpinePool.MAX_DEPTH; i++) {
+            planted.put(site.centre().below(i), Blocks.AIR.defaultBlockState());
+        }
+        h.assertTrue(!BathShape.find(terrain(null, planted), site.vent(), Direction.EAST).whole(), "A real hole drains the lake");
         var shore = site.vent().east();
         h.assertTrue(shape.depthAt(shore) == 1 && shape.depthAt(site.centre()) >= 6, "The bed descends from the shore to the centre");
         int cells = shape.columns().stream().mapToInt(column -> site.depth(column.getX(), column.getZ())).sum();
@@ -149,6 +159,23 @@ public class AlpinePoolGameTests {
                         throw new UnsupportedOperationException(method.getName());
                 }
             });
+    }
+
+    @GameTest(template = "empty", batch = "spring_drag")
+    public static void resistanceStopsAtWaterline(GameTestHelper h) {
+        var p = new BlockPos(3, 2, 2);
+        var at = h.absolutePos(p);
+        var shape = new BathShape(BathShape.Problem.WHOLE, at.west(), java.util.List.of(at), 1, java.util.List.of());
+        var cow = h.spawn(net.minecraft.world.entity.EntityType.COW, p);
+        cow.setPos(at.getX() + .5, at.getY(), at.getZ() + .5);
+        cow.setDeltaMovement(1, 0, 0);
+        net.createhotsprings.bath.SpringDrag.apply(h.getLevel(), shape, 1000);
+        h.assertTrue(cow.getDeltaMovement().x < .7, "Resistance inside the lake");
+        cow.setPos(at.getX() + .5, at.getY() + 1, at.getZ() + .5);
+        cow.setDeltaMovement(1, 0, 0);
+        net.createhotsprings.bath.SpringDrag.apply(h.getLevel(), shape, 1000);
+        h.assertTrue(cow.getDeltaMovement().x == 1, "No drag above the water");
+        h.succeed();
     }
 
     private static void requireChunk(ChunkPos chunk, BlockPos pos) {

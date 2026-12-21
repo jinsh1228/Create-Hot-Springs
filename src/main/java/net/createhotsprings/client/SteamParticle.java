@@ -3,11 +3,10 @@ package net.createhotsprings.client;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.util.Mth;
 
 /** Soft vapour expands while rising and disperses into the local breeze. Uses standard scene lighting. */
-final class SteamParticle extends TextureSheetParticle {
+final class SteamParticle extends WaterParticle {
     private final float radius;
     private final float opacity;
     private final float spin;

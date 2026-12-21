@@ -73,6 +73,7 @@ public class SpringSourceGameTests {
     public static void eachRegionGivesSpringsAtItsRateAndInItsRanges(GameTestHelper h) {
         for (var region : SpringRegion.values()) {
             var settings = DEFAULTS.region(region);
+            int comfortable = 0;
             int samples = 20000;
             int found = 0;
             int cold = 0;
@@ -96,6 +97,9 @@ public class SpringSourceGameTests {
                     h.assertTrue(!spring.exposed(), "Only hot springs well up into a natural pool");
                 } else {
                     found++;
+                    if (celsius >= 38 && celsius < 42) {
+                        comfortable++;
+                    }
                     if (spring.exposed()) {
                         exposed++;
                     }
@@ -109,6 +113,10 @@ public class SpringSourceGameTests {
                     spring.archetype() + " is a " + spring.archetype().type() + " spring: " + classification.types() + " " + spring.data());
                 h.assertTrue((spring.fluid() == HSFluids.ACIDIC_HOT_SPRING_WATER) == (spring.data().ph() < SpringSource.ACIDIC_PH),
                     "Acidic water below pH 3: " + spring.data().ph());
+            }
+            if (region == SpringRegion.PEAKS) {
+                com.mojang.logging.LogUtils.getLogger().info("Comfortable peak springs: {} of {}", comfortable, found);
+                h.assertTrue(comfortable > found * .16 && comfortable < found * .24, "About a fifth of peak springs are comfortable");
             }
             double rate = found / (double) samples;
             h.assertTrue(Math.abs(rate - settings.chance()) <= settings.chance() * 0.15 + 0.001,

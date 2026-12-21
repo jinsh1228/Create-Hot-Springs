@@ -81,6 +81,7 @@ final class SteamLayer {
                 }
             }
         }
+        LakeSteam.localCloud(event);
         BUFFER.endBatch(QUADS);
         LakeSteam.finish();
     }

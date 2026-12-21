@@ -6,11 +6,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
 
 /** The server's falling stream ends at the pool surface. Droplets return to that same plane. */
-final class SprayParticle extends TextureSheetParticle {
+final class SprayParticle extends WaterParticle {
     private final double surface;
+    private static final float[] X = {1, .5f, -.5f, -1, -.5f, .5f, 1};
+    private static final float[] Z = {0, .8660254f, .8660254f, 0, -.8660254f, -.8660254f, 0};
 
     SprayParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites) {
         super(level, x, y, z);
@@ -54,12 +55,10 @@ final class SprayParticle extends TextureSheetParticle {
         float u = sprite.getU(10.5f / 16);
         float v = sprite.getV(2.5f / 16);
         for (int i = 0; i < 6; i++) {
-            float angle = i * Mth.TWO_PI / 6;
-            float next = (i + 1) * Mth.TWO_PI / 6;
-            float ax = r * Mth.cos(angle);
-            float az = r * Mth.sin(angle);
-            float bx = r * Mth.cos(next);
-            float bz = r * Mth.sin(next);
+            float ax = r * X[i];
+            float az = r * Z[i];
+            float bx = r * X[i + 1];
+            float bz = r * Z[i + 1];
             int shade = i == 1 ? 242 : 132 + 15 * i;
             int opacity = (int) (alpha * (i == 1 ? 250 : 164));
             out.addVertex(cx + ax, cy, cz + az).setUv(u, v).setColor(shade, 222, 248, opacity).setLight(light);

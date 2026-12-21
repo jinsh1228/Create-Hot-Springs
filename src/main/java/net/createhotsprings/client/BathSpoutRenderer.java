@@ -37,7 +37,17 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         float y = (float) (surface - origin.getY()) - 0.002f;
         var consumer = buffers.getBuffer(RenderType.translucent());
         var pose = poseStack.last();
+        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        var eye = camera.getPosition();
+        var look = camera.getLookVector();
+        boolean large = shape.columns().size() > 256 && spout.getLevel() == Minecraft.getInstance().level;
+        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (var column : shape.columns()) {
+            // Include a margin for the water extending into an adjacent gate.
+            if (large && (column.getX() + .5 - eye.x) * look.x() + (surface - eye.y) * look.y()
+                    + (column.getZ() + .5 - eye.z) * look.z() < -1.6) {
+                continue;
+            }
             // A bath cover lies on the water there.
             double depth = surface - (shape.columnDepths().isEmpty() ? shape.bottomY() : shape.bottomY(column));
             if (depth <= .002 || spout.covered(column)) {
@@ -48,11 +58,14 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             float z0 = column.getZ() - origin.getZ();
             float x1 = x0 + 1;
             float z1 = z0 + 1;
-            int packed = LevelRenderer.getLightColor(spout.getLevel(), column.atY((int) Math.floor(surface)));
+            int packed = LevelRenderer.getLightColor(spout.getLevel(), cursor.set(column.getX(), (int) Math.floor(surface), column.getZ()));
             // Extend the actual bath level to the rear of the board, even when it is closed.
             if (surface > column.getY() + .125) {
                 for (var side : Direction.Plane.HORIZONTAL) {
-                    var gate = column.relative(side);
+                    if (large && shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ())) {
+                        continue;
+                    }
+                    var gate = cursor.set(column).move(side);
                     var state = spout.getLevel().getBlockState(gate);
                     if (state.getBlock() instanceof ChannelBlock.Gate && state.getValue(ChannelBlock.FACING) == side) {
                         int dx = side.getStepX();

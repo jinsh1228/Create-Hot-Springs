@@ -17,19 +17,20 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public class HotSpringsClient {
     public HotSpringsClient(IEventBus modEventBus) {
         modEventBus.addListener(HotSpringsClient::fluids);
+        modEventBus.addListener(SlopeDebris::register);
         modEventBus.addListener(HotSpringsClient::setup);
         modEventBus.addListener(HotSpringsClient::renderers);
         modEventBus.addListener(HotSpringsClient::particles);
         modEventBus.addListener(SlopeModel::wrap);
+        net.createhotsprings.flow.ChannelEffects.distanceSquared = pos -> {
+            var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
+        };
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
-        NeoForge.EVENT_BUS.addListener(IndoorSteam::distance);
-        NeoForge.EVENT_BUS.addListener(IndoorSteam::tint);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
-        NeoForge.EVENT_BUS.addListener(PoolMist::colour);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
-        NeoForge.EVENT_BUS.addListener(PoolMist::distance);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);

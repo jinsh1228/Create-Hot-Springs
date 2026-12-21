@@ -33,6 +33,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     @Override
     public void render(ChannelEntity channel, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (!channel.covered() && channel.depositStage() == 0 && channel.amount() == 0 && channel.flow() == 0) {
+            return;
+        }
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         if (channel.covered()) {
             renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
@@ -436,13 +439,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     @Override
     public boolean shouldRenderOffScreen(ChannelEntity channel) {
-        return channel.flow() > 0 || channel.spillRate() > 0;
+        return channel.fall(0) > 0 || channel.fall(1) > 0 || channel.fall(2) > 0 || channel.spillRate() > 0;
     }
 
     @Override
     public AABB getRenderBoundingBox(ChannelEntity channel) {
         int drop = Math.max(0, Math.max(channel.fall(0), Math.max(channel.fall(1), channel.fall(2))));
-        return new AABB(channel.getBlockPos()).inflate(1, 0, 1).expandTowards(0, -Math.max(drop, channel.spillRate() > 0 ? 1 : 0), 0)
-            .expandTowards(0, channel.inletOffset(), 0);
+        var pos = channel.getBlockPos();
+        int pad = drop > 0 || channel.spillRate() > 0 ? 2 : 0;
+        return new AABB(pos.getX() - pad, pos.getY() - Math.max(drop, pad), pos.getZ() - pad,
+            pos.getX() + 1 + pad, pos.getY() + 1 + channel.inletOffset(), pos.getZ() + 1 + pad);
     }
 }
