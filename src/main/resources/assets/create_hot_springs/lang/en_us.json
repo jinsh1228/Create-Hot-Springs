@@ -250,7 +250,7 @@
   "create_hot_springs.ponder.bathing.text_2": "A therapeutic spring regenerates you as you soak. Getting out leaves the Afterglow, which slows hunger, and the effects of the spring types.",
   "create_hot_springs.ponder.bathing.text_3": "The longer the soak, the longer the effects, up to two minutes in the water.",
   "create_hot_springs.ponder.bathing.text_4": "38 to 42 °C is comfortable. Cooler water weakens the effects, and below 34 °C leaves no Afterglow. Hotter water overheats you sooner, and from 44 °C it scalds.",
-  "create_hot_springs.ponder.bathing.text_5": "Three minutes at a comfortable temperature overheats you: you slow down and feel dizzy. Get out and cool off.",
+  "create_hot_springs.ponder.bathing.text_5": "At 40 °C in a non-hypertonic bath, 6 min brings Slowness, Weakness and Mining Fatigue. Nausea starts at 9 min. At 12 min you lose half a heart every 2 seconds. Get out to stop the damage.",
   "create_hot_springs.ponder.bathing.text_6": "Post the analysis sheet of the bath's spring on the spout and goggles name the spring type. A Display Link shows the temperature, type and water.",
   "create_hot_springs.ponder.bath_boiler.header": "Heating a bath with a boiler",
   "create_hot_springs.ponder.bath_boiler.text_1": "With Create, a boiler heats the bath. The block under the spout is a wall block, and two blocks under the spout stands a fluid tank.",

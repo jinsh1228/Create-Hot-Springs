@@ -74,7 +74,9 @@ public final class Drinking {
         var types = classification.types();
         if (types.stream().anyMatch(STOMACH::contains)) {
             player.removeEffect(MobEffects.HUNGER);
-            player.removeEffect(MobEffects.CONFUSION);
+            if (!Bathing.isSoakDebuff(player, MobEffects.CONFUSION)) {
+                player.removeEffect(MobEffects.CONFUSION);
+            }
             float saturation = STOMACH_SATURATION * (types.contains(SpringType.CARBON_DIOXIDE) ? 2 : 1);
             player.getFoodData().eat((int) Math.round(STOMACH_FOOD * care), (float) (saturation * care));
         }

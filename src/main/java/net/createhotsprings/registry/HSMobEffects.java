@@ -24,9 +24,7 @@ public final class HSMobEffects {
     public static final DeferredHolder<MobEffect, MobEffect> REFRESHED = EFFECTS.register("refreshed",
         () -> new BathEffect(BathEffect.Kind.REFRESHED, MobEffectCategory.BENEFICIAL, 0x7CD6E0));
     public static final DeferredHolder<MobEffect, MobEffect> OVERHEATED = EFFECTS.register("overheated",
-        () -> new BathEffect(BathEffect.Kind.OVERHEATED, MobEffectCategory.HARMFUL, 0xD84A6A)
-            .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.overheated"), -0.15,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        () -> new BathEffect(BathEffect.Kind.OVERHEATED, MobEffectCategory.HARMFUL, 0xD84A6A));
 
     /** Lightness, from drinking water of the metabolism spring types: a little faster on foot. */
     public static final DeferredHolder<MobEffect, MobEffect> LIGHTNESS = EFFECTS.register("lightness",

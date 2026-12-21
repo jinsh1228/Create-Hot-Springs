@@ -62,6 +62,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
+| `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
 | `docs/shots/ventilation.json` ・ `docs/shots/ventilation-ponder.json` | 密閉した浴室、換気扇の設置後、換気扇のPonder（Createあり） |
 | `docs/shots/timber.json` | 杉と檜で組んだ浴槽、木口と踏み段、苗木の比較、板材と原木を並べた見本、苗木から開くPonder（Createあり） |
 | `docs/shots/hinoki.json` | 檜風呂の全景、湯口の判定、幸運、Ponder（Createあり） |

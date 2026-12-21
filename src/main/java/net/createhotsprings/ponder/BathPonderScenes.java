@@ -206,10 +206,10 @@ public final class BathPonderScenes {
             .text("38 to 42 °C is comfortable. Cooler water weakens the effects, and below 34 °C leaves no Afterglow. Hotter water overheats you sooner, and from 44 °C it scalds.")
             .independent(20).attachKeyFrame();
         scene.idle(150);
-        scene.overlay().showText(110)
-            .text("Three minutes at a comfortable temperature overheats you: you slow down and feel dizzy. Get out and cool off.")
-            .independent(20);
-        scene.idle(120);
+        scene.overlay().showText(200)
+            .text("At 40 °C in a non-hypertonic bath, 6 min brings Slowness, Weakness and Mining Fatigue. Nausea starts at 9 min. At 12 min you lose half a heart every 2 seconds. Get out to stop the damage.")
+            .independent(20).attachKeyFrame();
+        scene.idle(210);
         scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 60).rightClick()
             .withItem(new ItemStack(HSItems.ANALYSIS_SHEET.get()));
         scene.overlay().showText(130)

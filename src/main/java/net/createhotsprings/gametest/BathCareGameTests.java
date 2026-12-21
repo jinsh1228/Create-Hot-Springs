@@ -289,9 +289,12 @@ public class BathCareGameTests {
         washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 2000));
         washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 2000));
         washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.CONFUSION, 2000));
+        washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2000));
+        washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DIG_SLOWDOWN, 2000));
         washed.addEffect(new net.minecraft.world.effect.MobEffectInstance(HSMobEffects.OVERHEATED, 2000));
         Bathing.soak(washed, Bathing.Conditions.of(good), 20, now);
-        h.assertTrue(!washed.hasEffect(MobEffects.POISON) && !washed.hasEffect(MobEffects.WEAKNESS) && !washed.hasEffect(MobEffects.CONFUSION),
+        h.assertTrue(!washed.hasEffect(MobEffects.POISON) && !washed.hasEffect(MobEffects.WEAKNESS) && !washed.hasEffect(MobEffects.CONFUSION)
+            && !washed.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && !washed.hasEffect(MobEffects.DIG_SLOWDOWN),
             "Getting into a clean bath washes the harmful effects away");
         h.assertTrue(washed.hasEffect(HSMobEffects.OVERHEATED), "but not the overheating");
         Player flushed = h.makeMockPlayer(GameType.SURVIVAL);

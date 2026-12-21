@@ -42,12 +42,14 @@ public final class Bathing {
     /** Hunger runs at this share during the afterglow. */
     public static final double AFTERGLOW_HUNGER = 0.75;
     /** Ticks at a comfortable temperature before a bather overheats. */
-    public static final int OVERHEAT_TICKS = 3600;
+    public static final int OVERHEAT_TICKS = 7200;
+    /** Elapsed ticks between damage pulses at overheating III. */
+    public static final int OVERHEAT_DAMAGE_INTERVAL = 40;
     /** Hypertonic water overheats sooner. */
     public static final double HYPERTONIC_OVERHEAT = 0.75;
     /** Acidic and sulfur water roughens the skin after this long. */
     public static final int ROUGH_SKIN_TICKS = 2400;
-    /** Player data: the game time until which nausea and weakness come from soaking too long. */
+    /** Player data: the game time until which long-soak debuffs are protected from cleansing. */
     private static final String SOAK_DEBUFF = "chs_soak_debuff";
     /** Only spring water flowing through untreated (源泉かけ流し) makes the effects last this much longer. */
     public static final double SOURCE_FLOWING = 1.25;
@@ -225,6 +227,10 @@ public final class Bathing {
         private long lastSoak = Long.MIN_VALUE;
         private Conditions conditions = Conditions.NONE;
         private float lastExhaustion;
+        private int overheatStage;
+        /** Tracks regeneration actually granted by this soak so III can stop it immediately. */
+        private MobEffectInstance bathRegeneration;
+        private int bathRegenerationAmplifier;
 
         public int soakTicks() {
             return soakTicks;
@@ -251,6 +257,8 @@ public final class Bathing {
             soakTicks = 0;
             lastSoak = Long.MIN_VALUE;
             conditions = Conditions.NONE;
+            overheatStage = 0;
+            bathRegeneration = null;
         }
     }
 
@@ -284,7 +292,7 @@ public final class Bathing {
         state.lastSoak = now;
         state.conditions = conditions;
         state.full |= !foot;
-        whileIn(player, conditions, before, state.soakTicks, foot);
+        whileIn(player, state, conditions, before, state.soakTicks, foot);
     }
 
     /**
@@ -325,12 +333,11 @@ public final class Bathing {
         }
         if (!foot) {
             // Getting into the water of a bath washes every harmful effect away.
-            // The debuffs a long soak itself causes (overheating, rough skin and their nausea and weakness) are not washed away.
-            boolean own = player.level().getGameTime() < player.getPersistentData().getLong(SOAK_DEBUFF);
+            // The debuffs a long soak itself causes are not washed away.
             for (var effect : List.copyOf(player.getActiveEffects())) {
                 var type = effect.getEffect();
                 if (type.value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL && !type.equals(HSMobEffects.OVERHEATED)
-                        && !(own && (type.equals(MobEffects.CONFUSION) || type.equals(MobEffects.WEAKNESS)))) {
+                        && !isSoakDebuff(player, type)) {
                     player.removeEffect(effect.getEffect());
                 }
             }
@@ -343,34 +350,81 @@ public final class Bathing {
         }
     }
 
-    private static void whileIn(Player player, Conditions conditions, int before, int soaked, boolean foot) {
+    /** Whether cleansing by a bath or drinking should leave a long-soak debuff in place. */
+    static boolean isSoakDebuff(Player player, Holder<MobEffect> effect) {
+        return player.level().getGameTime() < player.getPersistentData().getLong(SOAK_DEBUFF)
+            && (effect.equals(MobEffects.CONFUSION) || effect.equals(MobEffects.WEAKNESS)
+                || effect.equals(MobEffects.MOVEMENT_SLOWDOWN) || effect.equals(MobEffects.DIG_SLOWDOWN));
+    }
+
+    private static void protectSoakDebuffs(Player player, int ticks) {
+        var data = player.getPersistentData();
+        data.putLong(SOAK_DEBUFF, Math.max(data.getLong(SOAK_DEBUFF), player.level().getGameTime() + ticks));
+    }
+
+    private static void whileIn(Player player, State state, Conditions conditions, int before, int soaked, boolean foot) {
         var band = conditions.band();
         if (conditions.rotten()) {
             rot(player);
         }
+        float scaldDamage = 0;
         if (band == Band.TOO_HOT && crossed(before, soaked, 60)) {
-            player.hurt(scald(player), 1);
+            scaldDamage = 1;
         } else if (band == Band.SCALDING && crossed(before, soaked, 20)) {
-            player.hurt(scald(player), scaldDamage(conditions.kelvin()));
+            scaldDamage = scaldDamage(conditions.kelvin());
         }
         if (foot) {
+            state.overheatStage = 0;
+            if (scaldDamage > 0) {
+                player.hurt(scald(player), scaldDamage);
+            }
             return;
         }
-        if (conditions.healing() && band != Band.COOL) {
+
+        double delay = conditions.overheatTicks();
+        double third = delay * 2;
+        int stage = soaked >= third ? 3 : soaked >= delay * 1.5 ? 2 : soaked >= delay ? 1 : 0;
+        if (stage == 3) {
+            var regeneration = player.getEffect(MobEffects.REGENERATION);
+            if (regeneration != null && regeneration == state.bathRegeneration
+                    && regeneration.getAmplifier() == state.bathRegenerationAmplifier
+                    && !regeneration.isInfiniteDuration() && regeneration.getDuration() <= 200) {
+                player.removeEffect(MobEffects.REGENERATION);
+            }
+            state.bathRegeneration = null;
+        } else if (conditions.healing() && band != Band.COOL) {
             // Regeneration heals each time its time left reaches a multiple of 50 ticks; topped up only when low so that it keeps that pace.
-            refresh(player, MobEffects.REGENERATION, 200, conditions.has(SpringType.SULFATE) ? 1 : 0, 60);
+            int amplifier = conditions.has(SpringType.SULFATE) ? 1 : 0;
+            if (refresh(player, MobEffects.REGENERATION, 200, amplifier, 60)) {
+                state.bathRegeneration = player.getEffect(MobEffects.REGENERATION);
+                state.bathRegenerationAmplifier = amplifier;
+            }
         }
         if (conditions.has(SpringType.ACIDIC)) {
             player.removeEffect(MobEffects.POISON);
         }
-        if (soaked > conditions.overheatTicks()) {
-            refresh(player, HSMobEffects.OVERHEATED, 600, 0, 200);
-            refresh(player, MobEffects.CONFUSION, 200, 0, 100);
-            player.getPersistentData().putLong(SOAK_DEBUFF, player.level().getGameTime() + 700);
+        if (stage > 0) {
+            refresh(player, HSMobEffects.OVERHEATED, 600, stage - 1, 200);
+            refresh(player, MobEffects.MOVEMENT_SLOWDOWN, 200, 0, 100);
+            refresh(player, MobEffects.WEAKNESS, 200, 0, 100);
+            refresh(player, MobEffects.DIG_SLOWDOWN, 200, 0, 100);
+            if (stage >= 2) {
+                refresh(player, MobEffects.CONFUSION, 200, 0, 100);
+            }
+            protectSoakDebuffs(player, 700);
         }
         if ((conditions.has(SpringType.ACIDIC) || conditions.has(SpringType.SULFUR)) && soaked > ROUGH_SKIN_TICKS) {
             refresh(player, MobEffects.WEAKNESS, 200, 0, 100);
-            player.getPersistentData().putLong(SOAK_DEBUFF, player.level().getGameTime() + 300);
+            protectSoakDebuffs(player, 300);
+        }
+        // The first pulse is at the III threshold, then every 40 elapsed soak ticks. Floor keeps fractional thresholds and sampling aligned.
+        boolean overheatDamage = stage == 3 && (state.overheatStage != 3
+            || Math.floor((soaked - third) / OVERHEAT_DAMAGE_INTERVAL) > Math.floor((before - third) / OVERHEAT_DAMAGE_INTERVAL));
+        state.overheatStage = stage;
+        if (scaldDamage > 0) {
+            player.hurt(scald(player), scaldDamage + (overheatDamage ? 1 : 0));
+        } else if (overheatDamage) {
+            player.hurt(player.damageSources().generic(), 1);
         }
     }
 
@@ -453,11 +507,12 @@ public final class Bathing {
         player.addEffect(new MobEffectInstance(effect, ticks, amplifier));
     }
 
-    private static void refresh(LivingEntity entity, Holder<MobEffect> effect, int ticks, int amplifier, int below) {
+    private static boolean refresh(LivingEntity entity, Holder<MobEffect> effect, int ticks, int amplifier, int below) {
         var current = entity.getEffect(effect);
         if (current == null || current.getAmplifier() < amplifier || current.getDuration() <= below) {
-            entity.addEffect(new MobEffectInstance(effect, ticks, amplifier, true, true));
+            return entity.addEffect(new MobEffectInstance(effect, ticks, amplifier, true, true));
         }
+        return false;
     }
 
     private static boolean crossed(int before, int after, int every) {

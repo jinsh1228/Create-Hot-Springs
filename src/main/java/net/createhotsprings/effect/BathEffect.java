@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * The effects a bath leaves on a bather. Each works every tick while it lasts: the afterglow slows hunger, warmth keeps the cold off and
- * the cool of a hydrogen carbonate spring puts out fire sooner. Overheating only slows its bearer, through its attribute.
+ * the cool of a hydrogen carbonate spring puts out fire sooner. Overheating marks the stage of a long soak.
  */
 public class BathEffect extends MobEffect {
     public enum Kind {

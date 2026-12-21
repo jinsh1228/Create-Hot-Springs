@@ -1,6 +1,7 @@
 package net.createhotsprings.gametest;
 
 import java.util.Map;
+import java.util.Set;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathFilterBlock;
@@ -365,6 +366,12 @@ public class BathExtrasGameTests {
         Drinking.drink(stomach, carbonDioxide(h), null);
         h.assertTrue(stomach.getFoodData().getFoodLevel() == 10 + Drinking.STOMACH_FOOD, "Carbon dioxide water fills the stomach");
         h.assertTrue(!stomach.hasEffect(MobEffects.HUNGER), "and settles it");
+        var comfortable = new Bathing.Conditions(313.15, false, Set.of(), Map.of(), false, false,
+            BathHygiene.Quality.FRESH, 0, false);
+        Bathing.soak(stomach, comfortable, 10800, h.getLevel().getGameTime());
+        Bathing.getOut(stomach);
+        Drinking.drink(stomach, carbonDioxide(h), null);
+        h.assertTrue(stomach.hasEffect(MobEffects.CONFUSION), "Drinking cannot cleanse nausea from overheating II");
 
         Player light = h.makeMockPlayer(GameType.SURVIVAL);
         Drinking.drink(light, sulfur(h), null);
@@ -454,11 +461,14 @@ public class BathExtrasGameTests {
             long now = h.getLevel().getGameTime();
             Bathing.soak(player, conditions, BathSpoutBlockEntity.SOAK_INTERVAL, now, true);
             h.assertTrue(!player.hasEffect(MobEffects.REGENERATION), "A foot bath does not regenerate");
-            Bathing.soak(player, conditions, 6000, now + BathSpoutBlockEntity.SOAK_INTERVAL, true);
-            h.assertTrue(!player.hasEffect(HSMobEffects.OVERHEATED), "nor overheat, however long");
+            float health = player.getHealth();
+            Bathing.soak(player, conditions, 30000, now + BathSpoutBlockEntity.SOAK_INTERVAL, true);
+            h.assertTrue(!player.hasEffect(HSMobEffects.OVERHEATED) && !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+                && !player.hasEffect(MobEffects.WEAKNESS) && !player.hasEffect(MobEffects.DIG_SLOWDOWN)
+                && !player.hasEffect(MobEffects.CONFUSION) && player.getHealth() == health, "nor overheat, however long");
             Bathing.getOut(player);
             Player bather = h.makeMockPlayer(GameType.SURVIVAL);
-            Bathing.soak(bather, conditions, 6000, now, false);
+            Bathing.soak(bather, conditions, Bathing.FULL_SOAK, now, false);
             Bathing.getOut(bather);
             var afterglow = player.getEffect(HSMobEffects.AFTERGLOW);
             int full = bather.getEffect(HSMobEffects.AFTERGLOW).getDuration();

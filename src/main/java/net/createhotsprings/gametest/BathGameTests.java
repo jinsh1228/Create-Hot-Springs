@@ -27,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -299,16 +300,131 @@ public class BathGameTests {
 
                 var comfortable = new Bathing.Conditions(313.15, false, Set.of(), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
                 Player bather = h.makeMockPlayer(GameType.SURVIVAL);
-                Bathing.soak(bather, comfortable, Bathing.OVERHEAT_TICKS, now);
-                h.assertTrue(!bather.hasEffect(HSMobEffects.OVERHEATED), "Not yet overheated at three minutes");
-                Bathing.soak(bather, comfortable, BathSpoutBlockEntity.SOAK_INTERVAL, now + BathSpoutBlockEntity.SOAK_INTERVAL);
-                h.assertTrue(bather.hasEffect(HSMobEffects.OVERHEATED), "Overheated after three minutes at 40 °C");
+                Bathing.soak(bather, comfortable, Bathing.OVERHEAT_TICKS - 1, now);
+                h.assertTrue(!bather.hasEffect(HSMobEffects.OVERHEATED), "Not yet overheated before six minutes");
+                Bathing.soak(bather, comfortable, 1, now + 1);
+                h.assertTrue(bather.hasEffect(HSMobEffects.OVERHEATED), "Overheated at six minutes at 40 °C");
                 var cool = new Bathing.Conditions(305.15, false, Set.of(), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
                 Player cold = h.makeMockPlayer(GameType.SURVIVAL);
                 Bathing.soak(cold, cool, Bathing.OVERHEAT_TICKS * 4, now);
                 h.assertTrue(!cold.hasEffect(HSMobEffects.OVERHEATED), "Cool water never overheats");
             })
             .thenSucceed();
+    }
+
+    @GameTest(template = "empty", batch = "bath_overheat")
+    public static void overheatingStagesAtInclusiveBoundaries(GameTestHelper h) {
+        var conditions = new Bathing.Conditions(313.15, true, Set.of(SpringType.SULFATE), Map.of(), false, false,
+            BathHygiene.Quality.FRESH, 0, false);
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        long now = h.getLevel().getGameTime();
+        float health = player.getHealth();
+        double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        h.assertTrue(conditions.overheatTicks() == 7200, "Comfortable water takes six minutes to overheat");
+        Bathing.soak(player, conditions, 7199, now);
+        h.assertTrue(!player.hasEffect(HSMobEffects.OVERHEATED) && !player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
+            && !player.hasEffect(MobEffects.WEAKNESS) && !player.hasEffect(MobEffects.DIG_SLOWDOWN) && !player.hasEffect(MobEffects.CONFUSION),
+            "No overheating effects one tick before I");
+        Bathing.soak(player, conditions, 1, ++now);
+        assertOverheatStage(h, player, 1);
+        h.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed * 0.85) < 0.0001,
+            "Only vanilla Slowness I reduces movement speed");
+        Bathing.soak(player, conditions, 3599, ++now);
+        assertOverheatStage(h, player, 1);
+        Bathing.soak(player, conditions, 1, ++now);
+        assertOverheatStage(h, player, 2);
+        Bathing.soak(player, conditions, 3599, ++now);
+        assertOverheatStage(h, player, 2);
+        h.assertTrue(player.getHealth() == health && player.getEffect(MobEffects.REGENERATION).getAmplifier() == 1,
+            "No overheating damage before III, and sulfate still regenerates at II");
+        Bathing.soak(player, conditions, 1, ++now);
+        assertOverheatStage(h, player, 3);
+        h.assertTrue(player.getHealth() == health - 1 && !player.hasEffect(MobEffects.REGENERATION),
+            "III starts with one damage and ends bath regeneration");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "bath_overheat")
+    public static void overheatingDamageCrossesElapsedSamplesAndStopsOnExit(GameTestHelper h) {
+        var conditions = new Bathing.Conditions(313.15, true, Set.of(SpringType.ACIDIC, SpringType.SULFATE), Map.of(), false, false,
+            BathHygiene.Quality.FRESH, 0, false);
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        float health = player.getHealth();
+        long now = h.getLevel().getGameTime();
+        Bathing.soak(player, conditions, 14395, now);
+        h.assertTrue(player.getHealth() == health, "No damage at the sample just before III");
+        for (int tick = 10; tick <= 90; tick += 10) {
+            // The mock is not world-ticked between these simulated samples.
+            player.invulnerableTime = 0;
+            Bathing.soak(player, conditions, 10, now + tick);
+            h.assertTrue(player.getHealth() == health - (tick - 10) / 40 - 1,
+                "III damage at elapsed samples crossing 14400, 14440 and 14480: " + tick);
+            h.assertTrue(!player.hasEffect(MobEffects.REGENERATION), "No bath regeneration during III");
+        }
+        h.assertTrue(player.getPersistentData().getLong("chs_soak_debuff") == player.level().getGameTime() + 700,
+            "Rough skin cannot shorten overheating protection");
+        Bathing.getOut(player);
+        assertOverheatStage(h, player, 3);
+        float after = player.getHealth();
+        player.invulnerableTime = 0;
+        Bathing.soak(player, conditions, 10, now + 100);
+        assertOverheatStage(h, player, 3);
+        h.assertTrue(player.getHealth() == after, "A new soak cannot cleanse the debuffs or deal III damage from the previous soak");
+        Bathing.getOut(player);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "bath_overheat")
+    public static void overheatingKeepsTemperatureAndTonicityScales(GameTestHelper h) {
+        double[] temperatures = { 305.15, 309.15, 313.15, 316.15, 319.15, 323.15 };
+        double[] delays = { Double.POSITIVE_INFINITY, 14400, 7200, 3600, 1800, 1800 };
+        for (int i = 0; i < temperatures.length; i++) {
+            for (boolean hypertonic : new boolean[] { false, true }) {
+                var conditions = new Bathing.Conditions(temperatures[i], false, Set.of(), Map.of(), hypertonic, false,
+                    BathHygiene.Quality.FRESH, 0, false);
+                h.assertTrue(conditions.overheatTicks() == delays[i] * (hypertonic ? 0.75 : 1), "Overheat delay for band " + i);
+                if (i == 0) {
+                    continue;
+                }
+                Player player = h.makeMockPlayer(GameType.SURVIVAL);
+                long now = h.getLevel().getGameTime();
+                int first = (int) Math.ceil(conditions.overheatTicks());
+                int second = (int) Math.ceil(conditions.overheatTicks() * 1.5);
+                int third = (int) Math.ceil(conditions.overheatTicks() * 2);
+                Bathing.soak(player, conditions, first - 1, now);
+                h.assertTrue(!player.hasEffect(HSMobEffects.OVERHEATED), "Just before I for band " + i);
+                Bathing.soak(player, conditions, 1, ++now);
+                assertOverheatStage(h, player, 1);
+                Bathing.soak(player, conditions, second - first - 1, ++now);
+                assertOverheatStage(h, player, 1);
+                Bathing.soak(player, conditions, 1, ++now);
+                assertOverheatStage(h, player, 2);
+                Bathing.soak(player, conditions, third - second - 1, ++now);
+                assertOverheatStage(h, player, 2);
+                Bathing.soak(player, conditions, 1, ++now);
+                assertOverheatStage(h, player, 3);
+            }
+        }
+        var hypertonicHot = new Bathing.Conditions(319.15, false, Set.of(), Map.of(), true, false,
+            BathHygiene.Quality.FRESH, 0, false);
+        Player sampled = h.makeMockPlayer(GameType.SURVIVAL);
+        long now = h.getLevel().getGameTime();
+        Bathing.soak(sampled, hypertonicHot, 2020, now);
+        assertOverheatStage(h, sampled, 1);
+        Bathing.soak(sampled, hypertonicHot, 10, now + 10);
+        assertOverheatStage(h, sampled, 2);
+        h.succeed();
+    }
+
+    private static void assertOverheatStage(GameTestHelper h, Player player, int stage) {
+        var marker = player.getEffect(HSMobEffects.OVERHEATED);
+        h.assertTrue(marker != null && marker.getAmplifier() == stage - 1, "Overheating marker level " + stage);
+        for (var effect : List.of(MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.DIG_SLOWDOWN)) {
+            var active = player.getEffect(effect);
+            h.assertTrue(active != null && active.getAmplifier() == 0, "Vanilla level I debuff " + effect + " at stage " + stage);
+        }
+        var nausea = player.getEffect(MobEffects.CONFUSION);
+        h.assertTrue(stage == 1 ? nausea == null : nausea != null && nausea.getAmplifier() == 0, "Nausea from stage II onwards");
     }
 
     @GameTest(template = "empty", batch = "standalone_well", timeoutTicks = 120)
