@@ -55,6 +55,26 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
         return drop == 0 ? null : new Landing(pos.above(), drop - 1, true, slope);
     }
 
+    /**
+     * The world height a stream lands on: the water of a bath it falls into, or the top of the ground under an open drop.
+     * NaN where the landing is something else (a trough, a spout), whose own height the drawing knows.
+     */
+    float surface(ServerLevel server) {
+        if (open) {
+            var pool = basin(server, pos, false);
+            if (pool != null && pool.shape().whole()) {
+                return (float) pool.shape().surface(pool.water().amount());
+            }
+            var ground = pos.below();
+            var shape = server.getBlockState(ground).getCollisionShape(server, ground);
+            return ground.getY() + (shape.isEmpty() ? 0 : (float) shape.max(net.minecraft.core.Direction.Axis.Y)) + .02f;
+        }
+        if (server.getBlockEntity(pos) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
+            return (float) bath.shape().surface(bath.water().amount());
+        }
+        return Float.NaN;
+    }
+
     int receive(ServerLevel level, Direction direction, FluidStack stack, int grade) {
         if (open) {
             var pool = drop == 0 ? find(level, pos, true) : basin(level, pos, true);

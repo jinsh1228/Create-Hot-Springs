@@ -63,7 +63,7 @@ public class ShowerSpoutGameTests {
         h.runAfterDelay(30, () -> {
             // One pig where the arc lands, standing on what it lands on; the other well away from it.
             h.assertTrue(spout.flow() > 0, "The stream runs");
-            double reach = NozzleEntity.reach(spout.flow(), h.absolutePos(new BlockPos(3, 3, 2)).getY() + .42 - spout.bottom());
+            double reach = NozzleEntity.reach(spout.flow(), h.absolutePos(new BlockPos(3, 3, 2)).getY() + .22 - spout.bottom());
             double y = spout.bottom() - h.absolutePos(BlockPos.ZERO).getY();
             pigs[0] = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new net.minecraft.world.phys.Vec3(4 + reach, y, 2.5));
             pigs[1] = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new net.minecraft.world.phys.Vec3(11.5, y, 2.5));
@@ -94,7 +94,7 @@ public class ShowerSpoutGameTests {
 
     @GameTest(template = "empty", batch = "shower_spout")
     public static void theShapeTurnsWithTheSpoutAndMeetsItsBack(GameTestHelper h) {
-        // The plate on the back touches the block face the spout is set against; the mouth stays inside the block.
+        // The plate on the back touches the block face the spout is set against; the channel sits on the floor of the block.
         var expectedBack = new java.util.EnumMap<Direction, Direction>(Direction.class);
         expectedBack.put(Direction.NORTH, Direction.SOUTH);
         expectedBack.put(Direction.EAST, Direction.WEST);
@@ -110,7 +110,7 @@ public class ShowerSpoutGameTests {
                 default -> bounds.minX == 0;
             };
             h.assertTrue(touches, "A spout facing " + entry.getKey() + " touches its " + back + " face: " + bounds);
-            h.assertTrue(bounds.minY > 0 && bounds.maxY < 1, "and floats clear of the floor and ceiling: " + bounds);
+            h.assertTrue(bounds.minY == 0 && bounds.maxY < 1, "and sits at the floor like a flume, open above: " + bounds);
         }
         h.succeed();
     }

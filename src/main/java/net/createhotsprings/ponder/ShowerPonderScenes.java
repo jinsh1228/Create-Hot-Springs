@@ -36,14 +36,14 @@ public final class ShowerPonderScenes {
         scene.idle(10);
         scene.world().showSection(util.select().position(FLUME_SPOUT), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(100).text("Set a Waterfall Spout against the end of a flume. It is a straight wooden pipe that points away from the flume and is open at the front.")
+        scene.overlay().showText(100).text("Set a Waterfall Spout against the end of a flume. It is a narrow open-topped wooden channel that points away from the flume, cut off square at the front.")
             .pointAt(util.vector().centerOf(FLUME_SPOUT)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
 
         scene.world().modifyBlockEntity(new BlockPos(3, 4, 7), ChannelEntity.class, part -> part.preview(318, 15, 0, -1, -1));
         scene.world().modifyBlockEntity(new BlockPos(3, 4, 6), ChannelEntity.class, part -> part.preview(318, 15, 0, -1, -1));
         scene.world().modifyBlockEntity(FLUME_SPOUT, NozzleEntity.class, spout -> spout.preview(316, 15, SURFACE));
-        scene.overlay().showText(110).text("A thin stream shoots out of the mouth and arcs down into the bath. It carries a fifth of what a flume does, and cools a little on the way. Anyone standing in the stream gets Haste for ten minutes.")
+        scene.overlay().showText(110).text("A thin stream shoots out of the end and arcs down into the bath. It carries a fifth of what a flume does, and cools a little on the way. Anyone standing in the stream gets Haste for ten minutes.")
             .pointAt(util.vector().centerOf(FLUME_SPOUT.below())).placeNearTarget().attachKeyFrame();
         scene.idle(120);
 
