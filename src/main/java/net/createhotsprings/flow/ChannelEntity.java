@@ -303,7 +303,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     /** Fraction of the excess over ambient remaining after a shallow reach and an aerated drop. */
     public static double cooled(double kelvin, double ambient, double rate, int drop, boolean trough) {
-        double exposure = (trough ? 0.026 : 0) + 0.095 * Math.sqrt(drop);
+        double exposure = (trough ? 0.013 : 0) + 0.095 * Math.sqrt(drop);
         double factor = Math.sqrt(2.0 / Math.max(0.2, rate));
         return kelvin - Math.max(0, kelvin - Math.max(BathHygiene.MIN_KELVIN, ambient)) * -Math.expm1(-exposure * factor);
     }
