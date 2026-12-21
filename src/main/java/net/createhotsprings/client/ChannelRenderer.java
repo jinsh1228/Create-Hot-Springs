@@ -478,8 +478,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         for (int lane = 0; lane < lanes; lane++) {
             float h = Mth.frac(Mth.sin(lane * 12.9898f + 3.7f) * 43758.55f);
             float centre = ((lane + .5f) / lanes * 2 - 1) * .9f;
-            float fraction = 2f / lanes * (.62f + .75f * h);
-            float thin = .28f + .22f * Mth.frac(h * 7.3f);
+            float fraction = 2f / lanes * (1.35f + .6f * h);
+            float thin = .6f + .4f * Mth.frac(h * 7.3f);
             int shift = (int) (h * 31) % perTile;
             var a = laneSection(section(0, y, reach, grade, bend, width), 0, centre, fraction, thin, h);
             int colorA = aerated(color, 0, arc);
@@ -518,7 +518,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float depth = (Mth.frac(h * 13.1f) - .5f) * (.2f + .5f * t);
         float lift = (Mth.frac(h * 5.7f) - .5f) * .05f * t;
         float fan = 1 + .45f * t;
-        return new Section(s.x() + centre * s.w() * fan, s.y() + lift, s.z() + depth, s.w() * fraction * (1 + .3f * t), s.dy() * thin, s.dz() * thin);
+        return new Section(s.x() + centre * s.w() * fan, s.y() + lift, s.z() + depth, s.w() * fraction * fan, s.dy() * thin, s.dz() * thin);
     }
 
     /** Water running fast or down a slope takes in air and goes whitish; standing water keeps its own colour. */
