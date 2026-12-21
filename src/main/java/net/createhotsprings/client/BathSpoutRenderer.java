@@ -46,6 +46,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
         int base = BathWaterColor.of(water);
+        boolean naturalTint = base != BathWaterColor.MURKY && base != BathWaterColor.ROTTEN;
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
@@ -103,7 +104,13 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
             // and reads as submerged instead of pasted on top of the surface.
             if (!large && shape.columns().size() <= 256) {
-                int layerColor = (Math.max(16, (color >>> 24) / 2)) << 24 | (color & 0xFFFFFF);
+                int opacity = color >>> 24;
+                // Suspended minerals also scatter light below the surface in dense, fresh baths.
+                int layerAlpha = Math.max(16, opacity / 2);
+                if (naturalTint && opacity > 176) {
+                    layerAlpha += (opacity - 176) * 3 / 2;
+                }
+                int layerColor = layerAlpha << 24 | (color & 0xFFFFFF);
                 for (int k = 1; k <= 4 && k * .4 < depth - .05; k++) {
                     float ly = y - k * .4f;
                     consumer.addVertex(pose, x0, ly, z0).setColor(layerColor).setUv(sprite.getU0(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);

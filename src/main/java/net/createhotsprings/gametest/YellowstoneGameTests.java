@@ -22,6 +22,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -93,7 +94,8 @@ public final class YellowstoneGameTests {
         }
         var chunk = new ChunkPos(2, -3);
         Map<BlockPos, BlockState> writes = new HashMap<>();
-        var level = terrain(writes);
+        // Terralith's caldera floor is cobbled deepslate, which must count as ground for the vent.
+        var level = terrain(writes, Blocks.COBBLED_DEEPSLATE);
         int made = YellowstonePools.convert(level, chunk, RandomSource.create(5), pos -> true, pos -> true, c -> true);
         h.assertTrue(made == 1, "The caldera's water is made into a pool: " + made);
         h.assertTrue(writes.values().stream().noneMatch(state -> state.is(Blocks.WATER) || state.is(Blocks.YELLOW_TERRACOTTA)),
@@ -249,8 +251,12 @@ public final class YellowstoneGameTests {
 
     /** A flat yellow terracotta plain at y 62 over stone, bedrock at y -60 and below, with a two-deep puddle of 6 by 4 minus the corners (20 columns). */
     private static LevelAccessor terrain(Map<BlockPos, BlockState> writes) {
+        return terrain(writes, Blocks.YELLOW_TERRACOTTA);
+    }
+
+    private static LevelAccessor terrain(Map<BlockPos, BlockState> writes, Block surface) {
         var chunk = new ChunkPos(2, -3);
-        return terrain(writes, chunk, pos -> {
+        return terrain(writes, chunk, surface, pos -> {
             int x = pos.getX() - chunk.getMinBlockX();
             int z = pos.getZ() - chunk.getMinBlockZ();
             return x >= 4 && x <= 9 && z >= 5 && z <= 8 && !((x == 4 || x == 9) && (z == 5 || z == 8));
@@ -258,6 +264,10 @@ public final class YellowstoneGameTests {
     }
 
     private static LevelAccessor terrain(Map<BlockPos, BlockState> writes, ChunkPos chunk, Predicate<BlockPos> puddle) {
+        return terrain(writes, chunk, Blocks.YELLOW_TERRACOTTA, puddle);
+    }
+
+    private static LevelAccessor terrain(Map<BlockPos, BlockState> writes, ChunkPos chunk, Block surface, Predicate<BlockPos> puddle) {
         return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
             (proxy, method, args) -> {
                 switch (method.getName()) {
@@ -272,7 +282,7 @@ public final class YellowstoneGameTests {
                         var pos = (BlockPos) args[0];
                         checkColumn(chunk, pos.getX(), pos.getZ());
                         int y = pos.getY();
-                        var block = y <= -60 ? Blocks.BEDROCK : y > 62 ? Blocks.AIR : y == 62 ? Blocks.YELLOW_TERRACOTTA : Blocks.STONE;
+                        var block = y <= -60 ? Blocks.BEDROCK : y > 62 ? Blocks.AIR : y == 62 ? surface : Blocks.STONE;
                         if (puddle.test(pos) && (y == 62 || y == 61)) {
                             block = Blocks.WATER;
                         }

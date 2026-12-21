@@ -1,7 +1,9 @@
 package net.createhotsprings.client;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -11,6 +13,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 @Mod(value = CreateHotSprings.MOD_ID, dist = Dist.CLIENT)
@@ -76,6 +79,14 @@ public class HotSpringsClient {
                 @Override
                 public int getTintColor() {
                     return fluid.color();
+                }
+
+                @Override
+                public int getTintColor(FluidStack stack) {
+                    if (stack.get(HSComponents.SPRING.get()) != null || stack.get(HSComponents.TREATMENT.get()) != null) {
+                        return BathWaterColor.of(stack);
+                    }
+                    return getTintColor();
                 }
             }, fluid.type());
         }

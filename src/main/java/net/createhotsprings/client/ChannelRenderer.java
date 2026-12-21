@@ -333,7 +333,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float w = width * (1 - .83f * t) * (1 + .22f * pulse);
                 var b = new Section(center + .045f * t * pulse, y + head + arc * t - down * t * t,
                     -.5f - t * (.14f + .21f * volume + .079f * surge), w, thick * (1 - t), -thick * t);
-                int tint = (color & 0xffffff) | (int) (208 * (1 - t*t)) << 24;
+                int tint = (color & 0xffffff) | (int) ((color >>> 24) * (1 - t*t)) << 24;
                 float v = 1 - t;
                 strip(pose, out, water, light, tint, a, b, -1, 0, 1, 0, v, v - .08f);
                 strip(pose, out, water, light, tint, a, b, 1, 0, 1, -2, v, v - .08f);
