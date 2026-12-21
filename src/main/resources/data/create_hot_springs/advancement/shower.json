@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "create_hot_springs:shower_spout"
+    },
+    "title": {
+      "translate": "advancements.create_hot_springs.shower.title"
+    },
+    "description": {
+      "translate": "advancements.create_hot_springs.shower.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hot_springs:shower_spout"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "create_hot_springs:flume"
+}

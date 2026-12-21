@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancements.create_hot_springs.lightness.title"
+    },
+    "description": {
+      "translate": "advancements.create_hot_springs.lightness.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "create_hot_springs:lightness": {}
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "create_hot_springs:drink"
+}

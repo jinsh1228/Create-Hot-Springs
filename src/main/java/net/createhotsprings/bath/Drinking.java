@@ -3,6 +3,7 @@ package net.createhotsprings.bath;
 import java.util.Set;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
@@ -70,6 +71,10 @@ public final class Drinking {
      */
     public static void drink(Player player, SpringData spring, Treatment treatment) {
         var quality = treatment == null ? BathHygiene.Quality.FRESH : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
+        HSAdvancements.grant(player, HSAdvancements.DRINK);
+        if (quality == BathHygiene.Quality.MURKY || quality == BathHygiene.Quality.ROTTEN) {
+            HSAdvancements.grant(player, HSAdvancements.BAD_WATER);
+        }
         if (quality == BathHygiene.Quality.ROTTEN) {
             player.addEffect(new MobEffectInstance(MobEffects.POISON, ROTTEN_POISON_TICKS, 0));
             player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, ROTTEN_NAUSEA_TICKS, 0));

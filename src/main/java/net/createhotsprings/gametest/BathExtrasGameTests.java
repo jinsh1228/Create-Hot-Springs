@@ -369,6 +369,24 @@ public class BathExtrasGameTests {
     }
 
     @GameTest(template = "empty", batch = "extras_drinking")
+    public static void advancementsLoadAndTheCodeAwardedOnesCanBeGiven(GameTestHelper h) {
+        var manager = h.getLevel().getServer().getAdvancements();
+        for (var name : java.util.List.of("root", "survey", "well", "hand_pump", "sample", "analysis", "drink", "bad_water", "lightness",
+            "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "vibra")) {
+            var advancement = manager.get(net.createhotsprings.CreateHotSprings.id(name));
+            h.assertTrue(advancement != null, "The advancement " + name + " loads");
+            h.assertTrue(advancement.value().parent().isPresent() == !name.equals("root"), "and only the root has no parent: " + name);
+        }
+        // Code awards the single criterion "c" of these; a bare mock player is not a server player and is left alone.
+        for (var name : java.util.List.of(net.createhotsprings.registry.HSAdvancements.SOAK, net.createhotsprings.registry.HSAdvancements.DRINK,
+            net.createhotsprings.registry.HSAdvancements.BAD_WATER)) {
+            h.assertTrue(manager.get(net.createhotsprings.CreateHotSprings.id(name)).value().criteria().containsKey("c"), "Awardable: " + name);
+        }
+        net.createhotsprings.registry.HSAdvancements.grant(h.makeMockPlayer(GameType.SURVIVAL), net.createhotsprings.registry.HSAdvancements.SOAK);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "extras_drinking")
     public static void drinkingSpringWaterFollowsTheDrinkingIndications(GameTestHelper h) {
         Player iron = h.makeMockPlayer(GameType.SURVIVAL);
         Drinking.drink(iron, iron(h), null);
