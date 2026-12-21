@@ -54,7 +54,10 @@ public class AlpinePoolGameTests {
         h.assertTrue(first.values().stream().filter(state -> state.is(HSBlocks.SPRING_VENT.get())).count() == 1,
             "Exactly one vent");
         for (int y = site.vent().getY() - 1; y > -60; y--) {
-            h.assertTrue(first.get(site.vent().atY(y)).is(HSBlocks.SPRING_COLUMN.get()), "Continuous alpine shaft at " + y);
+            // Beside the basin itself the shaft is lined with mineral deposits rather than water; below that it is continuous.
+            var written = first.get(site.vent().atY(y));
+            h.assertTrue(written.is(HSBlocks.SPRING_COLUMN.get()) || y > site.vent().getY() - 12 && (written.is(Blocks.CALCITE) || written.is(Blocks.TUFF)),
+                "Continuous alpine shaft at " + y);
         }
         h.assertTrue(!first.containsKey(site.vent().atY(-60)), "Bedrock stays intact");
         var shape = BathShape.find(terrain(null, first), site.vent(), Direction.EAST);

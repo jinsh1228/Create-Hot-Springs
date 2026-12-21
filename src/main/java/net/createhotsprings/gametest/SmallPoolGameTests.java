@@ -42,8 +42,17 @@ public class SmallPoolGameTests {
             h.assertTrue(cells >= 9 && cells <= 21, "Small basin has " + cells + " water cells");
             sizes.add(cells);
             for (int y = vent.getKey().getY() - 1; y > -60; y--) {
-                h.assertTrue(writes.get(vent.getKey().atY(y)).is(HSBlocks.SPRING_COLUMN.get()), "Continuous shaft at " + y);
+                // The test terrain has a cave at y 10 to 15: the shaft must not stand in it, and must be sealed where it meets it.
+                var written = writes.get(vent.getKey().atY(y));
+                if (y >= 10 && y <= 15) {
+                    h.assertTrue(written == null || written.is(Blocks.POINTED_DRIPSTONE), "No water pillar in the cave at " + y);
+                } else if (y == 16 || y == 9) {
+                    h.assertTrue(written.is(Blocks.CALCITE) || written.is(Blocks.TUFF), "The shaft is sealed at the cave edge " + y);
+                } else {
+                    h.assertTrue(written.is(HSBlocks.SPRING_COLUMN.get()), "Continuous shaft at " + y);
+                }
             }
+            h.assertTrue(writes.get(vent.getKey().atY(15)) != null, "A stalactite hangs from the cave ceiling");
             h.assertTrue(!writes.containsKey(vent.getKey().atY(-60)), "Bedrock stays intact");
             h.assertTrue(writes.keySet().stream().noneMatch(pos -> pos.getX() < chunk.getMinBlockX() + 4), "River is untouched");
             h.assertTrue(writes.keySet().stream().noneMatch(pos -> pos.getX() == chunk.getMaxBlockX()), "Tree trunks are untouched");

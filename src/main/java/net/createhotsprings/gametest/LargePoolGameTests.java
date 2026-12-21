@@ -92,7 +92,7 @@ public class LargePoolGameTests {
                     }
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
-                        requireChunk(chunk, pos);
+                        // Reading a neighbouring chunk is allowed (the shaft checks for caves beside it). Writes must stay inside.
                         int top = 100 + (pos.getX() - chunk.getMinBlockX()) / 4;
                         var ground = pos.getY() <= -60 ? Blocks.BEDROCK : flooded && pos.getY() == top ? Blocks.WATER : Blocks.STONE;
                         return writes.getOrDefault(pos, pos.getY() <= top ? ground.defaultBlockState() : Blocks.AIR.defaultBlockState());
