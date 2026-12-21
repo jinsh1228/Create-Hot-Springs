@@ -214,6 +214,30 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private int spillTicks;
     private int spillRate;
 
+    /**
+     * How far water that spills over the rim toward {@code side} falls before it meets something: from the rim at {@code rimY} (a world height)
+     * down to the top of the first solid shape below the cell beside the flume, at most 24 blocks.
+     */
+    public static float spillDrop(net.minecraft.world.level.Level level, BlockPos pos, Direction side, double rimY) {
+        var cell = pos.relative(side).mutable();
+        for (int step = 0; step <= 24 && level.isInWorldBounds(cell); step++) {
+            var shape = level.getBlockState(cell).getCollisionShape(level, cell);
+            if (!shape.isEmpty()) {
+                double top = cell.getY() + shape.max(Direction.Axis.Y);
+                if (top < rimY) {
+                    return (float) Math.max(.05, rimY - top);
+                }
+            }
+            cell.move(Direction.DOWN);
+        }
+        return 24f;
+    }
+
+    /** How far out from the wall's face a sheet of water that has run over the rim lands, falling {@code drop} blocks. */
+    public static float spillReach(float volume, float drop) {
+        return Math.min(.7f, (.1f + .13f * volume) * net.minecraft.util.Mth.sqrt(Math.max(.05f, drop)));
+    }
+
     public int spillRate() {
         return spillTicks > 0 ? spillRate : 0;
     }
