@@ -72,6 +72,10 @@ public final class ChannelEffects {
     }
 
     public static void mist(Level level, BlockPos pos, double y, double kelvin, double area, RandomSource random) {
+        mist(level, pos, y, kelvin, area, random, false);
+    }
+
+    public static void mist(Level level, BlockPos pos, double y, double kelvin, double area, RandomSource random, boolean naturalSpring) {
         if (kelvin <= 282 || distanceSquared.applyAsDouble(pos) > 34 * 34) {
             return;
         }
@@ -86,13 +90,21 @@ public final class ChannelEffects {
         double billow = Math.sin(time * .046 + pos.getX() * .53 + pos.getZ() * .42);
         // Neighbouring columns rise and subside together as gusts pass over the pool.
         double strength = intensity * (1 + density * (1.5 + .7 * billow));
-        int count = Math.min(10, (int) (strength + random.nextDouble()));
+        if (naturalSpring) {
+            // Long-lived vapour accumulates quickly, so limit both the cold-air boost and emission rate.
+            strength = intensity * (.25 + density * (.10 + .05 * billow));
+        }
+        int count = Math.min(naturalSpring ? 2 : 10, (int) (strength + random.nextDouble()));
         for (int i = 0; i < count; i++) {
-            boolean cloud = random.nextDouble() < density && area >= .45;
+            boolean cloud = random.nextDouble() < density * (naturalSpring ? .055 : 1) && area >= .45;
             boolean rising = cloud && random.nextDouble() < .4 + .29 * billow;
             double drift = cloud ? .038 + .015 * billow : .017;
             double lift = rising ? .10 + random.nextDouble() * .105
                 : cloud ? .012 + random.nextDouble() * .025 : .012 + warmth * (.014 + random.nextDouble() * .027);
+            if (naturalSpring) {
+                lift *= cloud ? .25 : .55;
+                drift *= .65;
+            }
             level.addParticle(cloud ? PLUME.get() : STEAM.get(), pos.getX() + .1 + random.nextDouble() * .8, y + .06,
                 pos.getZ() + .1 + random.nextDouble() * .8,
                 drift * Math.cos(wind) + random.nextGaussian() * .017, lift,
