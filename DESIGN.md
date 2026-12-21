@@ -436,6 +436,8 @@ Kombinatの[基本的なデザインルール](https://github.com/Chemi-Create-T
 <a id="roadmap"></a>
 ## 14. ロードマップ
 
+[温泉地づくりの開発計画](ROADMAP.md)に建材、温泉街、次の優先項目をまとめています。
+
 | 段階 | 内容 | 完了条件 |
 | --- | --- | --- |
 | P0 基盤（0.1.0で実装済み） | Gradleの複合ビルド、mod ID、温泉水2種の登録とKombinatへの熱・輸送の登録、`spring` コンポーネント | Kombinatと一緒に起動し、温泉水がKombinatの熱交換器で冷える（GameTestで確認。[温泉水](docs/hot-spring-water.md)） |

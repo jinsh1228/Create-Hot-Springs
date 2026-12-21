@@ -1,5 +1,7 @@
 # Japanese Hot Springs
 
+[温泉地づくりの開発計画](ROADMAP.md)
+
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
 Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/create-hot-springs-0.6.84.jar) ・ [SHA-256](dist/SHA256SUMS)
