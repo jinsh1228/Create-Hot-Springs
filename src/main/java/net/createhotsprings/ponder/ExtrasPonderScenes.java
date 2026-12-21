@@ -83,45 +83,37 @@ public final class ExtrasPonderScenes {
     public static void vibra(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("vibra", "Bubble jets");
-        showBath(scene, util);
-        var plate = new BlockPos(5, 1, 3);
+        scene.configureBasePlate(0, 0, 8);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(1, 1, 0, 7, 2, 6), Direction.DOWN);
+        scene.idle(10);
+        var plate = new BlockPos(4, 1, 3);
         var outlet = util.vector().topOf(plate);
         scene.overlay().showText(90)
             .text("Set the bubble jet into the bath floor with its holes facing up.")
             .pointAt(outlet).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         // Ponder replays the water and bubble columns locally without a server bath controller.
-        for (int x = 4; x <= 6; x++) {
-            for (int z = 2; z <= 4; z++) {
+        for (int x = 2; x <= 6; x++) {
+            for (int z = 1; z <= 5; z++) {
                 scene.world().setBlock(new BlockPos(x, 2, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), false);
             }
         }
         ParticleEmitter stream = (level, x, y, z) -> {
-            double dx = (level.getRandom().nextDouble() - .5) * .6;
-            double dz = (level.getRandom().nextDouble() - .5) * .6;
-            level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, x + dx, y, z + dz,
-                -dz * .06, .07, dx * .06);
-        };
-        ParticleEmitter foam = (level, x, y, z) -> {
-            double dx = (level.getRandom().nextDouble() - .5) * .65;
-            double dz = (level.getRandom().nextDouble() - .5) * .65;
-            level.addParticle(ParticleTypes.BUBBLE_POP, x + dx, y, z + dz,
-                0, .015, 0);
-            if (level.getRandom().nextFloat() < .35f) {
-                level.addParticle(ParticleTypes.SPLASH, x + dx, y, z + dz,
-                    0, .01, 0);
+            double angle = level.getRandom().nextDouble() * Math.PI * 2;
+            double radius = Math.sqrt(level.getRandom().nextDouble()) * 2.5;
+            if (radius > 1.5 && level.getRandom().nextDouble() < radius - 1.5) return;
+            double dx = Math.cos(angle) * radius, dz = Math.sin(angle) * radius;
+            level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, x + dx, y, z + dz, -dz * .01, .07, dx * .01);
+            if (level.getRandom().nextInt(5) == 0) {
+                level.addParticle(ParticleTypes.BUBBLE_POP, x + dx, y + .83, z + dz, 0, .015, 0);
             }
         };
-        // The exposed surface of the water blocks is just below their top.
         var surface = outlet.add(0, 8.0 / 9.0, 0);
-        for (int x = -1; x <= 1; x++) {
-            for (int z = -1; z <= 1; z++) {
-                scene.effects().emitParticles(outlet.add(x, .07, z), stream, 4, 105);
-                scene.effects().emitParticles(surface.add(x, .015, z), foam, 1, 105);
-            }
-        }
+        scene.effects().emitParticles(outlet.add(0, .07, 0), stream, 52, 105);
         scene.overlay().showText(100)
-            .text("One active jet sends dense, tiny bubbles swirling through a 3×3 area, churning the surface into milky white foam.")
+            .text("One active jet sends dense, tiny bubbles swirling in a circle up to 2.5 blocks from its center, churning the surface into milky white foam.")
             .pointAt(surface).placeNearTarget().attachKeyFrame();
         scene.idle(115);
         scene.overlay().showControls(outlet, Pointing.DOWN, 60).rightClick();
