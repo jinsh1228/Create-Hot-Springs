@@ -411,5 +411,11 @@
   "create_hot_springs.ponder.yunohana.text_5": "湯の花を浴槽の湯口に使うと、入浴剤として湯に溶ける（1個で硫黄20 mg）。湯口は「入浴剤」と掲示する。",
   "item.create_hot_springs.yunohana_rake": "湯の花かき",
   "create_hot_springs.flow.need_rake": "湯の花は湯の花かきで取る",
-  "create_hot_springs.flow.no_yunohana": "まだ取れる湯の花がない"
+  "create_hot_springs.flow.no_yunohana": "まだ取れる湯の花がない",
+  "block.create_hot_springs.yunohana_block": "湯の花ブロック",
+  "block.create_hot_springs.yunohana_cluster": "湯の花の塊",
+  "create_hot_springs.ponder.yunohana_cluster.header": "湯の花ブロックと湯の花の塊",
+  "create_hot_springs.ponder.yunohana_cluster.text_1": "硫黄泉は、湯だまりの周りに湯の花の殻を作る。湯の花ブロックと、そこから生える湯の花の塊だ。",
+  "create_hot_springs.ponder.yunohana_cluster.text_2": "4ブロック以内に水か温泉の湯があると、湯の花ブロックは面に塊を育てる。とてもゆっくりで、合わせて数時間かかる。",
+  "create_hot_springs.ponder.yunohana_cluster.text_3": "芽・中間の2段階・大きな塊の4段階がある。大きな塊はつるはしで掘ると湯の花が2〜4個（幸運で増える）。シルクタッチなら塊そのものが取れる。"
 }

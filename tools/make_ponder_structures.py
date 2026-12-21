@@ -143,6 +143,20 @@ def yunohana():
     return s
 
 
+def yunohana_cluster():
+    """A yunohana block on a stone floor with a pool of water beside it; the scene grows clusters on the block."""
+    s = Structure(7, 4, 5)
+    for x in range(7):
+        for z in range(5):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    s.block(3, 1, 2, "create_hot_springs:yunohana_block")
+    s.block(3, 2, 2, "create_hot_springs:yunohana_cluster", age="0", facing="up", waterlogged="false")
+    for z in range(1, 4):
+        s.block(4, 1, z, "minecraft:water", level="0")
+        s.block(5, 1, z, "minecraft:water", level="0")
+    return s
+
+
 def natural_pool():
     """A natural pool as the world generator digs one: a 3×3 basin in grass, with a rim of sinter and tuff and a spring vent facing east."""
     s = Structure(7, 3, 7)
@@ -262,7 +276,7 @@ def ventilation():
     return s
 
 
-STORYBOARDS = {"ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "natural_pool": natural_pool}
+STORYBOARDS = {"ventilation": ventilation, "pressure": pressure, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool}
 
 
 def main():

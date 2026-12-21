@@ -399,6 +399,52 @@ def bath_cover():
 YUNOHANA = {"y": (236, 228, 168), "Y": (250, 246, 210), "o": (214, 200, 120)}
 
 
+CRYSTAL = {"Y": (252, 248, 214), "y": (240, 228, 150), "o": (222, 200, 96), "s": (186, 160, 56), "d": (140, 120, 44)}
+
+
+def yunohana_block():
+    """Yunohana crust: pale sulfur-white with yellow lumps and ochre hollows, like the crust a sulfur spring leaves."""
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = (x * 53 + y * 97 + (x * y) * 7 + (x // 3) * 29 + (y // 2) * 13) % 23
+            shade = "Y" if n < 5 else "y" if n < 14 else "o" if n < 20 else "s"
+            image.putpixel((x, y), CRYSTAL[shade] + (255,))
+    # Lumps: a lit top-left edge and a shadowed bottom-right edge on a few bumps.
+    for cx, cy in ((3, 3), (10, 2), (6, 9), (13, 11), (2, 13), (9, 14)):
+        for dx, dy, shade in ((0, 0, "Y"), (-1, 0, "Y"), (0, -1, "Y"), (1, 1, "s"), (1, 0, "o"), (0, 1, "o")):
+            x, y = cx + dx, cy + dy
+            if 0 <= x < 16 and 0 <= y < 16:
+                image.putpixel((x, y), CRYSTAL[shade] + (255,))
+    return image
+
+
+def yunohana_cluster(age):
+    """Sulfur crystals standing on the bottom of the tile: one small bud at age 0, a crowd of tall, jagged crystals at age 3."""
+    # (centre column, height in pixels, half width at the base) of each crystal, back to front.
+    crystals = [
+        [(8, 5, 1)],
+        [(6, 6, 1), (10, 8, 2)],
+        [(4, 7, 1), (8, 11, 2), (12, 8, 1)],
+        [(3, 7, 1), (6, 10, 2), (9, 14, 2), (12, 10, 2), (14, 6, 1)],
+    ][age]
+    image = Image.new("RGBA", (16, 16))
+    for centre, height, half in crystals:
+        for row in range(height):
+            y = 15 - row
+            width = half if row < height * 0.45 else max(0, half - 1) if row < height - 1 else 0
+            for x in range(centre - width, centre + width + 1):
+                if not 0 <= x < 16:
+                    continue
+                shade = "Y" if x < centre else "s" if x > centre else "y"
+                if row == 0:
+                    shade = "d"
+                elif row % 4 == 3 and x == centre:
+                    shade = "o"
+                image.putpixel((x, y), CRYSTAL[shade] + (255,))
+    return image
+
+
 def bath_filter_side():
     """A copper filter tank with a sight glass showing the sand bed."""
     image = plate(COPPER, rivets=True, seam=False)
@@ -638,6 +684,11 @@ TEXTURES = {
     "item/yunohana": ("yunohana", yunohana),
     "item/onsen_egg": ("eggs", onsen_egg),
     "item/boiled_egg": ("eggs", boiled_egg),
+    "block/yunohana_block": ("yunohana_block", yunohana_block),
+    "block/yunohana_cluster_0": ("yunohana_cluster", lambda: yunohana_cluster(0)),
+    "block/yunohana_cluster_1": ("yunohana_cluster", lambda: yunohana_cluster(1)),
+    "block/yunohana_cluster_2": ("yunohana_cluster", lambda: yunohana_cluster(2)),
+    "block/yunohana_cluster_3": ("yunohana_cluster", lambda: yunohana_cluster(3)),
     "block/spring_vent_side": ("spring_vent", spring_vent_side),
     "block/spring_vent_front": ("spring_vent", spring_vent_front),
     "block/spring_vent_top": ("spring_vent", spring_vent_top),

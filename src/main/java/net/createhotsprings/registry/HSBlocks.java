@@ -85,6 +85,15 @@ public final class HSBlocks {
         () -> new net.createhotsprings.bath.HerbBagBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN)
             .strength(.3f).noCollission().noOcclusion().sound(SoundType.WOOL)));
 
+    /** The sulfur crust round a sulfur spring; it grows yunohana clusters while hot water is near. */
+    public static final DeferredBlock<net.createhotsprings.block.YunohanaBlock> YUNOHANA_BLOCK = BLOCKS.register("yunohana_block",
+        () -> new net.createhotsprings.block.YunohanaBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+            .strength(1.5f).sound(SoundType.CALCITE).requiresCorrectToolForDrops().randomTicks()));
+    /** A cluster of yunohana crystals on a face of a yunohana block, in four stages of growth. */
+    public static final DeferredBlock<net.createhotsprings.block.YunohanaClusterBlock> YUNOHANA_CLUSTER = BLOCKS.register("yunohana_cluster",
+        () -> new net.createhotsprings.block.YunohanaClusterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+            .strength(1.0f).sound(SoundType.AMETHYST_CLUSTER).noOcclusion().requiresCorrectToolForDrops().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
     private HSBlocks() { }
 
     public static void register(IEventBus bus) {

@@ -79,4 +79,4 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |
 | `docs/shots/pool.json` | 通常のワールド（シード1）で見つけた野湯の全景、湧出口のゴーグル、湧出口・湯どいのPonder |
 | `docs/shots/flume-woods.json` | 11種の木材の湯どい・ふたを掛けた湯どい・斜め湯どいの比較（`-Pstandalone`） |
-| `docs/shots/extras.json` | 湯畑（湯どい）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯どいの湯の花、循環ろ過器のPonder |
+| `docs/shots/extras.json` | 湯畑（湯どい）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯どいの湯の花、循環ろ過器のPonder、湯の花ブロックと湯の花の塊（`setup` で置く）とそのPonder |

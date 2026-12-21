@@ -24,6 +24,19 @@
     "fill 9 -60 -1 15 -58 -1 minecraft:spruce_planks",
     "setblock 12 -59 0 create_hot_springs:notice_board[facing=south]",
     "fill 0 -60 2 7 -60 2 create_hot_springs:flume[facing=east]",
+    "setblock 20 -61 -6 create_hot_springs:yunohana_block",
+    "setblock 20 -60 -6 create_hot_springs:yunohana_cluster[age=0,facing=up]",
+    "setblock 21 -61 -6 create_hot_springs:yunohana_block",
+    "setblock 21 -60 -6 create_hot_springs:yunohana_cluster[age=1,facing=up]",
+    "setblock 22 -61 -6 create_hot_springs:yunohana_block",
+    "setblock 22 -60 -6 create_hot_springs:yunohana_cluster[age=2,facing=up]",
+    "setblock 23 -61 -6 create_hot_springs:yunohana_block",
+    "setblock 23 -60 -6 create_hot_springs:yunohana_cluster[age=3,facing=up]",
+    "setblock 24 -61 -6 create_hot_springs:yunohana_block",
+    "setblock 24 -60 -6 create_hot_springs:yunohana_block",
+    "setblock 24 -59 -6 create_hot_springs:yunohana_cluster[age=3,facing=up]",
+    "setblock 25 -60 -6 create_hot_springs:yunohana_cluster[age=2,facing=east]",
+    "setblock 24 -60 -7 create_hot_springs:yunohana_cluster[age=3,facing=north]",
     "item replace entity @p armor.head with create:goggles"
   ],
   "setupWait": 100,
@@ -146,6 +159,36 @@
       "openWait": 40,
       "wait": 60,
       "output": "docs/images/ponder-bath-filter.png",
+      "width": 800
+    },
+    {
+      "name": "yunohana-cluster",
+      "camera": [
+        22.8,
+        -58.5,
+        -3.6,
+        180,
+        38
+      ],
+      "wait": 40,
+      "output": "docs/images/yunohana-cluster.png",
+      "crop": [
+        100,
+        100,
+        1080,
+        540
+      ],
+      "width": 720
+    },
+    {
+      "name": "ponder-yunohana-cluster",
+      "ponder": {
+        "id": "create_hot_springs:yunohana_cluster",
+        "time": 420
+      },
+      "openWait": 40,
+      "wait": 60,
+      "output": "docs/images/ponder-yunohana-cluster.png",
       "width": 800
     }
   ]

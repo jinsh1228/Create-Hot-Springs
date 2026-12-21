@@ -280,4 +280,46 @@ public final class ExtrasPonderScenes {
         scene.idle(140);
         scene.markAsFinished();
     }
+
+    /** A yunohana block beside water grows a cluster of yunohana in four stages, as amethyst does. */
+    public static void yunohanaCluster(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("yunohana_cluster", "Yunohana blocks and clusters");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 3, 4), Direction.DOWN);
+        scene.idle(10);
+        var block = new BlockPos(3, 1, 2);
+        scene.overlay().showText(110)
+            .text("Sulfur springs leave a crust round their pools: yunohana blocks, with clusters of yunohana growing out of them.")
+            .pointAt(util.vector().topOf(block)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.overlay().showText(110)
+            .text("With water or hot spring water within four blocks, a yunohana block grows clusters on its faces. It is slow: hours in all.")
+            .pointAt(util.vector().centerOf(4, 1, 2)).placeNearTarget().attachKeyFrame();
+        scene.idle(30);
+        var up = new BlockPos(3, 2, 2);
+        for (int age = 1; age <= 3; age++) {
+            int stage = age;
+            scene.idle(30);
+            scene.world().modifyBlock(up, state -> state.setValue(net.createhotsprings.block.YunohanaClusterBlock.AGE, stage), false);
+        }
+        scene.idle(70);
+        scene.world().setBlock(new BlockPos(2, 1, 2), HSBlocks.YUNOHANA_CLUSTER.get().defaultBlockState()
+            .setValue(net.createhotsprings.block.YunohanaClusterBlock.AGE, 3)
+            .setValue(net.createhotsprings.block.YunohanaClusterBlock.FACING, Direction.WEST), false);
+        scene.world().setBlock(new BlockPos(3, 1, 1), HSBlocks.YUNOHANA_CLUSTER.get().defaultBlockState()
+            .setValue(net.createhotsprings.block.YunohanaClusterBlock.AGE, 2)
+            .setValue(net.createhotsprings.block.YunohanaClusterBlock.FACING, Direction.NORTH), false);
+        scene.idle(20);
+        scene.overlay().showText(120)
+            .text("The bud, two middle stages and the full cluster are four stages. Mine a full cluster with a pickaxe for 2 to 4 yunohana (Fortune adds more); Silk Touch takes the cluster itself.")
+            .pointAt(util.vector().topOf(up)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showControls(util.vector().topOf(up), Pointing.DOWN, 40).rightClick()
+            .withItem(new ItemStack(Items.IRON_PICKAXE));
+        scene.idle(50);
+        scene.markAsFinished();
+    }
 }

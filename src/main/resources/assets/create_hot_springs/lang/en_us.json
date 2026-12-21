@@ -411,5 +411,11 @@
   "create_hot_springs.ponder.yunohana.text_5": "Use yunohana on a bath spout to dissolve them in the water as a bath additive: 20 mg of sulfur each. The spout posts a bath additive.",
   "item.create_hot_springs.yunohana_rake": "Yunohana Rake",
   "create_hot_springs.flow.need_rake": "Gather the yunohana with a Yunohana Rake",
-  "create_hot_springs.flow.no_yunohana": "No whole yunohana to gather yet"
+  "create_hot_springs.flow.no_yunohana": "No whole yunohana to gather yet",
+  "block.create_hot_springs.yunohana_block": "Yunohana Block",
+  "block.create_hot_springs.yunohana_cluster": "Yunohana Cluster",
+  "create_hot_springs.ponder.yunohana_cluster.header": "Yunohana blocks and clusters",
+  "create_hot_springs.ponder.yunohana_cluster.text_1": "Sulfur springs leave a crust round their pools: yunohana blocks, with clusters of yunohana growing out of them.",
+  "create_hot_springs.ponder.yunohana_cluster.text_2": "With water or hot spring water within four blocks, a yunohana block grows clusters on its faces. It is slow: hours in all.",
+  "create_hot_springs.ponder.yunohana_cluster.text_3": "The bud, two middle stages and the full cluster are four stages. Mine a full cluster with a pickaxe for 2 to 4 yunohana (Fortune adds more); Silk Touch takes the cluster itself."
 }

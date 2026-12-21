@@ -40,13 +40,17 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         if (source.isEmpty() || !source.get().exposed()) {
             return false;
         }
+        boolean placed;
         if (MountainPool.mountain(source.get().region())) {
             long seed = level.getLevel().getSeed();
-            if (MountainPool.largeCandidate(chunk, seed) && MountainPool.placeLarge(level, chunk, source.get().region(), seed)) {
-                return true;
-            }
-            return MountainPool.place(level, chunk, source.get().region(), context.random());
+            placed = MountainPool.largeCandidate(chunk, seed) && MountainPool.placeLarge(level, chunk, source.get().region(), seed)
+                || MountainPool.place(level, chunk, source.get().region(), context.random());
+        } else {
+            placed = SpringPool.place(level, chunk, source.get().region(), context.random());
         }
-        return SpringPool.place(level, chunk, source.get().region(), context.random());
+        if (placed && YunohanaDeposits.sulfurSpring(source.get().data())) {
+            YunohanaDeposits.scatter(level, chunk, context.random());
+        }
+        return placed;
     }
 }
