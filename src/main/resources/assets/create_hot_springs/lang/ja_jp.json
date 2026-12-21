@@ -317,6 +317,7 @@
   "create_hot_springs.ponder.bath_filter.text_3": "砂は細菌を取らず、半分以上目詰まりすると、たまった汚れで細菌が増える。塩素消毒か、60 ℃以上にして戻す湯と組み合わせる。",
   "create_hot_springs.ponder.bath_filter.text_4": "素手でスニークしてろ過器を使うと、砂を逆洗してきれいにする。目詰まりはゴーグルで見られる。",
   "create_hot_springs.ponder.bath_filter.text_5": "ろ過した湯は浴槽から出た湯なので、湯口は「循環」と掲示する。ろ過では、時間で抜けた成分は戻らない。",
+  "create_hot_springs.ponder.bath_filter.text_6": "再加熱するときは、燃焼中のブレイズバーナーの上に流体タンクを置く。排水した湯をタンクで温め、ポンプで湯口へ戻す。",
   "create_hot_springs.ponder.bath_cover.header": "湯船にふたをする",
   "create_hot_springs.ponder.bath_cover.text_1": "湯船のふたは、水面のすぐ上のマス（縁の上端の高さ）に置く。湯口がふたの掛かった列を数える。",
   "create_hot_springs.ponder.bath_cover.text_2": "ふたの掛かった列は、空の下の0.15倍しか冷めず、空からの汚れが入らず、硫化水素・二酸化炭素・ラドンが抜けにくい。",

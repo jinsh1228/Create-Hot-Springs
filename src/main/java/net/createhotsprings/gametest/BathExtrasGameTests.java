@@ -121,6 +121,13 @@ public class BathExtrasGameTests {
         var level = h.getLevel();
         var in = level.getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.WEST);
         var out = level.getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.EAST);
+        boolean recipe = level.getRecipeManager().byKey(CreateHotSprings.id("bath_filter")).isPresent();
+        h.assertTrue(recipe == CreateHotSprings.hasCreate(), "Only Create enables the filter recipe");
+        if (!CreateHotSprings.hasCreate()) {
+            h.assertTrue(in == null && out == null, "Legacy filters have no fluid ports without Create");
+            h.succeed();
+            return;
+        }
         h.assertTrue(in != null && out != null, "Water goes in at the back and out at the front");
         h.assertTrue(level.getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.NORTH) == null, "not at the sides");
 
@@ -161,6 +168,13 @@ public class BathExtrasGameTests {
         var pos = new BlockPos(2, 2, 2);
         h.setBlock(pos, HSBlocks.BATH_FILTER.get().defaultBlockState().setValue(BathFilterBlock.FACING, Direction.EAST));
         var filter = (BathFilterBlockEntity) h.getBlockEntity(pos);
+        if (!CreateHotSprings.hasCreate()) {
+            var dirty = drained(1000, 40, 20);
+            var result = filter.filter(dirty, true);
+            h.assertTrue(FluidStack.matches(dirty, result) && filter.clogging() == 0, "Standalone cannot clean bath water");
+            h.succeed();
+            return;
+        }
         var spring = BathGameTests.chloride(h, 68);
         var plain = new BathWater();
         var filtered = new BathWater();

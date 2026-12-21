@@ -2,6 +2,8 @@ package net.createhotsprings.ponder;
 
 import java.util.Map;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createhotsprings.bath.BathFilterBlockEntity;
@@ -111,6 +113,15 @@ public final class ExtrasPonderScenes {
             .text("Filtered water came out of a bath, so the spout posts it as circulated. Filtering does not bring back what the water lost with time.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget();
         scene.idle(120);
+        // Reuse the two pumps to demonstrate a heating loop instead of the sand filter.
+        scene.world().setBlock(FILTER.below(), AllBlocks.BLAZE_BURNER.getDefaultState()
+            .setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED), false);
+        scene.world().setBlock(FILTER, AllBlocks.FLUID_TANK.getDefaultState(), false);
+        scene.idle(15);
+        scene.overlay().showText(150)
+            .text("For reheating, pump drained water into a Create Fluid Tank over a lit Blaze Burner. Pump the hot water back to the spout.")
+            .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
+        scene.idle(160);
         scene.markAsFinished();
     }
 

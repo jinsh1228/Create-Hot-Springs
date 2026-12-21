@@ -1,0 +1,17 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "shots": [
+    {
+      "name": "ponder-bath-reheat",
+      "ponder": {
+        "id": "create_hot_springs:bath_filter",
+        "time": 670
+      },
+      "openWait": 40,
+      "wait": 60,
+      "output": "docs/images/ponder-bath-reheat.png",
+      "width": 800
+    }
+  ]
+}

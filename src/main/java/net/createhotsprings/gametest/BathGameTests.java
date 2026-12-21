@@ -136,18 +136,25 @@ public class BathGameTests {
                 var drain = (BathDrainBlockEntity) h.getBlockEntity(DRAIN);
                 h.assertTrue(drain.linked(), "The drain knows its bath");
                 var below = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(DRAIN), Direction.DOWN);
-                h.assertTrue(below.drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "A closed drain lets nothing out");
+                h.assertTrue((below != null) == CreateHotSprings.hasCreate(), "Only Create exposes a pump outlet");
+                h.assertTrue(below == null || below.drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "A closed drain lets nothing out");
                 drain.setMode(DrainMode.OVERFLOW);
                 inlet(h, Direction.WEST).fill(hotSpringWater(spring, 1500, 341.15), IFluidHandler.FluidAction.EXECUTE);
                 h.assertTrue(drain.held().getAmount() == 1000, "The overflow goes to the drain, as much as it holds: " + drain.held().getAmount());
                 h.assertTrue(spout.ledger().toDrains() == 1000 && spout.ledger().spilled() == 1500, "and the rest over the rim: " + spout.ledger());
                 h.assertTrue(spout.water().amount() == 9000, "The bath stays full");
-                var out = below.drain(300, IFluidHandler.FluidAction.EXECUTE);
-                h.assertTrue(out.getAmount() == 300 && drain.held().getAmount() == 700, "A pump draws the overflow: " + out.getAmount());
-                h.assertTrue(spout.water().amount() == 9000, "but not the bath");
-                drain.setMode(DrainMode.DRAIN);
-                out = below.drain(2000, IFluidHandler.FluidAction.EXECUTE);
-                h.assertTrue(out.getAmount() == 2000 && spout.water().amount() == 7000, "Set to drain, the bath water itself: " + spout.water().amount());
+                if (CreateHotSprings.hasCreate()) {
+                    var out = below.drain(300, IFluidHandler.FluidAction.EXECUTE);
+                    h.assertTrue(out.getAmount() == 300 && drain.held().getAmount() == 700, "A pump draws the overflow: " + out.getAmount());
+                    h.assertTrue(spout.water().amount() == 9000, "but not the bath");
+                    drain.setMode(DrainMode.DRAIN);
+                    out = below.drain(2000, IFluidHandler.FluidAction.EXECUTE);
+                    h.assertTrue(out.getAmount() == 2000 && spout.water().amount() == 7000, "Set to drain, the bath water itself: " + spout.water().amount());
+                } else {
+                    // Exercise the same internal withdrawal used for disposal without exposing a pipe.
+                    drain.setMode(DrainMode.DRAIN);
+                    spout.drainAt(h.absolutePos(DRAIN), 2000, IFluidHandler.FluidAction.EXECUTE);
+                }
                 h.assertTrue(spout.ledger().drained() == 2000, "counted as drained");
                 drain.setMode(DrainMode.CLOSED); // Keep gravity drainage off during the resizing checks.
                 assertBalanced(h, spout);
@@ -594,7 +601,7 @@ public class BathGameTests {
     }
 
     @GameTest(template = "empty", batch = "standalone_filter", timeoutTicks = 120)
-    public static void filterUnderDrainCirculatesWithoutLoss(GameTestHelper h) {
+    public static void filterUnderDrainNeedsPipes(GameTestHelper h) {
         buildBath(h);
         h.setBlock(DRAIN, HSBlocks.BATH_DRAIN.get());
         h.setBlock(DRAIN.below(), HSBlocks.BATH_FILTER.get());
@@ -605,7 +612,7 @@ public class BathGameTests {
             var drain = (BathDrainBlockEntity) h.getBlockEntity(DRAIN);
             drain.setMode(DrainMode.DRAIN);
             h.runAfterDelay(25, () -> {
-                h.assertTrue(bath.water().amount() == 2000 && bath.water().dirt() < 50, "Filter removes dirt without losing water");
+                h.assertTrue(bath.water().amount() == 2000 && bath.water().dirt() >= 49 && bath.water().circulatedShare() == 0, "No passive return beneath a drain");
                 assertBalanced(h, bath);
                 h.setBlock(DRAIN.below(), Blocks.AIR);
                 h.runAfterDelay(12, () -> {

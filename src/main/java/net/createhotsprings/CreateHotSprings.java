@@ -52,6 +52,7 @@ public class CreateHotSprings {
         HSAttachments.register(modEventBus);
         if (hasCreate()) {
             HSDisplaySources.register(modEventBus);
+            net.createhotsprings.compat.CreateHeat.register();
             modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) -> {
                 event.register(net.createhotsprings.gametest.WellheadGameTests.class);
                 event.register(net.createhotsprings.gametest.CreatePumpGameTests.class);

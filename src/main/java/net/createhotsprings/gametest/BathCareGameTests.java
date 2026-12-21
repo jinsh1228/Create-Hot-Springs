@@ -349,17 +349,20 @@ public class BathCareGameTests {
 
             drain.setMode(DrainMode.DRAIN);
             var outlet = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(DRAIN), Direction.DOWN);
-            var drained = outlet.drain(1000, IFluidHandler.FluidAction.EXECUTE);
-            var treatment = drained.get(HSComponents.TREATMENT.get());
-            h.assertTrue(treatment != null && Math.abs(treatment.addedWater() - spout.water().addedWaterShare()) < 0.01,
-                "Drained water carries its added water: " + treatment);
-            var warmed = WaterTemperature.with(drained.copy(), 320.15);
-            inlet.fill(warmed, IFluidHandler.FluidAction.EXECUTE);
-            var labels = spout.labels();
-            h.assertTrue(labels.contains(Label.HEATED) && labels.contains(Label.CIRCULATED) && labels.contains(Label.ADDED_WATER),
-                "Warmed and circulated: " + labels);
-            near(h, spout.water().addedWaterShare(), 500.0 / 9500, 0.01, "Circulating keeps the added water's share");
-
+            if (CreateHotSprings.hasCreate()) {
+                var drained = outlet.drain(1000, IFluidHandler.FluidAction.EXECUTE);
+                var treatment = drained.get(HSComponents.TREATMENT.get());
+                h.assertTrue(treatment != null && Math.abs(treatment.addedWater() - spout.water().addedWaterShare()) < 0.01,
+                    "Drained water carries its added water: " + treatment);
+                var warmed = WaterTemperature.with(drained.copy(), 320.15);
+                inlet.fill(warmed, IFluidHandler.FluidAction.EXECUTE);
+                var labels = spout.labels();
+                h.assertTrue(labels.contains(Label.HEATED) && labels.contains(Label.CIRCULATED) && labels.contains(Label.ADDED_WATER),
+                    "Warmed and circulated: " + labels);
+                near(h, spout.water().addedWaterShare(), 500.0 / 9500, 0.01, "Circulating keeps the added water's share");
+            } else {
+                h.assertTrue(outlet == null && spout.water().circulatedShare() == 0, "Standalone cannot pump bath water back");
+            }
             var ledger = spout.ledger();
             h.assertTrue(ledger.poured() == spout.water().amount() + ledger.drained() + ledger.toDrains() + ledger.spilled(),
                 "Every millibucket is accounted for: " + ledger);

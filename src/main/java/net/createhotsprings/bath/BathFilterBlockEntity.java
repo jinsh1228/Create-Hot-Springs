@@ -52,6 +52,9 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        if (!CreateHotSprings.hasCreate()) {
+            return;
+        }
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.BATH_FILTER.get(), (filter, side) -> {
             var facing = filter.getBlockState().getValue(BathFilterBlock.FACING);
             if (side == facing) {
@@ -72,6 +75,9 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
 
     /** Washes the dirt out of the sand. */
     public void backwash() {
+        if (!CreateHotSprings.hasCreate()) {
+            return;
+        }
         load = 0;
         changed();
     }
@@ -82,7 +88,7 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
      */
     public FluidStack filter(FluidStack stack, boolean execute) {
         var treatment = stack.get(HSComponents.TREATMENT.get());
-        if (treatment == null || stack.isEmpty()) {
+        if (!CreateHotSprings.hasCreate() || treatment == null || stack.isEmpty()) {
             return stack.copy();
         }
         double share = FILTER_SHARE * (1 - clogging());
@@ -173,7 +179,7 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
             var incoming = BathWater.Incoming.of(stack);
-            return incoming.isPresent() && !incoming.get().disinfectant();
+            return CreateHotSprings.hasCreate() && incoming.isPresent() && !incoming.get().disinfectant();
         }
 
         @Override
@@ -221,7 +227,7 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            return held.copy();
+            return CreateHotSprings.hasCreate() ? held.copy() : FluidStack.EMPTY;
         }
 
         @Override
@@ -249,6 +255,9 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
+            if (!CreateHotSprings.hasCreate()) {
+                return FluidStack.EMPTY;
+            }
             int amount = Math.min(maxDrain, held.getAmount());
             if (amount <= 0) {
                 return FluidStack.EMPTY;

@@ -77,7 +77,7 @@ public class BathFilterBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof BathFilterBlockEntity filter)) {
+        if (!CreateHotSprings.hasCreate() || !player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof BathFilterBlockEntity filter)) {
             return InteractionResult.PASS;
         }
         if (level instanceof ServerLevel server) {

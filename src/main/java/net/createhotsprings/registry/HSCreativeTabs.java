@@ -14,7 +14,11 @@ public final class HSCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
         .title(Component.translatable("itemGroup." + CreateHotSprings.MOD_ID))
         .icon(() -> HSItems.WELLHEAD.get().getDefaultInstance())
-        .displayItems((parameters, output) -> HSItems.registry().getEntries().forEach(item -> output.accept(item.get())))
+        .displayItems((parameters, output) -> HSItems.registry().getEntries().forEach(item -> {
+            if (item != HSItems.BATH_FILTER || CreateHotSprings.hasCreate()) {
+                output.accept(item.get());
+            }
+        }))
         .build());
 
     private HSCreativeTabs() { }

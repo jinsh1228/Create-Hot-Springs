@@ -5,6 +5,14 @@ import static net.createhotsprings.gametest.BathGameTests.*;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
+import net.createhotsprings.bath.BathDrainBlockEntity;
+import net.createhotsprings.bath.BathFilterBlock;
+import net.createhotsprings.bath.DrainMode;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.spring.WaterTemperature;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -76,6 +84,49 @@ public class CreatePumpGameTests {
             near(h, bath.water().kelvin(), 293.65, 0.05, "A boiler with water gives its burner's heat");
             h.assertTrue(bath.water().heatedShare() == 1, "The bath records reheating");
             h.succeed();
+        });
+    }
+
+    @GameTest(templateNamespace = "create_hot_springs", template = "empty", batch = "create_reuse")
+    public static void filteredWaterCanBeReheatedAndReturned(GameTestHelper h) {
+        buildBath(h);
+        var filter = new BlockPos(8, 2, 2);
+        var tank = new BlockPos(11, 2, 2);
+        h.setBlock(DRAIN, HSBlocks.BATH_DRAIN.get());
+        h.setBlock(filter, HSBlocks.BATH_FILTER.get().defaultBlockState().setValue(BathFilterBlock.FACING, Direction.EAST));
+        h.setBlock(tank.below(), AllBlocks.BLAZE_BURNER.getDefaultState().setValue(
+            com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+            com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED));
+        h.setBlock(tank, AllBlocks.FLUID_TANK.get());
+        com.simibubi.create.content.processing.burner.BlazeBurnerBlock.tryInsert(h.getBlockState(tank.below()),
+            h.getLevel(), h.absolutePos(tank.below()), net.minecraft.world.item.Items.COAL.getDefaultInstance(), false, false, false);
+        h.runAfterDelay(5, () -> {
+            var bath = spout(h);
+            var execute = IFluidHandler.FluidAction.EXECUTE;
+            bath.pour(hotSpringWater(chloride(h, 35), 4000, 308.15), execute);
+            bath.soil(40, 0);
+            var drain = (BathDrainBlockEntity) h.getBlockEntity(DRAIN);
+            drain.setMode(DrainMode.DRAIN);
+            var fluid = Capabilities.FluidHandler.BLOCK;
+            var level = h.getLevel();
+            var sample = level.getCapability(fluid, h.absolutePos(DRAIN), Direction.DOWN).drain(1000, execute);
+            drain.setMode(DrainMode.CLOSED);
+            var inlet = level.getCapability(fluid, h.absolutePos(filter), Direction.WEST);
+            h.assertTrue(inlet.fill(sample, execute) == 1000, "Filter accepts withdrawn water");
+            var filtered = level.getCapability(fluid, h.absolutePos(filter), Direction.EAST).drain(1000, execute);
+            var buffer = level.getCapability(fluid, h.absolutePos(tank), Direction.UP);
+            h.assertTrue(buffer.fill(filtered, execute) == 1000, "Tank accepts filtered water");
+            h.runAfterDelay(35, () -> {
+                var hot = buffer.drain(1000, execute);
+                h.assertTrue(WaterTemperature.kelvin(hot) > 310, "Boiler output " + hot + " K=" + WaterTemperature.kelvin(hot) + " burner=" + h.getBlockState(tank.below()));
+                h.assertTrue(sample.get(HSComponents.SPRING.get()).equals(hot.get(HSComponents.SPRING.get())),
+                    "Reheating preserves minerals");
+                h.assertTrue(inlet(h, Direction.WEST).fill(hot, execute) == 1000, "Return through spout");
+                h.assertTrue(bath.water().amount() == 4000 && bath.water().dirt() < 39
+                    && bath.water().circulatedShare() > .2 && bath.water().heatedShare() > 0,
+                    "Same volume, cleaner water, circulated and reheated");
+                h.succeed();
+            });
         });
     }
 }
