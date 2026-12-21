@@ -54,7 +54,14 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         SINGLE(0, 0, 1, 1),
         LEFT(0, 0, 2, 1), RIGHT(1, 0, 2, 1),
         BIG_0(0, 0, 4, 2), BIG_1(1, 0, 4, 2), BIG_2(2, 0, 4, 2), BIG_3(3, 0, 4, 2),
-        BIG_4(0, 1, 4, 2), BIG_5(1, 1, 4, 2), BIG_6(2, 1, 4, 2), BIG_7(3, 1, 4, 2);
+        BIG_4(0, 1, 4, 2), BIG_5(1, 1, 4, 2), BIG_6(2, 1, 4, 2), BIG_7(3, 1, 4, 2),
+        PORTRAIT_0(0, 0, 2, 3), PORTRAIT_1(1, 0, 2, 3),
+        PORTRAIT_2(0, 1, 2, 3), PORTRAIT_3(1, 1, 2, 3),
+        PORTRAIT_4(0, 2, 2, 3), PORTRAIT_5(1, 2, 2, 3),
+        TALL_0(0, 0, 3, 4), TALL_1(1, 0, 3, 4), TALL_2(2, 0, 3, 4),
+        TALL_3(0, 1, 3, 4), TALL_4(1, 1, 3, 4), TALL_5(2, 1, 3, 4),
+        TALL_6(0, 2, 3, 4), TALL_7(1, 2, 3, 4), TALL_8(2, 2, 3, 4),
+        TALL_9(0, 3, 3, 4), TALL_10(1, 3, 3, 4), TALL_11(2, 3, 3, 4);
 
         private final int column;
         private final int row;
@@ -73,14 +80,23 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         }
 
         public boolean isLarge() {
-            return width == 4;
+            return width == 4 || height == 4;
         }
 
-        private Part at(int column, int row) {
-            if (width == 1) {
-                return SINGLE;
-            }
-            return values()[(isLarge() ? BIG_0.ordinal() : LEFT.ordinal()) + row * width + column];
+        public boolean isPortrait() {
+            return height > width;
+        }
+
+        public int width() {
+            return width;
+        }
+
+        public int height() {
+            return height;
+        }
+
+        public Part at(int column, int row) {
+            return values()[ordinal() - this.row * width - this.column + row * width + column];
         }
 
         @Override
@@ -121,7 +137,9 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         if (stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get())) {
             var level = context.getLevel();
             var pos = context.getClickedPos();
-            var part = stack.getOrDefault(HSComponents.LARGE_REPORT.get(), false) ? Part.BIG_0 : Part.LEFT;
+            boolean large = stack.getOrDefault(HSComponents.LARGE_REPORT.get(), false);
+            boolean portrait = stack.getOrDefault(HSComponents.PORTRAIT_REPORT.get(), false);
+            var part = portrait ? (large ? Part.TALL_0 : Part.PORTRAIT_0) : (large ? Part.BIG_0 : Part.LEFT);
             for (int row = 0; row < part.height; row++) {
                 for (int column = 0; column < part.width; column++) {
                     var target = pos.relative(facing.getCounterClockWise(), column).above(row);

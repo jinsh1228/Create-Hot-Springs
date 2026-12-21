@@ -1,0 +1,125 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "sulfur",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    }
+  ],
+  "boards": [
+    {
+      "pos": [
+        9,
+        -60,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92,
+      "portrait": true,
+      "large": false
+    },
+    {
+      "pos": [
+        12,
+        -60,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92,
+      "portrait": true,
+      "large": true
+    }
+  ],
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "fill 6 -61 -1 18 -55 -1 create_hot_springs:hinoki_planks",
+    "item replace entity @p weapon.mainhand with minecraft:air"
+  ],
+  "setupWait": 80,
+  "shots": [
+    {
+      "name": "portrait-small",
+      "camera": [
+        10,
+        -60.12,
+        2.14,
+        180,
+        0
+      ],
+      "crop": [
+        392,
+        10,
+        496,
+        700
+      ],
+      "wait": 35,
+      "width": 496,
+      "output": "docs/images/portrait-small.png"
+    },
+    {
+      "name": "portrait-large",
+      "camera": [
+        13.5,
+        -59.62,
+        2.86,
+        180,
+        0
+      ],
+      "crop": [
+        365,
+        10,
+        550,
+        700
+      ],
+      "wait": 35,
+      "width": 550,
+      "output": "docs/images/portrait-large.png"
+    },
+    {
+      "name": "portrait-pair",
+      "camera": [
+        12,
+        -59.62,
+        3.19,
+        180,
+        0
+      ],
+      "crop": [
+        120,
+        15,
+        1040,
+        690
+      ],
+      "wait": 35,
+      "width": 1040,
+      "output": "docs/images/portrait-pair.png"
+    },
+    {
+      "name": "ponder-portrait",
+      "ponder": {
+        "id": "create_hot_springs:spring_analyzer",
+        "time": 1060
+      },
+      "wait": 30,
+      "openWait": 40,
+      "width": 900,
+      "output": "docs/images/ponder-portrait.png"
+    }
+  ]
+}

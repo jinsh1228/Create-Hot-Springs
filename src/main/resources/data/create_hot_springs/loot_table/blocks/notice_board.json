@@ -16,6 +16,7 @@
                 "create_hot_springs:temperature_k",
                 "create_hot_springs:board_background",
                 "create_hot_springs:large_report",
+                "create_hot_springs:portrait_report",
                 "create_hot_springs:report_ink"
               ]
             }
@@ -40,6 +41,16 @@
               "condition": "minecraft:block_state_property",
               "block": "create_hot_springs:notice_board",
               "properties": { "part": "big_0" }
+            },
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "create_hot_springs:notice_board",
+              "properties": { "part": "portrait_0" }
+            },
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "create_hot_springs:notice_board",
+              "properties": { "part": "tall_0" }
             }
           ]
         },

@@ -33,3 +33,5 @@
 | 2026-12-20 | 仮モデルと仮テクスチャを作り、0.5.0で組込み。実画面で確認（`docs/images/notice-board.png`） |
 
 温泉成分掲示表は横2×縦1または横4×縦2ブロックの壁掛けです。左右の境目をまたぐ背景、罫線と測定値を NoticeBoardRenderer で描画します。[設置例](../../docs/images/spring-report-wall.png)
+
+縦型は2×3と3×4の壁掛けです。上に分析値、中央にイオンと遊離成分の表、下に泉質と検印を配置します。[大小の設置例](../../docs/images/portrait-pair.png)

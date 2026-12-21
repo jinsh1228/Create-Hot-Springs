@@ -298,6 +298,151 @@ public class SpringReportGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void portraitReportsSwitchPlaceAndRecover(GameTestHelper h) {
+        var part = NoticeBoardBlock.Part.PORTRAIT_0;
+        h.assertTrue(part.isPortrait() && !part.isLarge() && part.width() == 2 && part.height() == 3, "Small portrait is 2 by 3");
+        checkPortrait(h, part);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void largePortraitReportsSwitchPlaceAndRecover(GameTestHelper h) {
+        var part = NoticeBoardBlock.Part.TALL_0;
+        h.assertTrue(part.isPortrait() && part.isLarge() && part.width() == 3 && part.height() == 4, "Large portrait is 3 by 4");
+        checkPortrait(h, part);
+        h.succeed();
+    }
+
+    private static void checkPortrait(GameTestHelper h, NoticeBoardBlock.Part part) {
+        var player = reader(h, GameType.SURVIVAL);
+        var blank = new ItemStack(HSItems.NOTICE_BOARD.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, blank);
+        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(!blank.has(HSComponents.PORTRAIT_REPORT.get()), "Blank boards do not switch orientation");
+
+        var reading = new SpringWaterReading(343.15, BathGameTests.chloride(h, 70));
+        var printed = reportStack(reading);
+        if (part.isLarge()) {
+            printed.set(HSComponents.LARGE_REPORT.get(), true);
+        }
+        printed.set(HSComponents.REPORT_INK.get(), DyeColor.WHITE);
+        printed.set(HSComponents.BACKGROUND.get(), "minecraft:birch_planks");
+        var landscape = printed.copy();
+        player.setItemInHand(InteractionHand.OFF_HAND, printed);
+        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        h.assertTrue(ItemStack.isSameItemSameComponents(printed, landscape), "Offhand reports do not switch orientation");
+
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, printed);
+        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(printed.getOrDefault(HSComponents.PORTRAIT_REPORT.get(), false), "Printed report switches to portrait");
+        var portrait = landscape.copy();
+        portrait.set(HSComponents.PORTRAIT_REPORT.get(), true);
+        h.assertTrue(ItemStack.isSameItemSameComponents(printed, portrait), "Switch preserves all other components");
+        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(ItemStack.isSameItemSameComponents(printed, landscape), "Second switch restores the original landscape");
+        HSItems.NOTICE_BOARD.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        var wall = new BlockPos(7, 2, 2);
+        var pos = wall.south();
+        for (int row = 0; row < part.height(); row++) {
+            for (int column = 0; column < part.width(); column++) {
+                h.setBlock(wall.east(column).above(row), Blocks.STONE);
+                h.setBlock(pos.east(column).above(row), Blocks.AIR);
+            }
+        }
+        var farWall = wall.east(part.width() - 1).above(part.height() - 1);
+        var far = farWall.south();
+        var hitWall = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(wall)), Direction.SOUTH, h.absolutePos(wall), false);
+        var context = new BlockPlaceContext(player, InteractionHand.OFF_HAND, printed.copy(), hitWall);
+        h.setBlock(far, Blocks.GLASS);
+        h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(context) == null, "Portrait requires room at the top corner");
+        h.setBlock(far, Blocks.AIR);
+        h.setBlock(farWall, Blocks.AIR);
+        h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(context) == null, "Portrait requires support at the top corner");
+        h.setBlock(farWall, Blocks.STONE);
+
+        place(h, player, printed.copy(), wall);
+        h.assertTrue(player.getOffhandItem().isEmpty(), "Portrait placement consumes one item");
+        for (int row = 0; row < part.height(); row++) {
+            for (int column = 0; column < part.width(); column++) {
+                var segment = pos.east(column).above(row);
+                var state = h.getBlockState(segment);
+                h.assertTrue(state.is(HSBlocks.NOTICE_BOARD.get()) && state.getValue(NoticeBoardBlock.PART) == part.at(column, row),
+                    "Portrait segment has the correct part");
+                h.assertTrue(NoticeBoardBlock.anchor(state, h.absolutePos(segment)).equals(h.absolutePos(pos)),
+                    "Portrait segment resolves to the anchor");
+                if (row != 0 || column != 0) {
+                    h.assertTrue(Block.getDrops(state, h.getLevel(), h.absolutePos(segment), h.getBlockEntity(segment)).isEmpty(),
+                        "Only the portrait anchor has loot");
+                }
+            }
+        }
+        var board = (NoticeBoardBlockEntity) h.getBlockEntity(pos);
+        h.assertTrue(board.report().orElseThrow().equals(reading) && board.ink() == DyeColor.WHITE && board.background().is(Blocks.BIRCH_PLANKS),
+            "Portrait placement retains the reading, ink and background");
+        var hitFar = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(far)), Direction.SOUTH, h.absolutePos(far), false);
+        var dye = new ItemStack(net.minecraft.world.item.Items.RED_DYE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, dye);
+        h.getBlockState(far).useItemOn(dye, h.getLevel(), player, InteractionHand.MAIN_HAND, hitFar);
+        h.assertTrue(board.ink() == DyeColor.RED && dye.isEmpty(), "Portrait upper corner dyes the anchor");
+        var material = new ItemStack(Blocks.OAK_PLANKS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, material);
+        h.getBlockState(far).useItemOn(material, h.getLevel(), player, InteractionHand.MAIN_HAND, hitFar);
+        h.assertTrue(board.background().is(Blocks.OAK_PLANKS) && material.getCount() == 1, "Portrait upper corner copies the background");
+        printed.set(HSComponents.REPORT_INK.get(), DyeColor.RED);
+        printed.set(HSComponents.BACKGROUND.get(), "minecraft:oak_planks");
+        var registries = h.getLevel().registryAccess();
+        var restored = new NoticeBoardBlockEntity(board.getBlockPos(), board.getBlockState());
+        restored.loadWithComponents(board.saveWithoutMetadata(registries), registries);
+        var restoredDrops = Block.getDrops(restored.getBlockState(), h.getLevel(), restored.getBlockPos(), restored);
+        h.assertTrue(restoredDrops.size() == 1 && ItemStack.isSameItemSameComponents(restoredDrops.getFirst(), printed),
+            "Saved portrait retains all report components");
+
+        var creative = reader(h, GameType.CREATIVE);
+        for (int row = 0; row < part.height(); row++) {
+            for (int column = 0; column < part.width(); column++) {
+                var segment = h.absolutePos(pos.east(column).above(row));
+                h.getLevel().destroyBlock(segment, true);
+                assertPortraitAbsent(h, pos, part);
+                assertPortraitRecovered(h, pos, part, printed);
+                place(h, player, printed.copy(), wall);
+                var state = h.getLevel().getBlockState(segment);
+                state.getBlock().playerWillDestroy(h.getLevel(), segment, state, creative);
+                h.getLevel().destroyBlock(segment, false);
+                assertPortraitAbsent(h, pos, part);
+                h.assertTrue(portraitDrops(h, pos, part).isEmpty(), "Creative destruction drops no reports");
+                place(h, player, printed.copy(), wall);
+            }
+        }
+        h.setBlock(farWall, Blocks.AIR);
+        assertPortraitAbsent(h, pos, part);
+        assertPortraitRecovered(h, pos, part, printed);
+    }
+
+    private static void assertPortraitAbsent(GameTestHelper h, BlockPos pos, NoticeBoardBlock.Part part) {
+        for (int row = 0; row < part.height(); row++) {
+            for (int column = 0; column < part.width(); column++) {
+                h.assertBlockPresent(Blocks.AIR, pos.east(column).above(row));
+            }
+        }
+    }
+
+    private static java.util.List<net.minecraft.world.entity.item.ItemEntity> portraitDrops(GameTestHelper h, BlockPos pos, NoticeBoardBlock.Part part) {
+        return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(h.absolutePos(pos)).expandTowards(part.width() - 1, part.height() - 1, 0).inflate(1),
+            item -> item.getItem().is(HSItems.NOTICE_BOARD.get()));
+    }
+
+    private static void assertPortraitRecovered(GameTestHelper h, BlockPos pos, NoticeBoardBlock.Part part, ItemStack expected) {
+        var drops = portraitDrops(h, pos, part);
+        h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1
+            && ItemStack.isSameItemSameComponents(drops.getFirst().getItem(), expected), "Exactly one matching portrait report is recovered");
+        drops.getFirst().discard();
+    }
+
     private static void assertLargeAbsent(GameTestHelper h, BlockPos pos) {
         for (int row = 0; row < 2; row++) {
             for (int column = 0; column < 4; column++) {

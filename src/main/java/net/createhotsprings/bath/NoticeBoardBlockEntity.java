@@ -102,6 +102,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         input.get(HSComponents.LARGE_REPORT.get());
+        input.get(HSComponents.PORTRAIT_REPORT.get());
         var spring = input.get(HSComponents.SPRING.get());
         var kelvin = input.get(HSComponents.TEMPERATURE_K.get());
         if (spring != null && kelvin != null) {
@@ -123,6 +124,9 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
             }
             if (getBlockState().getValue(NoticeBoardBlock.PART).isLarge()) {
                 builder.set(HSComponents.LARGE_REPORT.get(), true);
+            }
+            if (getBlockState().getValue(NoticeBoardBlock.PART).isPortrait()) {
+                builder.set(HSComponents.PORTRAIT_REPORT.get(), true);
             }
             builder.set(HSComponents.SPRING.get(), reading.spring());
             builder.set(HSComponents.TEMPERATURE_K.get(), reading.kelvin());

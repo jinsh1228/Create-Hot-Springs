@@ -35,6 +35,9 @@ public final class HSComponents {
     public static final Supplier<DataComponentType<Boolean>> LARGE_REPORT = COMPONENTS.registerComponentType("large_report",
         builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
+    public static final Supplier<DataComponentType<Boolean>> PORTRAIT_REPORT = COMPONENTS.registerComponentType("portrait_report",
+        builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     public static final Supplier<DataComponentType<DyeColor>> REPORT_INK = COMPONENTS.registerComponentType("report_ink",
         builder -> builder.persistent(DyeColor.CODEC).networkSynchronized(DyeColor.STREAM_CODEC));
 

@@ -278,12 +278,17 @@ public final class DocShots {
                     var entry = element.getAsJsonObject();
                     var pos = position(entry.getAsJsonArray("pos"));
                     var source = SpringSources.get(level).source(new ChunkPos(position(entry.getAsJsonArray("spring"))));
-                    if (entry.has("large") && entry.get("large").getAsBoolean()) {
+                    boolean large = entry.has("large") && entry.get("large").getAsBoolean();
+                    boolean portrait = entry.has("portrait") && entry.get("portrait").getAsBoolean();
+                    if (large || portrait) {
                         var state = net.createhotsprings.registry.HSBlocks.NOTICE_BOARD.get().defaultBlockState()
                             .setValue(NoticeBoardBlock.FACING, Direction.SOUTH);
-                        for (int i = 0; i < 8; i++) {
-                            var part = NoticeBoardBlock.Part.valueOf("BIG_" + i);
-                            level.setBlock(pos.offset(i % 4, i / 4, 0), state.setValue(NoticeBoardBlock.PART, part), 18);
+                        var first = portrait ? (large ? NoticeBoardBlock.Part.TALL_0 : NoticeBoardBlock.Part.PORTRAIT_0)
+                            : NoticeBoardBlock.Part.BIG_0;
+                        for (int row = 0; row < first.height(); row++) {
+                            for (int col = 0; col < first.width(); col++) {
+                                level.setBlock(pos.offset(col, row, 0), state.setValue(NoticeBoardBlock.PART, first.at(col, row)), 18);
+                            }
                         }
                     }
                     if (level.getBlockEntity(pos) instanceof NoticeBoardBlockEntity board && source.isPresent()) {

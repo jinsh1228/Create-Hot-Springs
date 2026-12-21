@@ -81,11 +81,10 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         var box = new AABB(board.getBlockPos());
         var state = board.getBlockState();
         var part = state.getValue(NoticeBoardBlock.PART);
-        if (part == NoticeBoardBlock.Part.LEFT || part.isLarge()) {
+        if (part.isAnchor()) {
             var side = state.getValue(NoticeBoardBlock.FACING).getCounterClockWise();
-            boolean large = part.isLarge();
-            int span = large ? 3 : 1;
-            return box.expandTowards(side.getStepX() * span, large ? 1 : 0, side.getStepZ() * span);
+            int span = part.width() - 1;
+            return box.expandTowards(side.getStepX() * span, part.height() - 1, side.getStepZ() * span);
         }
         return box;
     }
@@ -99,18 +98,19 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
     }
 
     private void report(NoticeBoardBlockEntity board, SpringWaterReading sample, PoseStack pose, MultiBufferSource buffers, int light) {
-        var cached = pages.get(board);
-        var language = Language.getInstance();
-        if (cached == null || cached.sample() != sample || cached.language() != language) {
-            cached = new Cached(sample, language, new SpringReportLayout(font, sample));
-            pages.put(board, cached);
-        }
         var state = board.getBlockState();
         var part = state.getValue(NoticeBoardBlock.PART);
-        int columns = part.isLarge() ? 4 : part == NoticeBoardBlock.Part.LEFT ? 2 : 1;
-        int rows = columns == 4 ? 2 : 1;
-        int w = SpringReportLayout.W;
-        int h = SpringReportLayout.H;
+        var cached = pages.get(board);
+        var language = Language.getInstance();
+        if (cached == null || cached.sample() != sample || cached.language() != language
+                || cached.page().portrait != part.isPortrait()) {
+            cached = new Cached(sample, language, new SpringReportLayout(font, sample, part.isPortrait()));
+            pages.put(board, cached);
+        }
+        int columns = part.width();
+        int rows = part.height();
+        int w = cached.page().width();
+        int h = cached.page().height();
         pose.pushPose();
         pose.translate(.5, .5, .5);
         pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(NoticeBoardBlock.FACING).toYRot()));
@@ -132,7 +132,7 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         }
         var paper = buffers.getBuffer(PAPER);
         if (pattern.isAir()) {
-            rect(paper, matrix, light, 5, 5, w - 5, h - 5, .5f, 0xfff7e9c6);
+            rect(paper, matrix, light, 5, 5, w - 5, h - 5, .5f, part.isPortrait() ? 0xfffaf6e9 : 0xfff7e9c6);
         }
         for (var rule : cached.page().rules) {
             rect(paper, matrix, light, rule.x(), rule.y(), rule.endX(), rule.endY(), .75f, rule.color());

@@ -60,6 +60,11 @@ public final class MeterPonderScenes {
             .text("Right-click with any of the 16 dyes to change just the lettering. Black is the default.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(140);
+        scene.overlay().showControls(water, Pointing.DOWN, 110).rightClick().withItem(new ItemStack(HSItems.NOTICE_BOARD.get()));
+        scene.overlay().showText(150)
+            .text("Hold a printed report in your main hand and right-click the air to switch between landscape and portrait (2×3 or 3×4).")
+            .pointAt(water).placeNearTarget().attachKeyFrame();
+        scene.idle(160);
         scene.markAsFinished();
     }
 }

@@ -29,11 +29,26 @@ final class SpringReportLayout {
     private final SpringClassification classification;
     private final Font font;
 
-    SpringReportLayout(Font font, SpringWaterReading reading) {
+    final boolean portrait;
+
+    int width() {
+        return portrait ? 470 : W;
+    }
+
+    int height() {
+        return portrait ? 658 : H;
+    }
+
+    SpringReportLayout(Font font, SpringWaterReading reading, boolean portrait) {
+        this.portrait = portrait;
         this.font = font;
         this.reading = reading;
         classification = SpringClassification.of(reading.spring());
-        layout();
+        if (portrait) {
+            analysisSheet();
+        } else {
+            layout();
+        }
     }
 
     private static Component label(String key, Object... args) {
@@ -239,5 +254,121 @@ final class SpringReportLayout {
             }
             y += spacing * .25f;
         }
+    }
+
+    private static Component sheet(String key) {
+        return Component.translatable("create_hot_springs.portrait." + key);
+    }
+
+    private void entry(int y, String key, Component value) {
+        text(sheet(key), 30, y, 132, 1.28f);
+        text(Component.literal(":"), 165, y, 5, 1);
+        text(value, 176, y, 267, 1.28f);
+    }
+
+    private void analysisSheet() {
+        var spring = reading.spring();
+        centered(sheet("title"), 20, 23, 430, 1.96f);
+        centered(sheet("subtitle"), 20, 44, 430, 1.23f);
+        entry(62, "instrument", Component.translatable("item.create_hot_springs.spring_analyzer"));
+        entry(78, "source", classification.name());
+        entry(94, "location", Component.literal(spring.dimension().location() + "   [ " + spring.chunkX() + ", " + spring.chunkZ() + " ]"));
+        text(sheet("site"), 23, 114, 420, 1.31f);
+        entry(130, "temperature", Component.literal(number(spring.sourceKelvin() - 273.15) + " °C"));
+        entry(145, "measured", Component.literal(number(reading.kelvin() - 273.15) + " °C"));
+        entry(160, "ph", Component.literal(number(spring.ph())));
+        entry(175, "liquid", classification.liquid().displayName());
+        entry(190, "class", classification.temperature().displayName());
+        text(sheet("analysis"), 23, 208, 420, 1.31f);
+        entry(224, "tonicity", classification.tonicity().displayName());
+        entry(239, "solids", Component.literal(number(classification.dissolvedSolids()) + " mg/kg"));
+
+        text(sheet("components"), 23, 258, 421, 1.31f);
+        analysisTable(22, 287, Constituent.Kind.CATION, "cations");
+        analysisTable(241, 287, Constituent.Kind.ANION, "anions");
+        text(sheet("free"), 23, 422, 420, 1.07f);
+        analysisTable(22, 451, Constituent.Kind.UNDISSOCIATED, "undissociated");
+        double gases = analysisTable(241, 451, Constituent.Kind.GAS, "gas");
+        entry(515, "dry", grams(classification.dissolvedSolids()));
+        entry(530, "total", grams(classification.dissolvedSolids() + gases));
+        entry(545, "radon", Component.literal(number(spring.amount(Constituent.RADON)) + " Bq/kg"));
+        text(sheet("quality"), 23, 566, 54, 1.13f);
+        text(classification.fullName(), 78, 566, 370, 1.23f);
+        text(sheet("notes"), 23, 586, 421, 1.16f);
+        text(label("foot"), 23, 603, 421, 1.16f);
+        text(sheet("record"), 23, 625, 358, 1.03f);
+        box(392, 608, 431, 644, RED);
+        box(394, 610, 429, 642, RED);
+        centered(sheet("stamp"), 396, 615, 32, 1.08f);
+        centered(label("seal"), 396, 629, 32, 1.08f);
+    }
+
+    private static Component grams(double mg) {
+        return Component.literal(String.format(Locale.ROOT, "%.3f g/kg", mg / 1000));
+    }
+
+    // Ion shares are relative to the total charge of the same sign. Neutral
+    // substances use mmol, and radioactive activity is reported separately.
+    private double analysisTable(int x, int top, Constituent.Kind kind, String heading) {
+        boolean ionic = kind == Constituent.Kind.CATION || kind == Constituent.Kind.ANION;
+        int rows = ionic ? 8 : 2;
+        int end = top + 18 + 12 * (rows + 1);
+        int first = ionic ? 91 : 129;
+        int second = ionic ? 131 : 169;
+        text(sheet(heading), x + 2, top - 13, 204, 1.1f);
+        box(x, top, x + 207, end, RULE);
+        fill(x + first, top, x + first + 1, end, RULE);
+        fill(x + second, top, x + second + 1, end, RULE);
+        if (ionic) {
+            fill(x + 169, top, x + 170, end, RULE);
+            centered(Component.literal("mval%"), x + 171, top + 5, 35, .94f);
+        }
+        centered(sheet("name"), x + 2, top + 5, first - 4, 1);
+        centered(Component.literal("mg"), x + first + 1, top + 5, 38, 1);
+        centered(Component.literal(ionic ? "mval" : "mmol"), x + second + 1, top + 5, 36, .97f);
+        for (int i = 0; i <= rows; i++) {
+            fill(x, top + 18 + i * 12, x + 207, top + 19 + i * 12, RULE);
+        }
+        double mass = 0;
+        double total = 0;
+        for (var c : Constituent.values()) {
+            if (c.kind() == kind) {
+                double mg = reading.spring().amount(c);
+                mass += mg;
+                total += ionic ? c.milliEquivalents(mg) : mg / c.molarMass();
+            }
+        }
+        int y = top + 20;
+        for (var c : Constituent.values()) {
+            if (c.kind() != kind) {
+                continue;
+            }
+            double mg = reading.spring().amount(c);
+            double amount = ionic ? c.milliEquivalents(mg) : mg / c.molarMass();
+            var name = Component.translatable("spring.create_hot_springs.constituent." + c.getSerializedName());
+            if (font.width(name) > first - 6) {
+                name = Component.translatable("create_hot_springs.report.mineral." + c.getSerializedName());
+            }
+            text(name, x + 3, y, first - 6, 1.06f);
+            cell(x + second, y, mg);
+            cell(x + second + 38, y, amount);
+            if (ionic) {
+                cell(x + 207, y, total > 0 ? 100 * amount / total : 0);
+            }
+            y += 12;
+        }
+        text(sheet("sum"), x + 3, end - 10, first - 6, 1.02f);
+        cell(x + second, end - 10, mass);
+        cell(x + second + 38, end - 10, total);
+        if (ionic) {
+            cell(x + 207, end - 10, total > 0 ? 100 : 0);
+        }
+        return mass;
+    }
+
+    private void cell(int right, int top, double value) {
+        String digits = value == 0 ? "–" : value < .01 ? "<0.01" : number(value);
+        int width = Math.min(33, font.width(digits));
+        text(Component.literal(digits), right - 2 - width, top, width, 1);
     }
 }
