@@ -160,10 +160,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     private static void deposit(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light) {
         var state = channel.getBlockState();
         var front = channel.facing();
-        // Cells are indexed [x][z] in block space; the centre is cells 2..5, and an open arm adds cells 2..5 on that side.
-        boolean[][] floor = new boolean[8][8];
-        for (int x = 2; x <= 5; x++) {
-            for (int z = 2; z <= 5; z++) {
+        // Chunky four-pixel cells, indexed [x][z] in block space: the centre is cells 1..2, and an open arm adds the cell beyond it on that side.
+        final int g = 4;
+        boolean[][] floor = new boolean[g][g];
+        for (int x = 1; x <= 2; x++) {
+            for (int z = 1; z <= 2; z++) {
                 floor[x][z] = true;
             }
         }
@@ -172,81 +173,76 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             if (!FlumePorts.open(state, bit)) {
                 continue;
             }
-            for (int a = 2; a <= 5; a++) {
-                for (int d = 0; d < 2; d++) {
-                    int x = side.getAxis() == Direction.Axis.X ? (side.getStepX() > 0 ? 6 + d : 1 - d) : a;
-                    int z = side.getAxis() == Direction.Axis.Z ? (side.getStepZ() > 0 ? 6 + d : 1 - d) : a;
-                    floor[x][z] = true;
-                }
+            for (int a = 1; a <= 2; a++) {
+                int x = side.getAxis() == Direction.Axis.X ? (side.getStepX() > 0 ? 3 : 0) : a;
+                int z = side.getAxis() == Direction.Axis.Z ? (side.getStepZ() > 0 ? 3 : 0) : a;
+                floor[x][z] = true;
             }
         }
-        // How far each cell is from a wall: 0 beside one, 1 and more toward the middle of the open floor.
-        int[][] depth = new int[8][8];
-        for (int x = 0; x < 8; x++) {
-            for (int z = 0; z < 8; z++) {
+        // How far each cell is from a wall: 0 beside one, 1 toward the middle of the open floor.
+        int[][] depth = new int[g][g];
+        for (int x = 0; x < g; x++) {
+            for (int z = 0; z < g; z++) {
                 if (!floor[x][z]) {
                     continue;
                 }
-                int d = 3;
-                for (int step = 1; step <= 3; step++) {
-                    for (var side : Direction.Plane.HORIZONTAL) {
-                        int nx = x + side.getStepX() * step;
-                        int nz = z + side.getStepZ() * step;
-                        if (nx >= 0 && nx < 8 && nz >= 0 && nz < 8 && !floor[nx][nz]) {
-                            d = Math.min(d, step - 1);
-                        }
+                int d = 1;
+                for (var side : Direction.Plane.HORIZONTAL) {
+                    int nx = x + side.getStepX();
+                    int nz = z + side.getStepZ();
+                    if (nx >= 0 && nx < g && nz >= 0 && nz < g && !floor[nx][nz]) {
+                        d = 0;
                     }
                 }
                 depth[x][z] = d;
             }
         }
-        float grown = channel.depositFraction() * 3.4f;
-        float[][] height = new float[8][8];
+        float grown = channel.depositFraction() * 2.2f;
+        int[][] height = new int[g][g];
         long seed = channel.getBlockPos().asLong();
-        for (int x = 0; x < 8; x++) {
-            for (int z = 0; z < 8; z++) {
+        for (int x = 0; x < g; x++) {
+            for (int z = 0; z < g; z++) {
                 if (!floor[x][z]) {
                     continue;
                 }
                 long h = (seed ^ (x * 73856093L) ^ (z * 19349663L)) * 0x9E3779B97F4A7C15L;
                 float noise = ((h >>> 33) & 1023) / 1023f;
-                float reach = grown - (depth[x][z] * 0.9f + noise * 1.1f);
-                height[x][z] = reach <= 0 ? 0 : Math.min(4, 1 + (int) (reach * 1.6f + noise * .6f));
+                float reach = grown - (depth[x][z] * 0.9f + noise * 0.5f);
+                // Whole two-pixel steps: the crust is one, two or three steps high.
+                height[x][z] = reach <= 0 ? 0 : Math.min(3, 1 + (int) (reach * 1.5f)) * 2;
             }
         }
         float base = 2f;
-        for (int x = 0; x < 8; x++) {
-            for (int z = 0; z < 8; z++) {
+        float low = base / 16;
+        for (int x = 0; x < g; x++) {
+            for (int z = 0; z < g; z++) {
                 if (height[x][z] <= 0) {
                     continue;
                 }
                 float top = (base + height[x][z]) / 16;
-                long h = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
-                // Low cells are sulfur yellow, the tall lumps are pale; every cell differs a little so the crust reads as rough.
-                int tone = 170 + (int) (height[x][z] * 10) + (int) ((h >>> 40) & 7);
-                int topColor = 0xff000000 | Math.min(255, tone + 25) << 16 | Math.min(255, tone + 14) << 8 | Math.max(0, tone - 95 + (int) (height[x][z] * 14));
-                float x0 = x / 8f;
-                float x1 = (x + 1) / 8f;
-                float z0 = z / 8f;
-                float z1 = (z + 1) / 8f;
-                float low = base / 16;
+                int tone = 170 + height[x][z] * 11;
+                int topColor = 0xff000000 | Math.min(255, tone + 25) << 16 | Math.min(255, tone + 10) << 8 | (tone - 70);
+                float x0 = x / (float) g;
+                float x1 = (x + 1) / (float) g;
+                float z0 = z / (float) g;
+                float z1 = (z + 1) / (float) g;
                 quad(p, out, sprite, light, topColor, x0, top, z0, x0, top, z1, x1, top, z1, x1, top, z0);
-                int side = shadeColor(topColor, .8f);
+                int side = shadeColor(topColor, .66f);
                 if (x == 0 || height[x - 1][z] < height[x][z]) {
                     float neighbour = x == 0 ? low : (base + height[x - 1][z]) / 16;
-                    quad(p, out, sprite, light, side, x0, top, z1, x0, top, z0, x0, Math.max(low, neighbour), z0, x0, Math.max(low, neighbour), z1);
+                    quad(p, out, sprite, light, side, x0, top, z1, x0, top, z0, x0, neighbour, z0, x0, neighbour, z1);
                 }
-                if (x == 7 || height[x + 1][z] < height[x][z]) {
-                    float neighbour = x == 7 ? low : (base + height[x + 1][z]) / 16;
-                    quad(p, out, sprite, light, side, x1, top, z0, x1, top, z1, x1, Math.max(low, neighbour), z1, x1, Math.max(low, neighbour), z0);
+                if (x == g - 1 || height[x + 1][z] < height[x][z]) {
+                    float neighbour = x == g - 1 ? low : (base + height[x + 1][z]) / 16;
+                    quad(p, out, sprite, light, side, x1, top, z0, x1, top, z1, x1, neighbour, z1, x1, neighbour, z0);
                 }
                 if (z == 0 || height[x][z - 1] < height[x][z]) {
                     float neighbour = z == 0 ? low : (base + height[x][z - 1]) / 16;
-                    quad(p, out, sprite, light, side, x0, top, z0, x1, top, z0, x1, Math.max(low, neighbour), z0, x0, Math.max(low, neighbour), z0);
+                    quad(p, out, sprite, light, side, x0, top, z0, x1, top, z0, x1, neighbour, z0, x0, neighbour, z0);
                 }
-                if (z == 7 || height[x][z + 1] < height[x][z]) {
-                    float neighbour = z == 7 ? low : (base + height[x][z + 1]) / 16;
-                    quad(p, out, sprite, light, side, x1, top, z1, x0, top, z1, x0, Math.max(low, neighbour), z1, x1, Math.max(low, neighbour), z1);
+                if (z == g - 1 || height[x][z + 1] < height[x][z]) {
+                    float neighbour = z == g - 1 ? low : (base + height[x][z + 1]) / 16;
+                    quad(p, out, sprite, light, side, x1, top, z1, x0, top, z1, x0, neighbour, z1, x1, neighbour, z1);
                 }
             }
         }
