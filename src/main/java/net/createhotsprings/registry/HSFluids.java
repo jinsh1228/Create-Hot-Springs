@@ -38,7 +38,9 @@ public final class HSFluids {
     private static Entry liquid(String name, int color) {
         Entry[] entry = new Entry[1];
         var type = TYPES.register(name, () -> new FluidType(FluidType.Properties.create()
-            .descriptionId("fluid." + CreateHotSprings.MOD_ID + "." + name).density(1000).temperature(293).supportsBoating(false).canConvertToSource(false)));
+            .descriptionId("fluid." + CreateHotSprings.MOD_ID + "." + name).density(1000).temperature(293).supportsBoating(false).canConvertToSource(false)
+            // Stalactites under a spring shaft drip. A chance of 0 never fills a cauldron: only the particles are wanted.
+            .addDripstoneDripping(0, net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, net.minecraft.world.level.block.Blocks.WATER_CAULDRON, null)));
         DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(properties(entry[0])) {
             @Override
             public void tick(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.material.FluidState state) {
