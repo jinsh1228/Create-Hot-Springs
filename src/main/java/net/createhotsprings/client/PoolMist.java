@@ -31,12 +31,15 @@ final class PoolMist {
         var pos = BlockPos.containing(eye.x, shape.columns().getFirst().getY(), eye.z);
         if (!shape.contains(pos.getX(), pos.getZ()) || surface <= shape.bottomY(pos) || pool.covered(pos)) return;
         float climate = mc.level.getBiome(pos).value().getBaseTemperature();
+        boolean naturalSpring = pool.vent() && shape.columns().size() <= 256;
         double cloud = ChannelEffects.cloudDensity(pool.water().kelvin(), climate);
         if (pool.vent() && pool.ventKelvin() > pool.water().kelvin()) {
             double range = eye.distanceTo(pool.getBlockPos().relative(pool.facing()).getCenter());
-            cloud = Math.max(cloud, ChannelEffects.cloudDensity(pool.ventKelvin(), climate) * Mth.clamp((9 - range) / 5, 0, 1));
+            double proximity = naturalSpring ? Mth.clamp((4 - range) / 3, 0, 1) : Mth.clamp((9 - range) / 5, 0, 1);
+            cloud = Math.max(cloud, ChannelEffects.cloudDensity(pool.ventKelvin(), climate) * proximity);
         }
-        double depth = Mth.clamp((7 - above) / 5, 0, 1);
+        // A shallow veil near the water; passing above the wisps quickly clears the view.
+        double depth = naturalSpring ? .14 * Mth.clamp((2.5 - above) / 2, 0, 1) : Mth.clamp((7 - above) / 5, 0, 1);
         double spread = Math.min(1, shape.columns().size() / 22.0);
         float amount = (float) (cloud * depth * spread);
         if (amount > 0 && (remaining <= 1 || amount >= target)) {

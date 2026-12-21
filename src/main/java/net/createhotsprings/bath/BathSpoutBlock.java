@@ -105,7 +105,7 @@ public class BathSpoutBlock extends BaseEntityBlock {
                 if (columns.size() <= 256 && spout.vent() && spout.ventKelvin() > 0) {
                     var mouth = pos.relative(spout.facing());
                     if (surface > spout.shape().bottomY(mouth) && !spout.covered(mouth)) {
-                        net.createhotsprings.flow.ChannelEffects.mist(world, mouth, surface, spout.ventKelvin(), 1.75, world.random);
+                        net.createhotsprings.flow.ChannelEffects.mist(world, mouth, surface, spout.ventKelvin(), 1.75, world.random, true);
                     }
                 }
                 int samples = Math.min(columns.size() > 256 ? 0 : 20, (columns.size() + 4) / 5);
@@ -113,7 +113,7 @@ public class BathSpoutBlock extends BaseEntityBlock {
                     var cell = columns.get(world.random.nextInt(columns.size()));
                     if (surface > spout.shape().bottomY(cell) && !spout.covered(cell)) {
                         net.createhotsprings.flow.ChannelEffects.mist(world, cell, surface, spout.water().kelvin(),
-                            .68 * Math.min(1, columns.size() / 5.0), world.random);
+                            .68 * Math.min(1, columns.size() / 5.0), world.random, spout.vent());
                     }
                 }
             }
