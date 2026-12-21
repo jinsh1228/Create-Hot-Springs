@@ -67,10 +67,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
             float phase = time + (channel.getBlockPos().asLong() & 255) * .17f;
-            for (int sign = -1; sign <= 1; sign += 2) {
+            // Over both side walls, and over the end wall too where the front is closed.
+            boolean closedFront = !channel.slope() && !FlumePorts.open(channel.getBlockState(), 1);
+            for (int sign = -1; sign <= 1; sign++) {
+                if (sign == 0 && !closedFront) {
+                    continue;
+                }
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(-90 * sign));
-                var toward = sign < 0 ? facing.getCounterClockWise() : facing.getClockWise();
+                var toward = sign < 0 ? facing.getCounterClockWise() : sign > 0 ? facing.getClockWise() : facing;
                 float drop = ChannelEntity.spillDrop(channel.getLevel(), channel.getBlockPos(), toward, channel.getBlockPos().getY() + y + .02);
                 overflow(pose.last(), out, water, atlas.apply(FOAM), light, color, y, phase, sign, channel.spillRate(), drop);
                 pose.popPose();
