@@ -39,6 +39,15 @@ public final class MeterPonderScenes {
             .text("Both tools are reusable. They work on natural pools and baths, including mixed water, without taking water.")
             .pointAt(water).placeNearTarget().attachKeyFrame();
         scene.idle(130);
+        scene.overlay().showControls(water, Pointing.DOWN, 100).rightClick().withItem(new ItemStack(HSItems.NOTICE_BOARD.get()));
+        scene.overlay().showText(130)
+            .text("Keep a blank Notice Board in your off hand and right-click the water with the Spring Analyzer to print a report.")
+            .pointAt(water).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(120)
+            .text("Hang the report on a wall. Right-click with an empty hand to read the recorded sample and bathing guide.")
+            .pointAt(water).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
         scene.markAsFinished();
     }
 }

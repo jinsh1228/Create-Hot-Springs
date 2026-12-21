@@ -277,7 +277,12 @@ public final class DocShots {
                     var pos = position(entry.getAsJsonArray("pos"));
                     var source = SpringSources.get(level).source(new ChunkPos(position(entry.getAsJsonArray("spring"))));
                     if (level.getBlockEntity(pos) instanceof NoticeBoardBlockEntity board && source.isPresent()) {
-                        board.post(source.get().data());
+                        if (entry.has("reportCelsius")) {
+                            board.setReport(new net.createhotsprings.item.SpringWaterReading(
+                                entry.get("reportCelsius").getAsDouble() + 273.15, source.get().data()));
+                        } else {
+                            board.post(source.get().data());
+                        }
                         board.look();
                     } else {
                         LOG.error("DOC SHOTS: no notice board at {} or no spring", pos);

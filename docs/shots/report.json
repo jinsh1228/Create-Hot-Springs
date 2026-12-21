@@ -1,0 +1,91 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "sulfur",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    }
+  ],
+  "boards": [
+    {
+      "pos": [
+        12,
+        -59,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92
+    }
+  ],
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "fill 9 -60 -1 15 -56 -1 create_hot_springs:hinoki_planks",
+    "setblock 12 -59 0 create_hot_springs:notice_board[facing=south]",
+    "item replace entity @p weapon.mainhand with minecraft:air"
+  ],
+  "setupWait": 80,
+  "shots": [
+    {
+      "name": "spring-report-wall",
+      "output": "docs/images/spring-report-wall.png",
+      "wait": 30,
+      "camera": [
+        12.5,
+        -60.12,
+        1.04,
+        180,
+        0
+      ],
+      "width": 660,
+      "crop": [
+        300,
+        30,
+        680,
+        660
+      ]
+    },
+    {
+      "name": "spring-report",
+      "output": "docs/images/spring-report.png",
+      "wait": 30,
+      "camera": [
+        12.5,
+        -60.12,
+        1.04,
+        180,
+        0
+      ],
+      "use": [
+        12,
+        -59,
+        0,
+        "south"
+      ],
+      "openWait": 30,
+      "width": 1200
+    },
+    {
+      "name": "ponder-spring-report",
+      "output": "docs/images/ponder-spring-report.png",
+      "wait": 30,
+      "ponder": {
+        "id": "create_hot_springs:spring_analyzer",
+        "time": 485
+      },
+      "openWait": 40,
+      "width": 900
+    }
+  ]
+}

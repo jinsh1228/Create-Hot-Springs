@@ -3,6 +3,7 @@ package net.createhotsprings.bath;
 import com.mojang.serialization.MapCodec;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.client.SpringReportScreen;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
@@ -129,6 +130,9 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         if (!stack.is(HSItems.ANALYSIS_SHEET.get()) || !(level.getBlockEntity(pos) instanceof NoticeBoardBlockEntity board)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (board.report().isPresent()) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
         var spring = stack.get(HSComponents.SPRING.get());
         if (spring == null) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -144,7 +148,19 @@ public class NoticeBoardBlock extends BaseEntityBlock {
     /** Sneaking with an empty hand takes the sheet down. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof NoticeBoardBlockEntity board) || board.posted().isEmpty()) {
+        if (!(level.getBlockEntity(pos) instanceof NoticeBoardBlockEntity board)) {
+            return InteractionResult.PASS;
+        }
+        if (board.report().isPresent()) {
+            if (!player.getMainHandItem().isEmpty()) {
+                return InteractionResult.PASS;
+            }
+            if (level.isClientSide) {
+                SpringReportScreen.open(board.report().get());
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!player.isShiftKeyDown() || board.posted().isEmpty()) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {

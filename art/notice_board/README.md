@@ -31,3 +31,5 @@
 | 日付 | 内容 |
 | --- | --- |
 | 2026-12-20 | 仮モデルと仮テクスチャを作り、0.5.0で組込み。実画面で確認（`docs/images/notice-board.png`） |
+
+温泉成分掲示表は同じ木枠を使い、紙面の罫線と測定値を NoticeBoardRenderer で描画します。[設置例](../../docs/images/spring-report-wall.png)

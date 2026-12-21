@@ -7,6 +7,7 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.flow.FlumeBlockItem;
 import net.createhotsprings.item.AnalysisSheetItem;
+import net.createhotsprings.item.NoticeBoardItem;
 import net.createhotsprings.item.GeothermalMeterItem;
 import net.createhotsprings.item.HotSpringSampleItem;
 import net.createhotsprings.item.YunohanaItem;
@@ -30,7 +31,8 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> BATH_DRAIN = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_DRAIN);
     public static final DeferredItem<BlockItem> BATH_FILTER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_FILTER);
     public static final DeferredItem<BlockItem> BATH_COVER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_COVER);
-    public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.registerSimpleBlockItem(HSBlocks.NOTICE_BOARD);
+    public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.register("notice_board",
+        () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties()));
     public static final DeferredItem<GeothermalMeterItem> GEOTHERMAL_METER = ITEMS.registerItem("geothermal_meter", GeothermalMeterItem::new,
         new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> THERMOMETER = ITEMS.register("thermometer",

@@ -3,6 +3,8 @@ package net.createhotsprings.item;
 import java.util.ArrayList;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -11,6 +13,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -58,6 +61,15 @@ public final class SpringMeterItem extends Item {
         var temperature = Component.translatable(KEY + "temperature", SpringTooltips.format(water.kelvin() - 273.15));
         if (!analyze) {
             player.displayClientMessage(temperature, true);
+            return;
+        }
+        var board = player.getOffhandItem();
+        if (board.is(HSItems.NOTICE_BOARD.get()) && !board.has(HSComponents.SPRING.get()) && !board.has(HSComponents.TEMPERATURE_K.get())) {
+            var report = board.copyWithCount(1);
+            report.set(HSComponents.SPRING.get(), water.spring());
+            report.set(HSComponents.TEMPERATURE_K.get(), water.kelvin());
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemUtils.createFilledResult(board, player, report));
+            player.displayClientMessage(Component.translatable(KEY + "report_printed"), true);
             return;
         }
         var lines = new ArrayList<Component>();

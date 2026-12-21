@@ -6,7 +6,17 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "create_hot_springs:notice_board"
+          "name": "create_hot_springs:notice_board",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "create_hot_springs:spring",
+                "create_hot_springs:temperature_k"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

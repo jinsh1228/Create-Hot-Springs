@@ -9,11 +9,15 @@ import net.createhotsprings.Inspectable;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.item.SpringWaterReading;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -33,6 +37,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     public static final int CHECK_INTERVAL = 40;
     private static final String KEY = CreateHotSprings.MOD_ID + ".notice_board.";
 
+    private Optional<SpringWaterReading> report = Optional.empty();
     private Optional<SpringData> posted = Optional.empty();
     private Optional<BlockPos> bath = Optional.empty();
     private List<BathSpoutBlockEntity.Label> labels = List.of();
@@ -42,6 +47,46 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
 
     public NoticeBoardBlockEntity(BlockPos pos, BlockState state) {
         super(HSBlockEntities.NOTICE_BOARD.get(), pos, state);
+    }
+
+    public Optional<SpringWaterReading> report() {
+        return report;
+    }
+
+    public void setReport(SpringWaterReading reading) {
+        report = Optional.of(reading);
+        posted = Optional.empty();
+        bath = Optional.empty();
+        labels = List.of();
+        bathKelvin = 0;
+        quality = BathHygiene.Quality.FRESH;
+        sync(true);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        var spring = input.get(HSComponents.SPRING.get());
+        var kelvin = input.get(HSComponents.TEMPERATURE_K.get());
+        if (spring != null && kelvin != null) {
+            setReport(new SpringWaterReading(kelvin, spring));
+        }
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        report.ifPresent(reading -> {
+            builder.set(HSComponents.SPRING.get(), reading.spring());
+            builder.set(HSComponents.TEMPERATURE_K.get(), reading.kelvin());
+        });
+    }
+
+    @Override
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("report_spring");
+        tag.remove("report_kelvin");
     }
 
     public Optional<SpringData> posted() {
@@ -66,6 +111,9 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
 
     /** Puts up {@code spring}'s analysis; if it is the nearest bath's main spring, the bath counts as analysed. */
     public void post(SpringData spring) {
+        if (report.isPresent()) {
+            return;
+        }
         posted = Optional.of(spring);
         look();
         if (spout() instanceof BathSpoutBlockEntity spout) {
@@ -84,7 +132,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     }
 
     void serverTick() {
-        if (level != null && level.getGameTime() % CHECK_INTERVAL == Math.floorMod(worldPosition.asLong(), CHECK_INTERVAL)) {
+        if (report.isEmpty() && level != null && level.getGameTime() % CHECK_INTERVAL == Math.floorMod(worldPosition.asLong(), CHECK_INTERVAL)) {
             look();
             sync(false);
         }
@@ -92,7 +140,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
 
     /** Finds the nearest bath and reads its notices; Ponder scenes and tests call this too. */
     public void look() {
-        if (level == null) {
+        if (level == null || report.isPresent()) {
             return;
         }
         BathSpoutBlockEntity nearest = null;
@@ -137,6 +185,13 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     /** The lines the board shows, for its renderer and goggles. */
     public List<Component> lines() {
         var lines = new ArrayList<Component>();
+        if (report.isPresent()) {
+            var reading = report.get();
+            lines.add(Component.translatable(KEY + "report"));
+            lines.add(SpringClassification.of(reading.spring()).name());
+            lines.add(Component.translatable(CreateHotSprings.MOD_ID + ".meter.temperature", format(reading.kelvin() - 273.15)));
+            return lines;
+        }
         if (posted.isPresent()) {
             var spring = posted.get();
             lines.add(SpringClassification.of(spring).name());
@@ -169,6 +224,10 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        report.ifPresent(reading -> {
+            SpringData.CODEC.encodeStart(NbtOps.INSTANCE, reading.spring()).result().ifPresent(spring -> tag.put("report_spring", spring));
+            tag.putDouble("report_kelvin", reading.kelvin());
+        });
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
         bath.ifPresent(pos -> tag.putLong("bath", pos.asLong()));
         tag.putIntArray("labels", labels.stream().mapToInt(Enum::ordinal).toArray());
@@ -179,6 +238,10 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        report = tag.contains("report_spring") && tag.contains("report_kelvin", Tag.TAG_ANY_NUMERIC)
+            ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("report_spring")).result()
+                .map(spring -> new SpringWaterReading(tag.getDouble("report_kelvin"), spring))
+            : Optional.empty();
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         bath = tag.contains("bath") ? Optional.of(BlockPos.of(tag.getLong("bath"))) : Optional.empty();
         var all = BathSpoutBlockEntity.Label.values();
@@ -206,12 +269,14 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "title")));
+        if (report.isEmpty()) {
+            tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "title")));
+        }
         posted.ifPresent(spring -> tooltip.add(Component.literal("    ").append(SpringClassification.of(spring).fullName())));
         for (var line : lines()) {
             tooltip.add(Component.literal("    ").append(line));
         }
-        if (bath.isEmpty()) {
+        if (report.isEmpty() && bath.isEmpty()) {
             tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "no_bath", RANGE).withStyle(ChatFormatting.GRAY)));
         }
         return true;
