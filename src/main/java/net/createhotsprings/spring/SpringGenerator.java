@@ -126,7 +126,8 @@ public final class SpringGenerator {
     public static Optional<SpringSource> generate(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
         Settings settings) {
         var regionSettings = settings.region(region);
-        double chance = regionSettings.chance() * settings.chanceMultiplier() * geothermalFactor(geothermal);
+        // Yellowstone has a spring in every chunk, however weak the geothermal field: its puddles all need one to be fed from.
+        double chance = regionSettings.chance() * settings.chanceMultiplier() * (region == SpringRegion.YELLOWSTONE ? 1 : geothermalFactor(geothermal));
         if (chance <= 0 || unit(hash(seed ^ CHANCE_SALT, chunk)) >= chance) {
             return cold(seed, dimension, chunk, region, geothermal, settings);
         }

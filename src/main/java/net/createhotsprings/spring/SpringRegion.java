@@ -32,6 +32,8 @@ public enum SpringRegion {
     SNOWY("snowy", 0.05, 35, 75, 0.02, 0.03, weights(SpringArchetype.SIMPLE, 4, SpringArchetype.CHLORIDE, 3, SpringArchetype.SULFUR, 1)),
     LOWLAND("lowland", 0.03, 25, 50, 0.04, 0.02,
         weights(SpringArchetype.SIMPLE, 4, SpringArchetype.HYDROGEN_CARBONATE, 3, SpringArchetype.IODINE, 2, SpringArchetype.CHLORIDE, 1)),
+    /** Terralith's Yellowstone: every spring there is a hot sulfur spring, and it is wherever its puddles are (DESIGN.md 3.4). */
+    YELLOWSTONE("yellowstone", 1.0, 55, 95, 0, 0, weights(SpringArchetype.SULFUR, 1)),
     SWAMP("swamp", 0.04, 25, 45, 0.03, 0.02, weights(SpringArchetype.HYDROGEN_CARBONATE, 4, SpringArchetype.IRON, 3, SpringArchetype.SIMPLE, 1)),
     /** Oceans, rivers, caves and other dimensions: no wellhead could stand on the spring. */
     NONE("none", 0, 25, 25, 0, 0, Map.of());
@@ -83,7 +85,8 @@ public enum SpringRegion {
             return NONE;
         }
         return switch (path) {
-            case "volcanic_crater", "volcanic_peaks", "caldera", "yellowstone", "emerald_peaks",
+            case "yellowstone" -> YELLOWSTONE;
+            case "volcanic_crater", "volcanic_peaks", "caldera", "emerald_peaks",
                 "haze_mountain", "scarlet_mountains", "frozen_cliffs" -> PEAKS;
             case "rocky_mountains", "granite_cliffs", "stony_spires", "yosemite_cliffs", "basalt_cliffs",
                 "windswept_spires", "white_cliffs" -> STONY_PEAKS;

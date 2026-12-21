@@ -117,6 +117,14 @@ public final class YunohanaDeposits {
         return placed;
     }
 
+    /** One yunohana block in place of {@code ground}, and perhaps a cluster standing on it. */
+    public static void deposit(LevelAccessor level, BlockPos ground, RandomSource random) {
+        level.setBlock(ground, HSBlocks.YUNOHANA_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (random.nextFloat() < .6f) {
+            cluster(level, ground.above(), Direction.UP, random);
+        }
+    }
+
     private static void cluster(LevelAccessor level, BlockPos pos, Direction face, RandomSource random) {
         if (!level.getBlockState(pos).isAir()) {
             return;

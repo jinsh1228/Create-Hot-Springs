@@ -16,6 +16,9 @@ public final class HSFeatures {
     public static final Supplier<SpringPoolFeature> SPRING_POOL = FEATURES.register("spring_pool", () -> new SpringPoolFeature(false));
     public static final Supplier<SpringPoolFeature> ALPINE_POOL = FEATURES.register("alpine_pool", () -> new SpringPoolFeature(true));
 
+    public static final Supplier<net.createhotsprings.worldgen.YellowstonePoolFeature> YELLOWSTONE_POOL = FEATURES.register("yellowstone_pool",
+        net.createhotsprings.worldgen.YellowstonePoolFeature::new);
+
     private HSFeatures() { }
 
     public static void register(IEventBus bus) {
