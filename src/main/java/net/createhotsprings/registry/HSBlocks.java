@@ -151,7 +151,7 @@ public final class HSBlocks {
     /** A cluster of yunohana crystals on a face of a yunohana block, in four stages of growth. */
     public static final DeferredBlock<net.createhotsprings.block.YunohanaClusterBlock> YUNOHANA_CLUSTER = BLOCKS.register("yunohana_cluster",
         () -> new net.createhotsprings.block.YunohanaClusterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
-            .strength(1.0f).sound(SoundType.AMETHYST_CLUSTER).noOcclusion().requiresCorrectToolForDrops().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+            .strength(1.0f).sound(SoundType.DRIPSTONE_BLOCK).noOcclusion().requiresCorrectToolForDrops().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
     private HSBlocks() { }
 
