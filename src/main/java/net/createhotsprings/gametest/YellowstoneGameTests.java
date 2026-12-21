@@ -81,6 +81,29 @@ public final class YellowstoneGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void calderaWaterBecomesBlackstoneSulfurPools(GameTestHelper h) {
+        h.assertTrue(SpringRegion.terrainRegion(net.minecraft.resources.ResourceLocation.parse("terralith:caldera"), SpringRegion.NONE) == SpringRegion.CALDERA,
+            "Terralith's caldera is its own region");
+        var settings = SpringGenerator.Settings.DEFAULT;
+        for (int x = -3; x < 3; x++) {
+            var chunkPos = new ChunkPos(x, x * 5);
+            var source = SpringGenerator.generate(7, Level.OVERWORLD, chunkPos, SpringRegion.CALDERA, SpringGenerator.geothermal(7, chunkPos), settings);
+            h.assertTrue(source.isPresent() && SpringClassification.of(source.get().data()).totalSulfur() >= SpringClassification.SULFUR_MILLIGRAMS,
+                "Every caldera chunk has a sulfur spring");
+        }
+        var chunk = new ChunkPos(2, -3);
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(writes);
+        int made = YellowstonePools.convert(level, chunk, RandomSource.create(5), pos -> true, pos -> true, c -> true);
+        h.assertTrue(made == 1, "The caldera's water is made into a pool: " + made);
+        h.assertTrue(writes.values().stream().noneMatch(state -> state.is(Blocks.WATER) || state.is(Blocks.YELLOW_TERRACOTTA)),
+            "lined with basalt and blackstone, not terracotta");
+        var vent = writes.entrySet().stream().filter(e -> e.getValue().is(HSBlocks.SPRING_VENT.get())).findFirst().orElseThrow();
+        h.assertTrue(BathShape.find(level, vent.getKey(), vent.getValue().getValue(BathSpoutBlock.FACING)).whole(), "and the vent feeds a whole pool");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void sandyShorelineAndOverhangAreStabilised(GameTestHelper h) {
         var chunk = new ChunkPos(2, -3);
         var shore = new BlockPos(chunk.getMinBlockX() + 10, 62, chunk.getMinBlockZ() + 6);

@@ -19,6 +19,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class YellowstonePoolFeature extends Feature<NoneFeatureConfiguration> {
     private static final TagKey<Biome> YELLOWSTONE = TagKey.create(Registries.BIOME, CreateHotSprings.id("yellowstone"));
 
+    private static final TagKey<Biome> CALDERA = TagKey.create(Registries.BIOME, CreateHotSprings.id("caldera"));
+
     public YellowstonePoolFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -32,7 +34,8 @@ public class YellowstonePoolFeature extends Feature<NoneFeatureConfiguration> {
         Map<ChunkPos, Boolean> springs = new HashMap<>();
         return YellowstonePools.convert(level, chunk, context.random(),
             pos -> level.getBiome(pos).is(YELLOWSTONE),
+            pos -> level.getBiome(pos).is(CALDERA),
             candidate -> springs.computeIfAbsent(candidate, key ->
-                SpringSources.generated(server, key).filter(spring -> spring.region() == SpringRegion.YELLOWSTONE).isPresent())) > 0;
+                SpringSources.generated(server, key).filter(spring -> spring.region().surfaceWaterSprings()).isPresent())) > 0;
     }
 }

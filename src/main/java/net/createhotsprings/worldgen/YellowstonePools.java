@@ -55,6 +55,12 @@ public final class YellowstonePools {
      * @return how many pools were made
      */
     public static int convert(LevelAccessor level, ChunkPos chunk, RandomSource random, Predicate<BlockPos> inBiome, Predicate<ChunkPos> springChunk) {
+        return convert(level, chunk, random, inBiome, pos -> false, springChunk);
+    }
+
+    /** As above; {@code caldera} says whether a block is in the Caldera, whose pools are lined with basalt and blackstone instead of terracotta. */
+    public static int convert(LevelAccessor level, ChunkPos chunk, RandomSource random, Predicate<BlockPos> inBiome, Predicate<BlockPos> caldera,
+        Predicate<ChunkPos> springChunk) {
         int minX = chunk.getMinBlockX() - REACH;
         int maxX = chunk.getMaxBlockX() + REACH;
         int minZ = chunk.getMinBlockZ() - REACH;
@@ -69,7 +75,7 @@ public final class YellowstonePools {
                     continue;
                 }
                 var body = flood(level, pos, seen, minX, maxX, minZ, maxZ, inBiome);
-                if (body != null && make(level, body, random, springChunk)) {
+                if (body != null && make(level, body, random, springChunk, caldera.test(body.cells().iterator().next()))) {
                     made++;
                 }
             }
@@ -122,7 +128,7 @@ public final class YellowstonePools {
         return whole && cells.size() <= MAX_CELLS ? new Body(cells, surface) : null;
     }
 
-    private static boolean make(LevelAccessor level, Body body, RandomSource random, Predicate<ChunkPos> springChunk) {
+    private static boolean make(LevelAccessor level, Body body, RandomSource random, Predicate<ChunkPos> springChunk, boolean caldera) {
         int top = body.surface();
         // Columns of the pool, each with the cells of water it holds at or below the common surface.
         Map<Long, List<BlockPos>> columns = new HashMap<>();
@@ -149,7 +155,9 @@ public final class YellowstonePools {
         if (pool.isEmpty() || pool.size() > MAX_CELLS) {
             return false;
         }
-        var rim = new Block[] {Blocks.YELLOW_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.ORANGE_TERRACOTTA};
+        var rim = caldera ? new Block[] {Blocks.BASALT, Blocks.BLACKSTONE, Blocks.BLACKSTONE, Blocks.TUFF}
+            : new Block[] {Blocks.YELLOW_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.ORANGE_TERRACOTTA};
+        var floor = caldera ? Blocks.BLACKSTONE : Blocks.YELLOW_TERRACOTTA;
         // A vent in the wall at the surface, on solid ground, over a shaft that reaches bedrock, in a chunk with a spring.
         var candidates = new ArrayList<BlockPos>(pool.stream().filter(cell -> cell.getY() == top).toList());
         candidates.sort((a, b) -> Long.compare(a.asLong(), b.asLong()));
@@ -243,14 +251,14 @@ public final class YellowstonePools {
             }
             var below = cell.below();
             if (!pool.contains(below) && !lining(level.getBlockState(below))) {
-                level.setBlock(below, Blocks.YELLOW_TERRACOTTA.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(below, floor.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
         if (vent != null) {
             level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, towards), Block.UPDATE_CLIENTS);
             SpringColumn.fill(level, vent, bottom);
         }
-        scatter(level, pool, top, random);
+        scatter(level, pool, top, random, caldera);
         return true;
     }
 
@@ -260,7 +268,7 @@ public final class YellowstonePools {
     }
 
     /** Yunohana on the yellow ground round the pool, with clusters on some of it, as a sulfur spring leaves. */
-    private static void scatter(LevelAccessor level, Set<BlockPos> pool, int top, RandomSource random) {
+    private static void scatter(LevelAccessor level, Set<BlockPos> pool, int top, RandomSource random, boolean caldera) {
         Set<BlockPos> done = new HashSet<>();
         // The rim stays terracotta: the pool's walls must be made of something a bath accepts, which yunohana is not.
         Set<Long> lined = new HashSet<>();
@@ -289,7 +297,7 @@ public final class YellowstonePools {
                     int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ()) - 1;
                     var ground = new BlockPos(column.getX(), y, column.getZ());
                     var state = level.getBlockState(ground);
-                    if (pool.contains(ground) || Math.abs(y - top) > 2 || !state.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                    if (pool.contains(ground) || Math.abs(y - top) > 2 || !(caldera ? SpringPool.ground(state) : state.is(net.minecraft.tags.BlockTags.TERRACOTTA))
                         || !level.getBlockState(ground.above()).isAir()) {
                         continue;
                     }
