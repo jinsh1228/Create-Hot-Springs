@@ -207,7 +207,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 }
                 long h = (seed ^ (x * 73856093L) ^ (z * 19349663L)) * 0x9E3779B97F4A7C15L;
                 float noise = ((h >>> 33) & 1023) / 1023f;
-                float reach = grown - (depth[x][z] * 0.9f + noise * 0.5f);
+                float reach = grown - (depth[x][z] * 0.6f + noise * 1.5f);
                 // Whole two-pixel steps: the crust is one, two or three steps high.
                 height[x][z] = reach <= 0 ? 0 : Math.min(3, 1 + (int) (reach * 1.5f)) * 3;
             }
@@ -220,7 +220,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                     continue;
                 }
                 float top = (base + height[x][z]) / 16;
-                int tone = 170 + height[x][z] * 11;
+                // Each four-pixel cell takes an irregular one of four yellow-white tones, whatever its height, so the crust has no regular pattern.
+                long mix = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
+                int tone = 178 + (int) ((mix >>> 40) % 4) * 22;
                 int topColor = 0xff000000 | Math.min(255, tone + 25) << 16 | Math.min(255, tone + 10) << 8 | (tone - 70);
                 float x0 = x / (float) g;
                 float x1 = (x + 1) / (float) g;
