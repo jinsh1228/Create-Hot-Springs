@@ -161,8 +161,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             var across = edge.side().getClockWise();
             float anchor = (wall.getX() + .5f) * across.getStepX() + (wall.getZ() + .5f) * across.getStepZ()
                 + edge.side().ordinal() * 7.3f + (edge.other() == null ? 0 : 3.1f);
-            ChannelRenderer.overflow(pose.last(), out, water, foam, light, color, (float) (rim - origin.getY()),
-                time, 0, share, drop, anchor, true);
+            ChannelRenderer.sheet(pose.last(), out, foam, water, light, color, (float) (rim - origin.getY()), time, share, drop, anchor);
             pose.popPose();
         }
     }

@@ -224,8 +224,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             var shape = level.getBlockState(cell).getCollisionShape(level, cell);
             if (!shape.isEmpty()) {
                 double top = cell.getY() + shape.max(Direction.Axis.Y);
-                if (top < rimY) {
-                    return (float) Math.max(.05, rimY - top);
+                if (top <= rimY + 1e-3) {
+                    // A floor level with the rim counts as a drop of nothing, so the water lies on it.
+                    return (float) Math.max(0, rimY - top);
                 }
             }
             cell.move(Direction.DOWN);

@@ -399,6 +399,82 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
     }
 
+    /**
+     * The surplus of a brimful bath as one continuous, single-sided sheet of water, one block wide so neighbouring cells join up with no seam:
+     * it lies flush over the whole top of the wall at the water level, rolls over the outer edge and either spreads over the floor close
+     * below as a film or falls to the one deep below. Its height ripples with waves that depend on the position in the world, and it thins
+     * out where the surplus runs less ({@link #runoff}) and towards its far end.
+     */
+    static void sheet(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite still, TextureAtlasSprite flow, int light, int color,
+        float y, float time, int rate, float drop, float anchor) {
+        float volume = Mth.sqrt(Math.min(1, rate / 50f));
+        float reach = spillReach(volume, drop);
+        float film = 1 - Mth.clamp(drop / 1.5f, 0, 1);
+        var sprite = film > .5f ? still : flow;
+        int columns = 8;
+        int steps = Math.max(film > 0 ? 18 : 0, Math.min(40, 10 + Mth.ceil(drop * 3)));
+        int rows = steps + 3;
+        int baseAlpha = Math.min(235, (int) (Math.max(color >>> 24, 150) * (1 + .5f * film)));
+        float[][] px = new float[rows][columns + 1];
+        float[][] py = new float[rows][columns + 1];
+        float[][] pz = new float[rows][columns + 1];
+        float[][] pa = new float[rows][columns + 1];
+        float[][] dist = new float[rows][columns + 1];
+        for (int r = 0; r < rows; r++) {
+            // Over the top of the wall (rows 0 to 2), then out and down.
+            float s = r < 3 ? 0 : (float) (r - 2) / steps;
+            // Lifted above the wall and the floor by more than the ripples are high, so that they never poke through it.
+            float base = y + .03f - (r < 3 ? 0 : drop * s * s);
+            for (int c = 0; c <= columns; c++) {
+                float x = -.5f + (float) c / columns;
+                float world = anchor + x;
+                float raw = Mth.clamp((runoff(world, time) - .02f) / .2f, 0, 1);
+                // A film on the floor never breaks up: it only reaches farther where more runs and less where less does.
+                float strength = Mth.lerp(film, raw, .7f + .3f * raw);
+                float z = r < 3 ? .5f - r * .5f : -.5f - reach * s * Mth.lerp(film, 1, .85f + .15f * raw);
+                dist[r][c] = .5f - z;
+                float ripple = (.004f + .012f * film) * Mth.sin(world * 7 + dist[r][c] * 5 - time * 3.2f) * (r < 3 ? .5f : Math.min(1, s * 4));
+                px[r][c] = x;
+                py[r][c] = base + ripple * strength;
+                pz[r][c] = z;
+                float fade = film * Mth.clamp((s - .35f) / .65f, 0, 1);
+                if (drop > 3) {
+                    fade = Math.max(fade, Mth.clamp((s - .7f) / .3f, 0, 1));
+                }
+                pa[r][c] = strength * (1 - .9f * fade) * (r < 3 ? Math.min(1, .6f + strength) : 1);
+            }
+        }
+        for (int r = 0; r + 1 < rows; r++) {
+            for (int c = 0; c < columns; c++) {
+                int[] cr = {r, r, r + 1, r + 1};
+                int[] cc = {c, c + 1, c + 1, c};
+                for (int pass = 0; pass < 2; pass++) {
+                    for (int k = 0; k < 4; k++) {
+                        int kk = pass == 0 ? k : 3 - k;
+                        int rr = cr[kk];
+                        int c2 = cc[kk];
+                        out.addVertex(pose, px[rr][c2], py[rr][c2], pz[rr][c2])
+                            .setColor((color & 0xffffff) | (int) (baseAlpha * pa[rr][c2]) << 24)
+                            .setUv(sprite.getU((px[rr][c2] + .5f) / dist[rows - 1][c2]), sprite.getV(dist[rr][c2] / dist[rows - 1][c2]))
+                            .setLight(light).setNormal(pose, 0, 1, 0);
+                    }
+                }
+            }
+        }
+        // Where a fall lands.
+        if (film < .5f) {
+            reach = spillReach(volume, drop);
+            for (int k = -1; k <= 1; k++) {
+                if (runoff(anchor + k * .33f, time) < .3f) {
+                    continue;
+                }
+                pose.pose().translate(k * .3f, 0, 0);
+                impact(pose, out, still, light, color, y + .02f - drop, -.5f - reach, time + k * .37f, Math.max(2, rate / 3), drop);
+                pose.pose().translate(-k * .3f, 0, 0);
+            }
+        }
+    }
+
     private static void overflowStrip(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam, int light,
         int tint, Section a, Section b, float v, float pulse, float fade) {
         float to = v - .08f;
