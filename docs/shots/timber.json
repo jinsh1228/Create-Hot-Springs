@@ -1,0 +1,110 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        8,
+        4
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 0 -61 -2 16 -61 17 minecraft:grass_block",
+    "time set 1500",
+    "weather clear",
+    "fill 2 -61 3 6 -61 7 create_hot_springs:stripped_sugi_log",
+    "fill 3 -62 4 5 -62 6 create_hot_springs:sugi_planks",
+    "fill 3 -61 4 5 -61 6 minecraft:air",
+    "setblock 4 -62 5 create_hot_springs:bath_drain",
+    "setblock 4 -61 7 create_hot_springs:bath_spout[facing=north]",
+    "fill 2 -61 2 6 -61 2 create_hot_springs:sugi_planks",
+    "fill 2 -60 9 6 -60 9 create_hot_springs:sugi_leaves[persistent=true]",
+    "setblock 2 -60 3 minecraft:lantern",
+    "place feature create_hot_springs:sugi 4 -60 12",
+    "setblock 3 -60 2 create_hot_springs:sugi_slab[type=bottom]",
+    "setblock 5 -60 2 create_hot_springs:sugi_stairs[facing=south]",
+    "fill 9 -61 3 13 -61 7 create_hot_springs:stripped_hinoki_log",
+    "fill 10 -62 4 12 -62 6 create_hot_springs:hinoki_planks",
+    "fill 10 -61 4 12 -61 6 minecraft:air",
+    "setblock 11 -62 5 create_hot_springs:bath_drain",
+    "setblock 11 -61 7 create_hot_springs:bath_spout[facing=north]",
+    "fill 9 -61 2 13 -61 2 create_hot_springs:hinoki_planks",
+    "fill 9 -60 9 13 -60 9 create_hot_springs:hinoki_leaves[persistent=true]",
+    "setblock 9 -60 3 minecraft:lantern",
+    "place feature create_hot_springs:hinoki 11 -60 12",
+    "setblock 10 -60 2 create_hot_springs:hinoki_slab[type=bottom]",
+    "setblock 12 -60 2 create_hot_springs:hinoki_stairs[facing=south]",
+    "setblock 4 -60 1 create_hot_springs:sugi_sapling",
+    "setblock 11 -60 1 create_hot_springs:hinoki_sapling"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        4,
+        -61,
+        7
+      ],
+      "celsius": 40,
+      "amount": 9000
+    },
+    {
+      "spout": [
+        11,
+        -61,
+        7
+      ],
+      "celsius": 40,
+      "amount": 9000
+    }
+  ],
+  "shots": [
+    {
+      "name": "timber-baths",
+      "camera": [
+        8,
+        -52,
+        -7,
+        0,
+        27
+      ],
+      "wait": 70,
+      "width": 660,
+      "output": "docs/images/timber-baths.png",
+      "crop": [
+        310,
+        16,
+        660,
+        560
+      ]
+    },
+    {
+      "name": "timber-baths-detail",
+      "camera": [
+        8,
+        -55.5,
+        -1.5,
+        0,
+        36
+      ],
+      "wait": 60,
+      "width": 1000,
+      "output": "docs/images/timber-baths-detail.png"
+    },
+    {
+      "name": "ponder-timber",
+      "ponder": {
+        "id": "create_hot_springs:sugi_sapling"
+      },
+      "openWait": 40,
+      "wait": 700,
+      "width": 900,
+      "output": "docs/images/ponder-timber.png"
+    }
+  ]
+}

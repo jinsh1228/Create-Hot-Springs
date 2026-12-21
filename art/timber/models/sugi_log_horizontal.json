@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "create_hot_springs:block/sugi_log_top",
+    "side": "create_hot_springs:block/sugi_log"
+  }
+}

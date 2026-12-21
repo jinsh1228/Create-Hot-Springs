@@ -54,7 +54,7 @@ public final class BathPonderScenes {
         pour(scene, SPOUT, amount);
     }
 
-    private static void pour(CreateSceneBuilder scene, BlockPos at, int amount) {
+    static void pour(CreateSceneBuilder scene, BlockPos at, int amount) {
         scene.world().modifyBlockEntity(at, BathSpoutBlockEntity.class, spout -> {
             spout.refreshShape();
             spout.pour(hotSpringWater(amount), IFluidHandler.FluidAction.EXECUTE);

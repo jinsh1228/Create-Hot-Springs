@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "create_hot_springs:block/hinoki_sapling"
+  },
+  "render_type": "minecraft:cutout"
+}
