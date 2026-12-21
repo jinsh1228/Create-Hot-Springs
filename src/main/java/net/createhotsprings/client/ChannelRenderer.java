@@ -26,7 +26,7 @@ import net.minecraft.world.phys.AABB;
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     private static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
-    private static final ResourceLocation DEPOSIT = ResourceLocation.withDefaultNamespace("block/white_concrete_powder");
+    private static final ResourceLocation DEPOSIT = net.createhotsprings.CreateHotSprings.id("block/yunohana_crust");
     private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
 
     public ChannelRenderer(BlockEntityRendererProvider.Context context) { }
@@ -227,29 +227,31 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float top = (base + height[x][z]) / 16;
                 // Each four-pixel cell takes an irregular one of four yellow-white tones, whatever its height, so the crust has no regular pattern.
                 long mix = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
-                int tone = 190 + (int) ((mix >>> 40) % 4) * 18 + height[x][z] * 2;
-                int topColor = 0xff000000 | Math.min(255, tone + 25) << 16 | Math.min(255, tone + 10) << 8 | (tone - 70);
+                int tone = 225 + (int) ((mix >>> 40) % 3) * 10;
+                int topColor = 0xff000000 | tone << 16 | tone << 8 | tone;
                 float x0 = x / (float) g;
                 float x1 = (x + 1) / (float) g;
                 float z0 = z / (float) g;
                 float z1 = (z + 1) / (float) g;
-                quad(p, out, sprite, light, topColor, x0, top, z0, x0, top, z1, x1, top, z1, x1, top, z0);
-                int side = shadeColor(topColor, .66f);
+                // The texture is laid over the block at one texel to the pixel, so the crust is drawn at the flume's own pixel size,
+                // and each 2×2-pixel cell shows its own four texels.
+                quad(p, out, sprite, light, topColor, x0, top, z0, x0, z0, x0, top, z1, x0, z1, x1, top, z1, x1, z1, x1, top, z0, x1, z0);
+                int side = shadeColor(topColor, .75f);
                 if (x == 0 || height[x - 1][z] < height[x][z]) {
-                    float neighbour = x == 0 ? low : (base + height[x - 1][z]) / 16;
-                    quad(p, out, sprite, light, side, x0, top, z1, x0, top, z0, x0, neighbour, z0, x0, neighbour, z1);
+                    float nb = x == 0 ? low : (base + height[x - 1][z]) / 16;
+                    quad(p, out, sprite, light, side, x0, top, z1, z1, 1 - top, x0, top, z0, z0, 1 - top, x0, nb, z0, z0, 1 - nb, x0, nb, z1, z1, 1 - nb);
                 }
                 if (x == g - 1 || height[x + 1][z] < height[x][z]) {
-                    float neighbour = x == g - 1 ? low : (base + height[x + 1][z]) / 16;
-                    quad(p, out, sprite, light, side, x1, top, z0, x1, top, z1, x1, neighbour, z1, x1, neighbour, z0);
+                    float nb = x == g - 1 ? low : (base + height[x + 1][z]) / 16;
+                    quad(p, out, sprite, light, side, x1, top, z0, z0, 1 - top, x1, top, z1, z1, 1 - top, x1, nb, z1, z1, 1 - nb, x1, nb, z0, z0, 1 - nb);
                 }
                 if (z == 0 || height[x][z - 1] < height[x][z]) {
-                    float neighbour = z == 0 ? low : (base + height[x][z - 1]) / 16;
-                    quad(p, out, sprite, light, side, x0, top, z0, x1, top, z0, x1, neighbour, z0, x0, neighbour, z0);
+                    float nb = z == 0 ? low : (base + height[x][z - 1]) / 16;
+                    quad(p, out, sprite, light, side, x0, top, z0, x0, 1 - top, x1, top, z0, x1, 1 - top, x1, nb, z0, x1, 1 - nb, x0, nb, z0, x0, 1 - nb);
                 }
                 if (z == g - 1 || height[x][z + 1] < height[x][z]) {
-                    float neighbour = z == g - 1 ? low : (base + height[x][z + 1]) / 16;
-                    quad(p, out, sprite, light, side, x1, top, z1, x0, top, z1, x0, neighbour, z1, x1, neighbour, z1);
+                    float nb = z == g - 1 ? low : (base + height[x][z + 1]) / 16;
+                    quad(p, out, sprite, light, side, x1, top, z1, x1, 1 - top, x0, top, z1, x0, 1 - top, x0, nb, z1, x0, 1 - nb, x1, nb, z1, x1, 1 - nb);
                 }
             }
         }
@@ -262,15 +264,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return 0xff000000 | r << 16 | g << 8 | b;
     }
 
-    /** A flat-coloured quad: every vertex reads the same texel, so a cell is one plain colour and the crust shows no finer pixels than its cells. */
+    /** One quad; each vertex is a position and the place in the sprite it reads, as fractions of the sprite's width and height. */
     private static void quad(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int color,
-        float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
-        float u = sprite.getU(.5f);
-        float v = sprite.getV(.5f);
-        out.addVertex(p, ax, ay, az).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, bx, by, bz).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, cx, cy, cz).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
-        out.addVertex(p, dx, dy, dz).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
+        float ax, float ay, float az, float au, float av, float bx, float by, float bz, float bu, float bv,
+        float cx, float cy, float cz, float cu, float cv, float dx, float dy, float dz, float du, float dv) {
+        out.addVertex(p, ax, ay, az).setColor(color).setUv(sprite.getU(au), sprite.getV(av)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, bx, by, bz).setColor(color).setUv(sprite.getU(bu), sprite.getV(bv)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, cx, cy, cz).setColor(color).setUv(sprite.getU(cu), sprite.getV(cv)).setLight(light).setNormal(p, 0, 1, 0);
+        out.addVertex(p, dx, dy, dz).setColor(color).setUv(sprite.getU(du), sprite.getV(dv)).setLight(light).setNormal(p, 0, 1, 0);
     }
 
     private static final float SHADE_TOP = 1f;

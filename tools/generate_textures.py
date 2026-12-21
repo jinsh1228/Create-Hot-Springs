@@ -464,6 +464,17 @@ def yunohana_block():
     return image
 
 
+def yunohana_crust():
+    """The crust on the boards of a flume, drawn at the flume's own pixel size: irregular one-pixel flecks of pale and sulfur yellow."""
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = (x * 71 + y * 113 + (x ^ y) * 37 + (x * y) % 7 * 19) % 29
+            shade = "Y" if n < 6 else "y" if n < 17 else "o" if n < 25 else "s"
+            image.putpixel((x, y), CRYSTAL[shade] + (255,))
+    return image
+
+
 def yunohana_cluster(age):
     """Sulfur crystals standing on the bottom of the tile: one small bud at age 0, a crowd of tall, jagged crystals at age 3."""
     # (centre column, height in pixels, half width at the base) of each crystal, back to front.
@@ -732,6 +743,7 @@ TEXTURES = {
     "item/onsen_egg": ("eggs", onsen_egg),
     "item/boiled_egg": ("eggs", boiled_egg),
     "block/yunohana_block": ("yunohana_block", yunohana_block),
+    "block/yunohana_crust": ("yunohana_block", yunohana_crust),
     "block/yunohana_cluster_0": ("yunohana_cluster", lambda: yunohana_cluster(0)),
     "block/yunohana_cluster_1": ("yunohana_cluster", lambda: yunohana_cluster(1)),
     "block/yunohana_cluster_2": ("yunohana_cluster", lambda: yunohana_cluster(2)),

@@ -23,6 +23,7 @@
 | ファイル | 内容 |
 | --- | --- |
 | `yunohana_block.model.json` | 仮モデル（`models/block/yunohana_block.json` の写し） |
+| `yunohana_crust.png` | 湯どいの板にたまる湯の花の絵（`yunohana_crust`）。湯どいと同じ1ピクセルの細かさで、2×2ピクセルのマスごとに4テクセルずつ見える |
 | `yunohana_block.png` | 仮テクスチャ（`tools/generate_textures.py` の `yunohana_block` で作る） |
 
 ## 進捗
