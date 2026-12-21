@@ -1,0 +1,18 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {"block":[8,8],"archetype":"chloride","celsius":40,"yield":30,"seed":3},
+    {"block":[-8,-8],"archetype":"sulfur","celsius":76,"yield":5,"seed":5},
+    {"block":[-8,8],"archetype":"iron","celsius":91,"yield":6,"seed":6}
+  ],
+  "town": true,
+  "setupWait": 100,
+  "shots": [
+    {"name":"town","camera":[26,-34,38,150,38],"wait":50,"output":"docs/images/town.png","width":1120},
+    {"name":"town-entrance","camera":[8.5,-58.5,25.5,180,7],"wait":35,"output":"docs/images/town-entrance.png","width":1120},
+    {"name":"town-bath","camera":[5.6,-58.9,12.35,168,24],"wait":35,"output":"docs/images/town-bath.png","width":1120},
+    {"name":"town-outdoor","camera":[1.4,-59,12,144,20],"wait":35,"output":"docs/images/town-outdoor.png","width":1120},
+    {"name":"town-flumes","checkTown":true,"camera":[13,-55,5,148,18],"wait":40,"output":"docs/images/town-flumes.png","width":1120}
+  ]
+}

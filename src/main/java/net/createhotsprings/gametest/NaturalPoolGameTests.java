@@ -74,7 +74,7 @@ public class NaturalPoolGameTests {
     /** The middle of the pool, at the height of the water. */
     private static final BlockPos CENTRE = new BlockPos(3, 2, 2);
 
-    private static SpringSource placeSpring(GameTestHelper h, BlockPos vent, double celsius, int yield) {
+    static SpringSource placeSpring(GameTestHelper h, BlockPos vent, double celsius, int yield) {
         var chunk = new ChunkPos(h.absolutePos(vent));
         var data = new SpringData(h.getLevel().dimension(), chunk.x, chunk.z, (float) (celsius + 273.15), 2.4f,
             Map.of(Constituent.HYDROGEN, 3f, Constituent.SULFATE, 900f, Constituent.CALCIUM, 120f, Constituent.METASILICIC_ACID, 150f));
@@ -137,9 +137,17 @@ public class NaturalPoolGameTests {
                     "Cold water still dilutes the constituents");
                 vent.age(24000);
                 BathGameTests.near(h, vent.water().kelvin(), source, 0, "A full day of aging cannot change the source temperature");
-                h.assertTrue(!vent.unlimitedVent(), "A nine-cell pool has a limited supply");
-                vent.drain(1000, IFluidHandler.FluidAction.EXECUTE);
-                h.assertTrue(vent.water().amount() == vent.capacity() - 1000, "Small pools need time to refill");
+                h.assertTrue(vent.unlimitedVent(), "A nine-cell pool also has an unlimited supply");
+                var beforeDraw = vent.ledger();
+                var simulated = vent.drain(8000, IFluidHandler.FluidAction.SIMULATE);
+                h.assertTrue(simulated.getAmount() == 8000 && vent.ledger().equals(beforeDraw)
+                    && vent.water().amount() == vent.capacity(), "Simulating a draw changes nothing");
+                for (int i = 0; i < 4; i++) {
+                    var stack = vent.drain(8000, IFluidHandler.FluidAction.EXECUTE);
+                    h.assertTrue(stack.getAmount() == 8000 && vent.water().amount() == vent.capacity(), "Immediate replenishment of a small pool");
+                }
+                h.assertTrue(vent.ledger().drained() - beforeDraw.drained() == 32000
+                    && vent.ledger().poured() - beforeDraw.poured() == 32000, "All replenishment and draws are recorded");
                 BathGameTests.assertBalanced(h, vent);
                 h.succeed();
             });

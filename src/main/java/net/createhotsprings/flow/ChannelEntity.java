@@ -443,6 +443,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private void distribute(ServerLevel server) {
+        if (yunohana() >= Settling.MAX_YUNOHANA) {
+            return;
+        }
         int mask = outlets();
         for (int bit = 1; bit <= 4; bit <<= 1) {
             Direction side = bit == 1 ? facing() : bit == 2 ? facing().getCounterClockWise() : facing().getClockWise();

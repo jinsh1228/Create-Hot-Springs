@@ -26,6 +26,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class HSBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateHotSprings.MOD_ID);
+    public static final java.util.Map<net.createhotsprings.town.BathFurniture.Kind, DeferredBlock<net.createhotsprings.town.BathFurniture>> FURNISHINGS = new java.util.EnumMap<>(net.createhotsprings.town.BathFurniture.Kind.class);
+    static {
+        for (var kind : net.createhotsprings.town.BathFurniture.Kind.values()) {
+            FURNISHINGS.put(kind, BLOCKS.register(kind.name().toLowerCase(java.util.Locale.ROOT), () -> net.createhotsprings.town.BathFurniture.create(kind)));
+        }
+    }
 
     public static final DeferredBlock<HydrothermalVentBlock> HYDROTHERMAL_VENT = BLOCKS.register("hydrothermal_vent",
         () -> new HydrothermalVentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3, 6)

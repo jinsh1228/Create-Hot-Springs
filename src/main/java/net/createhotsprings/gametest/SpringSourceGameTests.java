@@ -206,42 +206,19 @@ public class SpringSourceGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void overPumpingLowersASpringWhichRecoversOverADay(GameTestHelper h) {
+    public static void allSpringsRemainUnlimited(GameTestHelper h) {
         var level = h.getLevel();
         var sources = new SpringSources(level);
         var chunk = new ChunkPos(-31000, 27000);
         var spring = new SpringSource(new SpringData(level.dimension(), chunk.x, chunk.z, 333.15f, 7.0f, Map.of(Constituent.SODIUM, 50f)), 4,
             false, SpringRegion.LOWLAND, SpringArchetype.SIMPLE);
         h.assertTrue(sources.drawdown(chunk) == 0, "Starts full");
-        h.assertTrue(sources.available(chunk, spring) == 8, "Twice the yield: " + sources.available(chunk, spring));
-        sources.pump(chunk, spring, 3);
-        sources.pump(chunk, spring, 1);
-        h.assertTrue(sources.drawdown(chunk) == 0, "Up to the yield does not lower it");
-        h.assertTrue(sources.available(chunk, spring) == 4, "Wells share the tick's rate: " + sources.available(chunk, spring));
-        sources.pump(chunk, spring, 4);
-        double drawdown = sources.drawdown(chunk);
-        h.assertTrue(Math.abs(drawdown - 4.0 / (4 * SpringSources.DRAWDOWN_TICKS)) < 1e-9, "Over the yield lowers it: " + drawdown);
-        h.assertTrue(sources.available(chunk, spring) == 0, "Nothing more this tick");
-
-        // Push it halfway down to see the temperature and the rate fall.
-        for (int index = 0; index < SpringSources.DRAWDOWN_TICKS / 2; index++) {
-            sources.pump(chunk, spring, 4);
-        }
-        double half = sources.drawdown(chunk);
-        h.assertTrue(half > 0.49 && half < 0.51, "Half drawn down: " + half);
-        double kelvin = sources.outletKelvin(chunk, spring);
-        h.assertTrue(Math.abs(kelvin - (333.15 - 5)) < 0.2, "Five degrees cooler: " + kelvin);
-
-        var saved = sources.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
-        h.assertTrue(saved.getList("levels", 10).size() >= 1, "The level is saved: " + saved);
-        long start = level.getGameTime();
-        h.runAfterDelay(40, () -> {
-            double later = sources.drawdown(chunk);
-            // The tick of the last over-pumping does not count.
-            double expected = half - (level.getGameTime() - start - 1) / (double) SpringSources.RECOVERY_TICKS;
-            h.assertTrue(Math.abs(later - expected) < 1e-6, "Recovers a day's share per tick: " + later + " not " + expected);
-            h.assertTrue(sources.available(chunk, spring) == (int) Math.round(8 * (1 - 0.3 * later)), "Less rate while drawn down");
-            h.succeed();
-        });
+        sources.pump(chunk, spring, Integer.MAX_VALUE);
+        sources.pump(chunk, spring, 1000);
+        h.assertTrue(sources.available(chunk, spring) == Integer.MAX_VALUE, "No shared extraction limit");
+        h.assertTrue(sources.drawdown(chunk) == 0 && sources.outletKelvin(chunk, spring) == spring.data().sourceKelvin(),
+            "No depletion or cooling at the source");
+        h.assertTrue(sources.pumpedThisTick(chunk) == Integer.MAX_VALUE, "The meter must not overflow");
+        h.succeed();
     }
 }

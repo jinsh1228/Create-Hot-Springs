@@ -21,6 +21,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class HSItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateHotSprings.MOD_ID);
+    static {
+        HSBlocks.FURNISHINGS.values().forEach(block -> ITEMS.registerSimpleBlockItem(block));
+    }
 
     public static final DeferredItem<BlockItem> WELLHEAD = ITEMS.registerSimpleBlockItem(HSBlocks.WELLHEAD);
     public static final DeferredItem<BlockItem> ARTESIAN_WELL = ITEMS.registerSimpleBlockItem(HSBlocks.ARTESIAN_WELL);

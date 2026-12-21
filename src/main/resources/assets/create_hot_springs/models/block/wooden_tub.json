@@ -1,0 +1,202 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#hinoki_planks",
+    "hinoki_planks": "create_hot_springs:block/hinoki_planks",
+    "dark_oak_planks": "minecraft:block/dark_oak_planks"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        1,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#hinoki_planks"
+        },
+        "up": {
+          "texture": "#hinoki_planks"
+        },
+        "north": {
+          "texture": "#hinoki_planks"
+        },
+        "south": {
+          "texture": "#hinoki_planks"
+        },
+        "east": {
+          "texture": "#hinoki_planks"
+        },
+        "west": {
+          "texture": "#hinoki_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        1,
+        3
+      ],
+      "to": [
+        13,
+        7,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#hinoki_planks"
+        },
+        "up": {
+          "texture": "#hinoki_planks"
+        },
+        "north": {
+          "texture": "#hinoki_planks"
+        },
+        "south": {
+          "texture": "#hinoki_planks"
+        },
+        "east": {
+          "texture": "#hinoki_planks"
+        },
+        "west": {
+          "texture": "#hinoki_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        1,
+        12
+      ],
+      "to": [
+        13,
+        7,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#hinoki_planks"
+        },
+        "up": {
+          "texture": "#hinoki_planks"
+        },
+        "north": {
+          "texture": "#hinoki_planks"
+        },
+        "south": {
+          "texture": "#hinoki_planks"
+        },
+        "east": {
+          "texture": "#hinoki_planks"
+        },
+        "west": {
+          "texture": "#hinoki_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        1,
+        4
+      ],
+      "to": [
+        4,
+        7,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#hinoki_planks"
+        },
+        "up": {
+          "texture": "#hinoki_planks"
+        },
+        "north": {
+          "texture": "#hinoki_planks"
+        },
+        "south": {
+          "texture": "#hinoki_planks"
+        },
+        "east": {
+          "texture": "#hinoki_planks"
+        },
+        "west": {
+          "texture": "#hinoki_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        1,
+        4
+      ],
+      "to": [
+        13,
+        7,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#hinoki_planks"
+        },
+        "up": {
+          "texture": "#hinoki_planks"
+        },
+        "north": {
+          "texture": "#hinoki_planks"
+        },
+        "south": {
+          "texture": "#hinoki_planks"
+        },
+        "east": {
+          "texture": "#hinoki_planks"
+        },
+        "west": {
+          "texture": "#hinoki_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        2.9,
+        2,
+        2.9
+      ],
+      "to": [
+        13.1,
+        2.8,
+        13.1
+      ],
+      "faces": {
+        "down": {
+          "texture": "#dark_oak_planks"
+        },
+        "up": {
+          "texture": "#dark_oak_planks"
+        },
+        "north": {
+          "texture": "#dark_oak_planks"
+        },
+        "south": {
+          "texture": "#dark_oak_planks"
+        },
+        "east": {
+          "texture": "#dark_oak_planks"
+        },
+        "west": {
+          "texture": "#dark_oak_planks"
+        }
+      }
+    }
+  ]
+}

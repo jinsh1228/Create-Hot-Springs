@@ -79,17 +79,17 @@ public class WellheadGameTests {
                 h.assertTrue(wellhead.column().y() == h.absolutePos(PIPE).getY(), "Its bottom pipe stands on bedrock");
                 var outlet = outlet(h, Direction.EAST);
                 var simulated = outlet.drain(1000, IFluidHandler.FluidAction.SIMULATE);
-                h.assertTrue(simulated.getAmount() == 10, "Twice the yield is on offer: " + simulated.getAmount());
+                h.assertTrue(simulated.getAmount() == 1000, "Full request is on offer: " + simulated.getAmount());
                 var water = outlet.drain(1000, IFluidHandler.FluidAction.EXECUTE);
-                h.assertTrue(water.getAmount() == 10, "Drains twice the yield: " + water.getAmount());
+                h.assertTrue(water.getAmount() == 1000, "Drains full request: " + water.getAmount());
                 h.assertTrue(water.getFluid() == HSFluids.HOT_SPRING_WATER.source().get(), "Hot spring water");
                 h.assertTrue(spring.data().equals(water.get(HSComponents.SPRING.get())), "Carries its spring");
                 double kelvin = WaterTemperature.kelvin(water);
                 h.assertTrue(Math.abs(kelvin - 341.15) < 0.11, "Rises at the source temperature: " + kelvin);
-                h.assertTrue(outlet(h, Direction.NORTH).drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "Nothing more this tick, from any side");
+                h.assertTrue(outlet(h, Direction.NORTH).drain(1000, IFluidHandler.FluidAction.EXECUTE).getAmount() == 1000, "Additional water even this tick");
                 h.assertTrue(outlet.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0, "Cannot be filled");
                 var drawdown = SpringSources.get(h.getLevel()).drawdown(new ChunkPos(h.absolutePos(WELLHEAD)));
-                h.assertTrue(drawdown > 0, "Pumping over the yield lowers the spring: " + drawdown);
+                h.assertTrue(drawdown == 0, "Pumping leaves the source full: " + drawdown);
             })
             .thenIdle(1)
             .thenExecute(() -> {
@@ -138,7 +138,7 @@ public class WellheadGameTests {
     }
 
     @GameTest(templateNamespace = CreateHotSprings.MOD_ID, template = "empty", batch = "wellhead_create_pump", timeoutTicks = 400)
-    public static void aRunningCreatePumpFillsATankFromTheWellheadNoFasterThanTheSpring(GameTestHelper h) {
+    public static void aRunningCreatePumpFillsATankFromTheWellheadWithoutDepletingTheSpring(GameTestHelper h) {
         var spring = placeSpring(h, false, 3);
         buildWell(h);
         var pump = WELLHEAD.east();
@@ -159,9 +159,7 @@ public class WellheadGameTests {
             var held = ((FluidTankBlockEntity) h.getBlockEntity(tank)).getTankInventory().getFluid();
             h.assertTrue(held.getAmount() >= 100, "The tank fills: " + held.getAmount());
             h.assertTrue(spring.data().equals(held.get(HSComponents.SPRING.get())), "With the spring's water");
-            long ticks = h.getLevel().getGameTime() - started[0];
-            h.assertTrue(held.getAmount() <= ticks * spring.yield() * SpringSource.MAX_RATE_FACTOR,
-                "No faster than the spring allows: " + held.getAmount() + " in " + ticks + " ticks");
+            h.assertTrue(SpringSources.get(h.getLevel()).drawdown(spring.data().chunk()) == 0, "Pump does not exhaust the spring");
         });
     }
 

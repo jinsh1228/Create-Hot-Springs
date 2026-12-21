@@ -56,7 +56,7 @@ public final class NaturalPoolPonderScenes {
             scene.idle(6);
         }
         scene.overlay().showText(130)
-            .text("Its Spring Vent is where the water rises: a trickle of the chunk's spring at the source temperature, half its yield in mountain regions and a twenty-fifth elsewhere.")
+            .text("Even a small natural pool immediately replaces any water drawn.")
             .pointAt(util.vector().blockSurface(VENT, Direction.EAST)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(150)

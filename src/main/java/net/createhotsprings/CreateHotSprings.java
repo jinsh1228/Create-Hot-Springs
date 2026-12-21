@@ -40,6 +40,9 @@ public class CreateHotSprings {
         HSComponents.register(modEventBus);
         HSFluids.register(modEventBus);
         HSBlocks.register(modEventBus);
+        net.createhotsprings.town.BantoTrades.register(modEventBus);
+        net.createhotsprings.town.OnsenTown.TYPES.register(modEventBus);
+        net.createhotsprings.town.TownPlan.TYPES.register(modEventBus);
         modEventBus.addListener(net.createhotsprings.flow.ChannelEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.flow.NozzleEntity::registerCapabilities);
         net.createhotsprings.flow.ChannelEffects.SOUNDS.register(modEventBus);
@@ -60,6 +63,7 @@ public class CreateHotSprings {
             });
         }
         NeoForge.EVENT_BUS.addListener(Inspectable::inspect);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.BathFurniture::seatTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.item.SpringMeterItem::inspect);
         modEventBus.addListener(WellheadBlockEntity::registerCapabilities);
         modEventBus.addListener(BathSpoutBlockEntity::registerCapabilities);

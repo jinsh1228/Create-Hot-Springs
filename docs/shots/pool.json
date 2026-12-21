@@ -41,26 +41,6 @@
       "width": 800
     },
     {
-      "name": "natural-pool-goggles",
-      "hud": true,
-      "poolCamera": [
-        1.2,
-        1.0,
-        0.0,
-        0.5
-      ],
-      "commandWait": 60,
-      "wait": 60,
-      "output": "docs/images/natural-pool-goggles.png",
-      "crop": [
-        340,
-        180,
-        920,
-        420
-      ],
-      "width": 640
-    },
-    {
       "name": "ponder-spring-vent",
       "ponder": {
         "id": "create_hot_springs:spring_vent",

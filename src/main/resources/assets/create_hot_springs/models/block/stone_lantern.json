@@ -1,0 +1,363 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#andesite",
+    "andesite": "minecraft:block/andesite",
+    "polished_andesite": "minecraft:block/polished_andesite",
+    "shroomlight": "minecraft:block/shroomlight"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        2,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#andesite"
+        },
+        "up": {
+          "texture": "#andesite"
+        },
+        "north": {
+          "texture": "#andesite"
+        },
+        "south": {
+          "texture": "#andesite"
+        },
+        "east": {
+          "texture": "#andesite"
+        },
+        "west": {
+          "texture": "#andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        2,
+        6
+      ],
+      "to": [
+        10,
+        6,
+        10
+      ],
+      "faces": {
+        "down": {
+          "texture": "#polished_andesite"
+        },
+        "up": {
+          "texture": "#polished_andesite"
+        },
+        "north": {
+          "texture": "#polished_andesite"
+        },
+        "south": {
+          "texture": "#polished_andesite"
+        },
+        "east": {
+          "texture": "#polished_andesite"
+        },
+        "west": {
+          "texture": "#polished_andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        6,
+        3
+      ],
+      "to": [
+        13,
+        7,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#andesite"
+        },
+        "up": {
+          "texture": "#andesite"
+        },
+        "north": {
+          "texture": "#andesite"
+        },
+        "south": {
+          "texture": "#andesite"
+        },
+        "east": {
+          "texture": "#andesite"
+        },
+        "west": {
+          "texture": "#andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        7,
+        5
+      ],
+      "to": [
+        11,
+        12,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#shroomlight"
+        },
+        "up": {
+          "texture": "#shroomlight"
+        },
+        "north": {
+          "texture": "#shroomlight"
+        },
+        "south": {
+          "texture": "#shroomlight"
+        },
+        "east": {
+          "texture": "#shroomlight"
+        },
+        "west": {
+          "texture": "#shroomlight"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        7,
+        4
+      ],
+      "to": [
+        6,
+        12,
+        6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#polished_andesite"
+        },
+        "up": {
+          "texture": "#polished_andesite"
+        },
+        "north": {
+          "texture": "#polished_andesite"
+        },
+        "south": {
+          "texture": "#polished_andesite"
+        },
+        "east": {
+          "texture": "#polished_andesite"
+        },
+        "west": {
+          "texture": "#polished_andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        7,
+        10
+      ],
+      "to": [
+        6,
+        12,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#polished_andesite"
+        },
+        "up": {
+          "texture": "#polished_andesite"
+        },
+        "north": {
+          "texture": "#polished_andesite"
+        },
+        "south": {
+          "texture": "#polished_andesite"
+        },
+        "east": {
+          "texture": "#polished_andesite"
+        },
+        "west": {
+          "texture": "#polished_andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        7,
+        4
+      ],
+      "to": [
+        12,
+        12,
+        6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#polished_andesite"
+        },
+        "up": {
+          "texture": "#polished_andesite"
+        },
+        "north": {
+          "texture": "#polished_andesite"
+        },
+        "south": {
+          "texture": "#polished_andesite"
+        },
+        "east": {
+          "texture": "#polished_andesite"
+        },
+        "west": {
+          "texture": "#polished_andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        7,
+        10
+      ],
+      "to": [
+        12,
+        12,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#polished_andesite"
+        },
+        "up": {
+          "texture": "#polished_andesite"
+        },
+        "north": {
+          "texture": "#polished_andesite"
+        },
+        "south": {
+          "texture": "#polished_andesite"
+        },
+        "east": {
+          "texture": "#polished_andesite"
+        },
+        "west": {
+          "texture": "#polished_andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        12,
+        1
+      ],
+      "to": [
+        15,
+        13,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#andesite"
+        },
+        "up": {
+          "texture": "#andesite"
+        },
+        "north": {
+          "texture": "#andesite"
+        },
+        "south": {
+          "texture": "#andesite"
+        },
+        "east": {
+          "texture": "#andesite"
+        },
+        "west": {
+          "texture": "#andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        13,
+        3
+      ],
+      "to": [
+        13,
+        14,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#polished_andesite"
+        },
+        "up": {
+          "texture": "#polished_andesite"
+        },
+        "north": {
+          "texture": "#polished_andesite"
+        },
+        "south": {
+          "texture": "#polished_andesite"
+        },
+        "east": {
+          "texture": "#polished_andesite"
+        },
+        "west": {
+          "texture": "#polished_andesite"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        14,
+        6
+      ],
+      "to": [
+        10,
+        16,
+        10
+      ],
+      "faces": {
+        "down": {
+          "texture": "#andesite"
+        },
+        "up": {
+          "texture": "#andesite"
+        },
+        "north": {
+          "texture": "#andesite"
+        },
+        "south": {
+          "texture": "#andesite"
+        },
+        "east": {
+          "texture": "#andesite"
+        },
+        "west": {
+          "texture": "#andesite"
+        }
+      }
+    }
+  ]
+}

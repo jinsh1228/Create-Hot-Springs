@@ -26,21 +26,25 @@ class Structure:
             self.palette.append(key)
         self.blocks.append((x, y, z, self.palette.index(key)))
 
-    def encode(self):
+    def encode(self, entities=(), block_tags=None):
         palette = []
         for name, properties in self.palette:
             entries = [named(TAG_STRING, "Name", string(name))]
             if properties:
                 entries.append(named(TAG_COMPOUND, "Properties", compound([named(TAG_STRING, k, string(v)) for k, v in properties])))
             palette.append(compound(entries))
-        blocks = [compound([named(TAG_LIST, "pos", int_list([x, y, z])), named(TAG_INT, "state", struct.pack(">i", state))])
-                  for x, y, z, state in self.blocks]
+        blocks = []
+        for x, y, z, state in self.blocks:
+            entries = [named(TAG_LIST, "pos", int_list([x, y, z])), named(TAG_INT, "state", struct.pack(">i", state))]
+            if block_tags and (x, y, z) in block_tags:
+                entries.append(named(TAG_COMPOUND, "nbt", block_tags[x, y, z]))
+            blocks.append(compound(entries))
         root = compound([
             named(TAG_INT, "DataVersion", struct.pack(">i", DATA_VERSION)),
             named(TAG_LIST, "size", int_list(list(self.size))),
             named(TAG_LIST, "palette", compound_list(palette)),
             named(TAG_LIST, "blocks", compound_list(blocks)),
-            named(TAG_LIST, "entities", compound_list([])),
+            named(TAG_LIST, "entities", compound_list(list(entities))),
         ])
         return gzip.compress(named(TAG_COMPOUND, "", root), mtime=0)
 
@@ -48,6 +52,22 @@ class Structure:
 def pipe(s, x, y, z, *open_sides):
     sides = ("north", "south", "east", "west", "up", "down")
     s.block(x, y, z, "create:fluid_pipe", waterlogged="false", **{side: str(side in open_sides).lower() for side in sides})
+
+
+def furnishings():
+    s = Structure(9, 6, 9)
+    for x in range(9):
+        for z in range(9):
+            s.block(x, 0, z, "minecraft:water" if (x,z)==(7,2) else "create_hot_springs:hinoki_planks")
+        for y in range(1,5):
+            s.block(x, y, 7, "create_hot_springs:sugi_planks" if x%4 else "minecraft:spruce_log")
+    for name,x,y,z in [
+        ("noren",2,3,2), ("bamboo_blind",3,3,2), ("fuji_mural",5,3,2), ("bath_clock",6,3,2),
+        ("bath_counter",2,1,5), ("bath_stool",5,1,5), ("dressing_basket",4,1,4), ("yumori_basket",3,1,6),
+        ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
+        ("shishi_odoshi",7,1,7), ("bamboo_fence",7,1,3)]:
+        s.block(x, y, 8-z, "create_hot_springs:"+name, facing="north", open="false")
+    return s
 
 
 def wellhead():
@@ -439,7 +459,7 @@ def timber():
     return s
 
 
-STORYBOARDS = {"vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"furnishings": furnishings, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

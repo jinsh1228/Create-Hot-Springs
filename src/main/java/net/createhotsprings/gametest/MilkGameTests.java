@@ -3,6 +3,14 @@ package net.createhotsprings.gametest;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSMobEffects;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.town.BantoTrades;
+import net.createhotsprings.town.BathFurniture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -17,15 +25,50 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class MilkGameTests {
     @GameTest(template = "empty")
-    public static void bottleMilk(GameTestHelper h) {
+    public static void milkIsNotCraftable(GameTestHelper h) {
         var level = h.getLevel();
-        var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1,
+        var input = CraftingInput.of(2, 1,
             java.util.List.of(new ItemStack(Items.GLASS_BOTTLE), new ItemStack(Items.MILK_BUCKET)));
-        var recipe = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
-            input, level).orElseThrow().value();
-        var milk = recipe.assemble(input, level.registryAccess());
-        h.assertTrue(milk.is(HSItems.BOTTLED_MILK.get()) && milk.getCount() == 1, "One bottle of milk");
-        h.assertTrue(recipe.getRemainingItems(input).get(1).is(Items.BUCKET), "Return the empty bucket");
+        h.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).isEmpty(),
+            "Milk must be purchased from a banto");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void bantoMilkTrade(GameTestHelper h) {
+        var counter = HSBlocks.FURNISHINGS.get(BathFurniture.Kind.BATH_COUNTER).get();
+        for (var state : counter.getStateDefinition().getPossibleStates()) {
+            var poi = PoiTypes.forState(state).orElseThrow();
+            h.assertTrue(poi.is(BantoTrades.BATH_COUNTER), "Counter is a registered job site");
+            h.assertTrue(BantoTrades.BANTO.get().acquirableJobSite().test(poi), "Banto can acquire the counter");
+        }
+        var villager = h.spawn(EntityType.VILLAGER, new BlockPos(3, 1, 2));
+        villager.setVillagerData(villager.getVillagerData().setProfession(BantoTrades.BANTO.get()).setLevel(1));
+        var offer = villager.getOffers().stream()
+            .filter(trade -> trade.getResult().is(HSItems.BOTTLED_MILK.get()))
+            .findFirst().orElseThrow();
+        h.assertTrue(offer.getCostA().is(Items.EMERALD) && offer.getCostA().getCount() == 1
+            && offer.getCostB().isEmpty(), "One emerald per bottle");
+        var payment = new ItemStack(Items.EMERALD);
+        h.assertTrue(offer.take(payment, ItemStack.EMPTY) && payment.isEmpty(), "Trade consumes the emerald");
+        var result = offer.assemble();
+        h.assertTrue(result.is(HSItems.BOTTLED_MILK.get()) && result.getCount() == 1,
+            "Trade yields one bottle of milk");
+        villager.setTradingPlayer(h.makeMockPlayer(GameType.SURVIVAL));
+        villager.notifyTrade(offer);
+        villager.setTradingPlayer(null);
+        h.assertTrue(offer.getUses() == 1 && villager.getVillagerXp() == offer.getXp(),
+            "Successful trade grants experience and uses one stock");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void bantoHigherLevelTrades(GameTestHelper h) {
+        for (int level = 2; level <= 5; level++) {
+            var villager = h.spawn(EntityType.VILLAGER, new BlockPos(level * 2, 1, 2));
+            villager.setVillagerData(villager.getVillagerData().setProfession(BantoTrades.BANTO.get()).setLevel(level));
+            h.assertTrue(villager.getOffers().size() == 2, "Banto has two offers at level " + level);
+        }
         h.succeed();
     }
 

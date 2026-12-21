@@ -1,0 +1,7 @@
+{
+  "type": "create_hot_springs:onsen_town",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {}
+}

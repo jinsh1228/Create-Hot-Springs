@@ -1,0 +1,47 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        8,
+        8
+      ],
+      "archetype": "sulfur",
+      "celsius": 65,
+      "yield": 5,
+      "seed": 2
+    }
+  ],
+  "setup": [
+    "item replace entity @p armor.head with create:goggles",
+    "fill 5 -61 8 11 -61 13 minecraft:andesite",
+    "fill 5 -60 8 11 -60 13 minecraft:stone",
+    "fill 6 -60 9 10 -60 12 minecraft:air",
+    "setblock 8 -60 8 create_hot_springs:spring_vent[facing=south]"
+  ],
+  "setupWait": 90,
+  "shots": [
+    {
+      "name": "natural-pool-goggles",
+      "hud": true,
+      "commandWait": 60,
+      "wait": 60,
+      "output": "docs/images/natural-pool-goggles.png",
+      "crop": [
+        340,
+        180,
+        920,
+        420
+      ],
+      "width": 640,
+      "camera": [
+        8.5,
+        -59.5,
+        11.5,
+        180,
+        28.4
+      ]
+    }
+  ]
+}

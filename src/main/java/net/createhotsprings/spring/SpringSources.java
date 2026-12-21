@@ -12,40 +12,19 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/**
- * The springs of one dimension. What a chunk's spring is gets worked out again from the seed and kept only in memory; what is saved is the
- * water level of springs that have been pumped too hard (DESIGN.md 3.3). Levels recover lazily: a level is only brought up to date when it is
- * read or pumped, from the tick of its last over-pumping.
- */
+/** Per-world spring cache and flow metering. Withdrawal never changes a source. */
 public final class SpringSources extends SavedData {
     private static final String NAME = CreateHotSprings.MOD_ID + "_springs";
-    /** Ticks a spring takes to recover from empty: one Minecraft day. */
-    public static final long RECOVERY_TICKS = 24000;
-    /** Ticks of pumping twice the yield that take a full spring to empty: half a day. */
-    public static final long DRAWDOWN_TICKS = 12000;
-    /** °C an empty spring rises cooler than its source temperature. */
-    public static final double MAX_TEMPERATURE_DROP = 10;
-    /** Share by which an empty spring's most rate falls. */
-    public static final double MAX_RATE_DROP = 0.3;
-
     private final ServerLevel level;
     private final Map<Long, Optional<SpringSource>> cache = new HashMap<>();
-    private final Map<Long, WaterLevel> levels = new HashMap<>();
     private final Map<Long, Pumped> pumped = new HashMap<>();
     private SimplexNoise noise;
-
-    /** A spring's level from 0 (empty) to 1 (full) at {@code since}, recovering from then on. */
-    private record WaterLevel(double level, long since) {
-    }
 
     private record Pumped(long tick, int amount) {
     }
@@ -132,33 +111,28 @@ public final class SpringSources extends SavedData {
         cache.put(chunk.toLong(), source);
     }
 
-    /** Forgets the springs worked out so far, so that changed settings take effect. Water levels stay. */
+    /** Forgets the springs worked out so far, so that changed settings take effect. */
     public synchronized void clearCache() {
         cache.clear();
         noise = null;
     }
 
-    /** 0 when a spring is full, 1 when it is empty. */
-    public synchronized double drawdown(ChunkPos chunk) {
-        return 1 - level(chunk.toLong(), level.getGameTime());
+    public double drawdown(ChunkPos chunk) {
+        return 0;
     }
 
-    /** The temperature water rises at now, lower than the source temperature while the spring is drawn down. */
     public double outletKelvin(ChunkPos chunk, SpringSource source) {
-        return source.data().sourceKelvin() - MAX_TEMPERATURE_DROP * drawdown(chunk);
+        return source.data().sourceKelvin();
     }
 
-    /** The most a spring gives in a tick while drawn down, before what wells on it have pumped this tick. */
     public int maxRate(ChunkPos chunk, SpringSource source) {
-        return (int) Math.round(source.yield() * SpringSource.MAX_RATE_FACTOR * (1 - MAX_RATE_DROP * drawdown(chunk)));
+        return Integer.MAX_VALUE;
     }
 
-    /** mB wells may still pump from a spring this tick. Wells in one chunk share it. */
-    public synchronized int available(ChunkPos chunk, SpringSource source) {
-        return Math.max(0, maxRate(chunk, source) - pumpedThisTick(chunk.toLong()));
+    public int available(ChunkPos chunk, SpringSource source) {
+        return maxRate(chunk, source);
     }
 
-    /** mB pumped from the spring so far this tick, by every well on it. */
     public synchronized int pumpedThisTick(ChunkPos chunk) {
         return pumpedThisTick(chunk.toLong());
     }
@@ -168,7 +142,7 @@ public final class SpringSources extends SavedData {
         return entry != null && entry.tick() == level.getGameTime() ? entry.amount() : 0;
     }
 
-    /** Records water taken from a spring. What goes over its yield in a tick lowers its level. */
+    /** Records water taken from a spring. */
     public synchronized void pump(ChunkPos chunk, SpringSource source, int amount) {
         if (amount <= 0) {
             return;
@@ -176,59 +150,15 @@ public final class SpringSources extends SavedData {
         long key = chunk.toLong();
         long now = level.getGameTime();
         int before = pumpedThisTick(key);
-        int after = before + amount;
-        pumped.put(key, new Pumped(now, after));
-        int excess = Math.max(0, after - source.yield()) - Math.max(0, before - source.yield());
-        if (excess > 0) {
-            double current = level(key, now);
-            double lowered = Math.max(0, current - excess / ((double) source.yield() * DRAWDOWN_TICKS));
-            // Ticks of over-pumping do not count toward recovery.
-            levels.put(key, new WaterLevel(lowered, now + 1));
-            setDirty();
-        }
-    }
-
-    private double level(long key, long now) {
-        var entry = levels.get(key);
-        if (entry == null) {
-            return 1;
-        }
-        double recovered = Mth.clamp(entry.level() + Math.max(0, now - entry.since()) / (double) RECOVERY_TICKS, 0, 1);
-        if (recovered >= 1) {
-            levels.remove(key);
-            setDirty();
-        }
-        return recovered;
+        pumped.put(key, new Pumped(now, (int) Math.min(Integer.MAX_VALUE, (long) before + amount)));
     }
 
     @Override
-    public synchronized CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        var list = new ListTag();
-        long now = level.getGameTime();
-        for (var key : levels.keySet().toArray(Long[]::new)) {
-            if (level(key, now) >= 1) {
-                continue;
-            }
-            var entry = levels.get(key);
-            var chunk = new ChunkPos(key);
-            var spring = new CompoundTag();
-            spring.putInt("x", chunk.x);
-            spring.putInt("z", chunk.z);
-            spring.putDouble("level", entry.level());
-            spring.putLong("since", entry.since());
-            list.add(spring);
-        }
-        tag.put("levels", list);
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         return tag;
     }
 
     private static SpringSources load(ServerLevel level, CompoundTag tag) {
-        var sources = new SpringSources(level);
-        for (var element : tag.getList("levels", Tag.TAG_COMPOUND)) {
-            var spring = (CompoundTag) element;
-            long key = ChunkPos.asLong(spring.getInt("x"), spring.getInt("z"));
-            sources.levels.put(key, new WaterLevel(Mth.clamp(spring.getDouble("level"), 0, 1), spring.getLong("since")));
-        }
-        return sources;
+        return new SpringSources(level);
     }
 }

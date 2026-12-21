@@ -8,8 +8,8 @@
       "ponder": {
         "id": "create_hot_springs:bottled_milk"
       },
-      "openWait": 35,
-      "wait": 165,
+      "openWait": 25,
+      "wait": 55,
       "output": "docs/images/ponder-milk.png",
       "width": 950
     }

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_hot_springs:block/fuji_mural",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "create_hot_springs:block/fuji_mural",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_hot_springs:block/fuji_mural",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_hot_springs:block/fuji_mural",
+      "y": 270
+    }
+  }
+}

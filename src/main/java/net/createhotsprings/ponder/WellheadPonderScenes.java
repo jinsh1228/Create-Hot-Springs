@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-/** Building a well: pipes from bedrock, the wellhead on top, a pump or a hand pump at its side; over-pumping and the analysis. */
+/** Building a well: pipes from bedrock, the wellhead on top, a pump or a hand pump at its side; continuous extraction and the analysis. */
 public final class WellheadPonderScenes {
     private static final BlockPos WELLHEAD = new BlockPos(2, 4, 2);
     private static final BlockPos PUMP = new BlockPos(1, 4, 2);
@@ -56,11 +56,11 @@ public final class WellheadPonderScenes {
         scene.world().modifyBlockEntity(TANK, FluidTankBlockEntity.class, tank -> tank.getTankInventory()
             .fill(new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), 6000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE));
         scene.overlay().showText(100)
-            .text("Water comes out of the Wellhead's sides. With Create, a Mechanical Pump draws it automatically, up to twice the spring's proper yield.")
+            .text("With Create, use a Mechanical Pump to draw spring water from the sides of the wellhead.")
             .pointAt(util.vector().centerOf(PUMP)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showText(110)
-            .text("Drawing more than the sustainable rate lowers the water level, and with it the temperature and the most it gives. Within it, the spring recovers over a day.")
+            .text("All springs provide unlimited water. Pumping never lowers the water level or source temperature.")
             .pointAt(util.vector().topOf(WELLHEAD)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
 

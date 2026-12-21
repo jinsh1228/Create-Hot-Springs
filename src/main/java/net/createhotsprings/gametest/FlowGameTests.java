@@ -381,6 +381,38 @@ public class FlowGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "gravity_gate_small_spring")
+    public static void gateLimitsFlowFromUnlimitedSmallSpring(GameTestHelper h) {
+        BathGameTests.buildBath(h);
+        var vent = BathGameTests.SPOUT;
+        NaturalPoolGameTests.placeSpring(h, vent, 70, 1);
+        h.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState()
+            .setValue(net.createhotsprings.bath.BathSpoutBlock.FACING, Direction.EAST));
+        var gate = new BlockPos(5, 2, 2);
+        h.setBlock(gate, HSBlocks.SLUICE_GATE.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        var trough = flume(h, gate.east(), Direction.EAST, 0);
+        h.setBlock(gate.east(2), Blocks.STONE);
+        h.runAfterDelay(25, () -> {
+            var pool = BathGameTests.spout(h);
+            h.assertTrue(pool.unlimitedVent() && pool.water().amount() == 9000, "The small natural pool is full");
+            long drained = pool.ledger().drained();
+            h.assertTrue(trough.amount() == 0, "The closed gate retains the water");
+            h.setBlock(gate, h.getBlockState(gate).setValue(ChannelBlock.OPENING, 4));
+            h.runAfterDelay(40, () -> {
+                h.assertTrue(trough.amount() == 160 && pool.ledger().drained() - drained == 160,
+                    "An unlimited spring still supplies at most 4 mB/tick through a fully open gate");
+                h.assertTrue(pool.water().amount() == 9000, "The spring replenishes every draw immediately");
+                BathGameTests.assertBalanced(h, pool);
+                h.setBlock(gate, h.getBlockState(gate).setValue(ChannelBlock.OPENING, 0));
+                h.runAfterDelay(20, () -> {
+                    h.assertTrue(trough.amount() == 160 && pool.ledger().drained() - drained == 160,
+                        "Closing the gate stops even an unlimited spring");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
     @GameTest(template = "empty", batch = "gravity_gate_natural")
     public static void gateDrawsFromWideNaturalShore(GameTestHelper h) {
         // A manually shaped lake wider than the constructed bath limit, with its vent

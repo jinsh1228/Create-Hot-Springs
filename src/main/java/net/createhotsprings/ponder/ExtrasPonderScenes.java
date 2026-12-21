@@ -381,6 +381,37 @@ public final class ExtrasPonderScenes {
         scene.markAsFinished();
     }
 
+    public static void furnishings(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("furnishings", "A Japanese bathhouse");
+        scene.configureBasePlate(0, 0, 9);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 8, 5, 8), Direction.DOWN);
+        scene.idle(20);
+        scene.overlay().showText(125)
+            .text("Place a bathhouse counter so an unemployed villager can become a bath attendant and sell bottled milk.")
+            .pointAt(util.vector().topOf(new BlockPos(2, 1, 3))).placeNearTarget().attachKeyFrame();
+        scene.idle(135);
+        scene.overlay().showText(130)
+            .text("Walk through the noren, put clothes in the basket, then right-click a stool to sit. Sneak to get up.")
+            .pointAt(util.vector().topOf(new BlockPos(5, 1, 3))).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(130)
+            .text("Read the clock by right-clicking it. Place the deer scarer beside water to hear bamboo knock.")
+            .independent(20).attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(130)
+            .text("Follow the noren into the changing room. Nearby springs can supply different water to the outdoor baths and footbath.")
+            .independent(20).attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(130)
+            .text("At work, a yumori clears deposits from nearby flumes and stores the yunohana in the collection basket. Leave room in it.")
+            .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.markAsFinished();
+    }
+
     public static void milk(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("bottled_milk", "Bottled Milk after a bath");
@@ -392,7 +423,7 @@ public final class ExtrasPonderScenes {
         }
         scene.idle(10);
         scene.overlay().showText(90)
-            .text("Craft a milk bucket with a glass bottle. Keep the empty bucket.")
+            .text("Buy Bottled Milk from a bath attendant at a bathhouse counter.")
             .independent(20);
         scene.idle(100);
         scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 125).rightClick()

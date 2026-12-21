@@ -231,11 +231,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private double ventCarry;
     /** Whether a spring vent has filled its pool the first time. */
     private boolean ventFilled;
-    private int initialArea;
     private int thawCursor;
 
     public boolean unlimitedVent() {
-        return vent() && (initialArea > 0 ? initialArea : shape.columns().size()) >= 90;
+        return vent();
     }
     /** Ticks between a spring vent's pours. */
     public static final int VENT_INTERVAL = 20;
@@ -499,7 +498,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             server.removeBlock(worldPosition, false);
             return;
         }
-        if (vent() && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
+        if ((vent() || townIntake > 0) && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
             well(server);
         }
         if (now % BathHygiene.INTERVAL == Math.floorMod(worldPosition.asLong() + 7, BathHygiene.INTERVAL)) {
@@ -519,19 +518,53 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return getBlockState().getBlock() instanceof SpringVentBlock;
     }
 
-    /**
-     * A spring vent's pour: fills the pool at its source temperature, then keeps the same spring flowing over the rim (or to drains).
-     */
+    /** Negative indices mark the uphill sources, positive indices the receiving bath fixtures. */
+    private int townIntake;
+    private ChunkPos supplyChunk;
+    private BlockPos townOffset = BlockPos.ZERO;
+    private long lastTownFeed = Long.MIN_VALUE;
+
+    private Optional<SpringSource> ventSource(ServerLevel server) {
+        var sources = SpringSources.get(server);
+        if (supplyChunk == null) {
+            var center = new ChunkPos(worldPosition.offset(townOffset));
+            supplyChunk = net.createhotsprings.town.TownSprings.select(sources, center, Math.abs(townIntake) - 1);
+        }
+        return sources.source(supplyChunk);
+    }
+
+    private void feedTownBath(ServerLevel server) {
+        var receiver = worldPosition.offset(townOffset);
+        if (!server.hasChunkAt(receiver) || !(server.getBlockEntity(receiver) instanceof BathSpoutBlockEntity header)
+                || header == this || !header.shape.whole()) {
+            return;
+        }
+        var exchanger = server.getBlockState(receiver.below());
+        if (!exchanger.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
+                && !exchanger.is(net.minecraft.world.level.block.Blocks.COPPER_BLOCK)) {
+            return;
+        }
+        // Two baths split each 80 mB/s line. Fresh water only; overflow is never returned.
+        var fresh = header.drain(townIntake == 3 ? 80 : 40, IFluidHandler.FluidAction.EXECUTE);
+        if (!fresh.isEmpty()) {
+            lastTownFeed = server.getGameTime();
+            double measured = WaterTemperature.kelvin(fresh);
+            double regulated = net.createhotsprings.town.TownPlan.regulate(measured);
+            pour(WaterTemperature.with(fresh, regulated),
+                IFluidHandler.FluidAction.EXECUTE);
+        }
+    }
+
     void well(ServerLevel server) {
-        var source = SpringSources.get(server).source(new ChunkPos(worldPosition));
+        if (townIntake > 0 && ventFilled) {
+            feedTownBath(server);
+            return;
+        }
+        var source = ventSource(server);
         if (source.isEmpty() || !shape.whole()) {
             return;
         }
         var spring = source.get();
-        if (initialArea == 0) {
-            initialArea = shape.columns().size();
-            setChanged();
-        }
         if (!ventFilled || unlimitedVent() && water.amount() < capacity()) {
             ventFilled = true;
             int room = capacity() - water.amount();
@@ -550,9 +583,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     /** The local spring fixes a natural pool's temperature. Other baths exchange heat with the air. */
     private double sourceKelvin() {
+        // The thermostat only holds a comfortable range while fresh water is actually arriving.
+        if (townIntake > 0 && level instanceof ServerLevel server && lastTownFeed != Long.MIN_VALUE
+                && server.getGameTime() - lastTownFeed <= VENT_INTERVAL && !water.isEmpty()) {
+            return net.createhotsprings.town.TownPlan.regulate(water.kelvin());
+        }
         if (vent() && level instanceof ServerLevel server) {
-            return SpringSources.get(server).source(new ChunkPos(worldPosition))
-                .map(spring -> (double) spring.data().sourceKelvin()).orElse(0.0);
+            return ventSource(server)
+                .map(s -> (double) s.data().sourceKelvin()).orElse(0.0);
         }
         return 0;
     }
@@ -567,10 +605,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
     }
 
-    private static FluidStack ventWater(SpringSource spring, int amount) {
+    private FluidStack ventWater(SpringSource spring, int amount) {
         var stack = new FluidStack(spring.fluid().source().get(), amount);
         stack.set(HSComponents.SPRING.get(), spring.data());
-        return WaterTemperature.with(stack, spring.data().sourceKelvin());
+        return WaterTemperature.with(stack, townIntake > 0 ? 313.15 : spring.data().sourceKelvin());
     }
 
     /** Snow that fell into warm bath water melts, so it does not break the bath. */
@@ -689,7 +727,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             water.remove(amount);
             ledger = ledger.drain(amount);
             if (unlimitedVent() && level instanceof ServerLevel server) {
-                SpringSources.get(server).source(new ChunkPos(worldPosition)).ifPresent(spring ->
+                ventSource(server).ifPresent(spring ->
                     pour(ventWater(spring, amount), IFluidHandler.FluidAction.EXECUTE));
             }
             changed();
@@ -783,8 +821,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         tag.putFloat("covered_share", (float) coveredShare);
         tag.putBoolean("foot_bath", footBath);
         tag.putDouble("vent_carry", ventCarry);
+        if (townIntake != 0) {
+            tag.putInt("town_intake", townIntake);
+            tag.putLong("town_offset", townOffset.asLong());
+            if (supplyChunk != null) {
+                tag.putLong("town_supply", supplyChunk.toLong());
+            }
+        }
         tag.putBoolean("vent_filled", ventFilled);
-        tag.putInt("vent_area", initialArea);
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
 
@@ -800,8 +844,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         coveredShare = tag.getFloat("covered_share");
         footBath = tag.getBoolean("foot_bath");
         ventCarry = tag.getDouble("vent_carry");
+        townIntake = tag.getInt("town_intake");
+        supplyChunk = townIntake != 0 && tag.contains("town_supply") ? new ChunkPos(tag.getLong("town_supply")) : null;
         ventFilled = tag.getBoolean("vent_filled");
-        initialArea = tag.getInt("vent_area");
+        townOffset = BlockPos.of(tag.getLong("town_offset"));
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         if (tag.contains("shape")) {
             shape = BathShape.load(tag.getCompound("shape"));
@@ -839,7 +885,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         tag.putIntArray("drain_modes", modes);
         if (vent() && level instanceof ServerLevel server && shape.whole()) {
-            SpringSources.get(server).source(new ChunkPos(worldPosition)).ifPresent(spring -> {
+            ventSource(server).ifPresent(spring -> {
                 tag.putDouble("vent_flow", spring.ventFlow());
                 tag.putDouble("vent_kelvin", spring.data().sourceKelvin());
             });

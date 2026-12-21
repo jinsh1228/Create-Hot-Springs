@@ -1,0 +1,92 @@
+{
+  "noren": [
+    "湯のれん",
+    "Bathhouse Noren",
+    "blue_wool white_dye stick",
+    2
+  ],
+  "men_noren": [
+    "男湯のれん",
+    "Men's Bath Noren",
+    "blue_wool white_dye blue_dye",
+    2
+  ],
+  "women_noren": [
+    "女湯のれん",
+    "Women's Bath Noren",
+    "red_wool white_dye red_dye",
+    2
+  ],
+  "bamboo_blind": [
+    "すだれ",
+    "Bamboo Blind",
+    "bamboo bamboo string",
+    2
+  ],
+  "bamboo_fence": [
+    "竹垣",
+    "Bamboo Screen",
+    "bamboo_block stick string",
+    3
+  ],
+  "stone_lantern": [
+    "石灯籠",
+    "Stone Lantern",
+    "andesite andesite lantern",
+    1
+  ],
+  "duckboard": [
+    "すのこ",
+    "Slatted Bath Mat",
+    "#minecraft:wooden_slabs stick stick",
+    3
+  ],
+  "bath_stool": [
+    "風呂椅子",
+    "Bath Stool",
+    "#minecraft:wooden_slabs stick stick stick",
+    1
+  ],
+  "wooden_tub": [
+    "木桶",
+    "Wooden Wash Bucket",
+    "#minecraft:planks iron_nugget iron_nugget",
+    1
+  ],
+  "dressing_basket": [
+    "脱衣籠",
+    "Changing Basket",
+    "bamboo bamboo bamboo string string",
+    1
+  ],
+  "yumori_basket": [
+    "湯守の採取籠",
+    "Yumori Collection Basket",
+    "bamboo bamboo iron_ingot string",
+    1
+  ],
+  "fuji_mural": [
+    "富士山の壁画",
+    "Mount Fuji Mural",
+    "painting blue_dye red_dye",
+    1
+  ],
+  "bath_clock": [
+    "浴場時計",
+    "Bathhouse Clock",
+    "clock #minecraft:planks",
+    1
+  ],
+  "bath_counter": [
+    "番台",
+    "Bathhouse Counter",
+    "bell #minecraft:planks #minecraft:planks",
+    1
+  ],
+  "shishi_odoshi": [
+    "鹿威し",
+    "Deer Scarer",
+    "bamboo_block bamboo stone",
+    1
+  ]
+}

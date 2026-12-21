@@ -612,6 +612,26 @@ public final class DocShots {
             }
             placeSprings(mc);
             run(mc, setup);
+            if (spec.has("town")) {
+                var server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    var world = server.overworld();
+                    var manager = world.getStructureManager();
+                    var template = manager.get(net.createhotsprings.CreateHotSprings.id("onsen_town")).orElseThrow();
+                    var lines = new java.util.ArrayList<Long>();
+                    var sources = SpringSources.get(world);
+                    var ambient = net.createhotsprings.bath.BathHygiene.ambientKelvin(world.getBiome(new BlockPos(8,-60,8)).value().getBaseTemperature());
+                    for (int lane = 0; lane < 3; lane++) {
+                        var source = net.createhotsprings.town.TownSprings.select(sources, new ChunkPos(0, 0), lane);
+                        lines.add(source.toLong());
+                        lines.add(net.createhotsprings.town.TownPlan.equipment(sources.source(source).orElseThrow().data().sourceKelvin(), ambient));
+                    }
+                    var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+                        .addProcessor(new net.createhotsprings.town.TownPlan(lines));
+                    var origin = new BlockPos(-20, -64, -40);
+                    template.placeInWorld(world, origin, origin, settings, world.random, 2);
+                });
+            }
             findPool(mc);
             delay = spec.has("setupWait") ? spec.get("setupWait").getAsInt() : 60;
             return;
@@ -798,6 +818,29 @@ public final class DocShots {
                             break;
                         }
                     }
+                }
+                if (current.has("checkTown")) {
+                    var server = mc.getSingleplayerServer();
+                    server.execute(() -> {
+                        var world = server.overworld();
+                        for (int x : new int[]{4, 8, 12}) {
+                            for (int i : new int[]{-1, 0, 5, 6, 17, 29, 35}) {
+                                var at = new BlockPos(x, -53 - Math.max(0, i) / 6, i - 35);
+                                if (world.getBlockEntity(at) instanceof ChannelEntity channel) {
+                                    LOG.info("DOC SHOTS: town line {} segment {} flow {} held {} K {} state {}",
+                                        x, i, channel.flow(), channel.amount(), channel.kelvin(), channel.getBlockState());
+                                }
+                            }
+                        }
+                        for (int[] site : new int[][]{{4,-53,-39},{4,-60,1},{8,-60,1},{12,-60,1},
+                                {4,-60,7},{12,-60,7},{1,-60,9},{15,-60,9},{15,-60,4}}) {
+                            var at = new BlockPos(site[0], site[1], site[2]);
+                            if (world.getBlockEntity(at) instanceof BathSpoutBlockEntity bath) {
+                                LOG.info("DOC SHOTS: town {} whole {} amount {} K {} ledger {}", at, bath.shape().whole(),
+                                    bath.water().amount(), bath.water().kelvin(), bath.ledger());
+                            }
+                        }
+                    });
                 }
                 LOG.info("DOC SHOTS: saved {} ({}/{}), screen {}", name, shot + 1, shots.size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
                 delay = 5;
