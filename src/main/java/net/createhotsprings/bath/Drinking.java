@@ -27,6 +27,15 @@ public final class Drinking {
     /** Ticks of lightness (metabolism springs) and health boost (iron springs) at the threshold; up to twice as long for strong water. */
     public static final int LIGHTNESS_TICKS = 3600;
     public static final int HEALTH_BOOST_TICKS = 6000;
+    /** The share of a spring's drinking effects that water drawn from a bath gives: a bottle from a bath is a taste, not a cure. */
+    public static final double BATH_SHARE = 0.5;
+    /** The chance that slightly dirty bath water upsets the stomach, and how long the nausea and poison last in ticks. */
+    public static final float RISKY_CHANCE = 0.2f;
+    public static final int RISKY_NAUSEA_TICKS = 200;
+    public static final int DIRTY_NAUSEA_TICKS = 300;
+    public static final int DIRTY_POISON_TICKS = 100;
+    public static final int ROTTEN_NAUSEA_TICKS = 300;
+    public static final int ROTTEN_POISON_TICKS = 200;
     /** Water below this pH is too acidic to drink. */
     public static final double ACID_PH = 3;
 
@@ -44,6 +53,10 @@ public final class Drinking {
         METABOLISM,
         BLOOD,
         TOO_ACIDIC,
+        /** Bath water that is a little dirty: it may upset the stomach. */
+        RISKY,
+        /** Bath water that is dirty: it always upsets the stomach and poisons. */
+        DIRTY,
         ROTTEN;
 
         public Component displayName() {
@@ -58,9 +71,17 @@ public final class Drinking {
     public static void drink(Player player, SpringData spring, Treatment treatment) {
         var quality = treatment == null ? BathHygiene.Quality.FRESH : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
         if (quality == BathHygiene.Quality.ROTTEN) {
-            player.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 300, 0));
+            player.addEffect(new MobEffectInstance(MobEffects.POISON, ROTTEN_POISON_TICKS, 0));
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, ROTTEN_NAUSEA_TICKS, 0));
             return;
+        }
+        if (quality == BathHygiene.Quality.MURKY) {
+            player.addEffect(new MobEffectInstance(MobEffects.POISON, DIRTY_POISON_TICKS, 0));
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, DIRTY_NAUSEA_TICKS, 0));
+            return;
+        }
+        if (quality == BathHygiene.Quality.GOOD && player.getRandom().nextFloat() < RISKY_CHANCE) {
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, RISKY_NAUSEA_TICKS, 0));
         }
         if (spring.ph() < ACID_PH) {
             player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
@@ -70,7 +91,7 @@ public final class Drinking {
         if (!classification.therapeutic()) {
             return;
         }
-        double care = quality.effects();
+        double care = treatment == null ? 1 : BATH_SHARE;
         var types = classification.types();
         if (types.stream().anyMatch(STOMACH::contains)) {
             player.removeEffect(MobEffects.HUNGER);
@@ -92,8 +113,15 @@ public final class Drinking {
 
     /** The effects drinking the water gives, most notable first, for the tooltip. */
     public static Result result(SpringData spring, Treatment treatment) {
-        if (treatment != null && BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria()) == BathHygiene.Quality.ROTTEN) {
+        var quality = treatment == null ? BathHygiene.Quality.FRESH : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
+        if (quality == BathHygiene.Quality.ROTTEN) {
             return Result.ROTTEN;
+        }
+        if (quality == BathHygiene.Quality.MURKY) {
+            return Result.DIRTY;
+        }
+        if (quality == BathHygiene.Quality.GOOD) {
+            return Result.RISKY;
         }
         if (spring.ph() < ACID_PH) {
             return Result.TOO_ACIDIC;

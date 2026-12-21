@@ -337,6 +337,8 @@
   "create_hot_springs.drink.metabolism": "軽快",
   "create_hot_springs.drink.blood": "体力増強",
   "create_hot_springs.drink.too_acidic": "酸性が強く飲めない",
+  "create_hot_springs.drink.risky": "少し汚れていて、吐き気を催すことがある",
+  "create_hot_springs.drink.dirty": "汚れていて、吐き気と毒",
   "create_hot_springs.drink.rotten": "腐っていて毒",
   "create_hot_springs.ponder.bath_filter.header": "湯をろ過する",
   "create_hot_springs.ponder.bath_filter.text_1": "循環ろ過器は、浴槽から抜いた湯を背面で受け、ろ過した湯を正面にためる。ポンプで湯口へ戻す。",
