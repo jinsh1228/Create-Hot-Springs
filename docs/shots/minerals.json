@@ -1,0 +1,79 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 3 -61 -6 21 -61 10 minecraft:spruce_planks",
+    "fill 4 -60 -4 20 -56 -4 minecraft:stripped_spruce_log",
+    "fill 5 -60 -3 19 -60 -2 minecraft:azalea_leaves[persistent=true]",
+    "setblock 6 -59 -3 minecraft:lantern",
+    "setblock 10 -59 -3 minecraft:lantern",
+    "setblock 14 -59 -3 minecraft:lantern",
+    "setblock 18 -59 -3 minecraft:lantern",
+    "fill 9 -61 0 15 -61 4 minecraft:deepslate_tiles",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "fill 7 -61 -2 17 -61 -1 minecraft:deepslate_tiles",
+    "fill 8 -60 -1 11 -60 -1 create_hot_springs:flume[facing=east]",
+    "setblock 12 -60 0 create_hot_springs:bath_outlet[facing=south]",
+    "data merge block 9 -61 2 {MineralDeposit:{Stage:3,Color:12476468}}",
+    "data merge block 12 -60 0 {MineralDeposit:{Stage:3,Color:16315101}}",
+    "data merge block 8 -60 -1 {MineralDeposit:{Stage:3,Color:15846741}}",
+    "data merge block 9 -60 -1 {MineralDeposit:{Stage:3,Color:15846741}}",
+    "data merge block 10 -60 -1 {MineralDeposit:{Stage:3,Color:15846741}}",
+    "data merge block 11 -60 -1 {MineralDeposit:{Stage:3,Color:15846741}}"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 15000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "minerals",
+      "camera": [
+        13.6,
+        -58.5,
+        6.2,
+        155,
+        37
+      ],
+      "wait": 110,
+      "output": "docs/images/minerals.png",
+      "width": 1100
+    },
+    {
+      "name": "mineral-outlet",
+      "camera": [
+        11.3,
+        -59.5,
+        2.1,
+        176,
+        27
+      ],
+      "wait": 60,
+      "output": "docs/images/mineral-outlet.png",
+      "width": 1000
+    }
+  ]
+}

@@ -71,6 +71,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
 
     @Override
     public void render(BathSpoutBlockEntity spout, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        MineralFilm.bath(spout, poseStack, buffers, light);
         var shape = spout.shape();
         var water = spout.water();
         if (!shape.whole() || water.isEmpty() || spout.getLevel() == null) {

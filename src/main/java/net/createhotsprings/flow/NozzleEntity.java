@@ -1,5 +1,6 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.bath.MineralDeposit;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.BathWaterColor;
@@ -25,6 +26,12 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * therefore the only way to feed it, and the stream is always much thinner than a flume's own.
  */
 public class NozzleEntity extends BlockEntity {
+    private final MineralDeposit minerals = new MineralDeposit();
+
+    public MineralDeposit deposit() {
+        return minerals;
+    }
+
     public static final int INTERVAL = ChannelEntity.INTERVAL;
     public static final int CAPACITY = 200;
     /** Millibuckets a tick: a fifth of a flume's flow. */
@@ -170,6 +177,9 @@ public class NozzleEntity extends BlockEntity {
         if (sent <= 0) {
             return;
         }
+        if (minerals.expose(stack.get(net.createhotsprings.registry.HSComponents.SPRING.get()), INTERVAL)) {
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
         held.shrink(sent);
         if (held.isEmpty()) {
             held = FluidStack.EMPTY;
@@ -215,6 +225,7 @@ public class NozzleEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        minerals.save(tag);
         if (!held.isEmpty()) {
             tag.put("Water", held.save(registries));
         }
@@ -223,6 +234,7 @@ public class NozzleEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        minerals.load(tag);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         flow = tag.getInt("Flow");
         kelvin = tag.getDouble("Temperature");

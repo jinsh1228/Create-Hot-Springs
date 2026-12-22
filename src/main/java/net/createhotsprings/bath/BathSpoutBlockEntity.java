@@ -54,6 +54,12 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * in the water.
  */
 public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
+    private final MineralDeposit minerals = new MineralDeposit();
+
+    public MineralDeposit deposit() {
+        return minerals;
+    }
+
     // Updated by the client bubble ticker. Never persisted or sent over the network.
     public java.util.Map<BlockPos, java.util.List<BlockPos>> foamCells = java.util.Map.of();
     /** Ticks between looks at the bath's shape when nothing next to the spout tells it of a change (DESIGN.md 10.1). */
@@ -493,6 +499,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             meltSnow(server);
             reshape(BathShape.find(server, worldPosition, facing()));
             lookAtSky();
+        }
+        if (now % 100 == Math.floorMod(worldPosition.asLong(), 100) && shape.whole() && !vent()
+                && !water.isEmpty() && minerals.stage() < 3 && shape.surface(water.amount()) > rimY() - .25) {
+            if (minerals.expose(water, 100)) {
+                changed();
+            } else {
+                setChanged();
+            }
         }
         if (now % 10 == Math.floorMod(worldPosition.asLong(), 10) && shape.whole() && !water.isEmpty() && water.kelvin() >= 313.15) {
             var cells = shape.columns();
@@ -979,6 +993,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        minerals.save(tag);
         tag.put("water", water.save());
         tag.put("ledger", ledger.save());
         tag.putLong("last_overflow", lastOverflow);
@@ -1002,6 +1017,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        minerals.load(tag);
         water.load(tag.getCompound("water"));
         ledger = Ledger.load(tag.getCompound("ledger"));
         lastOverflow = tag.contains("last_overflow") ? tag.getLong("last_overflow") : Long.MIN_VALUE / 2;

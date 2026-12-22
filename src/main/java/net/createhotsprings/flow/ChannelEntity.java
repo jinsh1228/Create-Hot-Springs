@@ -1,5 +1,6 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.bath.MineralDeposit;
 import java.util.List;
 import java.util.Locale;
 
@@ -31,6 +32,12 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /** One bounded mixing chamber. The inlet is fill-only: pumps cannot pull a column uphill through it. */
 public class ChannelEntity extends BlockEntity implements Inspectable {
+    private final MineralDeposit minerals = new MineralDeposit();
+
+    public MineralDeposit deposit() {
+        return minerals;
+    }
+
     public static final int INTERVAL = 5;
     public static final int CAPACITY = 2000;
     public static final int MAX_GRADE = 7;
@@ -626,6 +633,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         } else if (!held.isEmpty() && time >= nextMove) {
             distribute(server);
         }
+        if (!gate() && lastFlow > 0 && minerals.expose(lastSpring, INTERVAL)) {
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
         if (before != lastFlow) {
             dirty = true;
         }
@@ -683,6 +693,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        minerals.save(tag);
         if (!held.isEmpty()) {
             tag.put("Water", held.save(registries));
         }
@@ -698,6 +709,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        minerals.load(tag);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         grade = tag.getInt("Grade");
         incomingPorts = tag.getInt("IncomingPorts") & 15;
