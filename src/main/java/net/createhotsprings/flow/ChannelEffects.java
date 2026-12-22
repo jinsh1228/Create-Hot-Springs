@@ -81,11 +81,13 @@ public final class ChannelEffects {
         double rim = bath.rimY() + .05;
         var edges = bath.spillEdges();
         float rate = spill / (float) ChannelEntity.INTERVAL / Math.max(1, edges.size());
-        for (var edge : edges) {
+        var drops = bath.spillDrops(edges, .05, 1);
+        for (int index = 0; index < drops.length; index++) {
+            var edge = edges.get(index);
             var toward = edge.side();
             var along = toward.getClockWise();
             var wall = edge.wall();
-            float drop = ChannelEntity.spillDrop(level, edge.lookFrom(), toward, rim);
+            float drop = drops[index];
             float volume = (float) Math.sqrt(Math.min(1, spill / 50f));
             // Over a deep drop it clings to the wall: the splash lies at the foot of it, and little is thrown off the lip.
             float cling = Math.min(1, Math.max(0, (drop - .5f) / .5f));

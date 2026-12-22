@@ -96,7 +96,7 @@ final class MineralFilm {
     }
 
     /** How the crust thickens and thins along an edge: a function of the place, so that neighbouring blocks join up. */
-    private static float uneven(double x, double y, double z) {
+    static float uneven(double x, double y, double z) {
         return (float) (.55 + .75 * StreamFilm.noise(x * .8, y * .5, z * .8));
     }
 
@@ -152,7 +152,7 @@ final class MineralFilm {
     }
 
     /** Whether a wall of the bath gives the film a flat face to lie on. */
-    private static boolean flat(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    static boolean flat(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         var state = level.getBlockState(pos);
         return state.isCollisionShapeFullBlock(level, pos) || state.is(net.createhotsprings.registry.HSDecor.get("bath_boulder"));
     }
@@ -164,18 +164,24 @@ final class MineralFilm {
         var film = new MineralFilm(bath.deposit(), buffers, light);
         var origin = bath.getBlockPos();
         var camera = bath.getLevel() == Minecraft.getInstance().level ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition() : null;
-        for (var edge : bath.stainedEdges()) {
+        var view = BathView.of(bath);
+        var edges = bath.stainedEdges();
+        for (int i = 0; i < edges.size(); i++) {
+            var edge = edges.get(i);
             var wall = edge.wall();
             if (camera != null && camera.distanceToSqr(wall.getX() + .5, wall.getY() + .5, wall.getZ() + .5) > VIEW * VIEW) {
                 continue;
             }
-            if (edge.other() != null && !bath.deposit().ancient() || !bath.getLevel().hasChunkAt(wall)
-                    || !flat(bath.getLevel(), wall)) {
+            if (edge.other() != null && !bath.deposit().ancient()) {
+                continue;
+            }
+            var stain = view.stain(bath, edges, i);
+            if (stain.flat == 0) {
                 continue;
             }
             pose.pushPose();
             pose.translate(wall.getX() - origin.getX(), wall.getY() - origin.getY(), wall.getZ() - origin.getZ());
-            film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(), wall.above());
+            film.light = stain.topLight;
             if (bath.deposit().ancient()) {
                 int seed = (int) (net.minecraft.util.Mth.getSeed(wall) >>> 8) * 31 + edge.side().ordinal() * 0x51ed27;
                 if (edge.other() != null) {
@@ -191,19 +197,15 @@ final class MineralFilm {
                 film.mirrored = seed < 0;
                 film.band(pose.last(), 8, -8, 16, 16, 4 + ((seed >>> 16) & 3), 0);
             }
-            // Local -X is this way along the wall.
-            var left = edge.side().getOpposite().getCounterClockWise();
-            double cx = wall.getX() + .5;
-            double cz = wall.getZ() + .5;
-            float one = uneven(cx + left.getStepX() * .5, wall.getY(), cz + left.getStepZ() * .5);
-            float two = uneven(cx - left.getStepX() * .5, wall.getY(), cz - left.getStepZ() * .5);
-            var pool = wall.relative(edge.side().getOpposite());
-            int depth = bath.shape().depthAt(pool.getX(), pool.getZ());
-            film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(), pool);
+            // Local -X is to the left along the wall.
+            float one = stain.left;
+            float two = stain.right;
+            int depth = stain.depth;
+            film.light = stain.poolLight;
             for (int down = 0; down < depth; down++) {
                 float head = 1 - (1 - .3f * film.spread) * down / depth;
                 float foot = 1 - (1 - .3f * film.spread) * (down + 1) / depth;
-                if (flat(bath.getLevel(), wall.below(down))) {
+                if ((stain.flat >> down & 1) != 0) {
                     film.wall(pose.last(), 8, -8, 16 - 16 * down, 16 - 16 * down, -16 * down, -16 * down, head, foot, one, two);
                 }
             }

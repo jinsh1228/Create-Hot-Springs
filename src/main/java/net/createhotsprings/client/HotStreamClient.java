@@ -1,6 +1,5 @@
 package net.createhotsprings.client;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -41,7 +40,7 @@ final class HotStreamClient {
     private static final int BLEND = 3;
 
     /** A chunk's water with the colour of each stretch and what it leaves on the rock. Read by the threads that build chunk meshes. */
-    private record Tinted(StreamChunk water, int[] colors, List<MineralDeposit> deposits, int low, int high) { }
+    private record Tinted(StreamChunk water, int[] colors, List<MineralDeposit> deposits, int low, int high, List<StreamChunk.Water> falls) { }
 
     /** How many chunks away the feet of falls are drawn. */
     private static final int FEET = 5;
@@ -57,7 +56,9 @@ final class HotStreamClient {
         int low = water.columns().stream().mapToInt(StreamChunk.Water::floor).min().orElse(0);
         int high = water.columns().stream().mapToInt(StreamChunk.Water::top).max().orElse(-1);
         var deposits = water.reaches().stream().map(reach -> MineralDeposit.lasting(reach.water())).toList();
-        CHUNKS.put(chunk.getPos().toLong(), new Tinted(water, colors, deposits, low, high));
+        CHUNKS.put(chunk.getPos().toLong(), new Tinted(water, colors, deposits, low, high,
+            water.columns().stream().filter(StreamChunk.Water::falls).toList()));
+        changed = true;
         if (chunk.getLevel() instanceof ClientLevel level && high >= low) {
             var pos = chunk.getPos();
             // The mesh may already have been built without the colour, and its neighbours blend with it.
@@ -71,7 +72,9 @@ final class HotStreamClient {
 
     static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
-            CHUNKS.remove(event.getChunk().getPos().toLong());
+            if (CHUNKS.remove(event.getChunk().getPos().toLong()) != null) {
+                changed = true;
+            }
         }
     }
 
@@ -79,17 +82,18 @@ final class HotStreamClient {
         CHUNKS.clear();
         JetFoot.clear();
         feet = new StreamFoot();
+        feetCentre = null;
     }
 
     private static StreamFilm.Source source(int x, int z) {
         var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
-        var column = chunk == null ? null : chunk.water().column(x, z).orElse(null);
+        var column = chunk == null ? null : chunk.water().at(x, z);
         return column == null ? null : new StreamFilm.Source(column, chunk.deposits().get(column.reach()));
     }
 
     private static StreamChunk.Water column(int x, int z) {
         var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
-        return chunk == null ? null : chunk.water().column(x, z).orElse(null);
+        return chunk == null ? null : chunk.water().at(x, z);
     }
 
     /** Draws the falls of the river and the crust on the rock around it into the mesh of a chunk section. */
@@ -130,6 +134,9 @@ final class HotStreamClient {
 
     /** The feet of the falls around the player, looked up now and then. */
     private static StreamFoot feet = new StreamFoot();
+    /** Where and of what waters they were looked up: the river itself never moves. */
+    private static ChunkPos feetCentre;
+    private static volatile boolean changed;
 
     private static StreamFoot feet(ChunkPos centre) {
         var found = new StreamFoot();
@@ -139,11 +146,9 @@ final class HotStreamClient {
                 if (chunk == null) {
                     continue;
                 }
-                for (var column : chunk.water().columns()) {
-                    if (column.falls()) {
-                        found.add(HotStreamClient::column, (cx << 4) + column.x(), (cz << 4) + column.z(),
-                            chunk.water().reaches().get(column.reach()).flow());
-                    }
+                for (var column : chunk.falls()) {
+                    found.add(HotStreamClient::column, (cx << 4) + column.x(), (cz << 4) + column.z(),
+                        chunk.water().reaches().get(column.reach()).flow());
                 }
             }
         }
@@ -202,31 +207,38 @@ final class HotStreamClient {
     }
 
     private static int blended(BlockPos pos) {
-        int[] sum = new int[4];
+        int alpha = 0;
+        int red = 0;
+        int green = 0;
+        int blue = 0;
         int count = 0;
+        long at = ChunkPos.INVALID_CHUNK_POS;
+        Tinted chunk = null;
         for (int dx = -BLEND; dx <= BLEND; dx++) {
             for (int dz = -BLEND; dz <= BLEND; dz++) {
                 int x = pos.getX() + dx;
                 int z = pos.getZ() + dz;
-                var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
-                var column = chunk == null ? null : chunk.water().column(x, z).orElse(null);
+                long key = ChunkPos.asLong(x >> 4, z >> 4);
+                if (key != at) {
+                    at = key;
+                    chunk = CHUNKS.get(key);
+                }
+                var column = chunk == null ? null : chunk.water().at(x, z);
                 if (column == null) {
                     continue;
                 }
                 int color = chunk.colors()[column.reach()];
-                sum[0] += FastColor.ARGB32.alpha(color);
-                sum[1] += FastColor.ARGB32.red(color);
-                sum[2] += FastColor.ARGB32.green(color);
-                sum[3] += FastColor.ARGB32.blue(color);
+                alpha += FastColor.ARGB32.alpha(color);
+                red += FastColor.ARGB32.red(color);
+                green += FastColor.ARGB32.green(color);
+                blue += FastColor.ARGB32.blue(color);
                 count++;
             }
         }
         if (count == 0) {
             return lighten(HSFluids.HOT_SPRING_WATER.color(), RUNNING_LIGHT);
         }
-        int total = count;
-        int[] mean = Arrays.stream(sum).map(value -> value / total).toArray();
-        return FastColor.ARGB32.color(mean[0], mean[1], mean[2], mean[3]);
+        return FastColor.ARGB32.color(alpha / count, red / count, green / count, blue / count);
     }
 
     static void tick(ClientTickEvent.Post event) {
@@ -237,7 +249,9 @@ final class HotStreamClient {
         long now = mc.level.getGameTime();
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         var centre = new ChunkPos(BlockPos.containing(eye));
-        if (now % 20 == 0) {
+        if (now % 20 == 0 && (changed || !centre.equals(feetCentre))) {
+            changed = false;
+            feetCentre = centre;
             feet = feet(centre);
         }
         for (var landing : feet.landings()) {
@@ -256,18 +270,21 @@ final class HotStreamClient {
     private static void effects(ClientLevel level, ChunkPos chunk, StreamChunk water, Vec3 eye, long now) {
         var random = level.random;
         for (var column : water.columns()) {
-            var pos = new BlockPos(chunk.getMinBlockX() + column.x(), column.surface(), chunk.getMinBlockZ() + column.z());
-            var reach = water.reaches().get(column.reach());
-            double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
+            double distance = eye.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, column.surface() + .5, chunk.getMinBlockZ() + column.z() + .5);
             int drop = column.top() - column.surface();
             if (distance > 40 * 40 && (drop < 6 || distance > 64 * 64)) {
                 continue;
             }
             boolean steams = random.nextInt(24) == 0;
             boolean sounds = now % 4 == 0 && distance < 256;
-            if (!steams && !sounds || !level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
+            if (!steams && !sounds) {
                 continue;
             }
+            var pos = new BlockPos(chunk.getMinBlockX() + column.x(), column.surface(), chunk.getMinBlockZ() + column.z());
+            if (!level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
+                continue;
+            }
+            var reach = water.reaches().get(column.reach());
             double surface = pos.getY() + 0.9;
             if (steams) {
                 ChannelEffects.mist(level, pos, surface, reach.kelvin(), 0.7, random, true);

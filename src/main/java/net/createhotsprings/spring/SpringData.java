@@ -1,5 +1,6 @@
 package net.createhotsprings.spring;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -60,7 +61,7 @@ public record SpringData(ResourceKey<Level> dimension, int chunkX, int chunkZ, f
         }
         sourceKelvin = round(sourceKelvin);
         ph = round(ph);
-        constituents = Map.copyOf(rounded);
+        constituents = Collections.unmodifiableMap(rounded);
     }
 
     public ChunkPos chunk() {

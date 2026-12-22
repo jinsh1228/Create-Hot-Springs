@@ -1,5 +1,9 @@
 package net.createhotsprings.client;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -132,6 +136,8 @@ final class LakeSteam {
         var view = Minecraft.getInstance().gameRenderer.getMainCamera();
         var right = view.getLeftVector();
         var up = view.getUpVector();
+        var frustum = packs ? null : frustum();
+        var matrix = pose.last().pose();
         for (int i = 0; i < columns.size(); i += 24) {
             var cell = columns.get(i);
             if (surface <= shape.bottomY(cell) || pool.covered(cell)) {
@@ -180,32 +186,48 @@ final class LakeSteam {
                     billboard(out, pose, level, origin, right, up, cx, cy, cz, span, height, opacity / 255 * .85f, i + age);
                     continue;
                 }
+                if (frustum != null && hidden(frustum, cx + origin.getX(), cy + origin.getY(), cz + origin.getZ(), span, height, camera)) {
+                    continue;
+                }
+                for (int col = 0; col <= 10; col++) {
+                    float u = col * .2f - 1;
+                    bend[col] = 1.4f * Mth.cos(6 * u - roll);
+                    lifts[col] = .14f * Mth.cos(5 * u - roll);
+                }
                 for (int row = 0; row <= 10; row++) {
                     float v = row * .2f - 1;
+                    float sway = .13f * Mth.sin(roll + 3 * v);
+                    float beat = Mth.sin(7 * v - phase + t * 3);
                     for (int col = 0; col <= 10; col++) {
                         float u = col * .2f - 1;
-                        float swirl = roll + v * 5 + u * 3;
-                        float fold = Mth.sin(swirl + 1.4f * Mth.cos(6 * u - roll));
-                        float eddy = Mth.cos(8 * u + 3 * v + roll) * Mth.sin(7 * v - phase + t * 3);
                         float a = Math.max(0, 1 - u*u - v*v);
-                        float density = Mth.clamp(.62f + .27f * fold + .36f * eddy, .05f, 1);
-                        float side = span * (u + .13f * Mth.sin(roll + 3 * v));
-                        float lift = height * (v + .14f * Mth.cos(5 * u - roll));
+                        float density = 0;
+                        // Nothing is seen of the corners and the faintest rims, whatever swirls there.
+                        if (opacity * a * a >= 1) {
+                            float swirl = roll + v * 5 + u * 3;
+                            float fold = Mth.sin(swirl + bend[col]);
+                            float eddy = Mth.cos(8 * u + 3 * v + roll) * beat;
+                            density = Mth.clamp(.62f + .27f * fold + .36f * eddy, .05f, 1);
+                        }
+                        float side = span * (u + sway);
+                        float lift = height * (v + lifts[col]);
                         int index = (row % 2 * 11 + col) * 4;
-                        vertices[index] = cx + right.x() * side + up.x() * lift;
-                        vertices[index + 1] = cy + right.y() * side + up.y() * lift;
-                        vertices[index + 2] = cz + right.z() * side + up.z() * lift;
-                        vertices[index + 3] = opacity * a * a * density * Mth.clamp((vertices[index + 1] - y) * 2, 0, 1);
+                        float high = cy + right.y() * side + up.y() * lift;
+                        matrix.transformPosition(cx + right.x() * side + up.x() * lift, high, cz + right.z() * side + up.z() * lift, AT);
+                        vertices[index] = AT.x();
+                        vertices[index + 1] = AT.y();
+                        vertices[index + 2] = AT.z();
+                        vertices[index + 3] = opacity * a * a * density * Mth.clamp((high - y) * 2, 0, 1);
                         if (row > 0 && col > 0) {
                             int prev = index + (row % 2 == 0 ? 44 : -44);
                             if (vertices[prev - 1] < 1 && vertices[prev + 3] < 1
                                     && vertices[index + 3] < 1 && vertices[index - 1] < 1) {
                                 continue;
                             }
-                            vertex(out, pose, prev - 4, light);
-                            vertex(out, pose, prev, light);
-                            vertex(out, pose, index, light);
-                            vertex(out, pose, index - 4, light);
+                            vertex(out, prev - 4, light);
+                            vertex(out, prev, light);
+                            vertex(out, index, light);
+                            vertex(out, index - 4, light);
                         }
                     }
                 }
@@ -231,11 +253,30 @@ final class LakeSteam {
         }
     }
 
+    /** Whether a lobe lies wholly outside the view, with a margin for the sway of the walking eye. */
+    private static boolean hidden(Frustum frustum, double x, double y, double z, float span, float height, Vec3 camera) {
+        double reach = 1.15 * Math.sqrt(span * span + height * height);
+        double margin = reach + .5 + .02 * Math.sqrt(camera.distanceToSqr(x, y, z));
+        return !frustum.isVisible(new AABB(x - margin, y - margin, z - margin, x + margin, y + margin, z + margin));
+    }
+
+    /** What the game culls by, or null while the picture is bent or thrown about beyond it. */
+    private static Frustum frustum() {
+        var mc = Minecraft.getInstance();
+        var player = mc.player;
+        return player == null || player.hurtTime > 0 || player.spinningEffectIntensity > 0 || player.hasEffect(MobEffects.CONFUSION) ? null
+            : mc.levelRenderer.getFrustum();
+    }
+
+    private static final org.joml.Vector3f AT = new org.joml.Vector3f();
+    private static final float[] bend = new float[11];
+    private static final float[] lifts = new float[11];
+
     // Two rows, reused on the render thread.
     private static final float[] vertices = new float[88];
 
-    private static void vertex(VertexConsumer out, PoseStack pose, int i, int light) {
-        out.addVertex(pose.last(), vertices[i], vertices[i + 1], vertices[i + 2])
+    private static void vertex(VertexConsumer out, int i, int light) {
+        out.addVertex(vertices[i], vertices[i + 1], vertices[i + 2])
             .setColor(light - 5, light - 1, light, Math.max(0, (int) vertices[i + 3]));
     }
 }

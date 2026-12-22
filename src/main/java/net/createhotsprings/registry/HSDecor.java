@@ -94,18 +94,22 @@ public final class HSDecor {
                 .strength(.3f).sound(SoundType.BAMBOO).lightLevel(state -> 14).noOcclusion().ignitedByLava());
         }
         add("andon", properties -> new Block(properties) {
+            private final VoxelShape outline = box(2, 0, 2, 14, 16, 14);
+
             @Override
             protected VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
                     net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
-                return box(2, 0, 2, 14, 16, 14);
+                return outline;
             }
         }, wood(MapColor.SAND).strength(.5f).lightLevel(state -> 13).noOcclusion());
         for (var color : List.of("red", "indigo")) {
             add(color + "_wagasa", properties -> new Block(properties) {
+                private final VoxelShape outline = box(5, 0, 5, 11, 16, 11);
+
                 @Override
                 protected VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
                         net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
-                    return box(5, 0, 5, 11, 16, 11);
+                    return outline;
                 }
             }, wood(color.equals("red") ? MapColor.COLOR_RED : MapColor.COLOR_BLUE).strength(.5f).noOcclusion());
         }

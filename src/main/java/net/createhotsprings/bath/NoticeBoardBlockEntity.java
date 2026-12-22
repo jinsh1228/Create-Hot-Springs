@@ -13,6 +13,7 @@ import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.item.SpringWaterReading;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
@@ -198,13 +199,11 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         }
         BathSpoutBlockEntity nearest = null;
         double best = Double.MAX_VALUE;
-        for (var pos : BlockPos.betweenClosed(worldPosition.offset(-RANGE, -RANGE, -RANGE), worldPosition.offset(RANGE, RANGE, RANGE))) {
-            if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout && spout.shape().whole()) {
-                double distance = pos.distSqr(worldPosition);
-                if (distance < best) {
-                    best = distance;
-                    nearest = spout;
-                }
+        for (var spout : spouts()) {
+            double distance = spout.getBlockPos().distSqr(worldPosition);
+            if (distance < best || distance == best && nearest != null && before(spout.getBlockPos(), nearest.getBlockPos())) {
+                best = distance;
+                nearest = spout;
             }
         }
         if (nearest == null) {
@@ -221,15 +220,56 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         }
     }
 
+    /** Of two baths as far away, the one further north, then the lower, then the one further west is taken. */
+    private static boolean before(BlockPos a, BlockPos b) {
+        return a.getZ() != b.getZ() ? a.getZ() < b.getZ() : a.getY() != b.getY() ? a.getY() < b.getY() : a.getX() < b.getX();
+    }
+
+    private boolean within(BlockPos pos) {
+        return Math.abs(pos.getX() - worldPosition.getX()) <= RANGE && Math.abs(pos.getY() - worldPosition.getY()) <= RANGE
+            && Math.abs(pos.getZ() - worldPosition.getZ()) <= RANGE;
+    }
+
+    /** The baths within {@link #RANGE} blocks. The loaded chunks around know their block entities, so there is no need to go through every block. */
+    private List<BathSpoutBlockEntity> spouts() {
+        var found = new ArrayList<BathSpoutBlockEntity>();
+        if (level instanceof ServerLevel server) {
+            for (int x = worldPosition.getX() - RANGE >> 4; x <= worldPosition.getX() + RANGE >> 4; x++) {
+                for (int z = worldPosition.getZ() - RANGE >> 4; z <= worldPosition.getZ() + RANGE >> 4; z++) {
+                    var chunk = server.getChunkSource().getChunkNow(x, z);
+                    if (chunk == null) {
+                        continue;
+                    }
+                    for (var entity : chunk.getBlockEntities().values()) {
+                        if (entity instanceof BathSpoutBlockEntity spout && within(spout.getBlockPos())
+                            && !spout.isRemoved() && spout.shape().whole()) {
+                            found.add(spout);
+                        }
+                    }
+                }
+            }
+            return found;
+        }
+        for (var pos : BlockPos.betweenClosed(worldPosition.offset(-RANGE, -RANGE, -RANGE), worldPosition.offset(RANGE, RANGE, RANGE))) {
+            if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout && spout.shape().whole()) {
+                found.add(spout);
+            }
+        }
+        return found;
+    }
+
     private BlockEntity spout() {
         return level == null || bath.isEmpty() ? null : level.getBlockEntity(bath.get());
     }
 
     private void sync(boolean always) {
-        setChanged();
-        // Clients hear of the board only when what it shows changes.
+        // The board is saved, and clients hear of it, only when what it shows changes.
         String now = posted.map(SpringData::toString).orElse("") + bath + labels + Math.round(bathKelvin * 10) + quality;
-        if (level != null && !level.isClientSide && (always || !now.equals(sent))) {
+        if (!always && now.equals(sent)) {
+            return;
+        }
+        setChanged();
+        if (level != null && !level.isClientSide) {
             sent = now;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }

@@ -20,7 +20,7 @@ final class PoolMist {
         var mc = Minecraft.getInstance();
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         double above = eye.y - surface;
-        if (above < 0 && !pool.shape().columnDepths().isEmpty()
+        if (above < 0 && !pool.shape().uniform()
             && eye.y >= pool.shape().bottomY(Mth.floor(eye.x), Mth.floor(eye.z))) {
             submerged = 5;
             waterColour = net.createhotsprings.bath.BathWaterColor.of(pool.water());

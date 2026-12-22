@@ -1,5 +1,6 @@
 package net.createhotsprings.block;
 
+import net.createhotsprings.StateShapes;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSMobEffects;
 import net.minecraft.core.BlockPos;
@@ -62,8 +63,14 @@ public final class ShowerBlock extends Block {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
+    private final StateShapes shapes = new StateShapes(this::outline);
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.of(state);
+    }
+
+    private VoxelShape outline(BlockState state) {
         return Shapes.or(HEAD, switch (state.getValue(FACING)) {
             case SOUTH -> box(5, 0, 0, 11, 15, 6);
             case WEST -> box(10, 0, 5, 16, 15, 11);

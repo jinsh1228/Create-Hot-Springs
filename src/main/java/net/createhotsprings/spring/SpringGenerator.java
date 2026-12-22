@@ -1,5 +1,6 @@
 package net.createhotsprings.spring;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -102,6 +103,26 @@ public final class SpringGenerator {
         }
         return false;
     }
+
+    /**
+     * Whether the rolls of a chunk leave room for a spring in any region where springs are a matter of chance. Where they do not, the biome and
+     * the height of the ground, which take far longer to work out, need not be known.
+     */
+    public static boolean possible(long seed, ChunkPos chunk, double geothermal, Settings settings) {
+        double hot = unit(hash(seed ^ CHANCE_SALT, chunk));
+        double cold = unit(hash(seed ^ COLD_CHANCE_SALT, chunk));
+        for (var region : BY_CHANCE) {
+            var values = settings.region(region);
+            if (hot < values.chance() * settings.chanceMultiplier() * geothermalFactor(geothermal)
+                || cold < values.coldChance() * settings.chanceMultiplier() * coldFactor(geothermal)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final SpringRegion[] BY_CHANCE = Arrays.stream(SpringRegion.values())
+        .filter(region -> !region.surfaceWaterSprings() && !region.underground()).toArray(SpringRegion[]::new);
 
     private static final SpringRegion[] MOUNTAINS = { SpringRegion.PEAKS, SpringRegion.STONY_PEAKS, SpringRegion.FOOTHILLS };
 

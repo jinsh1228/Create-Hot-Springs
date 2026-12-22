@@ -1,5 +1,6 @@
 package net.createhotsprings.spa;
 
+import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.registry.HSItems;
 import net.minecraft.core.BlockPos;
@@ -49,8 +50,14 @@ public class YumomiRackBlock extends HorizontalDirectionalBlock {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
+    private final StateShapes shapes = new StateShapes(YumomiRackBlock::outline);
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.of(state);
+    }
+
+    private static VoxelShape outline(BlockState state) {
         return switch (state.getValue(FACING)) {
             case SOUTH -> box(0, 0, 0, 16, 16, 5);
             case EAST -> box(0, 0, 0, 5, 16, 16);

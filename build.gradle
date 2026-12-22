@@ -109,3 +109,9 @@ tasks.named("processResources", ProcessResources).configure {
         expand replaceProperties
     }
 }
+
+// Only development runs use the tests and the screenshot tool, and those run from the class folders.
+tasks.named("jar", Jar).configure {
+    exclude "net/createhotsprings/gametest/**"
+    exclude "net/createhotsprings/client/DocShots*.class"
+}
