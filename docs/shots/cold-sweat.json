@@ -1,0 +1,126 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "difficulty normal",
+    "fill 0 -61 -10 28 -61 16 minecraft:snow_block",
+    "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 12 -62 2 create_hot_springs:bath_drain",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 15000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "cold-sweat-soak",
+      "camera": [
+        10.5,
+        -61,
+        2.5,
+        -90,
+        20
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 500,
+      "output": "docs/images/cold-sweat-soak.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 640,
+      "commands": [
+        "attribute @p cold_sweat:world_temperature base set -1",
+        "gamemode survival @a",
+        "effect clear @a",
+        "temp set @a 0"
+      ]
+    },
+    {
+      "name": "cold-sweat-warmth",
+      "camera": [
+        15.5,
+        -60,
+        7.5,
+        140,
+        15
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 500,
+      "output": "docs/images/cold-sweat-warmth.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 640
+    },
+    {
+      "name": "cold-sweat-freezing",
+      "camera": [
+        15.5,
+        -60,
+        7.5,
+        140,
+        15
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 500,
+      "output": "docs/images/cold-sweat-freezing.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 640,
+      "commands": [
+        "effect clear @a",
+        "temp set @a 0"
+      ]
+    },
+    {
+      "name": "ponder-cold-sweat",
+      "ponder": {
+        "id": "create_hot_springs:bath_spout"
+      },
+      "wait": 1150,
+      "output": "docs/images/ponder-cold-sweat.png",
+      "width": 800,
+      "openWait": 40,
+      "keys": [
+        68
+      ]
+    }
+  ]
+}

@@ -366,6 +366,7 @@
   "create_hot_springs.ponder.bathing.text_5": "40℃の湯では、6分で移動速度・攻撃力・採掘速度が低下。9分で吐き気、12分で2秒ごとにハート半分のダメージが加わる。高張性の湯ではもっと早い。",
   "create_hot_springs.ponder.bathing.text_6": "浴槽の源泉の温泉分析書を湯口に掲示すると、ゴーグルに泉質名が出る。ディスプレイリンクで湯温・泉質・湯量を表示できる。",
   "create_hot_springs.ponder.bathing.text_7": "湯口でガラス瓶を使うと、飲める試料が取れる。新湯なら泉質の効果が短めに付く。少し汚れた湯は低確率で吐き気、汚れた湯は必ず吐き気と毒、腐った湯はさらに長い毒になる。",
+  "create_hot_springs.ponder.bathing.text_8": "Cold Sweat導入時は、34℃以上の湯なら泉質を問わず「保温」が付く。長く浸かるほど延び、2分で最大の10分になる。その間は寒くても凍えない。",
   "create_hot_springs.ponder.bath_boiler.header": "ボイラーで湯を温める",
   "create_hot_springs.ponder.bath_boiler.text_1": "Createがあれば、ボイラーで浴槽を温められる。湯口の下は壁材にし、湯口の2ブロック下にCreateの流体タンクを置く。",
   "create_hot_springs.ponder.bath_boiler.text_2": "タンクの下にブレイズバーナーを置き、タンクに水を入れる。Createがボイラーの熱源と数える他のブロックも加算される。",

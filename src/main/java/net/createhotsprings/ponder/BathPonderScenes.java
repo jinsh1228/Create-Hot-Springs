@@ -262,6 +262,13 @@ public final class BathPonderScenes {
             .text("A Glass Bottle used on the spout takes a sample you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water poisons for longer.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(210);
+        // Last, so the numbers of the texts above stay the same without Cold Sweat.
+        if (net.createhotsprings.compat.ColdSweat.isLoaded()) {
+            scene.overlay().showText(150)
+                .text("With Cold Sweat, any bath of 34 °C or more leaves Warmth: longer the longer you soak, up to 10 minutes after 2. While it lasts, you never freeze in the cold.")
+                .independent(20).attachKeyFrame();
+            scene.idle(160);
+        }
         scene.markAsFinished();
     }
 

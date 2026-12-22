@@ -304,6 +304,7 @@ public final class Bathing {
         state.conditions = conditions;
         state.full |= !foot;
         whileIn(player, state, conditions, before, state.soakTicks, foot);
+        net.createhotsprings.compat.ColdSweat.soak(player, conditions, ticks, foot);
         net.createhotsprings.sauna.Totonou.plunge(player, conditions, ticks, now, foot);
     }
 
@@ -457,7 +458,7 @@ public final class Bathing {
             give(player, HSMobEffects.AFTERGLOW, afterglow, 0);
             state.setLastExhaustion(player.getFoodData().getExhaustionLevel());
             if (conditions.has(SpringType.CHLORIDE)) {
-                give(player, HSMobEffects.WARMTH, afterglow, 0);
+                give(player, HSMobEffects.WARMTH, net.createhotsprings.compat.ColdSweat.limit(afterglow), 0);
             }
             if (conditions.has(SpringType.HYDROGEN_CARBONATE)) {
                 give(player, HSMobEffects.REFRESHED, afterglow, 0);

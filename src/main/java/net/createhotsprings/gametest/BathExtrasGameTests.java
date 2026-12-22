@@ -421,8 +421,9 @@ public class BathExtrasGameTests {
 
     @GameTest(template = "empty", batch = "extras_advancements")
     public static void aBathAwardsTheAdvancementsOfItsKind(GameTestHelper h) {
-        // Only a server player earns advancements, and Create cannot sync to the test's stand-in connection: this runs with -Pstandalone.
-        if (net.createhotsprings.CreateHotSprings.hasCreate()) {
+        // Only a server player earns advancements, and Create and Cold Sweat cannot sync to the test's stand-in connection: this runs with -Pstandalone
+        // alone.
+        if (net.createhotsprings.CreateHotSprings.hasCreate() || net.createhotsprings.compat.ColdSweat.isLoaded()) {
             h.succeed();
             return;
         }
