@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.*;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
@@ -69,6 +70,12 @@ public class ChannelBlock extends BaseEntityBlock {
     public static final class Gate extends ChannelBlock {
         public Gate(Properties properties) {
             super(properties);
+        }
+
+        /** The water before and behind the board is drawn on into the gate, so there is no edge of water to see there. */
+        @Override
+        public boolean shouldHideAdjacentFluidFace(BlockState state, Direction selfFace, FluidState adjacentFluid) {
+            return selfFace.getAxis() == state.getValue(FACING).getAxis() || super.shouldHideAdjacentFluidFace(state, selfFace, adjacentFluid);
         }
     }
 

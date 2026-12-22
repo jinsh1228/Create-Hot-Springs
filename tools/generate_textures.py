@@ -5,6 +5,9 @@ The pixels are written out here so that a texture can be changed and drawn again
 Usage: python3 tools/generate_textures.py
 """
 import pathlib
+import math
+import random
+
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -933,6 +936,45 @@ def spring_vent_top():
     return image
 
 
+def hot_spring_gravel(variant):
+    """Wet river gravel with mineral crust where hot water rises. The variants differ in every pebble and in the number, place and shape of
+    the mouths, and the block state mixes and turns them, so that a bed of them shows no repeating pattern."""
+    rng = random.Random(7919 * (variant + 1))
+    wet = [(88, 84, 82), (98, 94, 90), (108, 103, 98), (121, 115, 109), (134, 127, 119), (112, 98, 90), (99, 88, 82)]
+    image = Image.new("RGBA", (16, 16))
+    pebbles = [(rng.uniform(0, 16), rng.uniform(0, 16), rng.choice(wet), rng.uniform(0.75, 1.3)) for _ in range(rng.randint(30, 38))]
+    for y in range(16):
+        for x in range(16):
+            def reach(p):
+                dx = abs(x - p[0])
+                dy = abs(y - p[1])
+                return math.hypot(min(dx, 16 - dx), min(dy, 16 - dy)) / p[3]
+            near = sorted(pebbles, key=reach)
+            shade = near[0][2]
+            if reach(near[1]) - reach(near[0]) < 0.35:
+                shade = tuple(c - 22 for c in shade)
+            image.putpixel((x, y), shade + (255,))
+    # Crust spreads unevenly from each mouth, palest at the mouth and rusty at its edge.
+    crust = [(206, 198, 180), (186, 175, 154), (161, 145, 121), (134, 114, 95)]
+    for wide in (((3.4, 1.8), (2.6,), (3.9,), (2.1, 1.5, 2.4), (1.6,), (2.9, 2.2))[variant]):
+        cx = rng.uniform(wide, 15 - wide)
+        cy = rng.uniform(wide, 15 - wide)
+        lobes = [(rng.uniform(0, math.tau), rng.uniform(0.15, 0.4), n) for n in (1, 2, 3)]
+        for y in range(16):
+            for x in range(16):
+                angle = math.atan2(y - cy, x - cx)
+                edge = wide * (0.85 + sum(size * math.sin(n * angle + turn) for turn, size, n in lobes))
+                far = math.hypot(x - cx, y - cy) + rng.uniform(-0.45, 0.45)
+                if far < edge and rng.random() > 0.12:
+                    image.putpixel((x, y), crust[max(0, min(3, int(far / edge * 4)))] + (255,))
+        mouth = [(round(cx), round(cy))]
+        for _ in range(rng.randint(0, 2)):
+            mouth.append((mouth[-1][0] + rng.choice((-1, 0, 1)), mouth[-1][1] + rng.choice((0, 1))))
+        for i, (x, y) in enumerate(mouth):
+            image.putpixel((x % 16, y % 16), ((40, 36, 35) if i == 0 else (66, 57, 52)) + (255,))
+    return image
+
+
 def hydrothermal_vent(top):
     """A dark sulphide chimney with pale precipitate around the central throat."""
     colors = dict(zip("0123456789abc", [
@@ -985,6 +1027,7 @@ TEXTURES = {
     "block/vibra": ("vibra", lambda: vibra("on")),
     "block/vibra_off": ("vibra", lambda: vibra("off")),
     "block/vibra_side": ("vibra", lambda: vibra("side")),
+    **{f"block/hot_spring_gravel_{i}": ("hot_spring_gravel", lambda i=i: hot_spring_gravel(i)) for i in range(6)},
     "block/hydrothermal_vent": ("hydrothermal_vent", lambda: hydrothermal_vent(False)),
     "block/hydrothermal_vent_top": ("hydrothermal_vent", lambda: hydrothermal_vent(True)),
     "block/wellhead_side": ("wellhead", wellhead_side),

@@ -243,8 +243,12 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Finds the inside of the bath in front of the spout at {@code spout} facing {@code facing}. */
     public static BathShape find(BlockGetter level, BlockPos spout, Direction facing) {
-        if (level.getBlockState(spout).is(HSBlocks.POOL_INLET.get())) {
+        var state = level.getBlockState(spout);
+        if (state.is(HSBlocks.POOL_INLET.get())) {
             return depression(level, spout);
+        }
+        if (state.is(HSBlocks.HOT_SPRING_GRAVEL.get())) {
+            return net.createhotsprings.river.RiverPool.survey(level, spout, net.createhotsprings.river.RiverPool.UNKNOWN_LEVEL).shape();
         }
         return survey(level, spout, spout.relative(facing), false);
     }
@@ -444,7 +448,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         return new BathShape(problem, at, List.of(), 0, List.of());
     }
 
-    private static long columnKey(int x, int z) {
+    public static long columnKey(int x, int z) {
         return ((long) x << 32) | (z & 0xFFFFFFFFL);
     }
 

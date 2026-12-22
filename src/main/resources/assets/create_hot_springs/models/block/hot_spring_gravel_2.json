@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "create_hot_springs:block/hot_spring_gravel_2"
+  }
+}

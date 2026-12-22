@@ -119,7 +119,7 @@ final class JetFoot {
         var bath = known.bath();
         var level = known.level();
         // The water of a bath rises and sinks between two looks at it.
-        double risen = bath == null ? 0 : bath.shape().surface(bath.water().amount()) - strike.y;
+        double risen = bath == null ? 0 : surface(bath) - strike.y;
         float time = (level.getGameTime() % 24000 + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) / 20f;
         var from = origin.add(0, -risen, 0);
         var near = eye == null ? strike : eye;
@@ -158,7 +158,7 @@ final class JetFoot {
             if (bath.getLevel() != level || bath.isRemoved() || !shape.whole() || !shape.contains(x, z)) {
                 continue;
             }
-            double surface = shape.surface(bath.water().amount());
+            double surface = surface(bath);
             if (Math.abs(surface - strike.y) > 1.1) {
                 continue;
             }
@@ -184,6 +184,13 @@ final class JetFoot {
         var open = open(level, x, z, surface, wet, Mth.ceil(landed.spread()));
         foot.add(landed, y, (cx, cz) -> open.contains(BlockPos.asLong(cx, 0, cz)) ? StreamFoot.Cell.whole(height, height, height, height) : null);
         return new Known(foot, landed, null, level, now);
+    }
+
+    /** Where the water of a bath is seen: in a pool of a river it stands no higher than the river does. */
+    private static double surface(BathSpoutBlockEntity bath) {
+        var shape = bath.shape();
+        double surface = shape.surface(bath.water().amount());
+        return bath.riverbed() ? Math.min(surface, shape.columns().getFirst().getY() + RiverWaterRenderer.SURFACE) : surface;
     }
 
     private static StreamFoot.Landing at(StreamFoot.Landing landing, double surface) {

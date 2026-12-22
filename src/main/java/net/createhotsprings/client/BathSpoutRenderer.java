@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWaterColor;
-import net.createhotsprings.flow.ChannelBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -77,6 +76,12 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (!shape.whole() || water.isEmpty() || spout.getLevel() == null) {
             return;
         }
+        if (spout.riverbed()) {
+            RiverWaterRenderer.draw(spout, poseStack, buffers);
+            LakeSteam.draw(spout, shape.surface(water.amount()), partialTick, poseStack);
+            JetFoot.bath(spout, poseStack, buffers);
+            return;
+        }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
         var foam = spout.foamCells.isEmpty() ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         int base = shape.muddy() ? 0xED967E69 : BathWaterColor.of(water);
@@ -112,27 +117,10 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             float x1 = x0 + 1;
             float z1 = z0 + 1;
             int packed = LevelRenderer.getLightColor(spout.getLevel(), cursor.set(column.getX(), (int) Math.floor(surface), column.getZ()));
-            // Extend the actual bath level to the rear of the board, even when it is closed.
-            if (surface > column.getY() + .125) {
-                for (var side : Direction.Plane.HORIZONTAL) {
-                    if (large && shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ())) {
-                        continue;
-                    }
-                    var gate = cursor.set(column).move(side);
-                    var state = spout.getLevel().getBlockState(gate);
-                    if (state.getBlock() instanceof ChannelBlock.Gate && state.getValue(ChannelBlock.FACING) == side) {
-                        int dx = side.getStepX();
-                        int dz = side.getStepZ();
-                        for (int i = 0; i < 4; i++) {
-                            float along = i < 2 ? .5f : .8125f;
-                            float across = i == 0 || i == 3 ? .375f : -.375f;
-                            float u = .5f + along * dx + across * dz;
-                            float v = .5f + along * dz - across * dx;
-                            consumer.addVertex(pose, x0 + u, y, z0 + v).setColor(color)
-                                .setUv(sprite.getU(1 - Math.abs(1 - Math.abs(u))), sprite.getV(1 - Math.abs(1 - Math.abs(v))))
-                                .setLight(packed).setNormal(pose, 0, 1, 0);
-                        }
-                    }
+            // The bath goes on into a sluice gate in its wall, as far as the board, even when it is closed.
+            for (var side : Direction.Plane.HORIZONTAL) {
+                if (!large || !shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ())) {
+                    GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, color);
                 }
             }
             consumer.addVertex(pose, x0, y, z0).setColor(color).setUv(sprite.getU0(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);

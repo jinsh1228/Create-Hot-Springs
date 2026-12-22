@@ -153,7 +153,7 @@ public final class SpringPool {
     }
 
     /** Natural ground a pool may be dug into: not water, ice over water, a tree or anything built. */
-    static boolean ground(BlockState state) {
+    public static boolean ground(BlockState state) {
         if (!state.getFluidState().isEmpty()) {
             return false;
         }

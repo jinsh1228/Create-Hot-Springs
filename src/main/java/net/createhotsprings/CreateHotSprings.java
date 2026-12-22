@@ -79,6 +79,8 @@ public class CreateHotSprings {
         NeoForge.EVENT_BUS.addListener(SpringSteam::onChunkSent);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.Hygiene::tick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.SpaTrades::opened);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.createhotsprings.river.RiverDigging::onBreak);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.RiverDigging::onLevelTick);
         NeoForge.EVENT_BUS.addListener(Bathing::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotStreams::onEntityTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotStreams::onUseItem);

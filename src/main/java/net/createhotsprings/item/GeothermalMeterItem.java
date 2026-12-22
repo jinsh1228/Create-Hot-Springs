@@ -3,6 +3,7 @@ package net.createhotsprings.item;
 import java.util.List;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.river.RiverReading;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.spring.SpringSurvey;
 import net.minecraft.ChatFormatting;
@@ -34,6 +35,7 @@ public class GeothermalMeterItem extends Item {
         if (context.getLevel() instanceof ServerLevel level) {
             var survey = SpringSurvey.read(SpringSources.get(level), new ChunkPos(context.getClickedPos()));
             player.displayClientMessage(survey.message(), true);
+            RiverReading.read(level, context.getClickedPos()).ifPresent(river -> player.displayClientMessage(river.message(), false));
             float pitch = switch (survey.strength()) {
                 case NONE -> 0.6f;
                 case COLD -> 1.2f;

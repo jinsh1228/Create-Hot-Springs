@@ -24,10 +24,14 @@ final class MineralFilm {
         CreateHotSprings.id("block/mineral_film_1"), CreateHotSprings.id("block/mineral_film_2"),
         CreateHotSprings.id("block/mineral_film_3")
     };
+    private static final ResourceLocation[] SCALE = textures("mineral_scale_", 6);
+    private static final ResourceLocation[] SCALE_CORNER = textures("mineral_scale_corner_", 3);
+    /** Blocks from the camera beyond which the stains on a rim are too small to see. */
+    private static final double VIEW = 96;
     /** An even crust for whole faces; how thick it is comes from the colours of the corners. */
     static final ResourceLocation STAIN = CreateHotSprings.id("block/mineral_stain");
     private final VertexConsumer out;
-    private final TextureAtlasSprite sprite;
+    private TextureAtlasSprite sprite;
     private final TextureAtlasSprite stain;
     private final float spread;
     private int light;
@@ -49,7 +53,7 @@ final class MineralFilm {
 
     static int tint(MineralDeposit deposit) {
         // Keep the wood grain and stone visible even under the heaviest scale.
-        int alpha = Math.round(48 + 115 * deposit.strength());
+        int alpha = deposit.ancient() ? 225 : Math.round(48 + 115 * deposit.strength());
         int rgb = deposit.color();
         int grey = ((rgb >> 16 & 255) + 2 * (rgb >> 8 & 255) + (rgb & 255)) / 4;
         int muted = net.minecraft.util.FastColor.ARGB32.lerp(.28f, rgb, grey * 0x010101);
@@ -109,6 +113,39 @@ final class MineralFilm {
         }
     }
 
+    private static ResourceLocation[] textures(String name, int count) {
+        var textures = new ResourceLocation[count];
+        for (int i = 0; i < count; i++) {
+            textures[i] = CreateHotSprings.id("block/" + name + i);
+        }
+        return textures;
+    }
+
+    private void use(ResourceLocation[] variants, int seed) {
+        sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(variants[Math.floorMod(seed, variants.length)]);
+    }
+
+    /** The scale of ages over the whole top of a rim block. The wall below it is covered like that of any other bath. */
+    private void scale(PoseStack.Pose p, int seed) {
+        use(SCALE, seed >>> 8);
+        mirrored = (seed & 1) != 0;
+        band(p, 8, -8, 16, 16, 16, 0);
+    }
+
+    /** The scale round an outside corner: {@code dx} and {@code dz} lead away from the water. */
+    private void outsideCorner(PoseStack.Pose p, int dx, int dz, int seed) {
+        use(SCALE_CORNER, seed >>> 8);
+        mirrored = false;
+        boolean turned = (seed & 1) != 0;
+        for (int i = 0; i < 4; i++) {
+            int x = i >> 1;
+            int z = i == 1 || i == 2 ? 1 : 0;
+            int u = dx > 0 ? x : 1 - x;
+            int v = dz > 0 ? z : 1 - z;
+            vertex(p, 16 * x, 16.035f, 16 * z, turned ? v : u, turned ? u : v, true);
+        }
+    }
+
     private static void align(PoseStack pose, Direction facing) {
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
@@ -120,19 +157,34 @@ final class MineralFilm {
         }
         var film = new MineralFilm(bath.deposit(), buffers, light);
         var origin = bath.getBlockPos();
-        for (var edge : bath.rim()) {
+        var camera = bath.getLevel() == Minecraft.getInstance().level ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition() : null;
+        for (var edge : bath.stainedEdges()) {
             var wall = edge.wall();
-            if (!bath.getLevel().hasChunkAt(wall)
+            if (camera != null && camera.distanceToSqr(wall.getX() + .5, wall.getY() + .5, wall.getZ() + .5) > VIEW * VIEW) {
+                continue;
+            }
+            if (edge.other() != null && !bath.deposit().ancient() || !bath.getLevel().hasChunkAt(wall)
                     || !bath.getLevel().getBlockState(wall).isCollisionShapeFullBlock(bath.getLevel(), wall)) {
                 continue;
             }
             pose.pushPose();
             pose.translate(wall.getX() - origin.getX(), wall.getY() - origin.getY(), wall.getZ() - origin.getZ());
-            align(pose, edge.side().getOpposite());
-            int seed = wall.hashCode() * 0x9e3779b9;
-            film.mirrored = seed < 0;
             film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(), wall.above());
-            film.band(pose.last(), 8, -8, 16, 16, 4 + ((seed >>> 16) & 3), 0);
+            if (bath.deposit().ancient()) {
+                int seed = (int) (net.minecraft.util.Mth.getSeed(wall) >>> 8) * 31 + edge.side().ordinal() * 0x51ed27;
+                if (edge.other() != null) {
+                    film.outsideCorner(pose.last(), edge.side().getStepX() + edge.other().getStepX(), edge.side().getStepZ() + edge.other().getStepZ(), seed);
+                    pose.popPose();
+                    continue;
+                }
+                align(pose, edge.side().getOpposite());
+                film.scale(pose.last(), seed);
+            } else {
+                align(pose, edge.side().getOpposite());
+                int seed = wall.hashCode() * 0x9e3779b9;
+                film.mirrored = seed < 0;
+                film.band(pose.last(), 8, -8, 16, 16, 4 + ((seed >>> 16) & 3), 0);
+            }
             // Local -X is this way along the wall.
             var left = edge.side().getOpposite().getCounterClockWise();
             double cx = wall.getX() + .5;
