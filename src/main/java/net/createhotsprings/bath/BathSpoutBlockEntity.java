@@ -167,6 +167,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private long spillUntil = Long.MIN_VALUE / 2;
     private int spillRate;
     private java.util.List<SpillEdge> spillEdges;
+    private java.util.List<SpillEdge> rim = java.util.List.of();
+    private long spillEdgesFound;
     private java.util.List<SpillEdge> stainedEdges;
     /** When to look at the rim again because part of it was not loaded. */
     private long nextStainedEdges = Long.MAX_VALUE;
@@ -197,10 +199,37 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return shape.surface(capacity());
     }
 
+    /** Every wall cell at the height of the brimful water, straight out from the bath. */
+    public java.util.List<SpillEdge> rim() {
+        spillEdges();
+        return rim;
+    }
+
+    /** Whether a natural pool pours its surplus into a hot river that begins at its side. */
+    private boolean runsIntoRiver() {
+        int y = (int) Math.floor(rimY() - 1e-3);
+        var cursor = new BlockPos.MutableBlockPos();
+        for (var column : shape.columns()) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                for (int down = 0; down < 2; down++) {
+                    cursor.set(column.getX() + side.getStepX(), y - down, column.getZ() + side.getStepZ());
+                    if (level.hasChunkAt(cursor) && level.getBlockState(cursor).is(HSBlocks.HOT_STREAM.get())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** Places along the wall where the surplus runs over (at most 24, spread over the whole rim and chosen by position so they stay put). */
     public java.util.List<SpillEdge> spillEdges() {
-        if (spillEdges == null) {
+        // The walls and a river beside them can come with a chunk that is loaded later.
+        long now = level == null ? 0 : level.getGameTime();
+        if (spillEdges == null || Math.abs(now - spillEdgesFound) > 100) {
+            spillEdgesFound = now;
             var found = new ArrayList<SpillEdge>();
+            rim = java.util.List.of();
             if (level != null && shape.whole()) {
                 int y = (int) Math.floor(rimY() - 1e-3);
                 var cursor = new BlockPos.MutableBlockPos();
@@ -214,6 +243,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                             found.add(new SpillEdge(wall.immutable(), side, null));
                         }
                     }
+                }
+                rim = java.util.List.copyOf(found);
+                if (vent() && runsIntoRiver()) {
+                    // Nothing is left over to run down the walls.
+                    spillEdges = java.util.List.of();
+                    return spillEdges;
                 }
                 // Round the outside corners too: where two walls meet, the water also runs over the cell between them.
                 for (var column : shape.columns()) {
@@ -249,7 +284,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** Where minerals settle on the rim: all round a natural pool, a lake or a river pool, and where a built bath runs over. */
     public java.util.List<SpillEdge> stainedEdges() {
         if (!vent() && !riverbed()) {
-            return spillEdges();
+            return rim();
         }
         if (level == null || !shape.whole()) {
             return java.util.List.of();
@@ -548,6 +583,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             } else {
                 meltSnow(server);
                 reshape(BathShape.find(server, worldPosition, facing()));
+                if (quenchLava(server)) {
+                    reshape(BathShape.find(server, worldPosition, facing()));
+                }
             }
             lookAtSky();
         }
@@ -574,9 +612,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             server.removeBlock(worldPosition, false);
             return;
         }
-        if ((vent() || townIntake > 0) && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
+        if ((vent() || townIntake > 0 || townFlume && !ventFilled) && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
             well(server);
-            if (vent() && townIntake == 0 && !minerals.ancient() && minerals.settle(ventSource(server).map(SpringSource::data).orElse(null))) {
+            if (vent() && townIntake == 0 && !townFlume && !minerals.ancient() && minerals.settle(ventSource(server).map(SpringSource::data).orElse(null))) {
                 changed();
             }
         }
@@ -796,6 +834,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private ChunkPos supplyChunk;
     private BlockPos townOffset = BlockPos.ZERO;
     private long lastTownFeed = Long.MIN_VALUE;
+    /** A town bath fed by troughs: full when the town is first visited, and from then on given only what really arrives. */
+    private boolean townFlume;
+    private static final int TOWN_FLUME_MEMORY = 200;
 
     // Search around the common downstream receiver of lane one, including for rotated town templates.
     private static final int TOWN_LAKE_RANGE = 160;
@@ -804,7 +845,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private long nextTownLakeSearch = Long.MIN_VALUE;
 
     private boolean usableTownLake(ServerLevel server) {
-        return !isRemoved() && townIntake == 0 && vent() && shape.whole()
+        return !isRemoved() && townIntake == 0 && vent() && origin() == SpringVentBlock.Origin.SURFACE && shape.whole()
             // Ordinary natural pools have at most 21 surface cells.
             && shape.columns().size() > 21 && !water.isEmpty() && water.mainSpring().isPresent()
             && water.kelvin() >= 298.15 && shape.loaded(server);
@@ -857,11 +898,30 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private FluidStack lakeWater(BathSpoutBlockEntity lake, int amount) {
         var stack = lake.drain(amount, IFluidHandler.FluidAction.EXECUTE);
         return townIntake > 0 && !stack.isEmpty()
-            ? WaterTemperature.with(stack, net.createhotsprings.town.TownPlan.regulate(WaterTemperature.kelvin(stack)))
+            ? WaterTemperature.with(stack, net.createhotsprings.town.TownLine.regulate(WaterTemperature.kelvin(stack)))
             : stack;
     }
 
+    /** Where a spring vent was placed: at the surface, in a cavern or in a sea cave. */
+    public SpringVentBlock.Origin origin() {
+        return getBlockState().getOptionalValue(SpringVentBlock.ORIGIN).orElse(SpringVentBlock.Origin.SURFACE);
+    }
+
+    /** The bath of a cave or sea cave spring. */
+    public boolean underground() {
+        return origin() != SpringVentBlock.Origin.SURFACE;
+    }
+
+    private Optional<SpringSource> caveSource;
+
     private Optional<SpringSource> ventSource(ServerLevel server) {
+        if (vent() && townIntake == 0 && origin() != SpringVentBlock.Origin.SURFACE) {
+            if (caveSource == null) {
+                caveSource = Optional.of(net.createhotsprings.spring.SpringGenerator.caveSource(server.getSeed(), server.dimension(),
+                    new ChunkPos(worldPosition), origin().region(), net.createhotsprings.config.HSConfig.settings()));
+            }
+            return caveSource;
+        }
         if (vent() && townIntake == 0 && net.createhotsprings.worldgen.HellValleyFeature.valley(server, worldPosition)) {
             return Optional.of(net.createhotsprings.worldgen.HellValleyFeature.source(server, worldPosition));
         }
@@ -879,9 +939,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 || header == this || !header.shape.whole()) {
             return;
         }
-        var exchanger = server.getBlockState(receiver.below());
-        if (!exchanger.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
-                && !exchanger.is(net.minecraft.world.level.block.Blocks.COPPER_BLOCK)) {
+        if (!exchanger(server, receiver)) {
             return;
         }
         // Two baths split each 80 mB/s line. Fresh water only; overflow is never returned.
@@ -889,13 +947,35 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (!fresh.isEmpty()) {
             lastTownFeed = server.getGameTime();
             double measured = WaterTemperature.kelvin(fresh);
-            double regulated = net.createhotsprings.town.TownPlan.regulate(measured);
+            double regulated = net.createhotsprings.town.TownLine.regulate(measured);
             pour(WaterTemperature.with(fresh, regulated),
                 IFluidHandler.FluidAction.EXECUTE);
         }
     }
 
+    /** Take water a trough pours in. A town bath brings it to bathing heat with the exchanger under its spout, without diluting it. */
+    public int arrive(FluidStack stack) {
+        if (townFlume && level instanceof ServerLevel server && exchanger(server, worldPosition)) {
+            lastTownFeed = server.getGameTime();
+            stack = WaterTemperature.with(stack, net.createhotsprings.town.TownLine.regulate(WaterTemperature.kelvin(stack)));
+        }
+        return pour(stack, IFluidHandler.FluidAction.EXECUTE);
+    }
+
+    /** Whether a town's troughs have brought water here lately. */
+    public boolean townFed() {
+        return townFlume && level != null && lastTownFeed != Long.MIN_VALUE && level.getGameTime() - lastTownFeed <= TOWN_FLUME_MEMORY;
+    }
+
+    private static boolean exchanger(ServerLevel server, BlockPos spout) {
+        var below = server.getBlockState(spout.below());
+        return below.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK) || below.is(net.minecraft.world.level.block.Blocks.COPPER_BLOCK);
+    }
+
     void well(ServerLevel server) {
+        if (townFlume && ventFilled) {
+            return;
+        }
         if (townIntake > 0 && ventFilled) {
             feedTownBath(server);
             return;
@@ -942,9 +1022,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** The local spring fixes a natural pool's temperature. Other baths exchange heat with the air. */
     private double sourceKelvin() {
         // The thermostat only holds a comfortable range while fresh water is actually arriving.
-        if (townIntake > 0 && level instanceof ServerLevel server && lastTownFeed != Long.MIN_VALUE
-                && server.getGameTime() - lastTownFeed <= VENT_INTERVAL && !water.isEmpty()) {
-            return net.createhotsprings.town.TownPlan.regulate(water.kelvin());
+        if ((townIntake > 0 || townFlume) && level instanceof ServerLevel server && lastTownFeed != Long.MIN_VALUE
+                && server.getGameTime() - lastTownFeed <= (townFlume ? TOWN_FLUME_MEMORY : VENT_INTERVAL) && !water.isEmpty()) {
+            return net.createhotsprings.town.TownLine.regulate(water.kelvin());
         }
         if (vent() && level instanceof ServerLevel server) {
             var lake = townLake(server);
@@ -970,7 +1050,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private FluidStack ventWater(SpringSource spring, int amount) {
         var stack = new FluidStack(spring.fluid().source().get(), amount);
         stack.set(HSComponents.SPRING.get(), spring.data());
-        return WaterTemperature.with(stack, townIntake > 0 ? 313.15 : spring.data().sourceKelvin());
+        return WaterTemperature.with(stack, townIntake > 0 || townFlume ? 313.15 : spring.data().sourceKelvin());
     }
 
     /** Snow that fell into warm bath water melts, so it does not break the bath. */
@@ -986,6 +1066,47 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 }
             }
         }
+    }
+
+    /**
+     * A lava spring in the rock may run into the basin of a cave spring once the world ticks. Lava that meets the water sets, and so does the
+     * small spring it came from. A lava lake stays, behind a wall of its own set lava.
+     */
+    private boolean quenchLava(ServerLevel server) {
+        if (shape.problem() != BathShape.Problem.OPEN || !underground() || !lava(server, shape.at())) {
+            return false;
+        }
+        var cells = new java.util.LinkedHashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        var sources = new java.util.ArrayList<BlockPos>();
+        queue.add(shape.at());
+        cells.add(shape.at());
+        while (!queue.isEmpty() && cells.size() < 400 && sources.size() <= 4) {
+            var cell = queue.remove();
+            if (server.getFluidState(cell).isSource()) {
+                sources.add(cell);
+            }
+            for (var side : Direction.values()) {
+                var next = cell.relative(side);
+                if (!cells.contains(next) && server.hasChunkAt(next) && lava(server, next)) {
+                    cells.add(next);
+                    queue.add(next);
+                }
+            }
+        }
+        if (cells.size() >= 400 || sources.size() > 4 || sources.isEmpty()) {
+            server.setBlockAndUpdate(shape.at(), Blocks.SMOOTH_BASALT.defaultBlockState());
+        } else {
+            for (var cell : cells) {
+                server.setBlock(cell, (sources.contains(cell) ? Blocks.SMOOTH_BASALT : Blocks.AIR).defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
+        server.playSound(null, shape.at(), net.minecraft.sounds.SoundEvents.LAVA_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, .5f, 1);
+        return true;
+    }
+
+    private static boolean lava(ServerLevel server, BlockPos pos) {
+        return server.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA);
     }
 
     /** Looks at the bath's shape now; Ponder scenes, whose world does not tick the spout, call this. */
@@ -1290,6 +1411,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (riverLevel != RiverPool.UNKNOWN_LEVEL) {
             tag.putInt("river_level", riverLevel);
         }
+        if (townFlume) {
+            tag.putBoolean("town_flume", true);
+            if (supplyChunk != null) {
+                tag.putLong("town_supply", supplyChunk.toLong());
+            }
+        }
         tag.putBoolean("vent_filled", ventFilled);
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
@@ -1308,7 +1435,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         footBath = tag.getBoolean("foot_bath");
         ventCarry = tag.getDouble("vent_carry");
         townIntake = tag.getInt("town_intake");
-        supplyChunk = townIntake != 0 && tag.contains("town_supply") ? new ChunkPos(tag.getLong("town_supply")) : null;
+        townFlume = tag.getBoolean("town_flume");
+        supplyChunk = (townIntake != 0 || townFlume) && tag.contains("town_supply") ? new ChunkPos(tag.getLong("town_supply")) : null;
         ventFilled = tag.getBoolean("vent_filled");
         riverLevel = tag.contains("river_level") ? tag.getInt("river_level") : RiverPool.UNKNOWN_LEVEL;
         riverInlet = tag.getInt("river_inlet");

@@ -31,7 +31,7 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
-import net.createhotsprings.town.OnsenTown;
+import net.createhotsprings.town.TownSurvey;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.client.Minecraft;
@@ -49,7 +49,6 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -553,6 +552,86 @@ public final class DocShots {
     }
 
     /**
+     * "caveCamera": the nearest cave spring to the player with at least "columns" of water, seen from the point over its shore, "heights" above
+     * the water, from which most of the water and of the roof is in sight. "sea" asks for the spring of a sea cave.
+     */
+    private static Optional<double[]> caveCamera(Minecraft mc, JsonObject ask) {
+        int least = ask.has("columns") ? ask.get("columns").getAsInt() : 1;
+        boolean sea = ask.has("sea") && ask.get("sea").getAsBoolean();
+        double low = ask.has("low") ? ask.get("low").getAsDouble() : 2;
+        double high = ask.has("high") ? ask.get("high").getAsDouble() : 5;
+        var server = mc.getSingleplayerServer();
+        return server.submit(() -> {
+            var level = server.overworld();
+            var player = server.getPlayerList().getPlayers().getFirst();
+            BathSpoutBlockEntity found = null;
+            for (int x = -8; x <= 8; x++) {
+                for (int z = -8; z <= 8; z++) {
+                    var chunk = level.getChunkSource().getChunkNow(player.chunkPosition().x + x, player.chunkPosition().z + z);
+                    if (chunk == null) {
+                        continue;
+                    }
+                    for (var entity : chunk.getBlockEntities().values()) {
+                        if (entity instanceof BathSpoutBlockEntity bath && bath.underground() && bath.shape().columns().size() >= least
+                            && (!sea || bath.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE)
+                            && (found == null || bath.getBlockPos().distSqr(player.blockPosition()) < found.getBlockPos().distSqr(player.blockPosition()))) {
+                            found = bath;
+                        }
+                    }
+                }
+            }
+            if (found == null) {
+                LOG.warn("DOC SHOTS: no cave spring near {}", player.blockPosition());
+                return Optional.<double[]>empty();
+            }
+            var columns = found.shape().columns();
+            var middle = Vec3.ZERO;
+            for (var column : columns) {
+                middle = middle.add(column.getCenter().scale(1.0 / columns.size()));
+            }
+            double[] best = null;
+            double bestScore = -1;
+            int reach = 5;
+            for (var around : columns) {
+                if (Math.floorMod(around.hashCode(), Math.max(1, columns.size() / 90)) != 0) {
+                    continue;
+                }
+                for (double height = low; height <= high; height += 1) {
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        var eye = around.relative(side, columns.size() > 60 ? 0 : reach - 2).getCenter().add(0, height, 0);
+                        if (!level.getBlockState(BlockPos.containing(eye)).isAir() || !level.getBlockState(BlockPos.containing(eye).above()).isAir()) {
+                            continue;
+                        }
+                        double score = 0;
+                        for (int i = 0; i < 80; i++) {
+                            var target = columns.get(i * columns.size() / 80).getCenter().add(0, .7 + (i % 3 == 0 ? 6 : 0), 0);
+                            var look = middle.subtract(eye).multiply(1, 0, 1).normalize();
+                            var line = target.subtract(eye);
+                            if (line.multiply(1, 0, 1).normalize().dot(look) < .72 || line.length() < 3) {
+                                continue;
+                            }
+                            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, target, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                                net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+                            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || i % 3 == 0 && hit.getLocation().distanceTo(eye) > 8) {
+                                score += Math.min(12, line.length());
+                            }
+                        }
+                        if (score > bestScore) {
+                            bestScore = score;
+                            var look = middle.add(0, columns.size() > 60 ? 2 : .5, 0).subtract(eye);
+                            best = new double[] {eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-look.x, look.z)),
+                                -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()))};
+                        }
+                    }
+                }
+            }
+            LOG.info("DOC SHOTS: cave spring {} {} columns, {} °C, {}, camera {}", found.getBlockPos(), columns.size(), found.water().kelvin() - 273.15,
+                found.origin(), java.util.Arrays.toString(best));
+            return Optional.ofNullable(best);
+        }).join();
+    }
+
+    /**
      * "findPool": {"river": [x, z]} works out the hot rivers of that square of {@link net.createhotsprings.river.HotRivers#REGION_CHUNKS} chunks
      * and logs their courses, so that a shot can name places along them.
      */
@@ -610,6 +689,29 @@ public final class DocShots {
 
     private static BlockPos position(JsonArray p) {
         return new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+    }
+
+    /** A view given in the cells of a town building, [name, which one, x, y, z, yaw, pitch], turned with the building. */
+    private static Optional<double[]> townCamera(Minecraft mc, JsonArray c) {
+        var world = mc.getSingleplayerServer().overworld();
+        var start = TownSurvey.find(world, position(spec.getAsJsonArray("naturalTown")));
+        if (start.isEmpty()) {
+            LOG.warn("DOC SHOTS: no town at {}", spec.get("naturalTown"));
+            return Optional.empty();
+        }
+        var found = TownSurvey.buildings(start.get()).stream().filter(placed -> placed.building().name().equals(c.get(0).getAsString()))
+            .skip(c.get(1).getAsInt()).findFirst();
+        if (found.isEmpty()) {
+            LOG.warn("DOC SHOTS: the town has no {} {}", c.get(0), c.get(1));
+            return Optional.empty();
+        }
+        var placed = found.get();
+        var turned = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+            new net.minecraft.world.phys.Vec3(c.get(2).getAsDouble(), c.get(3).getAsDouble(), c.get(4).getAsDouble()),
+            net.minecraft.world.level.block.Mirror.NONE, placed.rotation(), BlockPos.ZERO);
+        double yaw = c.get(5).getAsDouble() + placed.rotation().ordinal() * 90;
+        return Optional.of(new double[] {placed.origin().getX() + turned.x, placed.origin().getY() + turned.y, placed.origin().getZ() + turned.z,
+            yaw, c.get(6).getAsDouble()});
     }
 
     /** Posts the analyses once the setup has placed the wellheads. */
@@ -731,7 +833,7 @@ public final class DocShots {
                 boolean normal = spec.has("normalWorld") && spec.get("normalWorld").getAsBoolean();
                 long seed = spec.has("seed") ? spec.get("seed").getAsLong() : 1L;
                 var preset = normal ? WorldPresets.NORMAL : WorldPresets.FLAT;
-                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, spec.has("naturalTown") || spec.has("hillside"), false),
+                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, spec.has("naturalTown"), false),
                     access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                     mc.screen);
             }
@@ -762,34 +864,6 @@ public final class DocShots {
             }
             placeSprings(mc);
             run(mc, setup);
-            if (spec.has("town")) {
-                var server = mc.getSingleplayerServer();
-                server.execute(() -> {
-                    var world = server.overworld();
-                    var manager = world.getStructureManager();
-                    var lines = new java.util.ArrayList<Long>();
-                    var sources = SpringSources.get(world);
-                    var ambient = net.createhotsprings.bath.BathHygiene.ambientKelvin(world.getBiome(new BlockPos(8,-60,8)).value().getBaseTemperature());
-                    for (int lane = 0; lane < 3; lane++) {
-                        var source = net.createhotsprings.town.TownSprings.select(sources, new ChunkPos(0, 0), lane);
-                        lines.add(source.toLong());
-                        lines.add(net.createhotsprings.town.TownPlan.equipment(sources.source(source).orElseThrow().data().sourceKelvin(), ambient));
-                    }
-                    var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
-                        .addProcessor(new net.createhotsprings.town.TownPlan(lines));
-                    var center = new BlockPos(8, -60, 8);
-                    for (int tx = 0; tx < OnsenTown.TILE_COUNT; tx++) {
-                        for (int tz = 0; tz < OnsenTown.TILE_COUNT; tz++) {
-                            var origin = OnsenTown.tileOrigin(center, tx, tz,
-                                Rotation.NONE);
-                            var template = manager.get(CreateHotSprings.id(OnsenTown.tileName(tx, tz))).orElseThrow();
-                            if (!template.placeInWorld(world, origin, origin, settings, world.random, 2)) {
-                                LOG.warn("DOC SHOTS: town tile {}, {} had no blocks or entities", tx, tz);
-                            }
-                        }
-                    }
-                });
-            }
             findPool(mc);
             placeKawayu(mc);
             findKawayu(mc);
@@ -823,6 +897,9 @@ public final class DocShots {
                     mc.setScreen(null);
                 }
                 mc.options.hideGui = !(current.has("hud") && current.get("hud").getAsBoolean());
+                if (spec.has("clouds") && !spec.get("clouds").getAsBoolean()) {
+                    mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+                }
                 if (current.has("thirdPerson")) {
                     mc.options.setCameraType(switch (current.get("thirdPerson").getAsString()) {
                         case "front" -> net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
@@ -875,6 +952,10 @@ public final class DocShots {
                     camera = kawayuCamera(current.getAsJsonArray("kawayuCamera"));
                 } else if (current.has("poolCamera")) {
                     camera = poolCamera(mc, current.getAsJsonArray("poolCamera"));
+                } else if (current.has("townCamera")) {
+                    camera = townCamera(mc, current.getAsJsonArray("townCamera"));
+                } else if (current.has("caveCamera")) {
+                    camera = caveCamera(mc, current.getAsJsonObject("caveCamera"));
                 } else if (current.has("camera")) {
                     var c = current.getAsJsonArray("camera");
                     camera = Optional.of(new double[] {c.get(0).getAsDouble(), c.get(1).getAsDouble(), c.get(2).getAsDouble(), c.get(3).getAsDouble(),
@@ -992,62 +1073,11 @@ public final class DocShots {
                         }
                     }
                 }
-                if (spec.has("hillside") && current.has("inspect")) {
+                if (current.has("inspectTown")) {
                     var server = mc.getSingleplayerServer();
-                    server.execute(() -> HillsideSurvey.inspect(server.overworld(), spec));
-                }
-                if (spec.has("naturalTown")) {
-                    var server = mc.getSingleplayerServer();
-                    server.execute(() -> {
-                        var world = server.overworld();
-                        var center = position(spec.getAsJsonArray("naturalTown"));
-                        var town = world.registryAccess().registryOrThrow(Registries.STRUCTURE).get(CreateHotSprings.id("onsen_town"));
-                        var start = world.structureManager().getStructureAt(center, town);
-                        LOG.info("DOC SHOTS: natural town {} valid {} pieces {}", center, start.isValid(), start.getPieces().size());
-                        if (!start.isValid()) return;
-                        var rotation = ((net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece)
-                            start.getPieces().getFirst()).getRotation();
-                        for (int x : new int[]{-25, 25}) {
-                            for (int z : new int[]{71, 86}) {
-                                var at = center.offset(new BlockPos(x, 0, z).rotate(rotation));
-                                if (world.hasChunkAt(at) && world.getBlockEntity(at) instanceof BathSpoutBlockEntity bath) {
-                                    LOG.info("DOC SHOTS: natural bath {} whole {} amount {} K {}", at, bath.shape().whole(),
-                                        bath.water().amount(), bath.water().kelvin());
-                                } else {
-                                    LOG.info("DOC SHOTS: natural bath {} unavailable", at);
-                                }
-                            }
-                        }
-                    });
-                }
-                if (current.has("checkTown")) {
-                    var server = mc.getSingleplayerServer();
-                    server.execute(() -> {
-                        var world = server.overworld();
-                        for (int x : new int[]{-1, 13}) {
-                            var room = net.createhotsprings.sauna.SaunaRoom.survey(world, new BlockPos(x, -59, 70));
-                            LOG.info("DOC SHOTS: sauna {} leaky {} stoves {} thermometers {} target {}", x, room.leaky(),
-                                room.stoves().size(), room.thermometers().size(),
-                                net.createhotsprings.sauna.SaunaStoveBlockEntity.target(room, true));
-                        }
-                        for (int x : new int[]{4, 8, 12}) {
-                            for (int i : new int[]{-1, 0, 5, 6, 17, 29, 35}) {
-                                var at = new BlockPos(x, -53 - Math.max(0, i) / 6, i - 15);
-                                if (world.getBlockEntity(at) instanceof ChannelEntity channel) {
-                                    LOG.info("DOC SHOTS: town line {} segment {} flow {} held {} K {} state {}",
-                                        x, i, channel.flow(), channel.amount(), channel.kelvin(), channel.getBlockState());
-                                }
-                            }
-                        }
-                        for (int[] site : new int[][]{{4,-53,-19},{4,-60,21},{8,-60,21},{12,-60,21},
-                                {-17,-60,79},{33,-60,79},{-17,-60,94},{33,-60,94},{15,-60,24}}) {
-                            var at = new BlockPos(site[0], site[1], site[2]);
-                            if (world.getBlockEntity(at) instanceof BathSpoutBlockEntity bath) {
-                                LOG.info("DOC SHOTS: town {} whole {} amount {} K {} ledger {}", at, bath.shape().whole(),
-                                    bath.water().amount(), bath.water().kelvin(), bath.ledger());
-                            }
-                        }
-                    });
+                    server.execute(() -> TownSurvey.find(server.overworld(), position(spec.getAsJsonArray("naturalTown"))).ifPresentOrElse(
+                        start -> TownSurvey.report(server.overworld(), start).forEach(line -> LOG.info("DOC SHOTS: {}", line)),
+                        () -> LOG.warn("DOC SHOTS: no town at {}", spec.get("naturalTown"))));
                 }
                 LOG.info("DOC SHOTS: saved {} ({}/{}), screen {}", name, shot + 1, shots.size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
                 delay = 5;

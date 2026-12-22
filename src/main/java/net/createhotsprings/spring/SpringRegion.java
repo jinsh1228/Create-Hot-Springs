@@ -38,6 +38,12 @@ public enum SpringRegion {
     CALDERA("caldera", 1.0, 55, 95, 0, 0, weights(SpringArchetype.SULFUR, 1)),
     /** Hot iron and sulfur springs feed the mineral pools and geysers. */
     HELL_VALLEY("hell_valley", 1.0, 85, 98, 0, 0, weights(SpringArchetype.SULFUR, 2, SpringArchetype.IRON, 1)),
+    /** Springs that rise into a cavern, found by {@link net.createhotsprings.worldgen.CaveSpring}: volcanic gas and limestone water. */
+    CAVE("cave", 1.0, 40, 92, 0, 1,
+        weights(SpringArchetype.SULFUR, 5, SpringArchetype.HYDROGEN_CARBONATE, 3, SpringArchetype.SULFATE, 2)),
+    /** Springs that rise inside a sea cave (海食洞), mostly old seawater, and mild enough to bathe in more often than not. */
+    SEA_CAVE("sea_cave", 1.0, 38, 58, 0, 1,
+        weights(SpringArchetype.CHLORIDE, 5, SpringArchetype.IODINE, 2, SpringArchetype.SULFUR, 2)),
     SWAMP("swamp", 0.04, 25, 45, 0.03, 0.02, weights(SpringArchetype.HYDROGEN_CARBONATE, 4, SpringArchetype.IRON, 3, SpringArchetype.SIMPLE, 1)),
     /** Oceans, rivers, caves and other dimensions: no wellhead could stand on the spring. */
     NONE("none", 0, 25, 25, 0, 0, Map.of());
@@ -117,6 +123,11 @@ public enum SpringRegion {
     /** Regions whose surface water is all turned into hot sulfur springs, and whose every chunk has a spring to feed them. */
     public boolean surfaceWaterSprings() {
         return this == YELLOWSTONE || this == CALDERA || this == HELL_VALLEY;
+    }
+
+    /** Regions of springs that rise underground. Their chance is the share of the candidate chunks that are searched for a cave. */
+    public boolean underground() {
+        return this == CAVE || this == SEA_CAVE;
     }
 
     /** Tectonic can lift ordinarily lowland biomes well above the tree line. */

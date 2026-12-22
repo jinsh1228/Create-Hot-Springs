@@ -18,6 +18,19 @@ for stage in (1, 2, 3):
             image.putpixel((x, y), (shade, shade, shade, alpha))
     image.save(out / f"mineral_film_{stage}.png")
 
+# An even, tileable crust for whole faces. How strong it is at each place comes from the renderer.
+rng = Random(911)
+coarse = [[rng.random() for _ in range(4)] for _ in range(4)]
+image = Image.new("RGBA", (16, 16))
+for x in range(16):
+    for y in range(16):
+        cx, cy, fx, fy = x // 4, y // 4, x % 4 / 4, y % 4 / 4
+        top = coarse[cx][cy] * (1 - fx) + coarse[(cx + 1) % 4][cy] * fx
+        low = coarse[cx][(cy + 1) % 4] * (1 - fx) + coarse[(cx + 1) % 4][(cy + 1) % 4] * fx
+        value = top * (1 - fy) + low * fy
+        shade = rng.randint(212, 252)
+        image.putpixel((x, y), (shade, shade, shade, round(255 * min(1, .5 + .4 * value + rng.uniform(-.12, .16)))))
+image.save(out / "mineral_stain.png")
 
 # Scale that has built up for ages round natural pools: thick at the water, reaching far over the rim, one texel to a pixel of the block.
 # Several patterns, so that a long shore shows no repetition.

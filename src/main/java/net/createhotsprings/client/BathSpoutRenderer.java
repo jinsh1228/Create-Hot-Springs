@@ -84,6 +84,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
         var foam = spout.foamCells.isEmpty() ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         int base = shape.muddy() ? 0xED967E69 : BathWaterColor.of(water);
+        if (spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE) {
+            base = BathWaterColor.grotto(base);
+        }
         boolean naturalTint = !shape.muddy() && base != BathWaterColor.MURKY && base != BathWaterColor.ROTTEN;
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
@@ -167,6 +170,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         double rim = spout.rimY();
         float time = (level.getGameTime() % 2000 + partial) / 20f;
         var edges = spout.spillEdges();
+        if (edges.isEmpty()) {
+            return;
+        }
         // The surplus is shared among the sheets, so a long rim shows many thin ones and a short rim a few thick ones.
         int share = Math.max(2, rate / Math.max(1, edges.size()) * 3);
         // Where the floor lies close below the rim the water spreads over it as one film; where it falls, a sheet falls from each wall cell.

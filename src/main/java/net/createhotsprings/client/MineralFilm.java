@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 
 /** Local coordinates in texels, with the outlet facing north. */
@@ -27,8 +28,12 @@ final class MineralFilm {
     private static final ResourceLocation[] SCALE_CORNER = textures("mineral_scale_corner_", 3);
     /** Blocks from the camera beyond which the stains on a rim are too small to see. */
     private static final double VIEW = 96;
+    /** An even crust for whole faces; how thick it is comes from the colours of the corners. */
+    static final ResourceLocation STAIN = CreateHotSprings.id("block/mineral_stain");
     private final VertexConsumer out;
     private TextureAtlasSprite sprite;
+    private final TextureAtlasSprite stain;
+    private final float spread;
     private int light;
     private boolean mirrored;
     private final int color;
@@ -36,6 +41,8 @@ final class MineralFilm {
     private MineralFilm(MineralDeposit deposit, MultiBufferSource buffers, int light) {
         this.out = BathSpoutRenderer.translucent(buffers);
         this.sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(mask(deposit.stage()));
+        this.stain = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STAIN);
+        this.spread = deposit.stage() / 3f;
         this.light = light;
         this.color = tint(deposit);
     }
@@ -58,7 +65,42 @@ final class MineralFilm {
             .setLight(light).setNormal(p, 0, top ? 1 : 0, top ? 0 : -1);
     }
 
-    // Grow inward from the wet edge across the top, with short drips down its front.
+    /** A corner of the crust: a place in texels, where it reads the crust and how thick that is there. */
+    private void corner(PoseStack.Pose p, float x, float y, float z, float u, float v, float thick, boolean top) {
+        int alpha = Math.round((color >>> 24) * Mth.clamp(thick, 0, 1));
+        out.addVertex(p, x / 16, y / 16, z / 16).setColor(alpha << 24 | color & 0xffffff).setUv(stain.getU(u), stain.getV(v))
+            .setLight(light).setNormal(p, 0, top ? 1 : 0, top ? 0 : -1);
+    }
+
+    /** Down a wall facing north, from its height at either end to the foot, thinning from one thickness to the other. */
+    private void wall(PoseStack.Pose p, float half, float z, float left, float right, float leftFoot, float rightFoot, float head, float foot,
+            float leftUneven, float rightUneven) {
+        float u0 = .5f - half / 16;
+        float u1 = .5f + half / 16;
+        float deep = Math.min(1, Math.max(left - leftFoot, right - rightFoot) / 16);
+        corner(p, -half, leftFoot, z - .035f, u0, deep, foot * leftUneven, false);
+        corner(p, -half, left, z - .035f, u0, 0, head * leftUneven, false);
+        corner(p, half, right, z - .035f, u1, 0, head * rightUneven, false);
+        corner(p, half, rightFoot, z - .035f, u1, deep, foot * rightUneven, false);
+    }
+
+    /** Across a floor away from the foot of a wall. */
+    private void floor(PoseStack.Pose p, float half, float z, float left, float right, float width, float near, float far, float leftUneven,
+            float rightUneven) {
+        float u0 = .5f - half / 16;
+        float u1 = .5f + half / 16;
+        corner(p, -half, left + .035f, z - width, u0, width / 16, far * leftUneven, true);
+        corner(p, -half, left + .035f, z, u0, 0, near * leftUneven, true);
+        corner(p, half, right + .035f, z, u1, 0, near * rightUneven, true);
+        corner(p, half, right + .035f, z - width, u1, width / 16, far * rightUneven, true);
+    }
+
+    /** How the crust thickens and thins along an edge: a function of the place, so that neighbouring blocks join up. */
+    private static float uneven(double x, double y, double z) {
+        return (float) (.55 + .75 * StreamFilm.noise(x * .8, y * .5, z * .8));
+    }
+
+    // Grow inward from the wet edge across the top, and cover the front below it.
     private void band(PoseStack.Pose p, float half, float z, float left, float right, float width, float drip) {
         if (width > 0) {
             vertex(p, -half, left + .035f, z, 0, 0, true);
@@ -67,10 +109,7 @@ final class MineralFilm {
             vertex(p, half, right + .035f, z, 1, 0, true);
         }
         if (drip > 0) {
-            vertex(p, -half, left - drip, z - .035f, 0, 1, false);
-            vertex(p, -half, left, z - .035f, 0, 0, false);
-            vertex(p, half, right, z - .035f, 1, 0, false);
-            vertex(p, half, right - drip, z - .035f, 1, 1, false);
+            wall(p, half, z, left, right, left - drip, right - drip, 1, .35f + .4f * spread, 1, 1);
         }
     }
 
@@ -86,18 +125,15 @@ final class MineralFilm {
         sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(variants[Math.floorMod(seed, variants.length)]);
     }
 
-    /** The scale of ages over a whole rim block, with its own pattern on the top and down the front. */
+    /** The scale of ages over the whole top of a rim block. The wall below it is covered like that of any other bath. */
     private void scale(PoseStack.Pose p, int seed) {
         use(SCALE, seed >>> 8);
         mirrored = (seed & 1) != 0;
         band(p, 8, -8, 16, 16, 16, 0);
-        use(SCALE, seed >>> 13);
-        mirrored = (seed & 2) != 0;
-        band(p, 8, -8, 16, 16, 0, 16);
     }
 
     /** The scale round an outside corner: {@code dx} and {@code dz} lead away from the water. */
-    private void corner(PoseStack.Pose p, int dx, int dz, int seed) {
+    private void outsideCorner(PoseStack.Pose p, int dx, int dz, int seed) {
         use(SCALE_CORNER, seed >>> 8);
         mirrored = false;
         boolean turned = (seed & 1) != 0;
@@ -137,18 +173,35 @@ final class MineralFilm {
             if (bath.deposit().ancient()) {
                 int seed = (int) (net.minecraft.util.Mth.getSeed(wall) >>> 8) * 31 + edge.side().ordinal() * 0x51ed27;
                 if (edge.other() != null) {
-                    film.corner(pose.last(), edge.side().getStepX() + edge.other().getStepX(), edge.side().getStepZ() + edge.other().getStepZ(), seed);
-                } else {
-                    align(pose, edge.side().getOpposite());
-                    film.scale(pose.last(), seed);
+                    film.outsideCorner(pose.last(), edge.side().getStepX() + edge.other().getStepX(), edge.side().getStepZ() + edge.other().getStepZ(), seed);
+                    pose.popPose();
+                    continue;
                 }
-                pose.popPose();
-                continue;
+                align(pose, edge.side().getOpposite());
+                film.scale(pose.last(), seed);
+            } else {
+                align(pose, edge.side().getOpposite());
+                int seed = wall.hashCode() * 0x9e3779b9;
+                film.mirrored = seed < 0;
+                film.band(pose.last(), 8, -8, 16, 16, 4 + ((seed >>> 16) & 3), 0);
             }
-            align(pose, edge.side().getOpposite());
-            int seed = wall.hashCode() * 0x9e3779b9;
-            film.mirrored = seed < 0;
-            film.band(pose.last(), 8, -8, 16, 16, 4 + ((seed >>> 16) & 3), 6 + ((seed >>> 20) & 3));
+            // Local -X is this way along the wall.
+            var left = edge.side().getOpposite().getCounterClockWise();
+            double cx = wall.getX() + .5;
+            double cz = wall.getZ() + .5;
+            float one = uneven(cx + left.getStepX() * .5, wall.getY(), cz + left.getStepZ() * .5);
+            float two = uneven(cx - left.getStepX() * .5, wall.getY(), cz - left.getStepZ() * .5);
+            var pool = wall.relative(edge.side().getOpposite());
+            int depth = bath.shape().depthAt(pool.getX(), pool.getZ());
+            film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(), pool);
+            for (int down = 0; down < depth; down++) {
+                float head = 1 - (1 - .3f * film.spread) * down / depth;
+                float foot = 1 - (1 - .3f * film.spread) * (down + 1) / depth;
+                if (bath.getLevel().getBlockState(wall.below(down)).isCollisionShapeFullBlock(bath.getLevel(), wall.below(down))) {
+                    film.wall(pose.last(), 8, -8, 16 - 16 * down, 16 - 16 * down, -16 * down, -16 * down, head, foot, one, two);
+                }
+            }
+            film.floor(pose.last(), 8, -8, 16 - 16 * depth, 16 - 16 * depth, 8 * film.spread, .45f, 0, one, two);
             pose.popPose();
         }
         if (bath.getBlockState().is(net.createhotsprings.registry.HSBlocks.BATH_SPOUT.get())) {
@@ -176,7 +229,10 @@ final class MineralFilm {
             float low = 9 + 16 * channel.outletOffset();
             float high = 9 + 16 * channel.inletOffset();
             film.mirrored = (channel.getBlockPos().hashCode() & 1) == 0;
-            film.band(pose.last(), 8, 5, sign < 0 ? low : high, sign < 0 ? high : low, 3, 7);
+            float left = sign < 0 ? low : high;
+            float right = sign < 0 ? high : low;
+            film.band(pose.last(), 8, 5, left, right, 3, 7);
+            film.floor(pose.last(), 8, 5, left - 7, right - 7, 5, .35f + .3f * film.spread, .25f * film.spread, 1, 1);
             pose.popPose();
         }
         pose.popPose();

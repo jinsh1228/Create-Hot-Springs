@@ -67,6 +67,8 @@ public final class GeyserGameTests {
                 return;
             }
         }
-        h.fail("No active throat in test volume");
+        // Which places are erupting depends on the time and on where the test was put: look again a little later.
+        h.assertTrue(h.getTick() < 80, "No active throat in test volume");
+        h.runAfterDelay(4, () -> eruption(h));
     }
 }

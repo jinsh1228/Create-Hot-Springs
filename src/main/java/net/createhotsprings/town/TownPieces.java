@@ -1,0 +1,520 @@
+package net.createhotsprings.town;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.FlumeSupportBlock;
+import net.createhotsprings.flow.FlumeWood;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSDecor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.StairsShape;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** What a planned town is built from, chunk by chunk: finished ground, buildings and troughs. */
+public final class TownPieces {
+    public static final DeferredRegister<StructurePieceType> TYPES = DeferredRegister.create(Registries.STRUCTURE_PIECE, CreateHotSprings.MOD_ID);
+    private static final Supplier<StructurePieceType> GROUND = TYPES.register("town_ground", () -> (StructurePieceType.ContextlessType) Ground::new);
+    private static final Supplier<StructurePieceType> FLUMES = TYPES.register("town_flumes", () -> (StructurePieceType.ContextlessType) Flumes::new);
+    private static final Supplier<StructurePieceType> BUILDING = TYPES.register("town_building", () -> (StructurePieceType.StructureTemplateType) Building::new);
+
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    /** Dressed stone only: ore veins, which come later, would replace raw stone. */
+    /** The stones of the town. A class of its own, as the pieces are registered before the blocks exist. */
+    private static final class Stones {
+        static final Block PAVING = HSDecor.get("polished_mikage_stone");
+        static final Block PAVING_STAIRS = HSDecor.get("polished_mikage_stone_stairs");
+        static final Block ROUGH = HSDecor.get("mikage_stone");
+        static final Block ROUGH_STAIRS = HSDecor.get("mikage_stone_stairs");
+        static final Block COBBLES = HSDecor.get("river_stones");
+        static final Block COBBLE_STAIRS = HSDecor.get("river_stone_stairs");
+        static final Block[] STREET = {PAVING, Blocks.STONE_BRICKS, PAVING, ROUGH, Blocks.STONE_BRICKS, PAVING, Blocks.POLISHED_ANDESITE};
+        static final Block[] ALLEY = {COBBLES, COBBLES, ROUGH, COBBLES, Blocks.MOSSY_COBBLESTONE, COBBLES};
+        static final Block[] WALL = {COBBLES, COBBLES, Blocks.COBBLESTONE, COBBLES, Blocks.MOSSY_COBBLESTONE, COBBLES, Blocks.STONE_BRICKS};
+    }
+
+    private TownPieces() {
+    }
+
+    /** Hand every piece of a planned town over, ground first, so that buildings and troughs stand on it. */
+    static void assemble(TownPlanner town, List<TownPlanner.Spring> springs, StructureTemplateManager templates, Consumer<StructurePiece> out) {
+        var grid = town.grid;
+        int max = TownGrid.SIZE - 1;
+        for (int x = grid.minX >> 4; x <= grid.minX + max >> 4; x++) {
+            for (int z = grid.minZ >> 4; z <= grid.minZ + max >> 4; z++) {
+                var ground = Ground.of(town, new ChunkPos(x, z));
+                if (ground != null) {
+                    out.accept(ground);
+                }
+            }
+        }
+        var placed = new ArrayList<>(town.lots());
+        placed.addAll(town.towers());
+        placed.addAll(town.props());
+        for (var lot : placed) {
+            out.accept(new Building(templates, lot, springs));
+        }
+        var chunks = new java.util.TreeMap<Long, List<TownPlanner.Trough>>();
+        for (var trough : town.troughs()) {
+            chunks.computeIfAbsent(ChunkPos.asLong(trough.pos()), key -> new ArrayList<>()).add(trough);
+        }
+        for (var troughs : chunks.values()) {
+            out.accept(new Flumes(troughs));
+        }
+    }
+
+    private static Block pick(Block[] mix, int x, int y, int z) {
+        return mix[(int) Math.floorMod(Mth.getSeed(x, y, z) >> 8, (long) mix.length)];
+    }
+
+    /** Neighbours settle their joints with this block when the chunk is finished. */
+    private static void join(WorldGenLevel level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, state, 2);
+        level.getChunk(pos).markPosForPostprocessing(pos);
+    }
+
+    private static boolean empty(BlockState state) {
+        return state.canBeReplaced() || state.is(BlockTags.LEAVES);
+    }
+
+    /** The finished ground of one chunk. */
+    static final class Ground extends StructurePiece {
+        private static final int RAIL = 32;
+
+        private final int minX;
+        private final int minZ;
+        private final int squareX;
+        private final int squareZ;
+        private final byte[] kind;
+        private final int[] low;
+        private final int[] high;
+        /** Steps: 1 to 4 for the side they climb to, 8 and 16 for an outer corner to the left or right, 32 for a railing. */
+        private final byte[] detail;
+
+        private Ground(BoundingBox box, int squareX, int squareZ, byte[] kind, int[] low, int[] high, byte[] detail) {
+            super(GROUND.get(), 0, box);
+            minX = box.minX();
+            minZ = box.minZ();
+            this.squareX = squareX;
+            this.squareZ = squareZ;
+            this.kind = kind;
+            this.low = low;
+            this.high = high;
+            this.detail = detail;
+        }
+
+        Ground(CompoundTag tag) {
+            super(GROUND.get(), tag);
+            minX = tag.getInt("x");
+            minZ = tag.getInt("z");
+            squareX = tag.getInt("square_x");
+            squareZ = tag.getInt("square_z");
+            kind = tag.getByteArray("kind");
+            low = tag.getIntArray("low");
+            high = tag.getIntArray("high");
+            detail = tag.getByteArray("detail");
+        }
+
+        @Override
+        protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+            tag.putInt("x", minX);
+            tag.putInt("z", minZ);
+            tag.putInt("square_x", squareX);
+            tag.putInt("square_z", squareZ);
+            tag.putByteArray("kind", kind);
+            tag.putIntArray("low", low);
+            tag.putIntArray("high", high);
+            tag.putByteArray("detail", detail);
+        }
+
+        static Ground of(TownPlanner town, ChunkPos chunk) {
+            var grid = town.grid;
+            byte[] kind = new byte[256];
+            int[] low = new int[256];
+            int[] high = new int[256];
+            byte[] detail = new byte[256];
+            int bottom = Integer.MAX_VALUE;
+            int top = Integer.MIN_VALUE;
+            for (int i = 0; i < 256; i++) {
+                int x = chunk.getMinBlockX() + (i >> 4);
+                int z = chunk.getMinBlockZ() + (i & 15);
+                if (!grid.inside(x, z, 0)) {
+                    continue;
+                }
+                int c = grid.at(x, z);
+                kind[i] = grid.kind[c];
+                low[i] = town.low(c);
+                high[i] = town.high(c);
+                if (grid.kind[c] == TownGrid.WILD) {
+                    continue;
+                }
+                int level = grid.surface(c);
+                bottom = Math.min(bottom, level - 8);
+                top = Math.max(top, level + 8);
+                if (grid.road(c)) {
+                    detail[i] = steps(grid, c);
+                }
+                if (town.rail(c)) {
+                    detail[i] |= RAIL;
+                }
+            }
+            if (bottom > top) {
+                return null;
+            }
+            return new Ground(new BoundingBox(chunk.getMinBlockX(), bottom, chunk.getMinBlockZ(), chunk.getMaxBlockX(), top, chunk.getMaxBlockZ()),
+                town.square().getX(), town.square().getZ(), kind, low, high, detail);
+        }
+
+        private static byte steps(TownGrid grid, int cell) {
+            int falls = 0;
+            for (int s = 0; s < 4; s++) {
+                int next = grid.next(cell, TownGrid.SIDES[s]);
+                if (next >= 0 && (grid.road(next) || grid.kind[next] == TownGrid.LOT) && grid.height[next] == grid.height[cell] - 1) {
+                    falls |= 1 << s;
+                }
+            }
+            for (int s = 0; s < 4; s++) {
+                if ((falls >> s & 1) != 0) {
+                    int climb = (s + 2) % 4;
+                    int right = (climb + 1) % 4;
+                    int left = (climb + 3) % 4;
+                    return (byte) (climb + 1 + ((falls >> right & 1) != 0 ? 8 : (falls >> left & 1) != 0 ? 16 : 0));
+                }
+            }
+            return 0;
+        }
+
+        @Override
+        public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator, RandomSource random, BoundingBox box,
+                ChunkPos chunk, BlockPos pivot) {
+            for (int i = 0; i < 256; i++) {
+                int x = minX + (i >> 4);
+                int z = minZ + (i & 15);
+                if (kind[i] == TownGrid.WILD || x < box.minX() || x > box.maxX() || z < box.minZ() || z > box.maxZ()) {
+                    continue;
+                }
+                int solid = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+                int natural = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+                var pos = new BlockPos.MutableBlockPos();
+                var skin = level.getBlockState(pos.set(x, solid, z));
+                if (!skin.is(BlockTags.DIRT) && !skin.is(BlockTags.SAND) && !skin.is(BlockTags.TERRACOTTA) && !skin.is(Blocks.SNOW_BLOCK)) {
+                    skin = Blocks.GRASS_BLOCK.defaultBlockState();
+                }
+                if (kind[i] == TownGrid.BLEND) {
+                    blend(level, pos, x, z, low[i], high[i], solid, natural, skin);
+                } else {
+                    build(level, pos, x, z, i, solid, natural, skin);
+                }
+            }
+        }
+
+        private static void clear(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int from, int natural) {
+            int to = Math.max(natural, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)) + 1;
+            for (int y = from; y <= to; y++) {
+                if (!level.getBlockState(pos.set(x, y, z)).isAir()) {
+                    level.setBlock(pos, AIR, 2);
+                }
+            }
+        }
+
+        private static void blend(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int low, int high, int solid, int natural, BlockState skin) {
+            if (solid > high) {
+                clear(level, pos, x, z, high + 1, natural);
+                level.setBlock(pos.set(x, high, z), skin, 2);
+                if (skin.is(BlockTags.DIRT)) {
+                    level.setBlock(pos.set(x, high - 1, z), Blocks.DIRT.defaultBlockState(), 2);
+                }
+            } else if (solid < low && (natural == solid || low > natural)) {
+                clear(level, pos, x, z, low + 1, natural);
+                for (int y = solid + 1; y <= low; y++) {
+                    boolean earth = low - solid <= 2;
+                    var state = earth ? y == low ? skin : Blocks.DIRT.defaultBlockState() : pick(Stones.WALL, x, y, z).defaultBlockState();
+                    level.setBlock(pos.set(x, y, z), state, 2);
+                }
+                if (low - solid <= 2 && skin.is(BlockTags.DIRT)) {
+                    level.setBlock(pos.set(x, solid, z), Blocks.DIRT.defaultBlockState(), 2);
+                }
+            } else {
+                // The ground is left as it is, without the trees a neighbouring chunk has already grown over it.
+                clear(level, pos, x, z, natural + 1, natural);
+            }
+        }
+
+        private void build(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int i, int solid, int natural, BlockState skin) {
+            int h = low[i];
+            clear(level, pos, x, z, h + 1, natural);
+            byte use = kind[i];
+            boolean street = use >= TownGrid.SHOULDER && use <= TownGrid.MAIN;
+            boolean bridge = street && h - solid >= 5;
+            if (bridge) {
+                // A deck on beams, with a pier under its edges now and then.
+                var deck = use == TownGrid.SHOULDER ? Blocks.STRIPPED_MANGROVE_LOG : Blocks.DARK_OAK_PLANKS;
+                level.setBlock(pos.set(x, h, z), deck.defaultBlockState(), 2);
+                level.setBlock(pos.set(x, h - 1, z), Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
+                if (use == TownGrid.SHOULDER && Math.floorMod(x + 2 * z, 5) == 0) {
+                    for (int y = h - 2; y > solid; y--) {
+                        level.setBlock(pos.set(x, y, z), Blocks.STRIPPED_MANGROVE_LOG.defaultBlockState(), 2);
+                    }
+                }
+            } else {
+                for (int y = h - 1, gap = 0; y > solid || gap < 8 && y > level.getMinBuildHeight() && empty(level.getBlockState(pos.set(x, y, z))); y--) {
+                    gap = y > solid ? 0 : gap + 1;
+                    level.setBlock(pos.set(x, y, z), pick(Stones.WALL, x, y, z).defaultBlockState(), 2);
+                }
+                level.setBlock(pos.set(x, h, z), surface(use, x, h, z, skin), 2);
+            }
+            int climb = detail[i] & 7;
+            if (climb > 0) {
+                var stair = bridge ? Blocks.DARK_OAK_STAIRS : use == TownGrid.LANE ? Stones.COBBLE_STAIRS
+                    : use == TownGrid.APPROACH ? Stones.PAVING_STAIRS : Stones.ROUGH_STAIRS;
+                var shape = (detail[i] & 8) != 0 ? StairsShape.OUTER_LEFT : (detail[i] & 16) != 0 ? StairsShape.OUTER_RIGHT : StairsShape.STRAIGHT;
+                level.setBlock(pos.set(x, h, z), stair.defaultBlockState().setValue(StairBlock.FACING, TownGrid.SIDES[climb - 1])
+                    .setValue(StairBlock.SHAPE, shape), 2);
+            }
+            if ((detail[i] & RAIL) != 0 && h - solid >= 2) {
+                join(level, pos.set(x, h + 1, z), (bridge ? Blocks.MANGROVE_FENCE : Blocks.DARK_OAK_FENCE).defaultBlockState());
+            }
+        }
+
+        private BlockState surface(byte use, int x, int y, int z, BlockState skin) {
+            return switch (use) {
+                case TownGrid.PLAZA -> {
+                    // Rings of light and dark stone round the tree.
+                    int ring = (int) Math.round(Math.hypot(x - squareX, z - squareZ));
+                    yield (ring == 12 || ring == 6 ? Stones.COBBLES : ring == 9 ? Blocks.POLISHED_DIORITE : ring < 3 ? Blocks.MOSS_BLOCK
+                        : pick(Stones.STREET, x, y, z)).defaultBlockState();
+                }
+                case TownGrid.MAIN -> pick(Stones.STREET, x, y, z).defaultBlockState();
+                case TownGrid.LANE -> pick(Stones.ALLEY, x, y, z).defaultBlockState();
+                case TownGrid.APPROACH -> Stones.PAVING.defaultBlockState();
+                case TownGrid.SHOULDER -> Math.floorMod(Mth.getSeed(x, y, z) >> 8, 5L) < 3 ? Blocks.MOSS_BLOCK.defaultBlockState()
+                    : pick(Stones.ALLEY, x, y, z).defaultBlockState();
+                default -> skin.is(BlockTags.DIRT) ? Blocks.MOSS_BLOCK.defaultBlockState() : skin;
+            };
+        }
+
+        /** Report the cells above what was built, where nothing may grow later. */
+        /** Streets and plots stay open to the sky, and the slopes round them free of trees that would hide the houses. */
+        void openAir(WorldGenLevel level, BoundingBox clip, java.util.function.BiConsumer<BlockPos, Integer> column) {
+            for (int i = 0; i < 256; i++) {
+                int x = minX + (i >> 4);
+                int z = minZ + (i & 15);
+                if (kind[i] == TownGrid.WILD || x < clip.minX() || x > clip.maxX() || z < clip.minZ() || z > clip.maxZ()) {
+                    continue;
+                }
+                int from = kind[i] == TownGrid.BLEND ? level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) : low[i] + 1;
+                column.accept(new BlockPos(x, from, z), 40);
+            }
+        }
+    }
+
+    /** One template, with the springs of its baths. A spring tower also gets legs down to the ground. */
+    static final class Building extends TemplateStructurePiece {
+        private final CompoundTag line;
+
+        private Building(StructureTemplateManager templates, TownPlanner.Lot lot, List<TownPlanner.Spring> springs) {
+            this(templates, lot, line(lot, springs));
+        }
+
+        private Building(StructureTemplateManager templates, TownPlanner.Lot lot, CompoundTag line) {
+            super(BUILDING.get(), 0, templates, lot.building().template(), lot.building().template().toString(), settings(lot.rotation(), line), lot.origin());
+            this.line = line;
+        }
+
+        Building(StructureTemplateManager templates, CompoundTag tag) {
+            super(BUILDING.get(), tag, templates, name -> settings(Rotation.valueOf(tag.getString("rotation")), tag.getCompound("line")));
+            line = tag.getCompound("line");
+        }
+
+        private static CompoundTag line(TownPlanner.Lot lot, List<TownPlanner.Spring> springs) {
+            var tag = new CompoundTag();
+            long[] chunks = new long[3];
+            for (int i = 0; i < 3; i++) {
+                chunks[i] = springs.get(lot.springs()[i] % springs.size()).chunk();
+            }
+            tag.putLongArray("springs", chunks);
+            tag.putIntArray("numbers", java.util.Arrays.stream(lot.springs()).map(n -> n % springs.size()).toArray());
+            tag.putInt("heated", lot.heated());
+            return tag;
+        }
+
+        private static StructurePlaceSettings settings(Rotation rotation, CompoundTag line) {
+            return new StructurePlaceSettings().setRotation(rotation).addProcessor(new TownLine(
+                java.util.Arrays.stream(line.getLongArray("springs")).boxed().toList(),
+                java.util.Arrays.stream(line.getIntArray("numbers")).boxed().toList(), line.getInt("heated")));
+        }
+
+        @Override
+        protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+            super.addAdditionalSaveData(context, tag);
+            tag.putString("rotation", placeSettings.getRotation().name());
+            tag.put("line", line);
+        }
+
+        @Override
+        protected void handleDataMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random, BoundingBox box) {
+        }
+
+        TownBuilding building() {
+            var path = net.minecraft.resources.ResourceLocation.parse(templateName).getPath();
+            return TownBuilding.valueOf(path.substring(path.indexOf('/') + 1).toUpperCase(Locale.ROOT));
+        }
+
+        private BlockPos cell(int x, int y, int z) {
+            return templatePosition.offset(new BlockPos(x, y, z).rotate(placeSettings.getRotation()));
+        }
+
+        @Override
+        public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator, RandomSource random, BoundingBox box,
+                ChunkPos chunk, BlockPos pivot) {
+            // Settings of its own for every chunk, so that chunks made at the same time cannot disturb each other's bounds.
+            template.placeInWorld(level, templatePosition, pivot, settings(placeSettings.getRotation(), line).setBoundingBox(box), random, 2);
+            if (building() != TownBuilding.SPRING_TOWER) {
+                return;
+            }
+            for (int x : new int[]{1, 7}) {
+                for (int z : new int[]{1, 7}) {
+                    leg(level, box, cell(x, 0, z), Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
+                }
+            }
+            // The rising pipe below the vent, and a ladder to the hatch.
+            leg(level, box, cell(4, 0, 7), Blocks.WAXED_EXPOSED_COPPER.defaultBlockState());
+            leg(level, box, cell(2, 0, 7), Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
+            var ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, placeSettings.getRotation().rotate(Direction.SOUTH));
+            leg(level, box, cell(2, 0, 8), ladder);
+        }
+
+        private static void leg(WorldGenLevel level, BoundingBox box, BlockPos from, BlockState state) {
+            if (from.getX() < box.minX() || from.getX() > box.maxX() || from.getZ() < box.minZ() || from.getZ() > box.maxZ()) {
+                return;
+            }
+            var pos = from.mutable();
+            for (int i = 0; i < 48 && empty(level.getBlockState(pos)); i++) {
+                level.setBlock(pos, state, 2);
+                pos.move(Direction.DOWN);
+            }
+        }
+    }
+
+    /** The troughs of one chunk with their trestles. */
+    static final class Flumes extends StructurePiece {
+        private final List<TownPlanner.Trough> troughs;
+
+        private Flumes(List<TownPlanner.Trough> troughs) {
+            super(FLUMES.get(), 0, BoundingBox.encapsulatingPositions(troughs.stream().map(TownPlanner.Trough::pos).toList()).orElseThrow());
+            this.troughs = troughs;
+        }
+
+        Flumes(CompoundTag tag) {
+            super(FLUMES.get(), tag);
+            troughs = new ArrayList<>();
+            for (var entry : tag.getList("troughs", Tag.TAG_COMPOUND)) {
+                var t = (CompoundTag) entry;
+                troughs.add(new TownPlanner.Trough(BlockPos.of(t.getLong("pos")), Direction.from2DDataValue(t.getByte("facing")),
+                    Direction.from2DDataValue(t.getByte("from")), t.getBoolean("slope"), t.getByte("ports"), t.getByte("outputs"),
+                    t.getBoolean("covered"), t.getBoolean("post"), t.getBoolean("beam"), t.getInt("line")));
+            }
+        }
+
+        @Override
+        protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+            var list = new ListTag();
+            for (var trough : troughs) {
+                var t = new CompoundTag();
+                t.putLong("pos", trough.pos().asLong());
+                t.putByte("facing", (byte) trough.facing().get2DDataValue());
+                t.putByte("from", (byte) trough.from().get2DDataValue());
+                t.putBoolean("slope", trough.slope());
+                t.putByte("ports", (byte) trough.ports());
+                t.putByte("outputs", (byte) trough.outputs());
+                t.putBoolean("covered", trough.covered());
+                t.putBoolean("post", trough.post());
+                t.putBoolean("beam", trough.beam());
+                t.putInt("line", trough.line());
+                list.add(t);
+            }
+            tag.put("troughs", list);
+        }
+
+        @Override
+        public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator, RandomSource random, BoundingBox box,
+                ChunkPos chunk, BlockPos pivot) {
+            for (var trough : troughs) {
+                if (box.isInside(trough.pos())) {
+                    place(level, trough);
+                }
+            }
+        }
+
+        private static void place(WorldGenLevel level, TownPlanner.Trough trough) {
+            var pos = trough.pos();
+            var state = trough.slope() ? HSBlocks.SLOPED_FLUMES.get(FlumeWood.SPRUCE).get().defaultBlockState() : HSBlocks.FLUMES.get(FlumeWood.SPRUCE).get().defaultBlockState();
+            join(level, pos, ChannelBlock.laid(state, trough.facing(), trough.from(), trough.outputs()));
+            var tag = new CompoundTag();
+            tag.putInt("ManualPorts", trough.ports());
+            tag.putBoolean("Covered", trough.covered());
+            var entity = level.getBlockEntity(pos);
+            if (entity != null) {
+                entity.loadWithComponents(tag, level.registryAccess());
+            }
+            if (!level.getBlockState(pos.above()).isAir()) {
+                level.setBlock(pos.above(), AIR, 2);
+            }
+            if (trough.beam()) {
+                level.setBlock(pos.below(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()
+                    .setValue(RotatedPillarBlock.AXIS, trough.facing().getAxis()), 2);
+            } else if (trough.post()) {
+                int height = 0;
+                while (height < 40 && empty(level.getBlockState(pos.below(height + 1)))) {
+                    height++;
+                }
+                for (int i = 1; i <= height; i++) {
+                    var part = height == 1 ? FlumeSupportBlock.Part.SINGLE : i == 1 ? FlumeSupportBlock.Part.TOP
+                        : i == height ? FlumeSupportBlock.Part.BASE : FlumeSupportBlock.Part.MIDDLE;
+                    level.setBlock(pos.below(i), HSBlocks.FLUME_SUPPORT.get().defaultBlockState().setValue(FlumeSupportBlock.PART, part)
+                        .setValue(FlumeSupportBlock.AXIS, trough.facing().getAxis()), 2);
+                }
+            }
+        }
+
+        void openAir(BoundingBox clip, java.util.function.BiConsumer<BlockPos, Integer> column) {
+            for (var trough : troughs) {
+                if (clip.isInside(trough.pos())) {
+                    column.accept(trough.pos().above(), 3);
+                }
+            }
+        }
+    }
+}

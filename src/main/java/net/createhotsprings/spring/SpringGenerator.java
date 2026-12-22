@@ -145,6 +145,36 @@ public final class SpringGenerator {
         return new SpringSource(data, 9, true, SpringRegion.HELL_VALLEY, type, false);
     }
 
+    private static final long CAVE_SALT = 0x4CA7_E5EA_60D1L;
+
+    /**
+     * The spring a vent inside a cave draws, from the seed and the vent's chunk alone. It is separate from the spring a wellhead at the surface
+     * would find under the same chunk, so caves change nothing about the other springs of a seed.
+     */
+    public static SpringSource caveSource(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, Settings settings) {
+        var limits = settings.region(region);
+        var always = Map.of(region, new RegionSettings(1, limits.minCelsius(), limits.maxCelsius(), 0, 1));
+        return generate(seed ^ CAVE_SALT ^ region.ordinal(), dimension, chunk, region, 0.5,
+            new Settings(1, settings.artesianShare(), always, settings.coldMinCelsius(), settings.coldMaxCelsius())).orElseThrow();
+    }
+
+    /**
+     * Whether a chunk is searched for a cave: its roll must beat those of every chunk within {@code spacing}, which keeps searches, and so the
+     * springs they find, apart without looking at any neighbour's terrain. The region's chance then thins them out.
+     */
+    public static boolean caveCandidate(long seed, ChunkPos chunk, SpringRegion region, int spacing, Settings settings) {
+        long salted = seed ^ CAVE_SALT * (spacing + 1) ^ region.ordinal();
+        long roll = hash(salted, chunk);
+        for (int dx = -spacing; dx <= spacing; dx++) {
+            for (int dz = -spacing; dz <= spacing; dz++) {
+                if ((dx != 0 || dz != 0) && hash(salted, new ChunkPos(chunk.x + dx, chunk.z + dz)) >= roll) {
+                    return false;
+                }
+            }
+        }
+        return unit(hash(salted ^ CHANCE_SALT, chunk)) < settings.region(region).chance() * settings.chanceMultiplier();
+    }
+
     public static Optional<SpringSource> generate(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,
         Settings settings) {
         var regionSettings = settings.region(region);

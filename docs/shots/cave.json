@@ -1,0 +1,85 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "setup": [
+    "tp @p 77 -31 -184"
+  ],
+  "setupWait": 300,
+  "shots": [
+    {
+      "name": "cave-pool",
+      "caveCamera": {
+        "columns": 30,
+        "low": 2,
+        "high": 5
+      },
+      "commandWait": 160,
+      "wait": 130,
+      "output": "docs/images/cave-pool.png",
+      "width": 800
+    },
+    {
+      "name": "go",
+      "commands": [
+        "tp @p -224 -38 -105"
+      ],
+      "commandWait": 240,
+      "wait": 2
+    },
+    {
+      "name": "cave-lake-far",
+      "caveCamera": {
+        "columns": 300,
+        "low": 3,
+        "high": 8
+      },
+      "commandWait": 160,
+      "wait": 130,
+      "width": 800
+    },
+    {
+      "name": "go2",
+      "commands": [
+        "tp @p 178 -38 83"
+      ],
+      "commandWait": 240,
+      "wait": 2
+    },
+    {
+      "name": "cave-lake",
+      "caveCamera": {
+        "columns": 300,
+        "low": 3,
+        "high": 8
+      },
+      "commandWait": 160,
+      "wait": 130,
+      "output": "docs/images/cave-lake.png",
+      "width": 800
+    },
+    {
+      "name": "ponder-cave-spring",
+      "ponder": {
+        "id": "create_hot_springs:steam_vent",
+        "time": 665
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-cave-spring.png",
+      "width": 800
+    },
+    {
+      "name": "ponder-cave-spring-drip",
+      "ponder": {
+        "id": "create_hot_springs:dripping_sinter",
+        "time": 300
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-cave-spring-drip.png",
+      "width": 800
+    }
+  ]
+}

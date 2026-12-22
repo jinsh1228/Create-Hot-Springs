@@ -68,7 +68,8 @@ public final class FlowScenes {
         var parts = new FlumeSupportBlock.Part[] {FlumeSupportBlock.Part.BASE, FlumeSupportBlock.Part.MIDDLE, FlumeSupportBlock.Part.TOP};
         for (int y = 1; y <= 3; y++) {
             var pos = new BlockPos(5, y, 4);
-            scene.world().setBlock(pos, HSBlocks.FLUME_SUPPORT.get().defaultBlockState().setValue(FlumeSupportBlock.PART, parts[y - 1]), false);
+            scene.world().setBlock(pos, HSBlocks.FLUME_SUPPORT.get().defaultBlockState().setValue(FlumeSupportBlock.PART, parts[y - 1])
+                .setValue(FlumeSupportBlock.AXIS, Direction.Axis.X), false);
             scene.world().showSection(util.select().position(pos), Direction.UP);
             scene.idle(6);
         }

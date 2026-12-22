@@ -26,6 +26,17 @@ public final class BathWaterColor {
 
     private BathWaterColor() { }
 
+    /** The same water in a blue grotto, where the light comes up through it. It belongs to the place, so water drawn off loses it. */
+    public static int grotto(int colour) {
+        if (colour == MURKY || colour == ROTTEN) {
+            return colour;
+        }
+        int red = ((colour >> 16 & 255) + 2 * 0x2C) / 3;
+        int green = ((colour >> 8 & 255) + 2 * 0xA6) / 3;
+        int blue = ((colour & 255) + 2 * 0xF4) / 3;
+        return Math.max(colour >>> 24, 0xA8) << 24 | red << 16 | green << 8 | blue;
+    }
+
     public static int of(BathWater water) {
         return of(water.analysis().orElse(null), water.quality());
     }
