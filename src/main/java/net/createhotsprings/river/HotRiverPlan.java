@@ -36,8 +36,6 @@ public final class HotRiverPlan {
     private static final int BANK = 8;
     /** Rock is laid at most this far under a bed that crosses a cave or a ravine. */
     static final int MAX_FOOTING = 8;
-    /** Where the river is meant to have cooled to a comfortable bath, as a share of its course. */
-    private static final double COMFORTABLE_SHARE = 0.6;
     private static final double COMFORTABLE_KELVIN = 313.15;
     /** Warm ground water keeps the lower course from cooling all the way to the air (33 °C). */
     private static final double LEAST_KELVIN = 306.15;
@@ -756,6 +754,14 @@ public final class HotRiverPlan {
     }
 
     /** Later courses run into earlier ones, so the tributaries are finished before the river that takes them in. */
+    /**
+     * Where a river is meant to have cooled to 40 °C, as a share of its course: a brook well before its mouth, the mass of water from a lake
+     * only at the mouth, so that the last stretch of either is a bath.
+     */
+    private static double comfortableShare(int flow) {
+        return Math.min(1, 0.7 + 0.01 * flow);
+    }
+
     private void cool() {
         for (int c = courses.size() - 1; c >= 0; c--) {
             var course = courses.get(c);
@@ -767,7 +773,11 @@ public final class HotRiverPlan {
             double ambient = Math.min(course.head.kelvin() - 8, Math.max(LEAST_KELVIN, (air.applyAsDouble(Mth.floor(course.xs[0]), Mth.floor(course.zs[0]))
                 + air.applyAsDouble(Mth.floor(course.xs[count - 1]), Mth.floor(course.zs[count - 1]))) / 2));
             double aim = Math.max(ambient + 3, Math.min(COMFORTABLE_KELVIN, course.head.kelvin() - 4));
-            double fade = Math.clamp(COMFORTABLE_SHARE * far / Math.log((course.head.kelvin() - ambient) / (aim - ambient)), 25, 1400);
+            double fade = Math.clamp(comfortableShare(course.head.flow()) * far / Math.log((course.head.kelvin() - ambient) / (aim - ambient)), 25, 1400);
+            if (course.joins >= 0) {
+                // It need not be a bath by the time it runs into another river, however short it is.
+                fade = Math.max(fade, 100 + 10 * course.head.flow());
+            }
             course.reach = new int[count];
             course.kelvin = new double[count];
             var water = course.head.water();
@@ -793,6 +803,8 @@ public final class HotRiverPlan {
                         mix.add(incoming(tributary.endWater, tributary.endKelvin), tributary.endFlow * 1000, Integer.MAX_VALUE);
                         kelvin = mix.kelvin();
                         water = mix.analysis().orElse(water);
+                        // The more water, the slower it cools.
+                        fade *= Math.sqrt((flow + tributary.endFlow) / (double) flow);
                         flow += tributary.endFlow;
                         widen(course, i, flow);
                     }

@@ -241,8 +241,25 @@ public class HotRiverGameTests {
             }
         }
         h.assertTrue(alone.reaches().get(river.reaches().getFirst()).kelvin() > 338, "Scalding at the lake");
-        h.assertTrue(before > 306 && before < 312, "Lukewarm at the mouth, not cold: " + before);
+        h.assertTrue(before > 311.15 && before < 315.15, "Still a bath at the mouth: " + before);
+        double halfway = alone.reaches().get(river.reaches().get(river.course().size() / 2)).kelvin();
+        h.assertTrue(halfway > 318, "So much water is still hot halfway: " + halfway);
         h.assertTrue(comfortable >= 15, "A stretch to bathe in: " + comfortable);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theMoreWaterARiverCarriesTheSlowerItCools(GameTestHelper h) {
+        var lake = lakeHead(h);
+        double before = 0;
+        for (int flow : new int[] { 5, 15, HotRiverPlan.LAKE_FLOW }) {
+            var head = new HotRiverPlan.Head(lake.centre(), lake.lake(), lake.water(), lake.kelvin(), flow, lake.region());
+            var plan = HotRiverPlan.survey(4242, 0, 0, SIZE, HotRiverGameTests::ground, SEA_LEVEL, (x, z) -> 273.15, List.of(LAKE), List.of(head));
+            var river = plan.rivers().getFirst();
+            double kelvin = plan.reaches().get(river.reaches().get(river.course().size() * 2 / 3)).kelvin();
+            h.assertTrue(kelvin > before + 0.5, "Hotter with a flow of " + flow + ": " + kelvin + " after " + before);
+            before = kelvin;
+        }
         h.succeed();
     }
 
@@ -258,6 +275,9 @@ public class HotRiverGameTests {
         h.assertTrue(!SpringClassification.of(above.water()).types().contains(SpringType.IRON) && types.contains(SpringType.IRON)
             && types.contains(SpringType.SULFUR), "Sulfur water takes up the iron: " + types);
         h.assertTrue(below.flow() == above.flow() + 10, "And their flows add up");
+        var tributary = plan.rivers().get(1);
+        double arrives = plan.reaches().get(tributary.reaches().getLast()).kelvin();
+        h.assertTrue(arrives > 316 && arrives < ironHead(h).kelvin(), "A tributary arrives hot, however short: " + arrives);
         var iron = Constituent.FERROUS;
         BathGameTests.near(h, below.water().amount(iron), ironHead(h).water().amount(iron) * 10 / (HotRiverPlan.LAKE_FLOW + 10), 0.02,
             "Mixed by the amount of water");
