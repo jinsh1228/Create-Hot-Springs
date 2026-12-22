@@ -1,4 +1,5 @@
 {
+  "subtitles.create_hot_springs.bath_drain": "排水口に湯が吸い込まれる",
   "block.create_hot_springs.shower": "シャワー",
   "effect.create_hot_springs.muddy": "泥まみれ",
   "create_hot_springs.ponder.mud_bath.header": "泥湯とシャワー",
@@ -685,6 +686,9 @@
   "subtitles.create_hot_springs.shower_jet": "打たせ湯が降り注ぐ",
   "subtitles.create_hot_springs.water_drip": "湯が滴る",
   "subtitles.create_hot_springs.vibra": "バイブラが泡立つ",
+  "subtitles.create_hot_springs.overflow": "湯が縁から溢れる",
+  "subtitles.create_hot_springs.spill_impact": "湯が落ちて飛び散る",
+  "subtitles.create_hot_springs.outlet": "吐水口から湯が流れる",
   "item.create_hot_springs.bottled_milk": "瓶入り牛乳",
   "effect.create_hot_springs.happiness": "幸せ",
   "create_hot_springs.ponder.bottled_milk.header": "湯上がりの瓶入り牛乳",

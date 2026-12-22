@@ -1,4 +1,5 @@
 {
+  "subtitles.create_hot_springs.bath_drain": "Water gurgles down the drain",
   "block.create_hot_springs.shower": "Shower",
   "effect.create_hot_springs.muddy": "Muddy",
   "create_hot_springs.ponder.mud_bath.header": "Mud baths and showers",
@@ -685,6 +686,9 @@
   "subtitles.create_hot_springs.shower_jet": "Shower jet splashes",
   "subtitles.create_hot_springs.water_drip": "Water drips",
   "subtitles.create_hot_springs.vibra": "Bubble jet burbles",
+  "subtitles.create_hot_springs.overflow": "Water flows over the rim",
+  "subtitles.create_hot_springs.spill_impact": "Overflowing water splashes",
+  "subtitles.create_hot_springs.outlet": "Water flows from a spout",
   "item.create_hot_springs.bottled_milk": "Bottled Milk",
   "effect.create_hot_springs.happiness": "Happiness",
   "create_hot_springs.ponder.bottled_milk.header": "Bottled Milk after a bath",

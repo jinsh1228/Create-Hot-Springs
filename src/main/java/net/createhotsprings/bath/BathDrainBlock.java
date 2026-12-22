@@ -37,13 +37,32 @@ public class BathDrainBlock extends Block implements EntityBlock {
     }
 
     @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int event, int amount) {
+        if (event == 1 && level.getBlockEntity(pos) instanceof BathDrainBlockEntity drain) {
+            if (level.isClientSide) {
+                drain.beginDrainSound(level.getGameTime(), amount);
+            }
+            return true;
+        }
+        return super.triggerEvent(state, level, pos, event, amount);
+    }
+
+    @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != HSBlockEntities.BATH_DRAIN.get()) {
+        if (type != HSBlockEntities.BATH_DRAIN.get()) {
             return null;
         }
         return (world, pos, block, entity) -> {
-            if (world.getGameTime() % 10 == 0 && entity instanceof BathDrainBlockEntity drain) {
+            if (!(entity instanceof BathDrainBlockEntity drain)) {
+                return;
+            }
+            if (world.isClientSide) {
+                if (world.getGameTime() % 4 == 0) {
+                    drain.drainSound(world);
+                }
+            } else if (world.getGameTime() % 10 == 0) {
                 drain.gravityFlow();
+                drain.flushIntake(world);
             }
         };
     }

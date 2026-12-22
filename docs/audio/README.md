@@ -1,5 +1,9 @@
 # 温泉の水音
 
+[溢れる湯・着地のしぶき・吐水口・排水口を聴く（MP3・27秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills.mp3)
+
+各6秒、間に1秒の無音があります。冒頭は縁を越える湯、7秒から着地のしぶき、14秒から吐水口、21秒から排水口です。
+
 [新しい水滴4種を聴く（MP3・4秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drips.mp3)
 
 [水音を試聴する（MP3・29秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water.mp3)
@@ -17,9 +21,12 @@
 ## 音が変わる条件
 
 - 湯どいでは5 tick分の通過量を1 tick当たりに直し、少量・中量・大流量の3音を滑らかに混ぜます。傾斜があると勢いのある音が強まり、ふたがあると控えめになります。
-- 滝は分岐数に応じた流量と落差、打たせ湯は注ぎ口を通った流量と落差で着水音が変わります。溢れた湯にも小さな落水音が付きます。2 mB/tick以下の落水では滴る音が不規則に混ざります。
+- 滝は分岐数に応じた流量と落差、打たせ湯は注ぎ口を通った流量と落差で着水音が変わります。2 mB/tick以下の落水では滴る音が不規則に混ざります。
+- 浴槽や湯どいから溢れる湯は、縁を流れる音と下の床で弾ける音が別々に鳴ります。流量を縁の箇所数で分けて音量に反映し、落差が大きいほど低く強い着地音になります。段差がほぼない床には着地音が付きません。
+- 辺用・角用の吐水口は注ぎ口と着水点の両方で鳴ります。流量が増すと注ぎ口の音が強く、少し高くなります。
+- 排水口は浴槽から実際に取り込んだ湯量を10 tickごとに集計します。排水とオーバーフローの両方が対象で、一度取り込んだ湯をポンプで引き出しても音は重複しません。
 - バイブラは湯に浸かった運転中の噴出口で泡の音が鳴ります。
-- 音量設定は「ブロック」です。16マス以内で音の種類ごとに聞こえやすい位置を4 tickごとに選び、音量を徐々に変えます。同じ録音を重ねず、連続音は合計6本までです。
+- 音量設定は「ブロック」です。16マス以内で音の種類ごとに聞こえやすい位置を4 tickごとに選び、音量を徐々に変えます。同じ録音を重ねず、連続音は合計10本までです。
 
 ## Sound Physics Remastered
 
@@ -28,6 +35,8 @@
 連続音を再生中も移動や壁の変化に合わせて再計算するには、Sound Physics Remasteredの設定で `update_moving_sounds=true` を指定します。NeoForge 1.21.1版1.5.5では初期値はfalse、更新間隔は5 tickです。設定ファイルは `config/sound_physics_remastered/soundphysics.properties` です。
 
 ## 音源と利用条件
+
+溢れる湯、着地、吐水口、排水口の4種は、帯域ごとの水流音、しぶき、気泡を合成したオリジナル音源です。録音素材は使用していません。`python3 -B tools/generate_spill_sounds.py` で4種のOGGと `spills.mp3` を再生成し、音量とループのつなぎ目を検査できます。
 
 [Stream Sounds](https://opengameart.org/content/stream-sounds) by kurt（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。録音から使う部分を選び、モノラル化、サンプルレート変換、帯域調整、ループ加工を行い、しぶき・泡などの合成音を重ねています。加工した連続音と試聴音源は同じCC BY 3.0で配布します。水滴4種はIndependent.nuの [Dripping Water Loop](https://opengameart.org/content/dripping-water-loop)（CC0）から別々の滴りを切り出し、低い環境音と音量を調整しました。[各ファイルの対応と原音](../../src/main/resources/WATER-SOUNDS.txt)
 

@@ -1,4 +1,5 @@
 {
+  "bath_drain": { "subtitle": "subtitles.create_hot_springs.bath_drain", "sounds": ["create_hot_springs:bath_drain"] },
   "running_water": {
     "subtitle": "subtitles.create_hot_springs.running_water",
     "sounds": [
@@ -42,6 +43,24 @@
     "subtitle": "subtitles.create_hot_springs.vibra",
     "sounds": [
       "create_hot_springs:vibra"
+    ]
+  },
+  "overflow": {
+    "subtitle": "subtitles.create_hot_springs.overflow",
+    "sounds": [
+      "create_hot_springs:overflow"
+    ]
+  },
+  "spill_impact": {
+    "subtitle": "subtitles.create_hot_springs.spill_impact",
+    "sounds": [
+      "create_hot_springs:spill_impact"
+    ]
+  },
+  "outlet": {
+    "subtitle": "subtitles.create_hot_springs.outlet",
+    "sounds": [
+      "create_hot_springs:outlet"
     ]
   }
 }

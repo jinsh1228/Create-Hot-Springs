@@ -22,7 +22,8 @@ public final class ChannelEffects {
 
     public enum WaterSound {
         TRICKLE("trickle"), STREAM("running_water"), RUSH("torrent"),
-        FALL("falling_water"), SHOWER("shower_jet"), BUBBLES("vibra");
+        FALL("falling_water"), SHOWER("shower_jet"), BUBBLES("vibra"),
+        OVERFLOW("overflow"), SPILL_IMPACT("spill_impact"), OUTLET("outlet"), DRAIN("bath_drain");
 
         public final Supplier<SoundEvent> event;
 
@@ -56,7 +57,18 @@ public final class ChannelEffects {
     public static java.util.function.ToDoubleFunction<BlockPos> distanceSquared = pos -> 0;
     private ChannelEffects() { }
 
-    /** Cold air condenses more of the vapour into visible droplets. */
+    /** Use the same lip and landing as the rendered spray. A film on a flush floor has no impact. */
+    private static void spillSound(Level level, BlockPos wall, net.minecraft.core.Direction side,
+            double rim, float drop, double x, double z, float rate) {
+        var lip = new Vec3(wall.getX() + .5 + side.getStepX() * .48, rim,
+            wall.getZ() + .5 + side.getStepZ() * .48);
+        audio.emit(level, lip, WaterSound.OVERFLOW, rate, 0);
+        // 24 is the spill ray's no-floor sentinel.
+        if (drop > .09f && drop < 24) {
+            audio.emit(level, new Vec3(x, rim - drop + .05, z), WaterSound.SPILL_IMPACT, rate, drop);
+        }
+    }
+
     /** Droplets thrown off the wall of a brimful bath, and a splash where each sheet of surplus water lands. */
     public static void bathSpill(net.minecraft.world.level.Level level, net.createhotsprings.bath.BathSpoutBlockEntity bath) {
         int spill = bath.spillRate();
@@ -65,7 +77,9 @@ public final class ChannelEffects {
         }
         var rng = level.random;
         double rim = bath.rimY() + .05;
-        for (var edge : bath.spillEdges()) {
+        var edges = bath.spillEdges();
+        float rate = spill / (float) ChannelEntity.INTERVAL / Math.max(1, edges.size());
+        for (var edge : edges) {
             var toward = edge.side();
             var along = toward.getClockWise();
             var wall = edge.wall();
@@ -83,6 +97,9 @@ public final class ChannelEffects {
             }
             double gx = wall.getX() + .5 + toward.getStepX() * (.5 + reach);
             double gz = wall.getZ() + .5 + toward.getStepZ() * (.5 + reach);
+            if (level.getGameTime() % 4 == 0) {
+                spillSound(level, wall, toward, rim, drop, gx, gz, rate);
+            }
             // Spreading over a floor close below, it only ripples and foams at the edge; the big splashes are for a real fall.
             float calm = 1 - Math.min(1, drop / 1.5f);
             for (int i = 0; i < (int) ((2 + Math.min(4, spill / 10)) * (1 - .8f * calm)); i++) {
@@ -191,8 +208,18 @@ public final class ChannelEffects {
             mist(level, BlockPos.containing(cx, surface, cz), surface, nozzle.kelvin(), .18, rng);
         }
         if (now % 4 == 0) {
-            audio.emit(level, new Vec3(cx, surface + .04, cz), WaterSound.SHOWER,
-                nozzle.flow() / (float) NozzleEntity.INTERVAL, (float)(pos.getY() + .22 - surface));
+            float rate = nozzle.flow() / (float) NozzleEntity.INTERVAL;
+            double lipY = pos.getY() + nozzle.kind().waterY();
+            float drop = (float) (lipY - surface);
+            var landing = new Vec3(cx, surface + .04, cz);
+            if (nozzle.kind() == NozzleBlock.Kind.SHOWER) {
+                audio.emit(level, landing, WaterSound.SHOWER, rate, drop);
+            } else {
+                audio.emit(level, new Vec3(cx - ax * reach, lipY, cz - az * reach), WaterSound.OUTLET, rate, 0);
+                if (drop > .09f) {
+                    audio.emit(level, landing, WaterSound.SPILL_IMPACT, rate, drop);
+                }
+            }
         }
     }
 
@@ -241,6 +268,9 @@ public final class ChannelEffects {
                 double out = ChannelEntity.spillReach((float) Math.sqrt(Math.min(1, spill / 50f)), drop);
                 double gx = pos.getX() + .5 + toward.getStepX() * (.5 + out);
                 double gz = pos.getZ() + .5 + toward.getStepZ() * (.5 + out);
+                if (now % 4 == 0) {
+                    spillSound(level, pos, toward, rim, drop, gx, gz, spill / (float) ChannelEntity.INTERVAL / sides.size());
+                }
                 var along = toward.getClockWise();
                 for (int i = 0; i < 3 + Math.min(5, spill / 8); i++) {
                     double angle = rng.nextDouble() * Math.PI * 2;
@@ -248,9 +278,6 @@ public final class ChannelEffects {
                     level.addParticle(SPRAY.get(), gx + along.getStepX() * spread + Math.cos(angle) * .03, rim - drop + .05,
                         gz + along.getStepZ() * spread + Math.sin(angle) * .03, Math.cos(angle) * .05, .06 + rng.nextDouble() * .1, Math.sin(angle) * .05);
                 }
-            }
-            if (now % 4 == 0 && distance <= 256) {
-                audio.emit(level, Vec3.atBottomCenterOf(pos).add(0, .59 + channel.outletOffset(), 0), WaterSound.FALL, spill / (float) ChannelEntity.INTERVAL, .45f);
             }
         }
         if (channel.flow() == 0) {
