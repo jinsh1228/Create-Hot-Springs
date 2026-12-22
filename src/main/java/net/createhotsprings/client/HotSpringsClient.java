@@ -1,5 +1,6 @@
 package net.createhotsprings.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSBlockEntities;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -51,6 +53,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onSectionGeometry);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onRender);
         net.createhotsprings.river.StreamChunk.received = HotStreamClient::receive;
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
@@ -114,7 +117,13 @@ public class HotSpringsClient {
                 @Override
                 public int getTintColor(FluidState state, BlockAndTintGetter level, BlockPos pos) {
                     var block = level.getBlockState(pos);
-                    return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamClient.color(level, pos, block.getValue(HotStreamBlock.FALLING)) : getTintColor();
+                    return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamClient.color(level, pos) : getTintColor();
+                }
+
+                /** The falls of a river are drawn as strands of water with the chunk, not as blocks of fluid. */
+                @Override
+                public boolean renderFluid(FluidState state, BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState block) {
+                    return block.is(HSBlocks.HOT_STREAM.get()) && block.getValue(HotStreamBlock.FALLING);
                 }
 
                 @Override

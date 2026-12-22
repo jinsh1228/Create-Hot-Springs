@@ -24,9 +24,9 @@
 | 浴場の建材（15種） | [bath_furnishings](bath_furnishings/README.md) | 実装済み（0.6.110で描き直し） |
 | 湯の花ブロック | [yunohana_block](yunohana_block/README.md) | 実装済み |
 | 湯の花の塊 | [yunohana_cluster](yunohana_cluster/README.md) | 実装済み |
-| 硫黄結晶 | [sulfur_crystal](sulfur_crystal/README.md) | 仮モデル・仮テクスチャ（0.6.112で組込み済み） |
-| 滴る珪華 | [dripping_sinter](dripping_sinter/README.md) | 仮モデル・仮テクスチャ（0.6.112で組込み済み） |
-| 蒸気噴出孔 | [steam_vent](steam_vent/README.md) | 仮モデル・仮テクスチャ（0.6.112で組込み済み） |
+| 硫黄結晶 | [sulfur_crystal](sulfur_crystal/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
+| 滴る珪華 | [dripping_sinter](dripping_sinter/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
+| 蒸気噴出孔 | [steam_vent](steam_vent/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
 | 湯の花かき | [yunohana_rake](yunohana_rake/README.md) | 実装済み |
 | 湯どい用へら | [flume_paddle](flume_paddle/README.md) | 実装済み |
 | 湯どい | [flume](flume/README.md) | 全5分岐・11種の木材の仮モデル・形状プレビュー |

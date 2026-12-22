@@ -34,11 +34,11 @@
     {
       "name": "hot-river-minerals",
       "camera": [
-        -1712,
-        136,
-        -2028,
-        -60,
-        40
+        -1739,
+        123.5,
+        -2055,
+        -34.5,
+        7.0
       ],
       "commandWait": 50,
       "wait": 50,
@@ -72,6 +72,20 @@
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-fall.png"
+    },
+    {
+      "name": "hot-river-foot",
+      "camera": [
+        -1843,
+        66,
+        -2094,
+        -90.0,
+        26.6
+      ],
+      "commandWait": 40,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-foot.png"
     },
     {
       "name": "hot-river-overview",

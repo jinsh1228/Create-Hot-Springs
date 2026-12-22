@@ -165,6 +165,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private long spillUntil = Long.MIN_VALUE / 2;
     private int spillRate;
     private java.util.List<SpillEdge> spillEdges;
+    private java.util.List<SpillEdge> rim = java.util.List.of();
+    private long spillEdgesFound;
 
     /** A wall cell the water of a full bath runs over, and the way it falls. */
     public record SpillEdge(BlockPos wall, Direction side, Direction other) {
@@ -192,10 +194,37 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return shape.surface(capacity());
     }
 
+    /** Every wall cell at the height of the brimful water, straight out from the bath. */
+    public java.util.List<SpillEdge> rim() {
+        spillEdges();
+        return rim;
+    }
+
+    /** Whether a natural pool pours its surplus into a hot river that begins at its side. */
+    private boolean runsIntoRiver() {
+        int y = (int) Math.floor(rimY() - 1e-3);
+        var cursor = new BlockPos.MutableBlockPos();
+        for (var column : shape.columns()) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                for (int down = 0; down < 2; down++) {
+                    cursor.set(column.getX() + side.getStepX(), y - down, column.getZ() + side.getStepZ());
+                    if (level.hasChunkAt(cursor) && level.getBlockState(cursor).is(HSBlocks.HOT_STREAM.get())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** Places along the wall where the surplus runs over (at most 24, spread over the whole rim and chosen by position so they stay put). */
     public java.util.List<SpillEdge> spillEdges() {
-        if (spillEdges == null) {
+        // The walls and a river beside them can come with a chunk that is loaded later.
+        long now = level == null ? 0 : level.getGameTime();
+        if (spillEdges == null || Math.abs(now - spillEdgesFound) > 100) {
+            spillEdgesFound = now;
             var found = new ArrayList<SpillEdge>();
+            rim = java.util.List.of();
             if (level != null && shape.whole()) {
                 int y = (int) Math.floor(rimY() - 1e-3);
                 var cursor = new BlockPos.MutableBlockPos();
@@ -209,6 +238,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                             found.add(new SpillEdge(wall.immutable(), side, null));
                         }
                     }
+                }
+                rim = java.util.List.copyOf(found);
+                if (vent() && runsIntoRiver()) {
+                    // Nothing is left over to run down the walls.
+                    spillEdges = java.util.List.of();
+                    return spillEdges;
                 }
                 // Round the outside corners too: where two walls meet, the water also runs over the cell between them.
                 for (var column : shape.columns()) {

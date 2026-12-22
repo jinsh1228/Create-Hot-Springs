@@ -25,9 +25,9 @@ import net.minecraft.world.phys.AABB;
 /** Local -Z is downstream. A vanilla flowing-water sprite spans two metres in each direction. */
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
-    private static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
+    static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
     private static final ResourceLocation DEPOSIT = net.createhotsprings.CreateHotSprings.id("block/yunohana_crust");
-    private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
+    static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
 
     public ChannelRenderer(BlockEntityRendererProvider.Context context) { }
 
@@ -599,7 +599,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     }
 
     // Sections are perpendicular to the parabolic centre line. The throw stays inside the receiving block.
-    private record Section(float x, float y, float z, float w, float dy, float dz) { }
+    record Section(float x, float y, float z, float w, float dy, float dz) { }
 
     private static Section section(float t, float y, float reach, float grade, float bend, float width) {
         float tangent = grade + 2 * bend * t / reach;
@@ -677,7 +677,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     }
 
     /** The colour of falling water after it has dropped a distance: tinted and clearer at the lip, white and opaque further down. */
-    private static int aerated(int color, float fallen, float arc) {
+    static int aerated(int color, float fallen, float arc) {
         float milk = Mth.clamp(.96f * (1 - (float) Math.exp(-fallen * .55f)), 0, .96f);
         // Nearly clear as it leaves the flume, then a smooth gradient to opaque white.
         int alpha = (int) Mth.lerp(milk, 62, 255);
@@ -723,7 +723,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         strip(p, out, sprite, light, color, color, a, b, x0, h0, x1, h1, from, to);
     }
 
-    private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int colorA, int colorB,
+    static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int colorA, int colorB,
         Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
         float nx = (h0 - h1) * .5f;
         float ny = (x1 - x0) * .5f;
