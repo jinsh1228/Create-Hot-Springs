@@ -10,6 +10,8 @@ import java.util.Optional;
 
 import io.netty.buffer.Unpooled;
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.bath.MineralDeposit;
@@ -294,6 +296,33 @@ public class HotRiverGameTests {
         }
         chunks.forEach((chunk, columns) -> h.getLevel().getChunk(chunk.x, chunk.z).setData(HSAttachments.STREAM,
             new StreamChunk(reaches, columns.stream().mapToLong(Long::longValue).toArray())));
+    }
+
+    @GameTest(template = "empty", batch = "hot_river_source", timeoutTicks = 200)
+    public static void aPoolThatFeedsARiverDoesNotRunOverItsRim(GameTestHelper h) {
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 0; z <= 4; z++) {
+                h.setBlock(new BlockPos(x, 1, z), Blocks.CALCITE);
+                h.setBlock(new BlockPos(x, 2, z), x == 1 || x == 5 || z == 0 || z == 4 ? Blocks.CALCITE : Blocks.AIR);
+            }
+        }
+        var vent = new BlockPos(1, 2, 2);
+        h.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, Direction.EAST));
+        h.startSequence()
+            .thenIdle(5)
+            .thenExecute(() -> {
+                var pool = (BathSpoutBlockEntity) h.getBlockEntity(vent);
+                h.assertTrue(pool.shape().whole() && !pool.spillEdges().isEmpty(), "A pool without a river runs over its rim: " + pool.shape());
+                lay(h, new BlockPos(5, 2, 2), 3, 60);
+            })
+            .thenIdle(110)
+            .thenExecute(() -> {
+                var pool = (BathSpoutBlockEntity) h.getBlockEntity(vent);
+                h.assertTrue(pool.shape().whole(), "The river is no hole in the pool: " + pool.shape());
+                h.assertTrue(pool.spillEdges().isEmpty(), "Its surplus leaves by the river: " + pool.spillEdges());
+                h.assertTrue(pool.rim().size() == 11, "The minerals still mark the whole rim: " + pool.rim());
+            })
+            .thenSucceed();
     }
 
     @GameTest(template = "empty", batch = "hot_river_bathing", timeoutTicks = 100)

@@ -3,7 +3,6 @@ package net.createhotsprings.client;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.createhotsprings.bath.BathHygiene;
@@ -29,22 +28,24 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /** How a hot river looks and sounds: the colour of its water by stretch, steam over it, spray and the roar under its falls. */
 final class HotStreamClient {
     /** Water clearer than this could hardly be seen running over pale rock. */
     private static final int LEAST_ALPHA = 0xA0;
-    /** Shallow running water catches the sky; falling water is white with air. */
+    /** Shallow running water catches the sky. */
     private static final int LIGHT = 0xFFE4F6FA;
     private static final float RUNNING_LIGHT = 0.35f;
-    private static final float FALLING_LIGHT = 0.7f;
     /** Colours blend across this many blocks where waters meet. */
     private static final int BLEND = 3;
 
     /** A chunk's water with the colour of each stretch and what it leaves on the rock. Read by the threads that build chunk meshes. */
     private record Tinted(StreamChunk water, int[] colors, List<MineralDeposit> deposits, int low, int high) { }
 
+    /** How many chunks away the feet of falls are drawn. */
+    private static final int FEET = 5;
     private static final Map<Long, Tinted> CHUNKS = new ConcurrentHashMap<>();
 
     private HotStreamClient() { }
@@ -77,33 +78,128 @@ final class HotStreamClient {
 
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         CHUNKS.clear();
+        feet = new StreamFoot();
     }
 
-    /** Draws the mineral film of the river into the mesh of a chunk section. */
+    private static StreamFilm.Source source(int x, int z) {
+        var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
+        var column = chunk == null ? null : chunk.water().column(x, z).orElse(null);
+        return column == null ? null : new StreamFilm.Source(column, chunk.deposits().get(column.reach()));
+    }
+
+    private static StreamChunk.Water column(int x, int z) {
+        var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
+        return chunk == null ? null : chunk.water().column(x, z).orElse(null);
+    }
+
+    /** Draws the falls of the river and the crust on the rock around it into the mesh of a chunk section. */
     static void onSectionGeometry(AddSectionGeometryEvent event) {
         var origin = event.getSectionOrigin().immutable();
-        var chunk = CHUNKS.get(ChunkPos.asLong(origin.getX() >> 4, origin.getZ() >> 4));
-        if (chunk == null || event.getLevel() != Minecraft.getInstance().level || chunk.high() < origin.getY() || chunk.low() >= origin.getY() + 16) {
+        if (CHUNKS.isEmpty() || event.getLevel() != Minecraft.getInstance().level || !near(origin)) {
             return;
         }
         event.addRenderer(context -> {
-            var film = new StreamFilm(context.getRegion(), context.getPoseStack().last(), context.getOrCreateChunkBuffer(RenderType.translucent()),
-                origin);
-            for (var column : chunk.water().columns()) {
-                var deposit = Optional.of(chunk.deposits().get(column.reach()));
-                int top = Math.min(column.top(), origin.getY() + 15);
-                for (int y = Math.max(column.floor() + 1, origin.getY()); y <= top; y++) {
-                    film.water(new BlockPos(origin.getX() + column.x(), y, origin.getZ() + column.z()), pos -> deposit);
+            var out = context.getOrCreateChunkBuffer(RenderType.translucent());
+            var film = new StreamFilm(context.getRegion(), context.getPoseStack().last(), out, origin, HotStreamClient::source,
+                pos -> true);
+            for (int x = origin.getX(); x < origin.getX() + 16; x++) {
+                for (int z = origin.getZ(); z < origin.getZ() + 16; z++) {
+                    film.column(x, z, origin.getY(), origin.getY() + 16);
+                    var column = column(x, z);
+                    if (column != null && column.falls()) {
+                        StreamFall.draw(context.getRegion(), context.getPoseStack(), out, origin, HotStreamClient::column, x, z, column,
+                            blended(new BlockPos(x, column.surface(), z)), origin.getY(), origin.getY() + 16);
+                    }
                 }
             }
         });
     }
 
+    /** Whether river water is near enough to a section to mark its rock. */
+    private static boolean near(BlockPos origin) {
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                var chunk = CHUNKS.get(ChunkPos.asLong((origin.getX() >> 4) + x, (origin.getZ() >> 4) + z));
+                if (chunk != null && chunk.high() + StreamFilm.RANGE >= origin.getY() && chunk.low() - StreamFilm.RANGE < origin.getY() + 16) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The feet of the falls around the player, looked up now and then. */
+    private static StreamFoot feet = new StreamFoot();
+
+    private static StreamFoot feet(ChunkPos centre) {
+        var found = new StreamFoot();
+        for (int cx = centre.x - FEET; cx <= centre.x + FEET; cx++) {
+            for (int cz = centre.z - FEET; cz <= centre.z + FEET; cz++) {
+                var chunk = CHUNKS.get(ChunkPos.asLong(cx, cz));
+                if (chunk == null) {
+                    continue;
+                }
+                for (var column : chunk.water().columns()) {
+                    if (column.falls()) {
+                        found.add(HotStreamClient::column, (cx << 4) + column.x(), (cz << 4) + column.z(),
+                            chunk.water().reaches().get(column.reach()).flow());
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** The feet of the falls move and so are no part of a mesh. They lie on the water, which has to be drawn before them. */
+    static void onRender(RenderLevelStageEvent event) {
+        var mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || feet.landings().isEmpty()) {
+            return;
+        }
+        var eye = event.getCamera().getPosition();
+        var buffers = mc.renderBuffers().bufferSource();
+        float time = (mc.level.getGameTime() % 24000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
+        feet.draw(mc.level, event.getPoseStack(), buffers.getBuffer(RenderType.translucent()), eye, eye, FEET * 16, time);
+        buffers.endBatch(RenderType.translucent());
+    }
+
+    /** Spray thrown from the foot of a fall and the cloud of fine water that rolls away from it, hot or not. */
+    private static void spray(ClientLevel level, StreamFoot.Landing landing, Vec3 eye) {
+        var random = level.random;
+        double distance = eye.distanceToSqr(landing.strike());
+        if (distance > 64 * 64 || !level.getBlockState(landing.pool()).is(HSBlocks.HOT_STREAM.get())) {
+            return;
+        }
+        float force = landing.force();
+        var at = landing.strike();
+        var out = landing.from().getOpposite();
+        if (distance < 32 * 32 && random.nextFloat() < .15f + .85f * force) {
+            for (int i = 0; i < 1 + 5 * force; i++) {
+                double angle = (random.nextDouble() - 0.5) * Math.PI * 1.1;
+                double speed = (0.04 + 0.16 * random.nextDouble()) * (0.5 + 0.9 * force);
+                double along = random.nextDouble() - 0.5;
+                level.addParticle(ChannelEffects.SPRAY.get(), at.x + out.getClockWise().getStepX() * along + out.getStepX() * 0.15, at.y + 0.05,
+                    at.z + out.getClockWise().getStepZ() * along + out.getStepZ() * 0.15,
+                    (out.getStepX() * Math.cos(angle) + out.getClockWise().getStepX() * Math.sin(angle)) * speed,
+                    0.06 + (0.1 + 0.34 * force) * Math.pow(random.nextDouble(), 1.4),
+                    (out.getStepZ() * Math.cos(angle) + out.getClockWise().getStepZ() * Math.sin(angle)) * speed);
+            }
+        }
+        if (landing.drop() >= 1.5f && random.nextFloat() < 0.7f * force * force + 0.03f) {
+            double push = (0.015 + 0.05 * random.nextDouble()) * (0.4 + force);
+            double sway = random.nextGaussian() * 0.02 * (0.4 + force);
+            double along = random.nextDouble() - 0.5;
+            level.addParticle(ChannelEffects.STEAM.get(), true, at.x + out.getClockWise().getStepX() * along + out.getStepX() * 0.3,
+                at.y + 0.1 + 0.5 * force * random.nextDouble(), at.z + out.getClockWise().getStepZ() * along + out.getStepZ() * 0.3,
+                out.getStepX() * push + out.getClockWise().getStepX() * sway, 0.008 + 0.03 * random.nextDouble() * (0.4 + force),
+                out.getStepZ() * push + out.getClockWise().getStepZ() * sway);
+        }
+    }
+
     /** The colour at a place of the river, blended with the water around it. A Ponder scene is a level of its own and shows plain water. */
-    static int color(BlockAndTintGetter level, BlockPos pos, boolean falling) {
+    static int color(BlockAndTintGetter level, BlockPos pos) {
         boolean scene = level instanceof Level other && other != Minecraft.getInstance().level;
-        int color = scene ? lighten(HSFluids.HOT_SPRING_WATER.color(), RUNNING_LIGHT) : blended(pos);
-        return falling ? lighten(FastColor.ARGB32.color(Math.max(0xC8, FastColor.ARGB32.alpha(color)), color), FALLING_LIGHT) : color;
+        return scene ? lighten(HSFluids.HOT_SPRING_WATER.color(), RUNNING_LIGHT) : blended(pos);
     }
 
     private static int lighten(int color, float share) {
@@ -146,6 +242,12 @@ final class HotStreamClient {
         long now = mc.level.getGameTime();
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         var centre = new ChunkPos(BlockPos.containing(eye));
+        if (now % 20 == 0) {
+            feet = feet(centre);
+        }
+        for (var landing : feet.landings()) {
+            spray(mc.level, landing, eye);
+        }
         for (int x = centre.x - 2; x <= centre.x + 2; x++) {
             for (int z = centre.z - 2; z <= centre.z + 2; z++) {
                 var chunk = CHUNKS.get(ChunkPos.asLong(x, z));
@@ -167,30 +269,13 @@ final class HotStreamClient {
                 continue;
             }
             boolean steams = random.nextInt(24) == 0;
-            boolean splashes = drop > 0 && random.nextInt(drop >= 3 ? 3 : 8) == 0;
             boolean sounds = now % 4 == 0 && distance < 256;
-            if (!steams && !splashes && !sounds || !level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
+            if (!steams && !sounds || !level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
                 continue;
             }
             double surface = pos.getY() + 0.9;
             if (steams) {
                 ChannelEffects.mist(level, pos, surface, reach.kelvin(), 0.7, random, true);
-            }
-            if (splashes) {
-                double energy = Math.min(1, Math.sqrt(drop / 7.0));
-                int spray = drop >= 3 ? 3 + Math.min(4, drop / 4) : 1;
-                for (int i = 0; i < spray; i++) {
-                    double angle = random.nextDouble() * Math.PI * 2;
-                    double speed = (0.05 + 0.13 * random.nextDouble()) * (0.55 + 0.55 * energy);
-                    level.addParticle(ChannelEffects.SPRAY.get(), pos.getX() + random.nextDouble(), surface + 0.05, pos.getZ() + random.nextDouble(),
-                        Mth.cos((float) angle) * speed, 0.05 + (0.12 + 0.22 * energy) * Math.pow(random.nextDouble(), 1.6),
-                        Mth.sin((float) angle) * speed);
-                }
-                if (drop >= 3 && random.nextInt(3) == 0) {
-                    // The air at the foot of a fall is full of fine water, hot or not.
-                    level.addParticle(ChannelEffects.STEAM.get(), pos.getX() + 0.5, surface + 0.2, pos.getZ() + 0.5,
-                        random.nextGaussian() * 0.05, 0.015 + 0.03 * random.nextDouble(), random.nextGaussian() * 0.05);
-                }
             }
             if (sounds) {
                 var at = Vec3.atCenterOf(pos);

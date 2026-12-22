@@ -27,6 +27,8 @@ public final class MineralDepositPonderScenes {
             var mineral = new CompoundTag();
             mineral.putInt("Stage", stage);
             mineral.putInt("Color", color);
+            // Cloudy water, whose marks are easy to see.
+            mineral.putFloat("Strength", 1);
             tag.put("MineralDeposit", mineral);
         }
         // Load only the visual deposit so the preview water, bath shape and flow stay intact.

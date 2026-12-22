@@ -1,35 +1,103 @@
 package net.createhotsprings.client;
 
-import java.util.Optional;
-import java.util.function.Function;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.BiFunction;
 
 import net.createhotsprings.bath.MineralDeposit;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotStreamBlock;
+import net.createhotsprings.river.StreamChunk;
+import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.foundation.element.AnimatedSceneElementBase;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 
-/** The mineral film of a hot river in a Ponder scene, whose blocks do not go through the meshes of a chunk. Loaded only with Create. */
+/** The falls or the mineral crust of a hot river in a Ponder scene, whose blocks do not go through the meshes of a chunk. Loaded only with Create. */
 public final class StreamFilmElement extends AnimatedSceneElementBase {
-    private final Iterable<BlockPos> water;
-    private final Function<BlockPos, Optional<MineralDeposit>> deposits;
+    private final BoundingBox box;
+    /** What the water has left at a place, or null for an element that draws only falls. */
+    private final BiFunction<Integer, Integer, MineralDeposit> deposits;
+    private Map<Long, StreamChunk.Water> columns;
+    private final StreamFoot feet = new StreamFoot();
 
-    public StreamFilmElement(Iterable<BlockPos> water, Function<BlockPos, Optional<MineralDeposit>> deposits) {
-        this.water = water;
+    private StreamFilmElement(BoundingBox box, BiFunction<Integer, Integer, MineralDeposit> deposits) {
+        this.box = box;
         this.deposits = deposits;
     }
 
+    public static StreamFilmElement falls(BoundingBox box) {
+        return new StreamFilmElement(box, null);
+    }
+
+    public static StreamFilmElement crust(BoundingBox box, BiFunction<Integer, Integer, MineralDeposit> deposits) {
+        return new StreamFilmElement(box, deposits);
+    }
+
+    private void survey(PonderLevel level) {
+        columns = new HashMap<>();
+        for (int x = box.minX() - 1; x <= box.maxX() + 1; x++) {
+            for (int z = box.minZ() - 1; z <= box.maxZ() + 1; z++) {
+                int floor = Integer.MAX_VALUE;
+                int surface = Integer.MIN_VALUE;
+                int top = Integer.MIN_VALUE;
+                for (int y = box.minY(); y <= box.maxY(); y++) {
+                    var state = level.getBlockState(new BlockPos(x, y, z));
+                    if (state.is(HSBlocks.HOT_STREAM.get())) {
+                        floor = Math.min(floor, y - 1);
+                        surface = state.getValue(HotStreamBlock.FALLING) ? surface : y;
+                        top = y;
+                    }
+                }
+                if (surface > Integer.MIN_VALUE) {
+                    columns.put(BlockPos.asLong(x, 0, z), new StreamChunk.Water(x & 15, z & 15, floor, surface, top, 0, 8, 0));
+                }
+            }
+        }
+        for (int x = box.minX(); x <= box.maxX(); x++) {
+            for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                feet.add(this::column, x, z, 8);
+            }
+        }
+    }
+
+    private StreamChunk.Water column(int x, int z) {
+        return columns.get(BlockPos.asLong(x, 0, z));
+    }
+
     @Override
-    protected void renderLayer(PonderLevel world, MultiBufferSource buffer, RenderType type, GuiGraphics graphics, float fade, float pt) {
+    protected void renderLayer(PonderLevel level, MultiBufferSource buffer, RenderType type, GuiGraphics graphics, float fade, float pt) {
         // Collected before the water of the scene, which then covers it.
+        if (columns == null) {
+            survey(level);
+        }
+        if (type == RenderType.translucent() && deposits == null) {
+            feet.draw(level, graphics.pose(), buffer.getBuffer(type), Vec3.ZERO, Vec3.ZERO, 64,
+                (AnimationTickHolder.getTicks() + pt) / 20f);
+        }
         if (type != RenderType.cutout()) {
             return;
         }
-        var film = new StreamFilm(world, graphics.pose().last(), buffer.getBuffer(RenderType.translucent()), BlockPos.ZERO);
-        for (var pos : water) {
-            film.water(pos, deposits);
+        var out = buffer.getBuffer(RenderType.translucent());
+        var film = deposits == null ? null : new StreamFilm(level, graphics.pose().last(), out, BlockPos.ZERO, (x, z) -> {
+            var column = column(x, z);
+            return column == null ? null : new StreamFilm.Source(column, deposits.apply(x, z));
+        }, box::isInside);
+        for (int x = box.minX(); x <= box.maxX(); x++) {
+            for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                var column = column(x, z);
+                if (film != null) {
+                    film.column(x, z, box.minY(), box.maxY() + 1);
+                } else if (column != null) {
+                    StreamFall.draw(level, graphics.pose(), out, BlockPos.ZERO, this::column, x, z, column,
+                        HotStreamClient.color(level, new BlockPos(x, column.surface(), z)), box.minY(), box.maxY() + 1);
+                }
+            }
         }
     }
 }

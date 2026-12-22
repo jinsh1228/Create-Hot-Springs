@@ -52,6 +52,34 @@ path = root / 'textures/block/thermal_cascade.png'
 strip.save(path)
 path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"interpolate":true}}\n')
 
+# The churned surface under a fall of a hot river: a web of white foam, closed in some places and torn open in others. The bubbles drift on
+# closed paths, so the sixteen frames loop. One tile covers two blocks each way and repeats in both directions.
+rng = random.Random(977)
+bubbles = [(rng.uniform(0, 32), rng.uniform(0, 32), rng.random(), rng.random(), rng.uniform(.75, 1.5)) for _ in range(46)]
+patches = [(rng.uniform(0, 32), rng.uniform(0, 32), rng.uniform(2.5, 5)) for _ in range(9)]
+grain = [[rng.random() for _ in range(32)] for _ in range(32)]
+
+
+def around(a, b):
+    return min(abs(a - b), 32 - abs(a - b))
+
+
+strip = Image.new('RGBA', (32, 512))
+for frame in range(16):
+    turn = 2 * math.pi * frame / 16
+    now = [((x + 1.4 * math.cos(turn + 6.28 * a)) % 32, (y + 1.4 * math.sin(turn + 6.28 * b)) % 32, r) for x, y, a, b, r in bubbles]
+    for x in range(32):
+        for y in range(32):
+            gaps = sorted(math.hypot(around(x, a), around(y, b)) / r for a, b, r in now)
+            web = math.exp(-((gaps[1] - gaps[0]) / .75) ** 2)
+            closed = max(math.exp(-(around(x, a) ** 2 + around(y, b) ** 2) / (r * r)) for a, b, r in patches)
+            white = min(1, .3 + .55 * web + .55 * closed + .22 * (grain[x][y] - .5))
+            value = round(222 + 33 * white)
+            strip.putpixel((x, y + 32 * frame), (value, value, value, round(255 * white)))
+path = root / 'textures/block/stream_foam.png'
+strip.save(path)
+path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":3,"interpolate":true}}\n')
+
 (root / 'particles/plume.json').write_text((root / 'particles/steam.json').read_text())
 drop = Image.new('RGBA', (16, 16))
 for x in range(16):

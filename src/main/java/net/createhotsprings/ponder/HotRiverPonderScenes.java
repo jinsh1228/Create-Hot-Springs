@@ -1,7 +1,6 @@
 package net.createhotsprings.ponder;
 
 import java.util.Map;
-import java.util.Optional;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
@@ -19,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 /** A hot river from its spring over a fall to the place where another spring joins it (the hot_river storyboard). */
@@ -54,9 +54,10 @@ public final class HotRiverPonderScenes {
         scene.world().showSection(util.select().fromTo(0, 1, 0, 5, 5, 5), Direction.DOWN);
         scene.world().showSection(util.select().fromTo(6, 1, 3, 8, 5, 5), Direction.DOWN);
         scene.idle(15);
+        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(0, 0, 3, 5, 5, 8))));
         scene.effects().emitParticles(new Vec3(4.5, 1.95, 4.9), spray, 3, 560);
         scene.overlay().showText(110)
-            .text("They wind downhill with the land. Where the ground drops, they become waterfalls.")
+            .text("They wind downhill with the land. Where the ground drops, they become waterfalls that churn the pool below.")
             .pointAt(util.vector().blockSurface(FALL, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.overlay().showControls(util.vector().topOf(LOWER), Pointing.DOWN, 90)
@@ -67,6 +68,7 @@ public final class HotRiverPonderScenes {
         scene.idle(130);
         scene.world().showSection(util.select().fromTo(6, 1, 0, 8, 5, 2), Direction.WEST);
         scene.idle(20);
+        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(6, 0, 0, 8, 5, 2))));
         scene.overlay().showText(120)
             .text("Where streams from different springs meet, heat and minerals mix by flow. The spring type, colour and effects can change.")
             .pointAt(util.vector().topOf(TRIBUTARY)).placeNearTarget().attachKeyFrame();
@@ -84,10 +86,9 @@ public final class HotRiverPonderScenes {
             .text("The warmth keeps the banks clear of snow, further from the water where it is hotter.")
             .pointAt(util.vector().topOf(new BlockPos(2, 4, 6))).placeNearTarget().attachKeyFrame();
         scene.idle(120);
-        var sulfur = Optional.of(MineralDeposit.lasting(spring(Constituent.HYDROGEN_SULFIDE, 25)));
-        var iron = Optional.of(MineralDeposit.lasting(spring(Constituent.FERROUS, 40)));
-        scene.addInstruction(ponder -> ponder.addElement(new StreamFilmElement(BlockPos.betweenClosed(0, 1, 0, 8, 5, 8),
-            pos -> pos.getX() >= 6 ? iron : sulfur)));
+        var sulfur = MineralDeposit.lasting(spring(Constituent.HYDROGEN_SULFIDE, 25));
+        var iron = MineralDeposit.lasting(spring(Constituent.FERROUS, 40));
+        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.crust(new BoundingBox(0, 0, 0, 8, 5, 8), (x, z) -> x >= 6 ? iron : sulfur)));
         scene.overlay().showText(130)
             .text("Minerals settle on the rock a river has always run over: rust from iron, yellow from sulfur and white from calcium and bicarbonate.")
             .pointAt(util.vector().topOf(new BlockPos(2, 1, 2))).placeNearTarget().attachKeyFrame();
