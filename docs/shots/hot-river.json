@@ -74,13 +74,26 @@
       "output": "docs/images/hot-river-fall.png"
     },
     {
+      "name": "hot-river-front",
+      "camera": [
+        -1862,
+        82,
+        -2110,
+        -58.0,
+        3.0
+      ],
+      "commandWait": 60,
+      "wait": 50,
+      "output": "docs/images/hot-river-front.png"
+    },
+    {
       "name": "hot-river-foot",
       "camera": [
-        -1843,
-        66,
-        -2094,
-        -90.0,
-        26.6
+        -1853,
+        68,
+        -2100,
+        -62.0,
+        12.0
       ],
       "commandWait": 40,
       "wait": 50,
@@ -106,7 +119,7 @@
       "ponder": {
         "id": "create_hot_springs:spring_vent",
         "scene": 1,
-        "time": 800
+        "time": 830
       },
       "openWait": 40,
       "wait": 40,

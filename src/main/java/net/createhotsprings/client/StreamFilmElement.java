@@ -7,6 +7,7 @@ import java.util.function.BiFunction;
 import net.createhotsprings.bath.MineralDeposit;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotStreamBlock;
+import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.StreamChunk;
 import net.createhotsprings.well.ArtesianWellBlock;
 import net.createmod.catnip.animation.AnimationTickHolder;
@@ -25,6 +26,7 @@ public final class StreamFilmElement extends AnimatedSceneElementBase {
     /** What the water has left at a place, or null for an element that draws only falls. */
     private final BiFunction<Integer, Integer, MineralDeposit> deposits;
     private Map<Long, StreamChunk.Water> columns;
+    private final FallFan.Falls falls = new FallFan.Falls(this::column);
     private final StreamFoot feet = new StreamFoot();
 
     private StreamFilmElement(BoundingBox box, BiFunction<Integer, Integer, MineralDeposit> deposits) {
@@ -63,7 +65,7 @@ public final class StreamFilmElement extends AnimatedSceneElementBase {
         }
         for (int x = box.minX(); x <= box.maxX(); x++) {
             for (int z = box.minZ(); z <= box.maxZ(); z++) {
-                feet.add(this::column, x, z, 8);
+                feet.add(falls, x, z, 8);
             }
         }
     }

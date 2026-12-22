@@ -12,7 +12,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.createhotsprings.CreateHotSprings;
-import net.createhotsprings.client.StreamFall.Columns;
+import net.createhotsprings.river.FallFan;
+import net.createhotsprings.river.FallFan.Columns;
 import net.createhotsprings.flow.ChannelEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -50,6 +51,8 @@ final class StreamFoot {
     private static final int ROUND = 4;
     private static final int OUTWARD = 4;
     private static final int WHITE = 0xF4FBFA;
+    /** Banks up to this high are looked over for light. */
+    private static final int BANK = 4;
 
     /**
      * Where falling water strikes: the middle of the line on which it lands, the way it was going (a unit vector), half the length of the line,
@@ -58,13 +61,20 @@ final class StreamFoot {
      */
     record Landing(Vec3 strike, float dx, float dz, float half, float force, float height, float length, float spread, boolean leftEnd,
             boolean rightEnd, boolean free) {
-        /** One block of a fall of a river. */
-        static Landing river(BlockPos pool, Direction from, float drop, int flow, boolean leftEnd, boolean rightEnd) {
+        /** One block of the lip of a fall of a river. */
+        static Landing river(BlockPos pool, Direction from, float drop, int flow, boolean leftEnd, boolean rightEnd, FallFan fan) {
             float force = ChannelEffects.force(drop, flow);
             double away = StreamFall.reach(drop) - .5;
             var strike = new Vec3(pool.getX() + .5 - from.getStepX() * away, pool.getY() + 1, pool.getZ() + .5 - from.getStepZ() * away);
-            return new Landing(strike, -from.getStepX(), -from.getStepZ(), .5f, force, .12f + .85f * force, .3f + .95f * force,
-                .8f + 5.4f * force, leftEnd, rightEnd, false);
+            float opened = fan.opened(drop);
+            if (opened < .3f) {
+                return new Landing(strike, -from.getStepX(), -from.getStepZ(), .5f, force, .12f + .85f * force, .3f + .95f * force,
+                    .8f + 5.4f * force, leftEnd, rightEnd, false);
+            }
+            // A fall that has opened strikes along a longer line and over some depth, with white water on both sides of it.
+            var drift = fan.drift(pool.getX() + .5 + from.getStepX() * .5, pool.getZ() + .5 + from.getStepZ() * .5, drop, .5f);
+            return new Landing(strike.add(drift.x, 0, drift.y), -from.getStepX(), -from.getStepZ(), .5f * fan.breadth(drop), force,
+                .12f + .85f * force, .3f + .95f * force + .42f * opened, .8f + 5.4f * force + .45f * opened, leftEnd, rightEnd, true);
         }
 
         /** A fall much narrower than a block. */
@@ -105,20 +115,22 @@ final class StreamFoot {
     private final Long2ObjectOpenHashMap<Foam> foam = new Long2ObjectOpenHashMap<>();
 
     /** Looks at one falling column. */
-    void add(Columns columns, int x, int z, int flow) {
+    void add(FallFan.Falls falls, int x, int z, int flow) {
+        var columns = falls.columns();
         var fall = columns.at(x, z);
         if (fall == null || !fall.falls()) {
             return;
         }
+        var fan = falls.at(x, z);
         for (var side : Direction.Plane.HORIZONTAL) {
-            var lip = StreamFall.lip(columns, x, z, fall, side);
+            var lip = FallFan.lip(columns, x, z, fall, side);
             if (lip == null) {
                 continue;
             }
             var along = side.getClockWise();
             var pool = new BlockPos(x, fall.surface(), z);
             var landing = Landing.river(pool, side, lip + StreamFall.LIP - fall.surface() - 1, flow,
-                !joins(columns, x, z, fall.surface(), side, along), !joins(columns, x, z, fall.surface(), side, along.getOpposite()));
+                !joins(columns, x, z, fall.surface(), side, along), !joins(columns, x, z, fall.surface(), side, along.getOpposite()), fan);
             add(landing, pool.getY(), (cx, cz) -> {
                 var water = columns.at(cx, cz);
                 return water == null || water.surface() != pool.getY() ? null : Cell.whole(heights(columns, new BlockPos(cx, pool.getY(), cz)));
@@ -129,7 +141,7 @@ final class StreamFoot {
     private static boolean joins(Columns columns, int x, int z, int surface, Direction side, Direction along) {
         var beside = columns.at(x + along.getStepX(), z + along.getStepZ());
         return beside != null && beside.surface() == surface && beside.falls()
-            && StreamFall.lip(columns, x + along.getStepX(), z + along.getStepZ(), beside, side) != null;
+            && FallFan.lip(columns, x + along.getStepX(), z + along.getStepZ(), beside, side) != null;
     }
 
     /** Adds a fall into water whose blocks lie at a height. */
@@ -275,7 +287,13 @@ final class StreamFoot {
     /** White water piled against the foot of the fall and falling away from it, carried round the ends of a broad fall. */
     private static void heap(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Vec3 origin,
             Landing landing, float time) {
-        int light = LevelRenderer.getLightColor(level, BlockPos.containing(landing.strike()));
+        // The edges of a broad fall may strike the banks, inside of which it is dark.
+        var lit = BlockPos.containing(landing.strike());
+        int light = LevelRenderer.getLightColor(level, lit);
+        for (int i = 0; light == 0 && i < BANK; i++) {
+            lit = lit.above();
+            light = LevelRenderer.getLightColor(level, lit);
+        }
         heap(p, out, sprite, light, origin, landing, landing.dx(), landing.dz(), time);
         if (landing.free()) {
             heap(p, out, sprite, light, origin, landing, -landing.dx(), -landing.dz(), time);
@@ -285,7 +303,7 @@ final class StreamFoot {
     private static void heap(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Vec3 origin, Landing landing, float dx,
             float dz, float time) {
         float half = landing.half();
-        int parts = half > .3f ? ROUND : ROUND / 2;
+        int parts = half > .3f ? ROUND * Math.max(1, Math.round(half * 1.5f)) : ROUND / 2;
         // Each line down the heap ends one strip and begins the next.
         var last = ray(origin, landing, dx, dz, time, -half, 0);
         for (int part = 0; part < parts; part++) {

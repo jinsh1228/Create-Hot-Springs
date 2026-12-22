@@ -4,22 +4,29 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
+import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.client.ChannelRenderer.Section;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.StreamChunk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.phys.Vec2;
 
 /**
- * The falls of a hot river, built like the water that leaves a flume: strands that bend over the lip, fall clear of the rock and turn white on
- * the way down. The strands stand still and their texture runs, so a fall is drawn once into the mesh of its chunks.
+ * The falls of a hot river. Water leaves the lip as from a flume, in strands that bend over it and turn white. In a tall fall the strands soon
+ * break up: torn white masses go down in ribbons with soft, ragged sides that lie over one another, turn about the fall and open like a fan as
+ * {@link FallFan} says, with loose drops around them and mist drifting off the sides. The ribbons stand still and their texture runs, so a fall is drawn
+ * once into a mesh: the strands into that of the chunk section, the ribbons into one of {@link FallCurtains}.
  */
 final class StreamFall {
     /** Where the surface of a river lies in its uppermost block. */
@@ -29,26 +36,35 @@ final class StreamFall {
     /** Broad water is churned by the rock sooner than the smooth sheet from a flume. */
     private static final float CHURN = 1.5f;
 
-    /** The columns of a river by place, null where there is no water. */
-    @FunctionalInterface
-    interface Columns {
-        StreamChunk.Water at(int x, int z);
-    }
+    private static final ResourceLocation MASS = CreateHotSprings.id("block/fall_mass");
+    private static final ResourceLocation DROPS = CreateHotSprings.id("block/fall_drops");
+    private static final ResourceLocation MIST = CreateHotSprings.id("block/fall_mist");
+    /** Ribbons of torn water from each block of the lip, from the back of the fall to its front. */
+    private static final int MASSES = 8;
+    /** Broad ribbons that fill its inside. */
+    private static final int HEARTS = 3;
+    /** Falls lower than this keep their strands all the way down; those higher by {@link #BREAKING} lose them altogether. */
+    private static final float WHOLE = 5;
+    private static final float BREAKING = 4;
+    /** How far the strands of a tall fall go before nothing is left of them. */
+    private static final float STRANDS = 7;
+    /** The lowest part of a tall fall never hides the white water heaped up at its foot. */
+    private static final float FOOT = 4;
+    /** Speed of the water at the lip and the speed at which the air holds it, in blocks a second. */
+    private static final float SLOW = 2.6f;
+    private static final float FAST = 11;
+    /** Seconds in which the texture of a ribbon runs through once, and the pieces in which one such run is drawn. */
+    private static final float RUN = .8f;
+    private static final int PIECES = 4;
 
     private StreamFall() { }
-
-    /** The height of the water that runs into a falling column from a side, or null. */
-    static Integer lip(Columns columns, int x, int z, StreamChunk.Water fall, Direction from) {
-        var above = columns.at(x + from.getStepX(), z + from.getStepZ());
-        return above != null && above.surface() > fall.surface() && above.surface() <= fall.top() ? above.surface() : null;
-    }
 
     static float reach(float height) {
         return Math.min(.86f, .4f * Mth.sqrt(height));
     }
 
-    /** The part of a column's falls between two heights, relative to origin. */
-    static void draw(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, BlockPos origin, Columns columns, int x, int z,
+    /** The part of a column's low falls between two heights, relative to origin. {@link #tear} draws the tall ones. */
+    static void draw(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, BlockPos origin, FallFan.Columns columns, int x, int z,
             StreamChunk.Water fall, int color, int from, int to) {
         if (!fall.falls()) {
             return;
@@ -69,46 +85,47 @@ final class StreamFall {
             }
         }
         for (var side : Direction.Plane.HORIZONTAL) {
-            var lip = lip(columns, x, z, fall, side);
+            var lip = FallFan.lip(columns, x, z, fall, side);
             if (lip == null) {
                 continue;
             }
-            pose.pushPose();
-            pose.translate(x + side.getStepX() - origin.getX() + .5f, lip - origin.getY(), z + side.getStepZ() - origin.getZ() + .5f);
-            pose.mulPose(Axis.YP.rotationDegrees(180 - side.getOpposite().toYRot()));
-            float height = LIP - (fall.surface() + 1 - lip) + .03f;
-            var toward = side.getOpposite();
-            var edge = new BlockPos(x + side.getStepX(), lip, z + side.getStepZ());
-            var right = toward.getClockWise();
-            float leftY = brim(level, edge, toward, right.getOpposite());
-            float rightY = brim(level, edge, toward, right);
-            var fallen = new Fall(level, out, x, z, lip, height, side, color, from, to);
-            var outline = new FallLip.Outline(-.5f, reach(height), 0, height);
-            var film = film(level, edge, toward, columns.at(edge.getX(), edge.getZ()).direction());
-            for (int lane = 0; lane < LANES; lane++) {
-                float centre = (lane + .5f) / LANES * 2 - 1;
-                float a = (float) lane / LANES;
-                float b = (lane + 1f) / LANES;
-                var strip = new FallLip.Strip(a - .5f, b - .5f, 0, Mth.lerp(a, leftY, rightY), Mth.lerp(b, leftY, rightY));
-                fallen.strand(pose.last(), lane, .5f * centre, -.5f, .5f / LANES, 0, film, outline, strip);
+            var over = over(level, out, x, z, fall, side, lip, color, from, to);
+            if (over.torn() == 0) {
+                over.strands(pose, origin, columns);
             }
-            // Where the lip turns a corner the water leaves it in all directions between, or a slit would open down the whole fall.
-            var turned = side.getClockWise();
-            var other = columns.at(x + side.getStepX() + turned.getStepX(), z + side.getStepZ() + turned.getStepZ());
-            if (other != null && other.falls() && other.surface() < lip && other.top() >= lip) {
-                pose.translate(-.5f, 0, -.5f);
-                for (int lane = 0; lane < CORNER_LANES; lane++) {
-                    pose.pushPose();
-                    float turn = Mth.HALF_PI * (lane + .5f) / CORNER_LANES;
-                    float spread = (float) Math.tan(Math.PI / 4 / CORNER_LANES);
-                    pose.mulPose(Axis.YP.rotation(turn));
-                    var bent = new FallLip(film.sprite(), film.skin().turned(turn), film.color(), film.light());
-                    fallen.strand(pose.last(), LANES + lane, 0, 0, .01f, spread, bent, new FallLip.Outline(0, outline.reach(), 0, height),
-                        new FallLip.Strip(0, 0, spread * outline.reach(), leftY, leftY));
-                    pose.popPose();
-                }
+        }
+    }
+
+    private static Fall over(BlockAndTintGetter level, VertexConsumer out, int x, int z, StreamChunk.Water fall, Direction side, int lip, int color,
+            int from, int to) {
+        return new Fall(level, out, x, z, lip, LIP - (fall.surface() + 1 - lip) + .03f, side, color, from, to, new int[fall.top() - fall.surface() + 3]);
+    }
+
+    /** Whether any part of a column's falls is high enough to break up. */
+    static boolean tears(StreamChunk.Water fall) {
+        return fall.top() - fall.surface() >= WHOLE;
+    }
+
+    /**
+     * The parts of a column's falls that break up, from the lip to the pool, relative to origin.
+     *
+     * @param solid takes what is dense enough to hide the things behind the fall
+     */
+    static void tear(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, VertexConsumer solid, BlockPos origin, FallFan.Falls falls, int x, int z,
+            StreamChunk.Water fall, int color) {
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var lip = FallFan.lip(falls.columns(), x, z, fall, side);
+            if (lip == null) {
+                continue;
             }
-            pose.popPose();
+            var over = over(level, out, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE);
+            if (over.torn() > 0) {
+                over.strands(pose, origin, falls.columns());
+                over.masses(pose.last(), origin, falls.columns(), falls.at(x, z));
+                var inside = over(level, solid, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE);
+                inside.strands(pose, origin, falls.columns());
+                inside.hearts(pose.last(), origin, falls.at(x, z), inside.height - FOOT);
+            }
         }
     }
 
@@ -146,9 +163,72 @@ final class StreamFall {
         return new FallLip(atlas.apply(still ? ChannelRenderer.FOAM : ChannelRenderer.FLOW), skin, HotStreamClient.color(level, edge), light);
     }
 
+    /** A place at the lip and the way its water goes: that is -Z, with X to the right of it. */
+    private record Frame(Vec2 at, Vec2 way) {
+        Vec2 level(float x, float z) {
+            return new Vec2(at.x - way.y * x - way.x * z, at.y + way.x * x - way.y * z);
+        }
+    }
+
     /** The water going over one side of one block. */
     private record Fall(BlockAndTintGetter level, VertexConsumer out, int x, int z, int lip, float height, Direction side, int color, int from,
-            int to) {
+            int to, int[] lights) {
+        /** The light in this column, looked up once for each height. The lowest bit marks what is known. */
+        private int light(int y) {
+            int i = Mth.clamp(y - lip + lights.length - 2, 0, lights.length - 1);
+            if (lights[i] == 0) {
+                lights[i] = LevelRenderer.getLightColor(level, new BlockPos(x, y, z)) | 1;
+            }
+            return lights[i] & ~1;
+        }
+
+        void strands(PoseStack pose, BlockPos origin, FallFan.Columns columns) {
+            pose.pushPose();
+            pose.translate(x + side.getStepX() - origin.getX() + .5f, lip - origin.getY(), z + side.getStepZ() - origin.getZ() + .5f);
+            pose.mulPose(Axis.YP.rotationDegrees(180 - side.getOpposite().toYRot()));
+            var toward = side.getOpposite();
+            var edge = new BlockPos(x + side.getStepX(), lip, z + side.getStepZ());
+            var right = toward.getClockWise();
+            float leftY = brim(level, edge, toward, right.getOpposite());
+            float rightY = brim(level, edge, toward, right);
+            var outline = new FallLip.Outline(-.5f, reach(height), 0, height);
+            var film = film(level, edge, toward, columns.at(edge.getX(), edge.getZ()).direction());
+            for (int lane = 0; lane < LANES; lane++) {
+                float centre = (lane + .5f) / LANES * 2 - 1;
+                float a = (float) lane / LANES;
+                float b = (lane + 1f) / LANES;
+                var strip = new FallLip.Strip(a - .5f, b - .5f, 0, Mth.lerp(a, leftY, rightY), Mth.lerp(b, leftY, rightY));
+                strand(pose.last(), lane, .5f * centre, -.5f, .5f / LANES, 0, film, outline, strip);
+            }
+            // Where the lip turns a corner the water leaves it in all directions between, or a slit would open down the whole fall.
+            var turned = side.getClockWise();
+            var other = columns.at(x + side.getStepX() + turned.getStepX(), z + side.getStepZ() + turned.getStepZ());
+            if (other != null && other.falls() && other.surface() < lip && other.top() >= lip) {
+                pose.translate(-.5f, 0, -.5f);
+                for (int lane = 0; lane < CORNER_LANES; lane++) {
+                    pose.pushPose();
+                    float turn = Mth.HALF_PI * (lane + .5f) / CORNER_LANES;
+                    float spread = (float) Math.tan(Math.PI / 4 / CORNER_LANES);
+                    pose.mulPose(Axis.YP.rotation(turn));
+                    var bent = new FallLip(film.sprite(), film.skin().turned(turn), film.color(), film.light());
+                    strand(pose.last(), LANES + lane, 0, 0, .01f, spread, bent, new FallLip.Outline(0, outline.reach(), 0, height),
+                        new FallLip.Strip(0, 0, spread * outline.reach(), leftY, leftY));
+                    pose.popPose();
+                }
+            }
+            pose.popPose();
+        }
+
+        /** How much of the fall breaks up into masses, from 0 to 1. */
+        float torn() {
+            return Mth.clamp((height - WHOLE) / BREAKING, 0, 1);
+        }
+
+        /** By place, so that no two blocks of a broad fall look alike. */
+        private float random(int of) {
+            return Mth.frac(Mth.sin(of * 12.9898f + x * 7.13f + z * 3.71f + side.get2DDataValue()) * 43758.55f);
+        }
+
         /** One strand from a place on the lip straight away from it, its half width growing with the way it has gone. */
         void strand(PoseStack.Pose p, int lane, float startX, float startZ, float width, float spread, FallLip film,
                 FallLip.Outline outline, FallLip.Strip strip) {
@@ -156,9 +236,7 @@ final class StreamFall {
             float reach = reach(height);
             float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;
             int perTile = height > 4 ? 2 : 4;
-            var cursor = new BlockPos.MutableBlockPos();
-            // By place, so that no two blocks of a broad fall look alike.
-            float h = Mth.frac(Mth.sin(lane * 12.9898f + x * 7.13f + z * 3.71f + side.get2DDataValue()) * 43758.55f);
+            float h = random(lane);
             int shift = (int) (h * 31) % perTile;
             // Tiles of a slightly different length in every strand keep their ends from lining up across a tall fall.
             int steps = Math.max(1, Math.round(arc * (.85f + .3f * Mth.frac(h * 3.7f)))) * perTile;
@@ -176,12 +254,14 @@ final class StreamFall {
                     float next = (i - 1 + (float) piece / pieces) / steps;
                     float after = way + Mth.sqrt(Mth.square(reach * (next - t)) + Mth.square(height * (next * next - t * t)));
                     var b = section(next, startX, startZ, reach, width, spread, h, brim, after, arc);
-                    int colorB = FallLip.faded(whitened(color, next * next * height, arc), FallLip.shown(after, arc));
+                    float fallen = next * next * height;
+                    float left = 1 - torn() * Mth.clamp((fallen - .8f) / (STRANDS - .8f), 0, 1);
+                    int colorB = FallLip.faded(whitened(color, fallen, arc), FallLip.shown(after, arc) * left);
                     int innerB = FallLip.faded(colorB, FallLip.inner(after, arc));
                     int y = lip + Mth.floor((a.y() + b.y()) / 2);
                     if (y >= from && y < to) {
                         film.draw(p, out, outline, strip, t, way, next, after);
-                        int light = LevelRenderer.getLightColor(level, cursor.set(x, y, z));
+                        int light = light(y);
                         float v = Mth.lerp((j + (piece - 1f) / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
                         float w = Mth.lerp((j + (float) piece / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
                         ChannelRenderer.strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, w);
@@ -194,11 +274,14 @@ final class StreamFall {
                     a = b;
                     colorA = colorB;
                     innerA = innerB;
+                    if (left <= 0) {
+                        return;
+                    }
                 }
             }
         }
 
-    /** A cut through a strand. All strands leave the lip as one sheet as deep as the river, then thin out and part. */
+        /** A cut through a strand. All strands leave the lip as one sheet as deep as the river, then thin out and part. */
         private Section section(float t, float startX, float startZ, float reach, float width, float spread, float h, float brim, float way,
                 float arc) {
             float fallen = height * t * t;
@@ -212,7 +295,154 @@ final class StreamFall {
             float inside = FallLip.inside(way, arc, h) / slope;
             return new Section(startX * (1 + .08f * t), brim - fallen - inside, startZ - reach * t + depth + tangent * inside, half, thickness, -tangent * thickness);
         }
+
+        /** What a tall fall breaks up into. Nothing here is sorted, so it goes from the back to the front as seen from before the fall. */
+        void masses(PoseStack.Pose p, BlockPos origin, FallFan.Columns columns, FallFan fan) {
+            var frame = frame();
+            var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+            var mass = atlas.apply(MASS);
+            var drops = atlas.apply(DROPS);
+            var mist = atlas.apply(MIST);
+            var from = frame.level(0, -.5f);
+            float aside = Math.abs(fan.sideways(from.x, from.y));
+            ribbon(p, origin, fan, frame, mist, 40, 0, 0, 2.2f, .3f + .7f * aside, .8f);
+            ribbon(p, origin, fan, frame, mist, 41, 0, .5f, 2, aside, 1.4f);
+            // The heart of the fall reaches over what its neighbours leave open.
+            hearts(p, origin, fan, height);
+            var corner = corner(columns, frame);
+            for (int i = 0; corner != null && i < MASSES / 2; i++) {
+                ribbon(p, origin, fan, corner, mass, 90 + i, .5f * random(94 + i) - .25f, i / (MASSES / 2 - 1f), 1.2f, 1, 0);
+            }
+            for (int i = 0; i < MASSES; i++) {
+                // Neighbours along the lip lie at different depths.
+                float place = (i * 3 % MASSES + .2f + .6f * random(80 + i)) / MASSES - .5f;
+                ribbon(p, origin, fan, frame, mass, 50 + i, place, (float) i / (MASSES - 1), 1, 1, 0);
+            }
+            ribbon(p, origin, fan, frame, drops, 60, random(61) - .5f, random(62), 1.5f, 1, .15f);
+            // The very edge is lost in mist, and a little of it hangs before the rest.
+            ribbon(p, origin, fan, frame, mist, 70, 0, 1, 1.8f, .12f + .85f * aside, .6f);
+        }
+
+        private Frame frame() {
+            var outward = side.getOpposite();
+            return new Frame(new Vec2(x + side.getStepX() + .5f, z + side.getStepZ() + .5f), new Vec2(outward.getStepX(), outward.getStepZ()));
+        }
+
+        /** The inside of the fall, as far down as given. */
+        void hearts(PoseStack.Pose p, BlockPos origin, FallFan fan, float until) {
+            var mass = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(MASS);
+            for (int i = 0; i < HEARTS; i++) {
+                ribbon(p, origin, fan, frame(), mass, 30 + i, 0, (i + 1f) / (HEARTS + 1), 1.8f, 1, 0, until);
+            }
+        }
+
+        /** Where the lip turns outward at its right end, the way between both sides from half a block behind that corner, or null. */
+        private Frame corner(FallFan.Columns columns, Frame frame) {
+            var turned = side.getClockWise();
+            var other = columns.at(x + side.getStepX() + turned.getStepX(), z + side.getStepZ() + turned.getStepZ());
+            if (other == null || !other.falls() || other.surface() >= lip || other.top() < lip) {
+                return null;
+            }
+            var way = new Vec2(turned.getStepX() - side.getStepX(), turned.getStepZ() - side.getStepZ()).scale(Mth.SQRT_OF_TWO / 2);
+            var at = frame.at.add(new Vec2(turned.getStepX() - side.getStepX(), turned.getStepZ() - side.getStepZ()).scale(.5f));
+            return new Frame(at.add(way.scale(-.5f)), way);
+        }
+
+        private void ribbon(PoseStack.Pose p, BlockPos origin, FallFan fan, Frame frame, TextureAtlasSprite sprite, int of, float place, float depth,
+                float broad, float dense, float fringe) {
+            ribbon(p, origin, fan, frame, sprite, of, place, depth, broad, dense, fringe, height);
+        }
+
+        /**
+         * One ribbon of falling water. Its pieces take the same time each and not the same height, so what runs along it speeds up on its way
+         * and is drawn out longer.
+         *
+         * @param place where along this block of the lip it begins, from -.5 to .5
+         * @param depth from 0 at the back of the fall to 1 at its front
+         * @param broad how broad it is against the others
+         * @param fringe how far it is carried out beyond the side of the fall as the fall opens
+         * @param until how far down to draw it
+         */
+        private void ribbon(PoseStack.Pose p, BlockPos origin, FallFan fan, Frame frame, TextureAtlasSprite sprite, int of, float place, float depth, float broad,
+                float dense, float fringe, float until) {
+            float h = random(of);
+            float turn = random(of + 100);
+            var from = frame.level(place, -.5f);
+            float slower = .85f + .4f * Mth.frac(h * 7.7f);
+            int piece = (int) (h * 97) % PIECES;
+            boolean mirrored = Mth.frac(h * 3.3f) < .5f;
+            // The back of the fall lies in the shade of its front.
+            int light = (int) Mth.lerp(depth, 206, 255);
+            int tint = FastColor.ARGB32.lerp(.12f, FastColor.ARGB32.color(255, light, light, light), color);
+            var a = edge(fan, frame, from, 0, depth, broad, h, turn, fringe);
+            float alphaA = 0;
+            float fallen = 0;
+            while (fallen < until) {
+                float before = fallen;
+                float speed = Mth.sqrt(Mth.lerp(1 - (float) Math.exp(-(fallen + .4f) / 5), SLOW * SLOW, FAST * FAST));
+                float step = speed * RUN / PIECES * slower;
+                float share = Math.min(1, (height - fallen) / step);
+                fallen = share < 1 ? height : fallen + step;
+                var b = edge(fan, frame, from, fallen, depth, broad, h, turn, fringe);
+                float alphaB = dense * torn() * Mth.clamp((fallen - .2f) / 1.6f, 0, 1) * Mth.lerp(Mth.clamp((height - fallen) / 1.5f, 0, 1), .55f, 1);
+                int y = lip + Mth.floor(LIP - (before + fallen) / 2);
+                int bright = light(y);
+                float u0 = sprite.getU(mirrored ? 1 : 0);
+                float u1 = sprite.getU(mirrored ? 0 : 1);
+                float v0 = sprite.getV(Mth.lerp((float) piece / PIECES, .002f, .998f));
+                float v1 = sprite.getV(Mth.lerp((piece + share) / PIECES, .002f, .998f));
+                int colorA = FastColor.ARGB32.color((int) (255 * alphaA), tint);
+                int colorB = FastColor.ARGB32.color((int) (255 * alphaB), tint);
+                float yA = lip + LIP - before - origin.getY();
+                float yB = lip + LIP - fallen - origin.getY();
+                float um = sprite.getU(.5f);
+                half(p, origin, a.x0, a.z0, a.xm, a.zm, b.x0, b.z0, b.xm, b.zm, yA, yB, u0, um, v0, v1, colorA, colorB, bright);
+                half(p, origin, a.xm, a.zm, a.x1, a.z1, b.xm, b.zm, b.x1, b.z1, yA, yB, um, u1, v0, v1, colorA, colorB, bright);
+                piece = (piece + 1) % PIECES;
+                a = b;
+                alphaA = alphaB;
+            }
+        }
+
+        /** One half of a piece. It is drawn without culling and so seen from both sides. */
+        private void half(PoseStack.Pose p, BlockPos origin, double ax0, double az0, double ax1, double az1, double bx0, double bz0, double bx1,
+                double bz1, float yA, float yB, float u0, float u1, float v0, float v1, int colorA, int colorB, int light) {
+            corner(p, origin, ax0, yA, az0, colorA, u0, v0, light);
+            corner(p, origin, ax1, yA, az1, colorA, u1, v0, light);
+            corner(p, origin, bx1, yB, bz1, colorB, u1, v1, light);
+            corner(p, origin, bx0, yB, bz0, colorB, u0, v1, light);
+        }
+
+        private void corner(PoseStack.Pose p, BlockPos origin, double atX, float y, double atZ, int color, float u, float v, int light) {
+            out.addVertex(p, (float) (atX - origin.getX()), y, (float) (atZ - origin.getZ())).setColor(color).setUv(u, v).setLight(light)
+                .setNormal(p, 0, 1, 0);
+        }
+
+        /** A cut through a ribbon where it has fallen a distance. Inside the fall it is bent, so that from nowhere it shrinks to a line. */
+        private Edge edge(FallFan fan, Frame frame, Vec2 from, float fallen, float depth, float broad, float h, float turn, float fringe) {
+            float opened = fan.opened(fallen);
+            float loose = Math.min(1, fallen / 7);
+            var way = frame.way();
+            var drift = fan.drift(from.x, from.y, fallen, depth);
+            float reach = reach(height) * Mth.sqrt(fallen / height) + (depth - .5f) * .5f * loose;
+            // The air tosses each ribbon about, so that the fall is nowhere bounded by a straight line.
+            float sway = loose * (.34f * Mth.sin(fallen * .43f + h * 40) + .16f * Mth.sin(fallen * .97f + turn * 40))
+                + fringe * fan.sideways(from.x, from.y) * (.6f * loose + opened * .6f);
+            double x = from.x + drift.x + way.x * reach - way.y * sway;
+            double z = from.y + drift.y + way.y * reach + way.x * sway;
+            float half = broad * (.62f + (.2f + .12f * h) * opened) * (1 + .16f * loose * Mth.sin(fallen * .61f + turn * 23));
+            // Towards its sides the fall turns away, so that it is as full seen from there.
+            float angle = Math.min(1, opened) * (fan.sideways(from.x, from.y) * 1.1f + (turn - .5f) * 1.2f);
+            double acrossX = -way.y * Mth.cos(angle) - way.x * Mth.sin(angle);
+            double acrossZ = way.x * Mth.cos(angle) - way.y * Mth.sin(angle);
+            // Not at the sides, where the thick middle of a bent ribbon would draw a sharp outline.
+            float inside = 1 - Math.abs(fan.sideways(from.x, from.y));
+            double bend = fringe > 0 ? 0 : .4 * half * Math.min(1, fallen / 3) * inside;
+            return new Edge(x - acrossX * half, z - acrossZ * half, x + acrossZ * bend, z - acrossX * bend, x + acrossX * half, z + acrossZ * half);
+        }
     }
+
+    private record Edge(double x0, double z0, double xm, double zm, double x1, double z1) { }
 
     /** As the water from a flume, but never clearer than the river it comes from. */
     private static int whitened(int color, float fallen, float arc) {

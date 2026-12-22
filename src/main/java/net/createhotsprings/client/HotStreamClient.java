@@ -11,6 +11,7 @@ import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEffects.WaterSound;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSFluids;
+import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.StreamChunk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -58,6 +59,7 @@ final class HotStreamClient {
         var deposits = water.reaches().stream().map(reach -> MineralDeposit.lasting(reach.water())).toList();
         CHUNKS.put(chunk.getPos().toLong(), new Tinted(water, colors, deposits, low, high,
             water.columns().stream().filter(StreamChunk.Water::falls).toList()));
+        FallCurtains.changedAround(chunk.getPos());
         changed = true;
         if (chunk.getLevel() instanceof ClientLevel level && high >= low) {
             var pos = chunk.getPos();
@@ -73,6 +75,7 @@ final class HotStreamClient {
     static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             if (CHUNKS.remove(event.getChunk().getPos().toLong()) != null) {
+                FallCurtains.changedAround(event.getChunk().getPos());
                 changed = true;
             }
         }
@@ -80,6 +83,7 @@ final class HotStreamClient {
 
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         CHUNKS.clear();
+        FallCurtains.clear();
         JetFoot.clear();
         feet = new StreamFoot();
         feetCentre = null;
@@ -89,6 +93,11 @@ final class HotStreamClient {
         var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
         var column = chunk == null ? null : chunk.water().at(x, z);
         return column == null ? null : new StreamFilm.Source(column, chunk.deposits().get(column.reach()));
+    }
+
+    private static List<StreamChunk.Water> falls(long key) {
+        var chunk = CHUNKS.get(key);
+        return chunk == null ? List.of() : chunk.falls();
     }
 
     private static StreamChunk.Water column(int x, int z) {
@@ -101,6 +110,11 @@ final class HotStreamClient {
         var origin = event.getSectionOrigin().immutable();
         if (CHUNKS.isEmpty() || event.getLevel() != Minecraft.getInstance().level || !near(origin)) {
             return;
+        }
+        // A section is built again when a block or the light in it has changed.
+        var here = CHUNKS.get(ChunkPos.asLong(origin.getX() >> 4, origin.getZ() >> 4));
+        if (here != null && !here.falls().isEmpty()) {
+            FallCurtains.changed(ChunkPos.asLong(origin.getX() >> 4, origin.getZ() >> 4));
         }
         event.addRenderer(context -> {
             var out = context.getOrCreateChunkBuffer(RenderType.translucent());
@@ -140,6 +154,7 @@ final class HotStreamClient {
 
     private static StreamFoot feet(ChunkPos centre) {
         var found = new StreamFoot();
+        var falls = new FallFan.Falls(HotStreamClient::column);
         for (int cx = centre.x - FEET; cx <= centre.x + FEET; cx++) {
             for (int cz = centre.z - FEET; cz <= centre.z + FEET; cz++) {
                 var chunk = CHUNKS.get(ChunkPos.asLong(cx, cz));
@@ -147,7 +162,7 @@ final class HotStreamClient {
                     continue;
                 }
                 for (var column : chunk.falls()) {
-                    found.add(HotStreamClient::column, (cx << 4) + column.x(), (cz << 4) + column.z(),
+                    found.add(falls, (cx << 4) + column.x(), (cz << 4) + column.z(),
                         chunk.water().reaches().get(column.reach()).flow());
                 }
             }
@@ -161,15 +176,28 @@ final class HotStreamClient {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null) {
             return;
         }
+        FallCurtains.update(mc.level, HotStreamClient::falls, HotStreamClient::column, HotStreamClient::blended);
         var eye = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
         JetFoot.finish(event.getPoseStack(), buffers, eye);
-        if (feet.landings().isEmpty()) {
-            return;
-        }
         float time = (mc.level.getGameTime() % 24000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
-        feet.draw(mc.level, event.getPoseStack(), buffers.getBuffer(StreamFoot.LAYER), eye, eye, FEET * 16, time);
-        buffers.endBatch(StreamFoot.LAYER);
+        // None of these write any depth: foam on the water, the falls that come down in front of it, the white water heaped up before them.
+        if (!feet.landings().isEmpty()) {
+            feet.drawFoam(mc.level, event.getPoseStack(), buffers.getBuffer(StreamFoot.LAYER), eye, eye, FEET * 16, time);
+            buffers.endBatch(StreamFoot.LAYER);
+        }
+        FallCurtains.draw(event);
+        if (!feet.landings().isEmpty()) {
+            feet.drawHeaps(mc.level, event.getPoseStack(), buffers.getBuffer(StreamFoot.LAYER), eye, eye, FEET * 16, time);
+            buffers.endBatch(StreamFoot.LAYER);
+        }
+    }
+
+    /** Whether the water still comes down there. The edges of a broad fall may strike the banks. */
+    private static boolean lands(ClientLevel level, StreamFoot.Landing landing) {
+        var at = landing.strike();
+        var state = level.getBlockState(BlockPos.containing(at.x, at.y - 0.5, at.z));
+        return state.is(HSBlocks.HOT_STREAM.get()) || landing.free() && !state.isAir();
     }
 
     /** Spray thrown from the foot of a fall, and its mist. */
@@ -177,7 +205,7 @@ final class HotStreamClient {
         var random = level.random;
         var at = landing.strike();
         double distance = eye.distanceToSqr(at);
-        if (distance > 64 * 64 || !level.getBlockState(BlockPos.containing(at.x, at.y - 0.5, at.z)).is(HSBlocks.HOT_STREAM.get())) {
+        if (distance > 64 * 64 || !lands(level, landing)) {
             return;
         }
         float force = landing.force();
@@ -187,7 +215,7 @@ final class HotStreamClient {
             for (int i = 0; i < 1 + 5 * force; i++) {
                 double angle = (random.nextDouble() - 0.5) * Math.PI * 1.1;
                 double speed = (0.04 + 0.16 * random.nextDouble()) * (0.5 + 0.9 * force);
-                double along = random.nextDouble() - 0.5;
+                double along = (random.nextDouble() * 2 - 1) * landing.half();
                 level.addParticle(ChannelEffects.SPRAY.get(), at.x - dz * along + dx * 0.15, at.y + 0.05, at.z + dx * along + dz * 0.15,
                     (dx * Math.cos(angle) - dz * Math.sin(angle)) * speed, 0.06 + (0.1 + 0.34 * force) * Math.pow(random.nextDouble(), 1.4),
                     (dz * Math.cos(angle) + dx * Math.sin(angle)) * speed);

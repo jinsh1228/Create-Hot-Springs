@@ -20,6 +20,7 @@ import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.HotRiverPlan;
 import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.river.HotStreamBlock;
@@ -500,6 +501,33 @@ public class HotRiverGameTests {
             }
         }
         h.assertTrue(towns >= 3, "Only " + towns + " of 4 towns found room by the river");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aTallFallOpensOnItsWayDown(GameTestHelper h) {
+        int top = 43;
+        // A river four blocks broad runs south over a cliff.
+        FallFan.Columns columns = (x, z) -> x < 0 || x > 3 || z < -4 || z > 4 ? null
+            : z < 0 ? new StreamChunk.Water(x & 15, z & 15, top - 2, top, top, 0, 8, 0)
+            : new StreamChunk.Water(x & 15, z & 15, -2, 0, z == 0 ? top : 0, 0, 8, 0);
+        var fan = new FallFan.Falls(columns).at(0, 0);
+        for (int x = 0; x < 4; x++) {
+            var same = new FallFan.Falls(columns).at(x, 0);
+            h.assertTrue(fan.x() == same.x() && fan.z() == same.z() && fan.half() == same.half() && fan.strength() == same.strength()
+                && fan.out().equals(same.out()), "Every column finds the same fall: " + x + ", " + same);
+        }
+        h.assertTrue(fan.half() == 2 && fan.out().y == 1, "The fall is as broad as the river and faces away from it: " + fan);
+        h.assertTrue(fan.opened(0) == 0 && fan.breadth(2) == 1, "The water leaves the lip as broad as the river");
+        for (int fallen = 3; fallen <= 300; fallen++) {
+            h.assertTrue(fan.opened(fallen) > fan.opened(fallen - 1), "Ever broader on the way down: " + fallen);
+            h.assertTrue(fan.opened(fallen) < FallFan.WIDEST, "Within the chunks around it: " + fallen);
+        }
+        h.assertTrue(fan.breadth(5) < 1.2f && fan.breadth(top) > 2, "Low falls stay narrow, tall ones open: " + fan.breadth(5) + ", " + fan.breadth(top));
+        var left = fan.drift(0, 0, top, .5f);
+        var right = fan.drift(4, 0, top, .5f);
+        h.assertTrue(left.x < -2 && Math.abs(left.x + right.x) < 1e-3 && left.y > 0 && left.y == right.y, "To both sides and away from the rock");
+        h.assertTrue(fan.drift(2, 0, top, .5f).x == 0, "The middle falls straight");
         h.succeed();
     }
 }
