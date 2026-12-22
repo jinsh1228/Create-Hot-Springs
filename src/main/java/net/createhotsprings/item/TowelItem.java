@@ -40,6 +40,7 @@ public class TowelItem extends Item {
             return InteractionResultHolder.success(stack);
         }
         Chill.wipe(player);
+        net.createhotsprings.registry.HSAdvancements.grant(player, "towel");
         level.playSound(null, player.blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1, 1.1f);
         player.displayClientMessage(Component.translatable("create_hot_springs.towel.wiped"), true);
         var used = Chill.wetTowel();
