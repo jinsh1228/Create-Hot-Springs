@@ -16,6 +16,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -231,10 +232,14 @@ public final class TownTrees {
         }
     }
 
-    /** Clear a cell with the snow or the plants on it and the vines that hung from it. */
+    private static boolean lying(BlockState state) {
+        return state.is(Blocks.SNOW) || state.getBlock() instanceof BushBlock || state.getBlock() instanceof CarpetBlock;
+    }
+
+    /** Clear a cell with the snow, moss or plants on it and the vines that hung from it. */
     private static void clear(ServerLevel level, BlockPos pos) {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
-        for (var top = pos.above(); level.getBlockState(top).is(Blocks.SNOW) || level.getBlockState(top).getBlock() instanceof BushBlock; top = top.above()) {
+        for (var top = pos.above(); lying(level.getBlockState(top)); top = top.above()) {
             level.setBlock(top, Blocks.AIR.defaultBlockState(), 2 | 16);
         }
         for (var side : Direction.values()) {
