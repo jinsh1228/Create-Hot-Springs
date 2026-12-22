@@ -68,6 +68,7 @@ public class CreateHotSprings {
             });
         }
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.spa.StoneBathEntity::onDrink);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onExpired);
         NeoForge.EVENT_BUS.addListener(Inspectable::inspect);

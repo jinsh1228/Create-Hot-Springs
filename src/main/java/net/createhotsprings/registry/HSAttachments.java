@@ -20,6 +20,9 @@ public final class HSAttachments {
     public static final Supplier<AttachmentType<net.createhotsprings.sauna.Sauna.State>> SAUNA = TYPES.register("sauna",
         () -> AttachmentType.builder(net.createhotsprings.sauna.Sauna.State::new).build());
 
+    public static final Supplier<AttachmentType<net.createhotsprings.spa.SpaState>> SPA = TYPES.register("spa",
+        () -> AttachmentType.builder(net.createhotsprings.spa.SpaState::new).build());
+
     public static final Supplier<AttachmentType<Integer>> UNWASHED = TYPES.register("unwashed",
         () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());
     public static final Supplier<AttachmentType<net.createhotsprings.effect.Hygiene.Soak>> WASH = TYPES.register("wash",

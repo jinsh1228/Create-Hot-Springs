@@ -63,6 +63,15 @@ public final class HSMobEffects {
         () -> new net.createhotsprings.effect.ChillEffect().addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.chill"), -0.1,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    /** The body loosened by the jets of a jet bath or the current of an electric bath: digging and swinging come a little easier. */
+    public static final DeferredHolder<MobEffect, MobEffect> LOOSENED = EFFECTS.register("loosened",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x8FD0C4) { }
+            .addAttributeModifier(Attributes.BLOCK_BREAK_SPEED, CreateHotSprings.id("effect.loosened"), 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(Attributes.ATTACK_SPEED, CreateHotSprings.id("effect.loosened"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+    /** The current of an electric bath set too strong (data/create_hot_springs/damage_type/electric_shock.json). */
+    public static final ResourceKey<DamageType> ELECTRIC_SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("electric_shock"));
+
     private HSMobEffects() { }
 
     public static void register(IEventBus bus) {

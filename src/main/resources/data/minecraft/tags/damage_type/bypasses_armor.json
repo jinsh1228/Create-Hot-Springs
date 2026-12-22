@@ -1,5 +1,6 @@
 {
   "values": [
-    "create_hot_springs:scald"
+    "create_hot_springs:scald",
+    "create_hot_springs:electric_shock"
   ]
 }

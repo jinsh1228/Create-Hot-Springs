@@ -102,6 +102,31 @@ public final class HSBlocks {
     public static final DeferredBlock<VibraBlock> VIBRA = BLOCKS.register("vibra", () -> new VibraBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.METAL).strength(2.5f, 6).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 
+    /** The two nozzles of a jet bath, an electrode plate of an electric bath, the stand of the yumomi boards and the heated slab of a stone bath. */
+    public static final DeferredBlock<net.createhotsprings.spa.JetNozzleBlock> JET_NOZZLE = BLOCKS.register("jet_nozzle",
+        () -> new net.createhotsprings.spa.JetNozzleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.5f, 6)
+            .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<net.createhotsprings.spa.ElectrodeBlock> BATH_ELECTRODE = BLOCKS.register("bath_electrode",
+        () -> new net.createhotsprings.spa.ElectrodeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.5f, 6)
+            .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<net.createhotsprings.spa.YumomiRackBlock> YUMOMI_RACK = BLOCKS.register("yumomi_rack",
+        () -> new net.createhotsprings.spa.YumomiRackBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f)
+            .sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
+    public static final DeferredBlock<net.createhotsprings.spa.StoneBathBlock> STONE_BATH = BLOCKS.register("stone_bath",
+        () -> new net.createhotsprings.spa.StoneBathBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f, 6)
+            .sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
+    /** The seats of a sitting bath, of polished granite and of hinoki, by registry name. */
+    public static final Map<String, DeferredBlock<net.createhotsprings.flow.NozzleBlock>> SITTING_BATHS = new java.util.LinkedHashMap<>();
+    static {
+        SITTING_BATHS.put("sitting_bath", BLOCKS.register("sitting_bath", () -> new net.createhotsprings.flow.NozzleBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion(),
+            FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.SEAT)));
+        SITTING_BATHS.put("hinoki_sitting_bath", BLOCKS.register("hinoki_sitting_bath", () -> new net.createhotsprings.flow.NozzleBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f, 3.0f).sound(SoundType.WOOD).noOcclusion(),
+            FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.SEAT)));
+    }
+
     public static final DeferredBlock<BathDrainBlock> BATH_DRAIN = BLOCKS.register("bath_drain", () -> new BathDrainBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
 

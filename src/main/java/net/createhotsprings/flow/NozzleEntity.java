@@ -51,6 +51,8 @@ public class NozzleEntity extends BlockEntity {
     private int idle;
     private int sentFlow = -1;
     private float sentBottom;
+    /** Set for the sitting baths of a hot spring town: a heat exchanger brings the water to the warmth of a bath, as under the spouts there. */
+    private boolean town;
 
     public NozzleEntity(BlockPos pos, BlockState state) {
         super(HSBlockEntities.NOZZLE.get(), pos, state);
@@ -133,6 +135,10 @@ public class NozzleEntity extends BlockEntity {
             return 0;
         }
         if (!simulate) {
+            if (town) {
+                stack = WaterTemperature.with(stack, net.createhotsprings.town.TownLine.regulate(WaterTemperature.kelvin(stack)));
+                incoming = BathWater.Incoming.of(stack);
+            }
             if (held.isEmpty()) {
                 held = stack.copyWithAmount(accepted);
             } else if (FluidStack.isSameFluidSameComponents(held, stack)) {
@@ -151,6 +157,9 @@ public class NozzleEntity extends BlockEntity {
     public void serverTick(Level level) {
         if (!(level instanceof ServerLevel server) || server.getGameTime() % INTERVAL != Math.floorMod(worldPosition.asLong(), INTERVAL)) {
             return;
+        }
+        if (kind() == NozzleBlock.Kind.SEAT) {
+            share(server);
         }
         int before = flow;
         flow = 0;
@@ -193,6 +202,8 @@ public class NozzleEntity extends BlockEntity {
         fall = Math.max(0, (int) Math.floor(worldPosition.getY() - bottom));
         if (kind() == NozzleBlock.Kind.SHOWER) {
             invigorate(server);
+        } else if (kind() == NozzleBlock.Kind.SEAT) {
+            warm(server, outgoing);
         }
         setChanged();
         return mineralChanged;
@@ -201,6 +212,37 @@ public class NozzleEntity extends BlockEntity {
     /** How far beyond its front face the arc of a stream falling {@code height} blocks lands; a flume's stream of the same height lands as far. */
     public static double reach(int flow, double height) {
         return Math.min(.88, (.27 + .042 * Math.sqrt(Math.max(2, flow / 3))) * Math.sqrt(Math.max(.05, height)));
+    }
+
+    /** Seats side by side pass water along, so that one flume serves a row: each evens out with the seat on its clockwise side. */
+    private void share(ServerLevel server) {
+        var beside = worldPosition.relative(facing().getClockWise());
+        if (!server.hasChunkAt(beside) || !(server.getBlockEntity(beside) instanceof NozzleEntity next) || next.kind() != NozzleBlock.Kind.SEAT
+            || next.facing() != facing()) {
+            return;
+        }
+        var from = held.getAmount() >= next.held.getAmount() ? this : next;
+        var to = from == this ? next : this;
+        int moved = (from.held.getAmount() - to.held.getAmount()) / 2;
+        if (moved > 0) {
+            from.held.shrink(to.fill(from.held.copyWithAmount(moved), false));
+            from.setChanged();
+        }
+    }
+
+    /** The warm film down the back of whoever sits here: as gentle as a foot bath, so it can be enjoyed for long. */
+    private void warm(ServerLevel server, FluidStack stack) {
+        for (var seat : server.getEntitiesOfClass(net.createhotsprings.sauna.SeatEntity.class, new net.minecraft.world.phys.AABB(worldPosition))) {
+            if (seat.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player player) {
+                var water = new BathWater();
+                water.add(BathWater.Incoming.of(stack).orElseThrow(), stack.getAmount(), kind().capacity());
+                boolean untouched = water.mainSpring().isPresent() && water.addedWaterShare() < .05 && water.heatedShare() < .05 && water.circulatedShare() < .05
+                    && water.chlorine() <= 0;
+                net.createhotsprings.bath.Bathing.soak(player, net.createhotsprings.bath.Bathing.Conditions.of(water, untouched), INTERVAL,
+                    server.getGameTime(), true);
+                net.createhotsprings.registry.HSAdvancements.grant(player, net.createhotsprings.registry.HSAdvancements.SITTING_BATH);
+            }
+        }
     }
 
     /** Long-lasting haste for whoever stands under the stream where it lands. */
@@ -229,6 +271,9 @@ public class NozzleEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         minerals.save(tag);
+        if (town) {
+            tag.putBoolean("town_flume", true);
+        }
         if (!held.isEmpty()) {
             tag.put("Water", held.save(registries));
         }
@@ -238,6 +283,7 @@ public class NozzleEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         minerals.load(tag);
+        town = tag.getBoolean("town_flume");
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         flow = tag.getInt("Flow");
         kelvin = tag.getDouble("Temperature");

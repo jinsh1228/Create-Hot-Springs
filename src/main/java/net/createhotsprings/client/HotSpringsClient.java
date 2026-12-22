@@ -46,6 +46,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(PipeStreams::tick);
         NeoForge.EVENT_BUS.addListener(PipeStreams::render);
         DocShots.register();
+        LyingPose.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
         NeoForge.EVENT_BUS.addListener(CavernSteam::tick);
@@ -70,6 +71,8 @@ public class HotSpringsClient {
     private static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.VIBRA.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new VibraBubble(level, x, y, z, dy, sprites));
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.JET_BUBBLE.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new JetBubble(level, x, y, z, dx, dy, dz, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.JET.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new HydrothermalJet(level, x, y, z, dy, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.STEAM.get(), sprites ->

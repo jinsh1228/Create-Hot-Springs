@@ -31,10 +31,20 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
         return find(level, start, hit.getLocation(), hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null);
     }
 
-    /** The endpoint must already be clipped against blocks and real fluids. */
-    public static Optional<SpringWaterReading> find(ServerLevel level, Vec3 start, Vec3 end, BlockPos hitBlock) {
+    /** The bath a player looks into, and where the look meets its water. */
+    public record Surface(BathSpoutBlockEntity bath, Vec3 point) { }
+
+    public static Optional<Surface> bath(ServerLevel level, Player player) {
+        var start = player.getEyePosition();
+        var end = start.add(player.getViewVector(1).scale(player.blockInteractionRange()));
+        var hit = level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, player));
+        return bath(level, start, hit.getLocation(), bath -> true);
+    }
+
+    /** The nearest water of a bath {@code wanted} allows between the two points. The endpoint must already be clipped against blocks and real fluids. */
+    public static Optional<Surface> bath(ServerLevel level, Vec3 start, Vec3 end, java.util.function.Predicate<BathSpoutBlockEntity> wanted) {
         double nearest = start.distanceToSqr(end);
-        SpringWaterReading result = null;
+        Surface result = null;
         // A lake's inlet may be several chunks away from the water being pointed at.
         int radius = AlpinePool.MAX_WIDTH / 16 + 1;
         var origin = new ChunkPos(BlockPos.containing(start));
@@ -50,16 +60,12 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
                     continue;
                 }
                 for (var entity : chunk.getBlockEntities().values()) {
-                    if (!(entity instanceof BathSpoutBlockEntity bath) || !bath.shape().whole() || bath.water().isEmpty()) {
+                    if (!(entity instanceof BathSpoutBlockEntity bath) || !bath.shape().whole() || bath.water().isEmpty() || !wanted.test(bath)) {
                         continue;
                     }
                     var shape = bath.shape();
                     var water = bath.water();
                     if ((!shape.bounds().contains(start) && shape.bounds().clip(start, end).isEmpty()) || !shape.loaded(level)) {
-                        continue;
-                    }
-                    var analysis = water.analysis();
-                    if (analysis.isEmpty()) {
                         continue;
                     }
                     double surface = shape.surface(water.amount());
@@ -75,14 +81,21 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
                         var point = volume.contains(start) ? Optional.of(start) : volume.clip(start, end);
                         if (point.isPresent() && start.distanceToSqr(point.get()) < nearest) {
                             nearest = start.distanceToSqr(point.get());
-                            result = new SpringWaterReading(water.kelvin(), analysis.get());
+                            result = new Surface(bath, point.get());
                         }
                     }
                 }
             }
         }
-        if (result != null) {
-            return Optional.of(result);
+        return Optional.ofNullable(result);
+    }
+
+    /** The endpoint must already be clipped against blocks and real fluids. */
+    public static Optional<SpringWaterReading> find(ServerLevel level, Vec3 start, Vec3 end, BlockPos hitBlock) {
+        var seen = bath(level, start, end, bath -> bath.water().analysis().isPresent());
+        if (seen.isPresent()) {
+            var water = seen.get().bath().water();
+            return water.analysis().map(spring -> new SpringWaterReading(water.kelvin(), spring));
         }
         if (hitBlock != null && level.hasChunkAt(hitBlock)) {
             if (level.getBlockState(hitBlock).is(HSBlocks.HOT_STREAM.get())) {

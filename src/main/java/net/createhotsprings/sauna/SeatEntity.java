@@ -35,6 +35,46 @@ public class SeatEntity extends Entity {
         return true;
     }
 
+    /** Lays {@code player} on the slab at {@code foot}, with the head toward {@code head}. */
+    public static boolean lie(Level level, BlockPos foot, net.minecraft.core.Direction head, Player player, double height) {
+        if (!level.getEntitiesOfClass(SeatEntity.class, new net.minecraft.world.phys.AABB(foot)).isEmpty()) {
+            return false;
+        }
+        var seat = new SeatEntity(HSEntities.SEAT.get(), level);
+        // A lying body reaches from the seat to the head end.
+        seat.setPos(foot.getX() + .5 - head.getStepX() * .36, foot.getY() + height, foot.getZ() + .5 - head.getStepZ() * .36);
+        seat.setYRot(head.toYRot());
+        level.addFreshEntity(seat);
+        player.startRiding(seat);
+        return true;
+    }
+
+    /** Whether the rider lies down instead of sitting. */
+    public boolean lying() {
+        return level().getBlockState(blockPosition()).getBlock() instanceof net.createhotsprings.spa.StoneBathBlock;
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
+        return !lying();
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (passenger instanceof Player player && lying()) {
+            player.setForcedPose(net.minecraft.world.entity.Pose.SLEEPING);
+        }
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (passenger instanceof Player player && player.getForcedPose() == net.minecraft.world.entity.Pose.SLEEPING) {
+            player.setForcedPose(null);
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -48,7 +88,8 @@ public class SeatEntity extends Entity {
 
     private boolean seat() {
         var block = level().getBlockState(blockPosition());
-        return onRestChair() || block.getBlock() instanceof net.createhotsprings.decor.ZabutonBlock;
+        return onRestChair() || lying() || block.getBlock() instanceof net.createhotsprings.decor.ZabutonBlock
+            || block.getBlock() instanceof net.createhotsprings.flow.NozzleBlock nozzle && nozzle.kind() == net.createhotsprings.flow.NozzleBlock.Kind.SEAT;
     }
 
     /** Only a rest chair gives the rest that follows a cold bath. */

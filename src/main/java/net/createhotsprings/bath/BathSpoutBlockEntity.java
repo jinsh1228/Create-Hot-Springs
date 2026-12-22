@@ -64,6 +64,34 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     // Updated by the client bubble ticker. Never persisted or sent over the network.
     public java.util.Map<BlockPos, java.util.List<BlockPos>> foamCells = java.util.Map.of();
+    /** The jets that blow into the bath, for drawing their foam. */
+    public List<net.createhotsprings.spa.BathFittings.Jet> foamJets = List.of();
+    private net.createhotsprings.spa.BathFittings fittings = net.createhotsprings.spa.BathFittings.NONE;
+    private long nextFittings;
+
+    /** The jets and electrodes in the walls, looked for once a second. Natural pools and lakes have none. */
+    public net.createhotsprings.spa.BathFittings fittings() {
+        if (level != null && level.getGameTime() >= nextFittings) {
+            nextFittings = level.getGameTime() + 20;
+            fittings = vent() || riverbed() || shape.columns().size() > 256 || !shape.loaded(level) ? net.createhotsprings.spa.BathFittings.NONE
+                : net.createhotsprings.spa.BathFittings.survey(level, shape);
+        }
+        return fittings;
+    }
+
+    /**
+     * A stroke of a yumomi board: cools a bath of {@code millibuckets} or less by {@code kelvin}, a larger one by less, and never below {@code enough}.
+     * The water stays as it is otherwise. Returns by how much it cooled; the water of a natural pool keeps the heat of its spring.
+     */
+    public double stir(double kelvin, int millibuckets, double enough) {
+        if (!shape.whole() || water.isEmpty() || vent() || riverbed() || water.kelvin() <= enough) {
+            return 0;
+        }
+        double cooled = Math.min(water.kelvin() - enough, kelvin * Math.min(1, millibuckets / (double) water.amount()));
+        water.setKelvin(water.kelvin() - cooled);
+        changed();
+        return cooled;
+    }
     /** Ticks between looks at the bath's shape when nothing next to the spout tells it of a change (DESIGN.md 10.1). */
     public static final int CHECK_INTERVAL = 40;
     /** Ticks between looks for bathers. */
@@ -1275,6 +1303,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private void soakBathers(ServerLevel server, long now) {
         int count = 0;
         double weight = 0;
+        if (shape.whole() && !water.isEmpty() && !fittings().isEmpty()) {
+            net.createhotsprings.spa.JetNozzleBlock.massage(server, this, SOAK_INTERVAL);
+            net.createhotsprings.spa.ElectricBath.run(server, this, SOAK_INTERVAL, now);
+        }
         if (shape.whole() && !water.isEmpty()) {
             double surface = shape.surface(water.amount());
             boolean springBath = water.mainSpring().isPresent() && water.quality() != BathHygiene.Quality.ROTTEN;

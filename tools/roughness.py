@@ -31,6 +31,10 @@ GRAIN = {
     'andon_paper': ('stone', .03), 'washi': ('stone', .03), 'fusuma_top': ('stone', .035), 'fusuma_bottom': ('stone', .05),
     'pine_fusuma_top': ('stone', .07), 'pine_fusuma_bottom': ('stone', .07), 'onsen_sign_panel': ('stone', .035), 'onsen_sign_panel_off': ('stone', .035),
     'large_onsen_sign_panel': ('stone', .035), 'large_onsen_sign_panel_off': ('stone', .035),
+    # the bath attractions
+    'stone_bath_foot': ('stone', .10), 'stone_bath_head': ('stone', .10), 'yumomi_board_upper': ('wood', .05), 'yumomi_board_lower': ('wood', .06),
+    'jet_nozzle': ('stone', .05), 'jet_nozzle_off': ('stone', .05), 'bath_electrode_rim': ('wood', .06),
+    **{f'bath_electrode_{i}': ('stone', .04) for i in range(5)},
     # metal and enamel
     'copper_hoop': ('stone', .12), 'brass': ('wood', .09), 'old_steel': ('wood', .08), 'locker_enamel': ('stone', .07),
     'clothes_locker_front': ('stone', .06), 'clothes_locker_open': ('stone', .06), 'hot_mark': ('stone', .10), 'cold_mark': ('stone', .12),

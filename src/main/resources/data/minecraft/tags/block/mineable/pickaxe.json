@@ -82,6 +82,10 @@
     {
       "id": "create_hot_springs:embedded_pipe",
       "required": false
-    }
+    },
+    "create_hot_springs:jet_nozzle",
+    "create_hot_springs:bath_electrode",
+    "create_hot_springs:sitting_bath",
+    "create_hot_springs:stone_bath"
   ]
 }

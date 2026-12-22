@@ -14,6 +14,11 @@ import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.flow.Settling;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.sauna.SaunaRoom;
+import net.createhotsprings.spa.BathFittings;
+import net.createhotsprings.spa.ElectricBath;
+import net.createhotsprings.spa.JetNozzleBlock;
+import net.createhotsprings.spa.StoneBathEntity;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
@@ -81,6 +86,53 @@ public class TownGameTests {
                 }
             }
             h.assertTrue(tubs >= (building.bathhouse() ? 6 : 1), building + " has " + tubs + " tubs");
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                level.removeBlockEntity(cell);
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+        }
+        h.succeed();
+    }
+
+    /** The bathhouses have an electric bath at a moderate strength and jets under water, the great one also sitting baths and a room of warm stones. */
+    @GameTest(template = "empty")
+    public static void townBathhousesHaveTheirAttractions(GameTestHelper h) {
+        var level = h.getLevel();
+        for (var building : List.of(TownBuilding.GRAND_BATH, TownBuilding.PUBLIC_BATH_A, TownBuilding.PUBLIC_BATH_B, TownBuilding.INN_PALACE)) {
+            var origin = h.absolutePos(BlockPos.ZERO).atY(180);
+            level.getStructureManager().get(building.template()).orElseThrow().placeInWorld(level, origin, origin, new StructurePlaceSettings()
+                .addProcessor(new TownLine(List.of(0L, 0L, 0L), List.of(0, 0, 0), 7)), level.random, 2);
+            int jets = 0;
+            int currents = 0;
+            int stones = 0;
+            int seats = 0;
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size.getX() - 1, 4, building.size.getZ() - 1))) {
+                var state = level.getBlockState(cell);
+                if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity spout) {
+                    spout.refreshShape();
+                    double surface = spout.shape().surface(spout.shape().capacity());
+                    var fittings = BathFittings.survey(level, spout.shape());
+                    jets += (int) fittings.jets().stream().filter(jet -> JetNozzleBlock.blows(level, jet, surface)).count();
+                    for (var field : fittings.fields()) {
+                        h.assertTrue(ElectricBath.volts(level, field, surface) == 5, building + " runs its electric bath at five volts");
+                        h.assertTrue(ElectricBath.feel(5, 0, true) < ElectricBath.SHOCK, "Which shocks nobody");
+                        currents++;
+                    }
+                } else if (level.getBlockEntity(cell) instanceof StoneBathEntity stone) {
+                    var room = SaunaRoom.survey(level, cell.above());
+                    h.assertTrue(!room.leaky() && !room.cells().isEmpty(), "The room of the warm stones is closed");
+                    stone.step(level);
+                    h.assertTrue(stone.celsius() == StoneBathEntity.MAX_CELSIUS, "The stone is kept hot, not " + stone.celsius());
+                    stones++;
+                } else if (state.is(HSBlocks.SITTING_BATHS.get("sitting_bath").get())) {
+                    h.assertTrue(level.getBlockEntity(cell.relative(state.getValue(HorizontalDirectionalBlock.FACING).getOpposite())) instanceof ChannelEntity,
+                        "A flume runs behind the seat");
+                    seats++;
+                }
+            }
+            h.assertTrue(jets == 4 && currents == 2, building + " has " + jets + " jets and " + currents + " electric baths");
+            boolean great = building == TownBuilding.GRAND_BATH;
+            h.assertTrue(stones == (great ? 4 : 0) && seats == (great ? 6 : 0), building + " has " + stones + " stones and " + seats + " seats");
             for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
                 level.removeBlockEntity(cell);
                 level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);

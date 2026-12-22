@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,part=foot,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_foot"
+    },
+    "facing=north,part=foot,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_foot"
+    },
+    "facing=north,part=head,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_head"
+    },
+    "facing=north,part=head,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_head"
+    },
+    "facing=east,part=foot,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_foot",
+      "y": 90
+    },
+    "facing=east,part=foot,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_foot",
+      "y": 90
+    },
+    "facing=east,part=head,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_head",
+      "y": 90
+    },
+    "facing=east,part=head,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_head",
+      "y": 90
+    },
+    "facing=south,part=foot,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_foot",
+      "y": 180
+    },
+    "facing=south,part=foot,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_foot",
+      "y": 180
+    },
+    "facing=south,part=head,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_head",
+      "y": 180
+    },
+    "facing=south,part=head,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_head",
+      "y": 180
+    },
+    "facing=west,part=foot,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_foot",
+      "y": 270
+    },
+    "facing=west,part=foot,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_foot",
+      "y": 270
+    },
+    "facing=west,part=head,warm=false": {
+      "model": "create_hot_springs:block/stone_bath_head",
+      "y": 270
+    },
+    "facing=west,part=head,warm=true": {
+      "model": "create_hot_springs:block/stone_bath_head",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "boards=0,facing=north": {
+      "model": "create_hot_springs:block/yumomi_rack_0"
+    },
+    "boards=0,facing=east": {
+      "model": "create_hot_springs:block/yumomi_rack_0",
+      "y": 90
+    },
+    "boards=0,facing=south": {
+      "model": "create_hot_springs:block/yumomi_rack_0",
+      "y": 180
+    },
+    "boards=0,facing=west": {
+      "model": "create_hot_springs:block/yumomi_rack_0",
+      "y": 270
+    },
+    "boards=1,facing=north": {
+      "model": "create_hot_springs:block/yumomi_rack_1"
+    },
+    "boards=1,facing=east": {
+      "model": "create_hot_springs:block/yumomi_rack_1",
+      "y": 90
+    },
+    "boards=1,facing=south": {
+      "model": "create_hot_springs:block/yumomi_rack_1",
+      "y": 180
+    },
+    "boards=1,facing=west": {
+      "model": "create_hot_springs:block/yumomi_rack_1",
+      "y": 270
+    },
+    "boards=2,facing=north": {
+      "model": "create_hot_springs:block/yumomi_rack_2"
+    },
+    "boards=2,facing=east": {
+      "model": "create_hot_springs:block/yumomi_rack_2",
+      "y": 90
+    },
+    "boards=2,facing=south": {
+      "model": "create_hot_springs:block/yumomi_rack_2",
+      "y": 180
+    },
+    "boards=2,facing=west": {
+      "model": "create_hot_springs:block/yumomi_rack_2",
+      "y": 270
+    },
+    "boards=3,facing=north": {
+      "model": "create_hot_springs:block/yumomi_rack_3"
+    },
+    "boards=3,facing=east": {
+      "model": "create_hot_springs:block/yumomi_rack_3",
+      "y": 90
+    },
+    "boards=3,facing=south": {
+      "model": "create_hot_springs:block/yumomi_rack_3",
+      "y": 180
+    },
+    "boards=3,facing=west": {
+      "model": "create_hot_springs:block/yumomi_rack_3",
+      "y": 270
+    }
+  }
+}
