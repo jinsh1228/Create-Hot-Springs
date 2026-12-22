@@ -3,6 +3,7 @@ package net.createhotsprings.town;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import net.createhotsprings.worldgen.TerrainDensity;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -20,16 +21,20 @@ final class TownColumns {
     /** How far above the ground of the column before the search begins. */
     private static final int MARGIN = 16;
 
-    private final DensityFunction density;
+    private DensityFunction density;
     private final NoiseSettings noise;
     private final int cell;
     /** The first of the interpolated values at the place asked for last, which is that of the ground without its narrow caves. */
     private double rock;
 
-    private TownColumns(DensityFunction density, NoiseSettings noise) {
+    private TownColumns(NoiseSettings noise) {
         this.noise = noise;
         cell = noise.getCellHeight();
-        this.density = density.mapAll(new DensityFunction.Visitor() {
+    }
+
+    /** Puts the caches of this survey into the density of the terrain. */
+    private DensityFunction.Visitor caches() {
+        return new DensityFunction.Visitor() {
             private final Map<DensityFunction, DensityFunction> seen = new HashMap<>();
 
             @Override
@@ -52,17 +57,25 @@ final class TownColumns {
                 }
                 return function;
             }
-        });
+        };
     }
 
-    /** Null where the world is not made of noise, or not on the grid that towns are measured on. */
+    /** Null where the world is not made of noise, or not on the grid that towns are measured on, or where another mod keeps the noise to itself. */
     static TownColumns of(Structure.GenerationContext context) {
         if (!(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)) {
             return null;
         }
         var noise = generator.generatorSettings().value().noiseSettings().clampToHeightAccessor(context.heightAccessor());
-        return noise.getCellWidth() == 4 && noise.height() >= noise.getCellHeight()
-            ? new TownColumns(context.randomState().router().finalDensity(), noise) : null;
+        if (noise.getCellWidth() != 4 || noise.height() < noise.getCellHeight()) {
+            return null;
+        }
+        var columns = new TownColumns(noise);
+        var density = TerrainDensity.with(context.randomState(), columns.caches());
+        if (density.isEmpty()) {
+            return null;
+        }
+        columns.density = density.get();
+        return columns;
     }
 
     /**

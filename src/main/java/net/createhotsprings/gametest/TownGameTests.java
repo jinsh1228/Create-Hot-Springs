@@ -27,6 +27,7 @@ import net.createhotsprings.town.TownPlanner;
 import net.createhotsprings.town.TownSprings;
 import net.createhotsprings.town.TownTerrain;
 import net.createhotsprings.town.Yumori;
+import net.createhotsprings.worldgen.TerrainDensity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -304,5 +306,39 @@ public class TownGameTests {
         helper.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(2, 3, 2));
         helper.assertBlockPresent(Blocks.CHERRY_WOOD, new BlockPos(3, 4, 3));
         helper.succeed();
+    }
+
+    /** A density that only takes the caches of another mod, as compiled ones do, is turned down without stopping the generation. */
+    @GameTest(template = "empty")
+    public static void foreignDensityIsTurnedDown(GameTestHelper h) {
+        var compiled = new DensityFunction.SimpleFunction() {
+            @Override
+            public double compute(FunctionContext at) {
+                return 0;
+            }
+
+            @Override
+            public DensityFunction mapAll(Visitor visitor) {
+                throw new ClassCastException("not one of my caches");
+            }
+
+            @Override
+            public double minValue() {
+                return 0;
+            }
+
+            @Override
+            public double maxValue() {
+                return 0;
+            }
+
+            @Override
+            public net.minecraft.util.KeyDispatchDataCodec<? extends DensityFunction> codec() {
+                throw new UnsupportedOperationException();
+            }
+        };
+        h.assertTrue(TerrainDensity.with(compiled, function -> function).isEmpty(), "the density took a foreign cache");
+        h.assertTrue(TerrainDensity.with(Overworld.of(h).random(), function -> function).isPresent(), "the ordinary density was turned down");
+        h.succeed();
     }
 }
