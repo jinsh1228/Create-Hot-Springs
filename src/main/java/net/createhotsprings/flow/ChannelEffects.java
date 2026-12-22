@@ -80,10 +80,12 @@ public final class ChannelEffects {
         double rim = bath.rimY() + .05;
         var edges = bath.spillEdges();
         float rate = spill / (float) ChannelEntity.INTERVAL / Math.max(1, edges.size());
-        for (var edge : edges) {
+        var drops = bath.spillDrops(edges, .05, 1);
+        for (int index = 0; index < drops.length; index++) {
+            var edge = edges.get(index);
             var toward = edge.side();
             var wall = edge.wall();
-            float drop = ChannelEntity.spillDrop(level, edge.lookFrom(), toward, rim);
+            float drop = drops[index];
             droplets(level, wall, toward, rim, drop, spill / (float) Math.max(1, edges.size()) * 3);
             if (level.getGameTime() % 4 == 0) {
                 spillSound(level, wall, toward, rim, drop, rate);
@@ -313,7 +315,7 @@ public final class ChannelEffects {
             }
             for (var toward : sides) {
                 double rim = pos.getY() + .58 + channel.outletOffset();
-                float drop = ChannelEntity.spillDrop(level, pos, toward, rim);
+                float drop = channel.spillDrop(toward, rim);
                 if (now % 4 == 0) {
                     spillSound(level, pos, toward, rim, drop, spill / (float) ChannelEntity.INTERVAL / sides.size());
                 }

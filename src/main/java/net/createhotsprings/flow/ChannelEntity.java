@@ -1,6 +1,7 @@
 package net.createhotsprings.flow;
 
 import net.createhotsprings.bath.MineralDeposit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -16,12 +17,14 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -207,7 +210,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public boolean addToGoggleTooltip(List<Component> lines, boolean sneaking) {
         lines.add(getBlockState().getBlock().getName());
         lines.add(setting());
-        lines.add(Component.translatable(KEY + "rate", lastFlow * 20 / INTERVAL, amount()));
+        lines.add(Component.translatable(KEY + "rate", rate(), amount()));
         if (deposit > 0) {
             lines.add(Component.translatable(KEY + "yunohana", yunohana(), Settling.MAX_YUNOHANA));
         }
@@ -239,6 +242,26 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             cell.move(Direction.DOWN);
         }
         return 24f;
+    }
+
+    /** What the client has drawn of the crust in this flume, kept until it changes. */
+    public Object drawnCrust;
+    /** How long a look at what lies below a rim holds for drawing and sound, in milliseconds. */
+    public static final long LOOK_AGAIN = 200;
+    private final float[] spillDrops = new float[4];
+    private final double[] spillRims = new double[4];
+    private final long[] spillLooks = new long[4];
+
+    /** {@link #spillDrop(net.minecraft.world.level.Level, BlockPos, Direction, double)} for drawing: looked up now and then, not in every frame. */
+    public float spillDrop(Direction side, double rimY) {
+        int i = side.get2DDataValue();
+        long now = net.minecraft.Util.getMillis();
+        if (spillLooks[i] == 0 || spillRims[i] != rimY || now - spillLooks[i] >= LOOK_AGAIN) {
+            spillDrops[i] = spillDrop(level, worldPosition, side, rimY);
+            spillRims[i] = rimY;
+            spillLooks[i] = now;
+        }
+        return spillDrops[i];
     }
 
     /** How far beyond its lip a fall lands: by the flow, the height, and the grade of the flume it leaves. */
@@ -381,14 +404,14 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             && !landing.resetsGrade()) {
             return 0;
         }
-        var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
+        double ambient = BathHygiene.ambientKelvin(biome(server).value().getBaseTemperature());
         double temp = cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL,
             landing.drop(), !gate() && !covered);
-        var settling = gate() || slope() ? new Settling.Result(stack, 0) : Settling.pass(stack);
-        var outgoing = WaterTemperature.with(settling.water(), temp);
+        var outgoing = WaterTemperature.with(stack, temp);
+        double settled = gate() || slope() ? 0 : settling.pass(outgoing);
         int sent = landing.receive(server, direction, outgoing, grade);
         if (sent > 0) {
-            deposit = Math.min(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA, deposit + settling.settled() * sent / 1000.0);
+            deposit = Math.min(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA, deposit + settled * sent / 1000.0);
             falls[index] = landing.drop();
             float height = landing.drop() > 0 ? landing.surface(server) : Float.NaN;
             surfaces[index] = Float.isNaN(height) ? NO_SURFACE : Math.round(height * 16);
@@ -399,6 +422,20 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             changed();
         }
         return sent;
+    }
+
+    /** What the boards did to the water last: the same water runs through a flume for hours. */
+    private final Settling.Memory settling = new Settling.Memory();
+    private Holder<Biome> biome;
+    private long biomeAt;
+
+    private Holder<Biome> biome(ServerLevel server) {
+        long time = server.getGameTime();
+        if (biome == null || time - biomeAt >= 40 || time < biomeAt) {
+            biome = server.getBiome(worldPosition);
+            biomeAt = time;
+        }
+        return biome;
     }
 
     private static final int WEIGHT_NODES = 256;
@@ -505,6 +542,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         falls[0] = frontDrop;
         falls[1] = leftDrop;
         falls[2] = rightDrop;
+        keepShown();
     }
 
     public void previewRim() {
@@ -601,7 +639,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (level.isClientSide) {
             if (visibleTicks > 0 && --visibleTicks == 0) {
                 visibleFlow = 0;
-                java.util.Arrays.fill(visibleDrops, -1);
+                Arrays.fill(visibleDrops, -1);
             }
             ChannelEffects.tick(this, level);
             return;
@@ -624,7 +662,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         }
         int before = lastFlow;
         lastFlow = 0;
-        java.util.Arrays.fill(falls, -1);
+        Arrays.fill(falls, -1);
         if (gate()) {
             draw(server);
         } else if (!held.isEmpty() && time >= nextMove) {
@@ -643,6 +681,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             lastSpring = null;
             dirty = true;
         }
+        settleShown(time);
         if (dirty && time >= nextSync) {
             if (needsUpdate()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
@@ -652,9 +691,74 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         }
     }
 
+    /**
+     * A flume that ticks before the one it is fed by passes water on every other time. Its flow counts as stopped only when no batch has left it
+     * for this many ticks, which is as long as clients go on drawing the last one.
+     */
+    private static final int MISSED_TICKS = 3 * INTERVAL;
+    /** The flume as it was when water last left it, which is what clients are shown between two batches. */
+    private int shownFlow;
+    private double shownKelvin;
+    private FluidStack shownWater = FluidStack.EMPTY;
+    private final int[] shownFalls = {-1, -1, -1};
+    private boolean between;
+    private long flowedAt = Long.MIN_VALUE / 2;
+    /** Ticks between the last two batches that left, or 0 when there was only one. */
+    private int period;
+
+    /** Called when this tick's batch, if there was one, has left. */
+    private void settleShown(long time) {
+        if (lastFlow > 0) {
+            long since = time - flowedAt;
+            period = since > 0 && since <= MISSED_TICKS ? (int) since : 0;
+            flowedAt = time;
+            between = false;
+            keepShown();
+            return;
+        }
+        between = shownFlow > 0 && period != INTERVAL && time >= flowedAt && time - flowedAt < MISSED_TICKS;
+        if (!between) {
+            shownFlow = 0;
+            period = 0;
+        }
+    }
+
+    private void keepShown() {
+        shownFlow = lastFlow;
+        shownKelvin = lastKelvin;
+        shownWater = held.isEmpty() ? FluidStack.EMPTY : held.copy();
+        System.arraycopy(falls, 0, shownFalls, 0, falls.length);
+    }
+
+    /** Whether water runs, as clients see it: also between two batches. */
+    private boolean running() {
+        return lastFlow > 0 || between;
+    }
+
+    private int seenFlow() {
+        return running() ? shownFlow : 0;
+    }
+
+    private double seenKelvin() {
+        return running() ? shownKelvin : lastKelvin;
+    }
+
+    private FluidStack seenWater() {
+        return running() ? shownWater : held;
+    }
+
+    private int[] seenFalls() {
+        return running() ? shownFalls : falls;
+    }
+
+    /** What runs through a second, in mB. */
+    private int rate() {
+        return lastFlow * 20 / (period > 0 ? period : INTERVAL);
+    }
+
     // Compare actual fields, not a hash. An unchanged running channel needs no repeated fluid NBT.
     private FluidStack sentWater;
-    private int sentFlow, sentGrade, sentTint, sentPorts, sentDisconnect;
+    private int sentFlow, sentPeriod, sentGrade, sentTint, sentPorts, sentDisconnect;
     private boolean sentCover;
     private int sentMineralStage, sentMineralColor;
     private float sentMineralStrength;
@@ -663,30 +767,55 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private final int[] sentSurfaces = new int[3];
 
     private boolean needsUpdate() {
-        if (sentWater != null && spillRate() == 0 && sentFlow == lastFlow && sentGrade == grade
+        var water = seenWater();
+        if (sentWater != null && spillRate() == 0 && sentFlow == seenFlow() && sentPeriod == period && sentGrade == grade
                 && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
-                && sentCover == covered && sentTemperature == lastKelvin && sentDeposit == deposit && java.util.Arrays.equals(sentDrops, falls) && java.util.Arrays.equals(sentSurfaces, surfaces)
+                && sentCover == covered && !temperatureShows() && !depositShows() && Arrays.equals(sentDrops, seenFalls())
+                && Arrays.equals(sentSurfaces, surfaces)
                 && sentMineralStage == minerals.stage() && sentMineralColor == minerals.color()
                 && (minerals.stage() == 0 || sentMineralStrength == minerals.strength())
-                && held.getAmount() == sentWater.getAmount()
-                && (held.isEmpty() && sentWater.isEmpty() || FluidStack.isSameFluidSameComponents(held, sentWater))) {
+                && water.getAmount() == sentWater.getAmount()
+                && (water.isEmpty() && sentWater.isEmpty() || FluidStack.isSameFluidSameComponents(water, sentWater))) {
             return false;
         }
-        sentWater = held.copy();
-        sentFlow = lastFlow;
+        sentWater = water.copy();
+        sentFlow = seenFlow();
+        sentPeriod = period;
         sentGrade = grade;
         sentTint = outgoingColor;
         sentPorts = manualPorts;
         sentDisconnect = disconnectedPorts;
         sentCover = covered;
-        sentTemperature = lastKelvin;
+        sentTemperature = seenKelvin();
         sentDeposit = deposit;
         sentMineralStage = minerals.stage();
         sentMineralColor = minerals.color();
         sentMineralStrength = minerals.strength();
-        System.arraycopy(falls, 0, sentDrops, 0, falls.length);
+        System.arraycopy(seenFalls(), 0, sentDrops, 0, falls.length);
         System.arraycopy(surfaces, 0, sentSurfaces, 0, surfaces.length);
         return true;
+    }
+
+    /** Readings are given to a tenth of a degree. */
+    private boolean temperatureShows() {
+        double kelvin = seenKelvin();
+        return sentTemperature != kelvin && (sentTemperature == 0 || kelvin == 0 || Math.abs(kelvin - sentTemperature) >= .05);
+    }
+
+    /** Sulfur settles with every batch, far less than can be seen: the crust is drawn in steps of two pixels. */
+    private boolean depositShows() {
+        return sentDeposit != deposit && (sentDeposit == 0 || deposit == 0 || Math.abs(deposit - sentDeposit) >= DEPOSIT_STEP
+            || Math.floor(deposit / Settling.SULFUR_PER_YUNOHANA) != Math.floor(sentDeposit / Settling.SULFUR_PER_YUNOHANA));
+    }
+
+    private static final double DEPOSIT_STEP = Settling.SULFUR_PER_YUNOHANA / 50;
+
+    /** Nothing reads a flume with a comparator, so its neighbours are not told of every batch. */
+    @Override
+    public void setChanged() {
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
     }
 
     private void changed() {
@@ -725,6 +854,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         spillRate = tag.getInt("Spill");
         spillTicks = spillRate > 0 ? INTERVAL * 3 : 0;
         lastFlow = tag.getInt("Flow");
+        period = tag.getInt("Period");
         lastKelvin = tag.getDouble("Temperature");
         if (tag.contains("FlowColor")) {
             outgoingColor = tag.getInt("FlowColor");
@@ -747,10 +877,15 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = saveWithoutMetadata(registries);
         tag.putInt("Spill", spillRate());
-        tag.putInt("Flow", lastFlow);
+        tag.remove("Water");
+        if (!seenWater().isEmpty()) {
+            tag.put("Water", seenWater().save(registries));
+        }
+        tag.putInt("Flow", seenFlow());
+        tag.putInt("Period", period);
         tag.putInt("FlowColor", outgoingColor);
-        tag.putDouble("Temperature", lastKelvin);
-        tag.putIntArray("Falls", falls);
+        tag.putDouble("Temperature", seenKelvin());
+        tag.putIntArray("Falls", seenFalls());
         tag.putIntArray("Surfaces", surfaces);
         return tag;
     }

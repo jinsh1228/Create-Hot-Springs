@@ -127,6 +127,11 @@ public final class StreamChunk {
         return columns.stream().mapToLong(Water::packed).toArray();
     }
 
+    /** The water in a column of the level, or null. */
+    public Water at(int x, int z) {
+        return byPlace[x & 15 | (z & 15) << 4];
+    }
+
     public Optional<Water> column(int x, int z) {
         return Optional.ofNullable(byPlace[x & 15 | (z & 15) << 4]);
     }

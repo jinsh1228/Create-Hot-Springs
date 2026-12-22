@@ -1,5 +1,7 @@
 package net.createhotsprings.client;
 
+import net.minecraft.world.level.block.state.BlockState;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import java.util.function.Function;
 
 import net.createhotsprings.flow.FlumePorts;
@@ -47,7 +49,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
         }
         if (channel.depositFraction() > 0 && !channel.slope()) {
-            deposit(channel, pose.last(), buffers.getBuffer(RenderType.solid()), atlas.apply(DEPOSIT), light);
+            crust(channel, atlas.apply(DEPOSIT)).draw(pose.last(), buffers.getBuffer(RenderType.solid()), light);
         }
         if (channel.amount() == 0 && channel.flow() == 0) {
             return;
@@ -72,7 +74,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
         pose.pushPose();
         pose.translate(-.5, 0, -.5);
-        Overflow.flume(channel, partial, pose, buffers, y, color);
+        Overflow.flume(channel, pose, buffers, y, color);
         pose.popPose();
         for (int i = 0; i < 3; i++) {
             int drop = channel.fall(i);
@@ -161,6 +163,19 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 .5f, y1 + lift, z1, .5f, y0 + lift, z0, .5f, y0, z0, .5f, y1, z1);
         }
         pose.popPose();
+    }
+
+    private record Crust(BlockState state, float grown, TextureAtlasSprite sprite, Mesh mesh) { }
+
+    private static Mesh crust(ChannelEntity channel, TextureAtlasSprite sprite) {
+        if (channel.drawnCrust instanceof Crust known && known.state() == channel.getBlockState() && known.grown() == channel.depositFraction()
+                && known.sprite() == sprite) {
+            return known.mesh();
+        }
+        var mesh = new Mesh();
+        deposit(channel, new PoseStack().last(), mesh, sprite, 0);
+        channel.drawnCrust = new Crust(channel.getBlockState(), channel.depositFraction(), sprite, mesh);
+        return mesh;
     }
 
     /**
@@ -453,6 +468,27 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     /** The falling water of {@link #cascade}, landing {@code reach} beyond the lip. */
     static void ribbon(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height, float reach,
         float grade, float width) {
+        // Only its texture moves.
+        var key = new Ribbon(water, color, y, height, reach, grade, width);
+        var mesh = RIBBONS.getAndMoveToLast(key);
+        if (mesh == null) {
+            mesh = new Mesh();
+            weave(new PoseStack().last(), mesh, water, 0, color, y, height, reach, grade, width);
+            RIBBONS.putAndMoveToLast(key, mesh);
+            if (RIBBONS.size() > MOST_RIBBONS) {
+                RIBBONS.removeFirst();
+            }
+        }
+        mesh.draw(p, out, light);
+    }
+
+    private record Ribbon(TextureAtlasSprite water, int color, float y, float height, float reach, float grade, float width) { }
+
+    private static final int MOST_RIBBONS = 256;
+    private static final Object2ObjectLinkedOpenHashMap<Ribbon, Mesh> RIBBONS = new Object2ObjectLinkedOpenHashMap<>();
+
+    private static void weave(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height,
+        float reach, float grade, float width) {
         float bend = height - grade * reach;
         // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
         // tiles covers the stream, so no tile is cut short and no seam shows between them.

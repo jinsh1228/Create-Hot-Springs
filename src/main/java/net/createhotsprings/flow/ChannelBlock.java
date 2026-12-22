@@ -1,5 +1,6 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSItems;
@@ -227,8 +228,14 @@ public class ChannelBlock extends BaseEntityBlock {
     private static final java.util.concurrent.ConcurrentMap<Integer, VoxelShape> RAMPS =
         new java.util.concurrent.ConcurrentHashMap<>();
 
+    private final StateShapes shapes = new StateShapes(this::outline);
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.of(state);
+    }
+
+    private VoxelShape outline(BlockState state) {
         if (this instanceof Gate) {
             int top = 16 + 2 * state.getValue(OPENING);
             var board = switch (state.getValue(FACING)) {

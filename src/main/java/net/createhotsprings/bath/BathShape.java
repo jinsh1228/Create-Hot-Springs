@@ -1,11 +1,14 @@
 package net.createhotsprings.bath;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashSet;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import java.util.Map;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlocks;
@@ -30,7 +33,7 @@ import net.neoforged.neoforge.common.Tags;
 /**
  * The inside of a bath as its spout finds it: the open cells level with the spout, walled in by bath walls, down to a floor of bath walls or drains. Constructed baths have a uniform depth; natural pools may have terraces. The water stands in these cells; no fluid block is placed in the world.
  */
-public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths, boolean hinoki, boolean muddy, AABB bounds, List<Integer> layerAreas, int capacity) {
+public final class BathShape {
     public static final TagKey<Block> WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("bath_walls"));
     public static final TagKey<Block> HINOKI_WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("hinoki_walls"));
     public static final int MIN_SIZE = 2;
@@ -59,34 +62,177 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     }
 
     public static final BathShape NONE = new BathShape(Problem.NO_ROOM, BlockPos.ZERO, List.of(), 0, List.of());
+    /** Up to this many cells round the bath are kept as a table; anything wider (only damaged data) in a map. */
+    private static final int MAX_TABLE = 1 << 16;
+
+    private final Problem problem;
+    private final BlockPos at;
+    private final List<BlockPos> columns;
+    private final int depth;
+    private final List<BlockPos> drains;
+    private final boolean uniform;
+    private final boolean hinoki;
+    private final boolean muddy;
+    private final AABB bounds;
+    /** How many columns are at least so deep, by depth. */
+    private final int[] layerAreas;
+    private final int capacity;
+    /** One more than the depth of every column in the rectangle round the bath, by x and then z, and 0 beside the bath. */
+    private final byte[] table;
+    private final Long2IntOpenHashMap sparse;
+    private final int minX;
+    private final int minZ;
+    private final int sizeX;
+    private final int sizeZ;
 
     public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains) {
-        this(problem, at, columns, depth, drains, Map.of(), false);
+        this(problem, at, columns, depth, drains, Map.of(), false, false);
     }
 
     public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths) {
-        this(problem, at, columns, depth, drains, columnDepths, false);
+        this(problem, at, columns, depth, drains, columnDepths, false, false);
     }
 
-    public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains,
-            Map<Long, Integer> columnDepths, boolean hinoki) {
-        this(problem, at, columns, depth, drains, columnDepths, hinoki, false, null, null, 0);
-    }
-
-    public BathShape {
-        columns = List.copyOf(columns);
-        drains = List.copyOf(drains);
-        // The boxed Long hash (x XOR z) clusters almost all nearby lake columns.
-        columnDepths = columnDepths.isEmpty() ? Map.of()
-            : it.unimi.dsi.fastutil.longs.Long2IntMaps.unmodifiable(new Long2IntOpenHashMap(columnDepths));
-        bounds = measure(at, columns, depth);
-        layerAreas = measureLayers(columns, depth, columnDepths);
-        capacity = 0;
-        if (problem == Problem.WHOLE) {
-            for (int layer = 1; layer <= depth; layer++) {
-                capacity += layerAreas.get(layer) * MILLIBUCKETS_PER_CELL;
+    /** {@code columnDepths} is empty when every column is as deep as {@code depth}. */
+    public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths,
+            boolean hinoki, boolean muddy) {
+        this.problem = problem;
+        this.at = at;
+        this.columns = List.copyOf(columns);
+        this.depth = depth;
+        this.drains = List.copyOf(drains);
+        this.uniform = columnDepths.isEmpty();
+        this.hinoki = hinoki;
+        this.muddy = muddy;
+        int x0 = Integer.MAX_VALUE;
+        int z0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE;
+        int z1 = Integer.MIN_VALUE;
+        for (var column : this.columns) {
+            x0 = Math.min(x0, column.getX());
+            z0 = Math.min(z0, column.getZ());
+            x1 = Math.max(x1, column.getX());
+            z1 = Math.max(z1, column.getZ());
+        }
+        if (this.columns.isEmpty()) {
+            bounds = new AABB(at);
+            minX = 0;
+            minZ = 0;
+            sizeX = 0;
+            sizeZ = 0;
+            table = new byte[0];
+            sparse = null;
+        } else {
+            // The space the water may fill, and a little above it, where bathers are looked for.
+            int top = this.columns.getFirst().getY();
+            bounds = new AABB(x0, top - depth + 1, z0, x1 + 1, top + 2, z1 + 1);
+            minX = x0;
+            minZ = z0;
+            long wide = (long) x1 - x0 + 1;
+            long deep = (long) z1 - z0 + 1;
+            if (wide * deep <= MAX_TABLE && depth < Byte.MAX_VALUE) {
+                sizeX = (int) wide;
+                sizeZ = (int) deep;
+                table = new byte[sizeX * sizeZ];
+                sparse = null;
+            } else {
+                sizeX = 0;
+                sizeZ = 0;
+                table = new byte[0];
+                sparse = new Long2IntOpenHashMap(this.columns.size());
             }
         }
+        layerAreas = new int[depth + 1];
+        for (var column : this.columns) {
+            int local = uniform ? depth : columnDepths.getOrDefault(columnKey(column.getX(), column.getZ()), depth);
+            layerAreas[local]++;
+            if (sparse != null) {
+                sparse.put(columnKey(column.getX(), column.getZ()), local + 1);
+            } else {
+                table[(column.getX() - minX) * sizeZ + column.getZ() - minZ] = (byte) (local + 1);
+            }
+        }
+        for (int layer = depth - 1; layer >= 1; layer--) {
+            layerAreas[layer] += layerAreas[layer + 1];
+        }
+        int held = 0;
+        if (problem == Problem.WHOLE) {
+            for (int layer = 1; layer <= depth; layer++) {
+                held += layerAreas[layer] * MILLIBUCKETS_PER_CELL;
+            }
+        }
+        capacity = held;
+    }
+
+    /** One more than the depth of a column of the bath, or 0 beside it. */
+    private int look(int x, int z) {
+        if (sparse != null) {
+            return sparse.getOrDefault(columnKey(x, z), 0);
+        }
+        int dx = x - minX;
+        int dz = z - minZ;
+        return dx < 0 || dz < 0 || dx >= sizeX || dz >= sizeZ ? 0 : table[dx * sizeZ + dz];
+    }
+
+    public Problem problem() {
+        return problem;
+    }
+
+    /** Where the problem is, or the spout. */
+    public BlockPos at() {
+        return at;
+    }
+
+    /** The cells at the top of the water, one for each column. */
+    public List<BlockPos> columns() {
+        return columns;
+    }
+
+    /** The depth of the deepest column. */
+    public int depth() {
+        return depth;
+    }
+
+    public List<BlockPos> drains() {
+        return drains;
+    }
+
+    /** Whether every column is as deep as the others. */
+    public boolean uniform() {
+        return uniform;
+    }
+
+    public boolean hinoki() {
+        return hinoki;
+    }
+
+    public boolean muddy() {
+        return muddy;
+    }
+
+    public AABB bounds() {
+        return bounds;
+    }
+
+    public int capacity() {
+        return capacity;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof BathShape shape && problem == shape.problem && depth == shape.depth && uniform == shape.uniform
+            && hinoki == shape.hinoki && muddy == shape.muddy && at.equals(shape.at) && Arrays.equals(table, shape.table)
+            && Objects.equals(sparse, shape.sparse) && columns.equals(shape.columns) && drains.equals(shape.drains);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(problem, at, columns, depth, drains, hinoki, muddy);
+    }
+
+    @Override
+    public String toString() {
+        return "BathShape[" + problem + " at " + at.toShortString() + ", " + columns.size() + " columns, depth " + depth + "]";
     }
 
     public boolean whole() {
@@ -100,10 +246,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** The depth at a horizontal coordinate, or zero outside the bath. */
     public int depthAt(int x, int z) {
-        if (!columnDepths.isEmpty()) {
-            return columnDepths.getOrDefault(columnKey(x, z), 0);
-        }
-        return contains(x, z) ? depth : 0;
+        return Math.max(0, look(x, z) - 1);
     }
 
     public int depthAt(BlockPos column) {
@@ -124,12 +267,12 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         if (!whole() || amount <= 0) {
             return bottomY();
         }
-        if (columnDepths.isEmpty()) {
+        if (uniform) {
             return bottomY() + depth * Math.min(1.0, amount / (double) capacity());
         }
         int remaining = amount;
         for (int layer = depth; layer >= 1; layer--) {
-            int volume = layerAreas.get(layer) * MILLIBUCKETS_PER_CELL;
+            int volume = layerAreas[layer] * MILLIBUCKETS_PER_CELL;
             if (remaining <= volume) {
                 return bottomY() + depth - layer + remaining / (double) volume;
             }
@@ -146,60 +289,18 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         double volume = 0;
         for (int layer = depth; layer >= 1; layer--) {
             double height = Math.clamp(surface - (bottomY() + depth - layer), 0, 1);
-            volume += layerAreas.get(layer) * height * MILLIBUCKETS_PER_CELL;
+            volume += layerAreas[layer] * height * MILLIBUCKETS_PER_CELL;
         }
         return (int) Math.round(volume);
     }
 
-    private static List<Integer> measureLayers(List<BlockPos> columns, int depth, Map<Long, Integer> columnDepths) {
-        int[] areas = new int[depth + 1];
-        if (columnDepths.isEmpty()) {
-            areas[depth] = columns.size();
-        } else {
-            for (int localDepth : columnDepths.values()) {
-                areas[localDepth]++;
-            }
-        }
-        for (int layer = depth - 1; layer >= 1; layer--) {
-            areas[layer] += areas[layer + 1];
-        }
-        return java.util.Arrays.stream(areas).boxed().toList();
-    }
-
     public boolean contains(int x, int z) {
-        if (!columnDepths.isEmpty()) {
-            return columnDepths.containsKey(columnKey(x, z));
-        }
-        for (var column : columns) {
-            if (column.getX() == x && column.getZ() == z) {
-                return true;
-            }
-        }
-        return false;
+        return look(x, z) != 0;
     }
 
     public boolean containsWater(int x, double y, int z, double surface) {
         int bottom = bottomY(x, z);
         return contains(x, z) && surface > bottom && y >= bottom - 0.01 && y < surface;
-    }
-
-    /** The space the water may fill, and a little above it, where bathers are looked for. */
-    private static AABB measure(BlockPos at, List<BlockPos> columns, int depth) {
-        if (columns.isEmpty()) {
-            return new AABB(at);
-        }
-        int minX = Integer.MAX_VALUE;
-        int minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int maxZ = Integer.MIN_VALUE;
-        for (var column : columns) {
-            minX = Math.min(minX, column.getX());
-            minZ = Math.min(minZ, column.getZ());
-            maxX = Math.max(maxX, column.getX());
-            maxZ = Math.max(maxZ, column.getZ());
-        }
-        int top = columns.getFirst().getY();
-        return new AABB(minX, top - depth + 1, minZ, maxX + 1, top + 2, maxZ + 1);
     }
 
     /** Whether a block may stand around or under the water. The spout and drains are bath walls too. */
@@ -208,20 +309,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     }
 
     /** Natural shorelines may contain settled sand or gravel. A falling stack must have a solid base. */
-    private static boolean wall(BlockGetter level, BlockPos pos, BlockState state, boolean natural) {
-        // A hot river leaves a natural pool over its lip. The running water stands as high as the pool's.
-        if (natural && state.is(HSBlocks.HOT_STREAM.get())) {
-            return true;
-        }
-        if (natural && (sculk(state) || state.is(Tags.Blocks.ORES) || state.is(Blocks.MOSS_BLOCK))) {
-            return true;
-        }
-        if (!natural || !(state.getBlock() instanceof FallingBlock)) {
-            return wall(state);
-        }
-        if (!wall(state) && !state.is(BlockTags.SAND) && !state.is(Blocks.GRAVEL)) {
-            return false;
-        }
+    private static boolean settled(BlockGetter level, BlockPos pos) {
         for (var below = pos.below(); below.getY() >= level.getMinBuildHeight(); below = below.below()) {
             var support = level.getBlockState(below);
             if (FallingBlock.isFree(support) || !support.blocksMotion()) {
@@ -236,7 +324,9 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Whether the block at {@code pos} holds the water of a natural pool. */
     static boolean naturalWall(BlockGetter level, BlockPos pos) {
-        return wall(level, pos, level.getBlockState(pos), true);
+        int traits = traits(level.getBlockState(pos), true);
+        // A hot river leaves a natural pool over its lip. The running water stands as high as the pool's.
+        return (traits & WALL) != 0 || (traits & LOOSE) != 0 && settled(level, pos);
     }
 
     /** The solid growth of the deep dark. It takes over the rock of a pool without letting the water out. */
@@ -258,77 +348,198 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Finds the inside of the bath in front of the spout at {@code spout} facing {@code facing}. */
     public static BathShape find(BlockGetter level, BlockPos spout, Direction facing) {
+        return find(level, spout, facing, null);
+    }
+
+    /** The same; {@code known} itself is returned when nothing has changed since it was found, so that a look at a standing bath builds nothing. */
+    public static BathShape find(BlockGetter level, BlockPos spout, Direction facing, BathShape known) {
         var state = level.getBlockState(spout);
         if (state.is(HSBlocks.POOL_INLET.get())) {
-            return depression(level, spout);
+            return survey(level, spout, spout, true, known);
         }
         if (state.is(HSBlocks.HOT_SPRING_GRAVEL.get())) {
             return net.createhotsprings.river.RiverPool.survey(level, spout, net.createhotsprings.river.RiverPool.UNKNOWN_LEVEL).shape();
         }
-        return survey(level, spout, spout.relative(facing), false);
+        return survey(level, spout, spout.relative(facing), false, known);
     }
 
     /** A waterfall needs no constructed spout. The impact cell itself is part of the water. */
     public static BathShape depression(BlockGetter level, BlockPos cell) {
-        return survey(level, cell, cell, true);
+        return survey(level, cell, cell, true, null);
     }
 
-    private static BathShape survey(BlockGetter level, BlockPos spout, BlockPos start, boolean catchment) {
+    private static final int OPEN = 1;
+    private static final int SPOUT = 2;
+    private static final int WALL = 4;
+    /** Sand and gravel, which hold water in nature only on a solid base. */
+    private static final int LOOSE = 8;
+    private static final int WOOD = 16;
+    private static final int FITTING = 32;
+    private static final int MUD = 64;
+    private static final int DRAIN = 128;
+
+    /** What the survey asks about a block, whatever stands round it. */
+    private static int traits(BlockState state, boolean natural) {
+        int traits = open(state, natural) ? OPEN : 0;
+        if (spout(state)) {
+            traits |= SPOUT;
+        }
+        if (natural && (state.is(HSBlocks.HOT_STREAM.get()) || sculk(state) || state.is(Tags.Blocks.ORES) || state.is(Blocks.MOSS_BLOCK))) {
+            traits |= WALL;
+        } else if (!natural || !(state.getBlock() instanceof FallingBlock)) {
+            traits |= wall(state) ? WALL : 0;
+        } else if (wall(state) || state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL)) {
+            traits |= LOOSE;
+        }
+        if (state.is(HINOKI_WALLS)) {
+            traits |= WOOD;
+        }
+        if (bathFitting(state)) {
+            traits |= FITTING;
+        }
+        if (state.is(Blocks.MUD)) {
+            traits |= MUD;
+        }
+        if (state.is(HSBlocks.BATH_DRAIN.get())) {
+            traits |= DRAIN;
+        }
+        return traits;
+    }
+
+    /** Reads the blocks of one survey: neighbouring cells mostly lie in the same chunk and are mostly of the same few kinds. */
+    private static final class Reader {
+        private static final int KINDS = 16;
+        private final BlockCache blocks;
+        private final boolean natural;
+        private final BlockState[] kinds = new BlockState[KINDS];
+        private final int[] traits = new int[KINDS];
+
+        Reader(BlockGetter level, boolean natural) {
+            blocks = new BlockCache(level);
+            this.natural = natural;
+        }
+
+        int at(int x, int y, int z) {
+            var state = blocks.state(x, y, z);
+            int slot = System.identityHashCode(state) >>> 3 & KINDS - 1;
+            if (kinds[slot] != state) {
+                kinds[slot] = state;
+                traits[slot] = BathShape.traits(state, natural);
+            }
+            return traits[slot];
+        }
+
+        boolean wall(int found, int x, int y, int z) {
+            return (found & WALL) != 0 || (found & LOOSE) != 0 && settled(blocks.level(), new BlockPos(x, y, z));
+        }
+    }
+
+    /** The cells a survey has come to: a table round its start, and a set for a long gutter that leaves it. */
+    private static final class Seen {
+        private final int size;
+        private final int x0;
+        private final int z0;
+        private final long[] bits;
+        private LongOpenHashSet far;
+
+        Seen(BlockPos start, int reach) {
+            size = 2 * reach + 1;
+            x0 = start.getX() - reach;
+            z0 = start.getZ() - reach;
+            bits = new long[(size * size + 63) / 64];
+        }
+
+        private int index(int x, int z) {
+            int dx = x - x0;
+            int dz = z - z0;
+            return dx < 0 || dz < 0 || dx >= size || dz >= size ? -1 : dx * size + dz;
+        }
+
+        boolean has(int x, int z) {
+            int index = index(x, z);
+            return index < 0 ? far != null && far.contains(columnKey(x, z)) : (bits[index >> 6] >>> index & 1) != 0;
+        }
+
+        void add(int x, int z) {
+            int index = index(x, z);
+            if (index >= 0) {
+                bits[index >> 6] |= 1L << index;
+                return;
+            }
+            if (far == null) {
+                far = new LongOpenHashSet();
+            }
+            far.add(columnKey(x, z));
+        }
+    }
+
+    private static final Direction[] SIDES = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
+
+    private static BathShape survey(BlockGetter level, BlockPos spout, BlockPos start, boolean catchment, BathShape known) {
         if (!loaded(level, spout) || !loaded(level, start)) {
             return NONE;
         }
-        boolean natural = !catchment && level.getBlockState(spout).is(HSBlocks.SPRING_VENT.get());
-        if (!catchment && !open(level.getBlockState(start), natural)) {
+        var spoutState = level.getBlockState(spout);
+        boolean natural = !catchment && spoutState.is(HSBlocks.SPRING_VENT.get());
+        var reader = new Reader(level, natural);
+        int top = start.getY();
+        if (!catchment && (reader.at(start.getX(), top, start.getZ()) & OPEN) == 0) {
             return failed(Problem.NO_ROOM, start);
         }
         boolean hasWood = false;
-        boolean hinoki = !natural && !catchment && level.getBlockState(spout).is(HSBlocks.BATH_SPOUT.get());
+        boolean hinoki = !natural && !catchment && spoutState.is(HSBlocks.BATH_SPOUT.get());
         boolean muddy = hinoki;
         int maxSize = natural ? AlpinePool.MAX_WIDTH : MAX_SIZE;
         int limit = maxSize * maxSize;
-        var columns = new ArrayList<BlockPos>();
-        var seen = new HashSet<BlockPos>();
-        var queue = new ArrayDeque<BlockPos>();
-        queue.add(start);
-        seen.add(start);
-        while (!queue.isEmpty()) {
-            var cell = queue.poll();
-            columns.add(cell);
-            if (columns.size() > limit) {
-                return failed(Problem.TOO_LARGE, cell);
+        int expected = known == null ? 16 : known.columns.size() + 1;
+        // The columns in the order they were found, which is the order they are looked at in.
+        var xs = new IntArrayList(expected);
+        var zs = new IntArrayList(expected);
+        var seen = new Seen(start, maxSize);
+        xs.add(start.getX());
+        zs.add(start.getZ());
+        seen.add(start.getX(), start.getZ());
+        for (int index = 0; index < xs.size(); index++) {
+            int x = xs.getInt(index);
+            int z = zs.getInt(index);
+            if (index + 1 > limit) {
+                return failed(Problem.TOO_LARGE, new BlockPos(x, top, z));
             }
-            for (var direction : Direction.Plane.HORIZONTAL) {
-                var next = cell.relative(direction);
-                if (seen.contains(next)) {
+            for (var direction : SIDES) {
+                int nx = x + direction.getStepX();
+                int nz = z + direction.getStepZ();
+                if (seen.has(nx, nz)) {
                     continue;
                 }
-                if (!loaded(level, next)) {
+                if (!reader.blocks.loaded(nx, nz)) {
                     return NONE;
                 }
-                var state = level.getBlockState(next);
-                if (open(state, natural)) {
-                    seen.add(next);
-                    queue.add(next);
-                } else if (spout(state) && !next.equals(spout)) {
-                    return failed(Problem.SECOND_SPOUT, next);
-                } else if (!wall(level, next, state, natural)) {
-                    return failed(Problem.OPEN, next);
-                } else if (hinoki && state.is(HINOKI_WALLS)) {
+                int found = reader.at(nx, top, nz);
+                if ((found & OPEN) != 0) {
+                    seen.add(nx, nz);
+                    xs.add(nx);
+                    zs.add(nz);
+                } else if ((found & SPOUT) != 0 && !(nx == spout.getX() && top == spout.getY() && nz == spout.getZ())) {
+                    return failed(Problem.SECOND_SPOUT, new BlockPos(nx, top, nz));
+                } else if (!reader.wall(found, nx, top, nz)) {
+                    return failed(Problem.OPEN, new BlockPos(nx, top, nz));
+                } else if (hinoki && (found & WOOD) != 0) {
                     hasWood = true;
-                } else if (hinoki && !bathFitting(state)) {
+                } else if (hinoki && (found & FITTING) == 0) {
                     hinoki = false;
                 }
             }
         }
+        int count = xs.size();
         int minX = Integer.MAX_VALUE;
         int minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE;
         int maxZ = Integer.MIN_VALUE;
-        for (var column : columns) {
-            minX = Math.min(minX, column.getX());
-            minZ = Math.min(minZ, column.getZ());
-            maxX = Math.max(maxX, column.getX());
-            maxZ = Math.max(maxZ, column.getZ());
+        for (int index = 0; index < count; index++) {
+            minX = Math.min(minX, xs.getInt(index));
+            minZ = Math.min(minZ, zs.getInt(index));
+            maxX = Math.max(maxX, xs.getInt(index));
+            maxZ = Math.max(maxZ, zs.getInt(index));
         }
         if (maxX - minX + 1 > maxSize || maxZ - minZ + 1 > maxSize) {
             return failed(Problem.TOO_LARGE, start);
@@ -349,70 +560,105 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             return failed(Problem.FLOOR, below.isAir() ? start.below(2) : start.below());
         }
 
-        var depths = new Long2IntOpenHashMap(columns.size());
+        int sizeZ = maxZ - minZ + 1;
+        // One more than the depth of each column, as in the shape's own table.
+        var table = new byte[(maxX - minX + 1) * sizeZ];
         int maxDepth = depth;
-        for (var column : columns) {
+        boolean uniform = true;
+        int first = 0;
+        for (int index = 0; index < count; index++) {
+            int x = xs.getInt(index);
+            int z = zs.getInt(index);
             int localDepth = depth;
             if (natural) {
                 localDepth = 1;
-                while (localDepth <= AlpinePool.MAX_DEPTH && open(level.getBlockState(column.below(localDepth)), true)) {
+                while (localDepth <= AlpinePool.MAX_DEPTH && (reader.at(x, top - localDepth, z) & OPEN) != 0) {
                     localDepth++;
                 }
                 if (localDepth > AlpinePool.MAX_DEPTH) {
-                    return failed(Problem.FLOOR, column.below(AlpinePool.MAX_DEPTH));
+                    return failed(Problem.FLOOR, new BlockPos(x, top - AlpinePool.MAX_DEPTH, z));
                 }
             }
-            depths.put(columnKey(column.getX(), column.getZ()), localDepth);
+            table[(x - minX) * sizeZ + z - minZ] = (byte) (localDepth + 1);
             maxDepth = Math.max(maxDepth, localDepth);
+            first = index == 0 ? localDepth : first;
+            uniform &= localDepth == first;
         }
         var drains = new ArrayList<BlockPos>();
-        for (var column : columns) {
-            int localDepth = depths.get(columnKey(column.getX(), column.getZ()));
+        for (int index = 0; index < count; index++) {
+            int x = xs.getInt(index);
+            int z = zs.getInt(index);
+            int localDepth = table[(x - minX) * sizeZ + z - minZ] - 1;
             for (int down = 1; down < localDepth; down++) {
-                var cell = column.below(down);
-                if (!open(level.getBlockState(cell), natural)) {
-                    return failed(Problem.FLOOR, cell);
+                int y = top - down;
+                if ((reader.at(x, y, z) & OPEN) == 0) {
+                    return failed(Problem.FLOOR, new BlockPos(x, y, z));
                 }
-                for (var direction : Direction.Plane.HORIZONTAL) {
-                    var next = cell.relative(direction);
-                    if (depths.getOrDefault(columnKey(next.getX(), next.getZ()), 0) > down) {
+                for (var direction : SIDES) {
+                    int nx = x + direction.getStepX();
+                    int nz = z + direction.getStepZ();
+                    if (nx >= minX && nx <= maxX && nz >= minZ && nz <= maxZ && table[(nx - minX) * sizeZ + nz - minZ] - 1 > down) {
                         continue;
                     }
-                    var state = level.getBlockState(next);
-                    if (spout(state)) {
-                        return failed(Problem.SECOND_SPOUT, next);
+                    int found = reader.at(nx, y, nz);
+                    if ((found & SPOUT) != 0) {
+                        return failed(Problem.SECOND_SPOUT, new BlockPos(nx, y, nz));
                     }
-                    if (!wall(level, next, state, natural)) {
-                        return failed(Problem.OPEN, next);
+                    if (!reader.wall(found, nx, y, nz)) {
+                        return failed(Problem.OPEN, new BlockPos(nx, y, nz));
                     }
-                    if (hinoki && state.is(HINOKI_WALLS)) {
+                    if (hinoki && (found & WOOD) != 0) {
                         hasWood = true;
-                    } else if (hinoki && !bathFitting(state)) {
+                    } else if (hinoki && (found & FITTING) == 0) {
                         hinoki = false;
                     }
                 }
             }
-            var floor = column.below(localDepth);
-            var state = level.getBlockState(floor);
-            muddy &= state.is(Blocks.MUD);
-            if (spout(state)) {
-                return failed(Problem.SECOND_SPOUT, floor);
+            int floor = top - localDepth;
+            int found = reader.at(x, floor, z);
+            muddy &= (found & MUD) != 0;
+            if ((found & SPOUT) != 0) {
+                return failed(Problem.SECOND_SPOUT, new BlockPos(x, floor, z));
             }
-            if (!wall(level, floor, state, natural)) {
-                return failed(Problem.FLOOR, floor);
+            if (!reader.wall(found, x, floor, z)) {
+                return failed(Problem.FLOOR, new BlockPos(x, floor, z));
             }
-            if (hinoki && state.is(HINOKI_WALLS)) {
+            if (hinoki && (found & WOOD) != 0) {
                 hasWood = true;
-            } else if (hinoki && !bathFitting(state)) {
+            } else if (hinoki && (found & FITTING) == 0) {
                 hinoki = false;
             }
-            if (state.is(HSBlocks.BATH_DRAIN.get())) {
-                drains.add(floor);
+            if ((found & DRAIN) != 0) {
+                drains.add(new BlockPos(x, floor, z));
             }
         }
-        int deepest = maxDepth;
-        boolean uniform = depths.values().stream().allMatch(localDepth -> localDepth == deepest);
-        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, uniform ? Map.of() : depths, hinoki && hasWood, muddy, null, null, 0);
+        boolean wooden = hinoki && hasWood;
+        if (known != null && known.whole() && known.depth == maxDepth && known.uniform == uniform && known.hinoki == wooden && known.muddy == muddy
+                && known.minX == minX && known.minZ == minZ && known.sizeZ == sizeZ && known.at.equals(spout) && known.columns.size() == count
+                && known.drains.equals(drains) && Arrays.equals(known.table, table) && sameOrder(known.columns, xs, top, zs)) {
+            return known;
+        }
+        var columns = new ArrayList<BlockPos>(count);
+        var depths = uniform ? Map.<Long, Integer>of() : new Long2IntOpenHashMap(count);
+        for (int index = 0; index < count; index++) {
+            int x = xs.getInt(index);
+            int z = zs.getInt(index);
+            columns.add(new BlockPos(x, top, z));
+            if (!uniform) {
+                depths.put(columnKey(x, z), table[(x - minX) * sizeZ + z - minZ] - 1);
+            }
+        }
+        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, depths, wooden, muddy);
+    }
+
+    private static boolean sameOrder(List<BlockPos> columns, IntArrayList xs, int y, IntArrayList zs) {
+        for (int index = 0; index < columns.size(); index++) {
+            var column = columns.get(index);
+            if (column.getX() != xs.getInt(index) || column.getZ() != zs.getInt(index) || column.getY() != y) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean open(BlockState state, boolean natural) {
@@ -452,7 +698,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         int maxZ = (int) bounds.maxZ >> 4;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                if (!loaded(level, new BlockPos(x << 4, bottomY(), z << 4))) {
+                if (level instanceof ServerLevel server && !server.hasChunk(x, z)) {
                     return false;
                 }
             }
@@ -478,7 +724,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             tag.putBoolean("hinoki", true);
         }
         tag.put("columns", new LongArrayTag(columns.stream().mapToLong(BlockPos::asLong).toArray()));
-        if (!columnDepths.isEmpty()) {
+        if (!uniform) {
             tag.putIntArray("column_depths", columns.stream().mapToInt(this::depthAt).toArray());
         }
         tag.put("drains", new LongArrayTag(drains.stream().mapToLong(BlockPos::asLong).toArray()));
@@ -507,6 +753,6 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             }
         }
         return new BathShape(problems[Math.floorMod(tag.getInt("problem"), problems.length)], BlockPos.of(tag.getLong("at")), columns,
-            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"), tag.getBoolean("muddy"), null, null, 0);
+            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"), tag.getBoolean("muddy"));
     }
 }

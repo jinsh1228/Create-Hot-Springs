@@ -25,8 +25,9 @@ final class WaterAudio {
     static void emit(Level world, Vec3 pos, WaterSound kind, float rate, float drop) {
         if (world != Minecraft.getInstance().level || rate <= 0) return;
         if (!PHYSICS) pos = Vec3.atCenterOf(BlockPos.containing(pos));
-        double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(pos);
-        if (distance >= 16) return;
+        double squared = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pos);
+        if (squared >= 256) return;
+        double distance = Math.sqrt(squared);
         float near = 1 - (float)distance / 16;
         float flow = Mth.sqrt(Math.min(1, rate / 16));
         float energy = Mth.sqrt(Mth.clamp(drop / 12, 0, 1));

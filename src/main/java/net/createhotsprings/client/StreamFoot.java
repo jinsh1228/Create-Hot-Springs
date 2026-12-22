@@ -1,10 +1,10 @@
 package net.createhotsprings.client;
 
+import org.joml.Vector3f;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -102,7 +102,7 @@ final class StreamFoot {
     private record Foam(BlockPos pos, Cell cell, float[] distance, float[] near) { }
 
     private final List<Landing> landings = new ArrayList<>();
-    private final Map<BlockPos, Foam> foam = new HashMap<>();
+    private final Long2ObjectOpenHashMap<Foam> foam = new Long2ObjectOpenHashMap<>();
 
     /** Looks at one falling column. */
     void add(Columns columns, int x, int z, int flow) {
@@ -140,16 +140,16 @@ final class StreamFoot {
         int side = PIECES + 1;
         for (int x = Mth.floor(strike.x - spread - landing.half()); x <= Mth.floor(strike.x + spread + landing.half()); x++) {
             for (int z = Mth.floor(strike.z - spread - landing.half()); z <= Mth.floor(strike.z + spread + landing.half()); z++) {
-                var pos = new BlockPos(x, y, z);
-                var known = foam.get(pos);
+                long key = BlockPos.asLong(x, y, z);
+                var known = foam.get(key);
                 if (known == null) {
                     var cell = water.at(x, z);
                     if (cell == null) {
                         continue;
                     }
-                    known = new Foam(pos, cell, new float[side * side], new float[side * side]);
+                    known = new Foam(new BlockPos(x, y, z), cell, new float[side * side], new float[side * side]);
                     Arrays.fill(known.distance(), Float.MAX_VALUE);
-                    foam.put(pos, known);
+                    foam.put(key, known);
                 }
                 var cell = known.cell();
                 for (int i = 0; i <= PIECES; i++) {
@@ -196,7 +196,7 @@ final class StreamFoot {
     void drawFoam(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, double range, float time) {
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         for (var cell : foam.values()) {
-            double away = eye.distanceToSqr(Vec3.atCenterOf(cell.pos()));
+            double away = cell.pos().distToCenterSqr(eye.x, eye.y, eye.z);
             if (away < range * range) {
                 foam(level, pose.last(), out, sprite, origin, cell, time, away < 28 * 28 ? 1 : 2);
             }
@@ -212,11 +212,16 @@ final class StreamFoot {
         }
     }
 
+    /** Reused on the render thread. */
+    private static final int[] ALPHA = new int[(PIECES + 1) * (PIECES + 1)];
+    private static final Vector3f UP = new Vector3f();
+
     private static void foam(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Vec3 origin, Foam cell,
             float time, int step) {
         var pos = cell.pos();
         int side = PIECES + 1;
-        var alpha = new int[side * side];
+        var alpha = ALPHA;
+        Arrays.fill(alpha, 0);
         int most = 0;
         for (int i = 0; i <= PIECES; i += step) {
             for (int j = 0; j <= PIECES; j += step) {
@@ -242,23 +247,29 @@ final class StreamFoot {
         float x0 = (float) (pos.getX() - origin.x);
         float y0 = (float) (pos.getY() - origin.y) + .022f;
         float z0 = (float) (pos.getZ() - origin.z);
+        p.transformNormal(0, 1, 0, UP);
         for (int i = 0; i < PIECES; i += step) {
             for (int j = 0; j < PIECES; j += step) {
-                int[][] corners = { { i, j }, { i, j + step }, { i + step, j + step }, { i + step, j } };
                 if (alpha[i * side + j] + alpha[i * side + j + step] + alpha[(i + step) * side + j + step] + alpha[(i + step) * side + j] < 8) {
                     continue;
                 }
-                for (int[] corner : corners) {
-                    float u = Mth.lerp((float) corner[0] / PIECES, cell.cell().x0(), cell.cell().x1());
-                    float v = Mth.lerp((float) corner[1] / PIECES, cell.cell().z0(), cell.cell().z1());
-                    var height = cell.cell().height();
-                    float y = (float) Mth.lerp2(u, v, height[0], height[1], height[2], height[3]);
-                    out.addVertex(p, x0 + u, y0 + y, z0 + v).setColor(alpha[corner[0] * side + corner[1]] << 24 | WHITE)
-                        .setUv(sprite.getU(((pos.getX() & 1) + u) / 2), sprite.getV(((pos.getZ() & 1) + v) / 2)).setLight(light)
-                        .setNormal(p, 0, 1, 0);
-                }
+                corner(p, out, sprite, cell, light, x0, y0, z0, i, j);
+                corner(p, out, sprite, cell, light, x0, y0, z0, i, j + step);
+                corner(p, out, sprite, cell, light, x0, y0, z0, i + step, j + step);
+                corner(p, out, sprite, cell, light, x0, y0, z0, i + step, j);
             }
         }
+    }
+
+    private static void corner(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Foam cell, int light, float x0, float y0, float z0,
+            int i, int j) {
+        var pos = cell.pos();
+        float u = Mth.lerp((float) i / PIECES, cell.cell().x0(), cell.cell().x1());
+        float v = Mth.lerp((float) j / PIECES, cell.cell().z0(), cell.cell().z1());
+        var height = cell.cell().height();
+        float y = (float) Mth.lerp2(u, v, height[0], height[1], height[2], height[3]);
+        Mesh.vertex(p.pose(), out, x0 + u, y0 + y, z0 + v, ALPHA[i * (PIECES + 1) + j] << 24 | WHITE, sprite.getU(((pos.getX() & 1) + u) / 2),
+            sprite.getV(((pos.getZ() & 1) + v) / 2), light, UP);
     }
 
     /** White water piled against the foot of the fall and falling away from it, carried round the ends of a broad fall. */
@@ -275,18 +286,27 @@ final class StreamFoot {
             float dz, float time) {
         float half = landing.half();
         int parts = half > .3f ? ROUND : ROUND / 2;
+        // Each line down the heap ends one strip and begins the next.
+        var last = ray(origin, landing, dx, dz, time, -half, 0);
         for (int part = 0; part < parts; part++) {
-            strip(p, out, sprite, light, ray(origin, landing, dx, dz, time, ((float) part / parts * 2 - 1) * half, 0),
-                ray(origin, landing, dx, dz, time, ((part + 1f) / parts * 2 - 1) * half, 0));
+            var next = ray(origin, landing, dx, dz, time, ((part + 1f) / parts * 2 - 1) * half, 0);
+            strip(p, out, sprite, light, last, next);
+            last = next;
         }
-        for (int part = 0; part < ROUND; part++) {
-            float a = Mth.HALF_PI * part / ROUND;
-            float b = Mth.HALF_PI * (part + 1) / ROUND;
-            if (landing.rightEnd()) {
-                strip(p, out, sprite, light, ray(origin, landing, dx, dz, time, half, a), ray(origin, landing, dx, dz, time, half, b));
+        if (landing.rightEnd()) {
+            last = ray(origin, landing, dx, dz, time, half, 0);
+            for (int part = 0; part < ROUND; part++) {
+                var next = ray(origin, landing, dx, dz, time, half, Mth.HALF_PI * (part + 1) / ROUND);
+                strip(p, out, sprite, light, last, next);
+                last = next;
             }
-            if (landing.leftEnd()) {
-                strip(p, out, sprite, light, ray(origin, landing, dx, dz, time, -half, -b), ray(origin, landing, dx, dz, time, -half, -a));
+        }
+        if (landing.leftEnd()) {
+            last = ray(origin, landing, dx, dz, time, -half, -0f);
+            for (int part = 0; part < ROUND; part++) {
+                var next = ray(origin, landing, dx, dz, time, -half, -(Mth.HALF_PI * (part + 1) / ROUND));
+                strip(p, out, sprite, light, next, last);
+                last = next;
             }
         }
     }

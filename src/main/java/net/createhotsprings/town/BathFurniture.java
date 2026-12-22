@@ -1,5 +1,6 @@
 package net.createhotsprings.town;
 
+import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,8 +82,14 @@ public class BathFurniture extends HorizontalDirectionalBlock {
         return rotate(state, mirror.getRotation(state.getValue(FACING)));
     }
 
+    private final StateShapes shapes = new StateShapes(this::outline);
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.of(state);
+    }
+
+    private VoxelShape outline(BlockState state) {
         return switch (kind) {
             case DUCKBOARD -> box(0, 0, 0, 16, 2, 16);
             case BATH_STOOL -> box(3, 0, 3, 13, 8, 13);

@@ -29,15 +29,48 @@ public final class Settling {
     public record Result(FluidStack water, double settled) {
     }
 
+    /** The spring data of the water after one pass, and the sulfur it left in mg per kg of water. */
+    private record Pass(SpringData spring, double settled) {
+    }
+
+    /** Remembers the last pass, for a flume through which the same water runs time after time. */
+    public static final class Memory {
+        private SpringData before;
+        private Pass after;
+
+        /** Changes the spring data on {@code stack} as one pass does, and returns the sulfur it left in mg per kg of water. */
+        public double pass(FluidStack stack) {
+            var spring = stack.get(HSComponents.SPRING.get());
+            if (spring == null) {
+                return 0;
+            }
+            if (!spring.equals(before)) {
+                after = Settling.pass(spring);
+                before = spring;
+            }
+            stack.set(HSComponents.SPRING.get(), after.spring());
+            return after.settled();
+        }
+    }
+
     public static Result pass(FluidStack stack) {
         var spring = stack.get(HSComponents.SPRING.get());
         if (spring == null) {
             return new Result(stack, 0);
         }
+        var pass = pass(spring);
+        var out = stack.copy();
+        out.set(HSComponents.SPRING.get(), pass.spring());
+        return new Result(out, pass.settled());
+    }
+
+    private static final Constituent[] SULFUR = {Constituent.HYDROGEN_SULFIDE, Constituent.HYDROSULFIDE, Constituent.THIOSULFATE};
+
+    private static Pass pass(SpringData spring) {
         var amounts = new EnumMap<Constituent, Float>(Constituent.class);
         amounts.putAll(spring.constituents());
         double settled = 0;
-        for (var sulfur : new Constituent[] {Constituent.HYDROGEN_SULFIDE, Constituent.HYDROSULFIDE, Constituent.THIOSULFATE}) {
+        for (var sulfur : SULFUR) {
             double value = amounts.getOrDefault(sulfur, 0f);
             double leaves = value * SULFUR_SETTLED;
             settled += leaves * sulfurAtoms(sulfur) * SULFUR_MOLAR_MASS / sulfur.molarMass();
@@ -51,9 +84,7 @@ public final class Settling {
         double ferrous = amounts.getOrDefault(Constituent.FERROUS, 0f);
         put(amounts, Constituent.FERROUS, ferrous * (1 - FERROUS_OXIDISED));
         put(amounts, Constituent.FERRIC, amounts.getOrDefault(Constituent.FERRIC, 0f) + ferrous * FERROUS_OXIDISED);
-        var out = stack.copy();
-        out.set(HSComponents.SPRING.get(), new SpringData(spring.dimension(), spring.chunkX(), spring.chunkZ(), spring.sourceKelvin(), spring.ph(), amounts));
-        return new Result(out, settled);
+        return new Pass(new SpringData(spring.dimension(), spring.chunkX(), spring.chunkZ(), spring.sourceKelvin(), spring.ph(), amounts), settled);
     }
 
     private static int sulfurAtoms(Constituent constituent) {

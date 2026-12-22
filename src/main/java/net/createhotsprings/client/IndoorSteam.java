@@ -21,7 +21,6 @@ final class IndoorSteam {
 
     private static final class Cloud {
         SteamRoom room;
-        java.util.Set<BlockPos> lookup;
         float density;
         boolean updated;
     }
@@ -42,12 +41,11 @@ final class IndoorSteam {
             }
             var start = column.above();
             var room = SteamRoom.survey(world, start);
-            if (room.cells().isEmpty()) {
+            if (room.cells().length == 0) {
                 return;
             }
             var cloud = CLOUDS.computeIfAbsent(bath.getBlockPos(), key -> new Cloud());
             cloud.room = room;
-            cloud.lookup = java.util.Set.copyOf(room.cells());
             cloud.updated = true;
             cloud.density = SteamRoom.advance(cloud.density, bath.water().kelvin() - 273.15, false);
             return;
@@ -84,7 +82,7 @@ final class IndoorSteam {
                 }
             }
             CLOUDS.values().removeIf(cloud -> {
-                if (!world.hasChunkAt(cloud.room.cells().getFirst())) {
+                if (!world.hasChunkAt(BlockPos.of(cloud.room.cells()[0]))) {
                     return true;
                 }
                 if (!cloud.updated) {
@@ -101,13 +99,13 @@ final class IndoorSteam {
         for (var cloud : CLOUDS.values()) {
             var cells = cloud.room.cells();
             float bottom = cloud.room.ceiling() + .75f - cloud.density * 7;
-            if (cloud.lookup.contains(eye)) {
+            if (cloud.room.contains(eye)) {
                 target = Math.max(target, cloud.density * Mth.clamp((float) camera.getPosition().y - bottom + 1, 0, 1));
             }
-            int count = Math.min(budget, 1 + (int) (cloud.density * cells.size() / 38));
+            int count = Math.min(budget, 1 + (int) (cloud.density * cells.length / 38));
             budget -= count;
             for (int i = 0; i < count; i++) {
-                var p = cells.get(random.nextInt(cells.size()));
+                var p = BlockPos.of(cells[random.nextInt(cells.length)]);
                 if (p.getY() + 1 < bottom || random.nextFloat() > cloud.density || !world.isEmptyBlock(p)) {
                     continue;
                 }

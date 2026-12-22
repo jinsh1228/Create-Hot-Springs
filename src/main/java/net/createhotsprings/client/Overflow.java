@@ -8,8 +8,10 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
@@ -71,6 +73,10 @@ final class Overflow {
         float[] away;
         float[] fromX;
         float[] fromZ;
+        float[] uneven;
+        float nearest = Float.MAX_VALUE;
+        int light;
+        long lit = Long.MIN_VALUE;
 
         Cell(int x, int z, double top, boolean water) {
             this.x = x;
@@ -80,9 +86,31 @@ final class Overflow {
         }
     }
 
-    /** A face the water runs down, on the given side of a column; no floor below it when {@code bottom} is NaN. */
+    /**
+     * A face the water runs down, on one side of a column, cut into rows as deep as a piece of the texture lasts. No floor lies below it when
+     * {@code bottom} is NaN. How far the thread at a vertex has torn does not change either.
+     */
     private record Face(int x, int z, Direction side, double top, double bottom, float backed, boolean leftTurn, boolean rightTurn,
-        float[] away, float[] fromX, float[] fromZ) { }
+        float[] away, float[] fromX, float[] fromZ, float[] uneven, float[] depths, float[] along, float[] torn, int[] lights, long[] lit) {
+        float drop() {
+            return Double.isNaN(bottom) ? DEEPEST : (float) (top - bottom);
+        }
+    }
+
+    /** Values of the drawing being worked out, one for each vertex. Only used on the render thread. */
+    private static final int SIDE = FINE + 1;
+    private static final float[] COVER = new float[SIDE * SIDE];
+    private static final float[] SHINE = new float[SIDE * SIDE];
+    private static final float[] FOAM = new float[SIDE * SIDE];
+    private static final float[] RISE = new float[SIDE * SIDE];
+    private static final float[] PRESENCE = new float[SIDE];
+    private static final float[] SWELL = new float[SIDE];
+    private static final float[] FACE_X = new float[SIDE * 2];
+    private static final float[] FACE_Y = new float[SIDE * 2];
+    private static final float[] FACE_Z = new float[SIDE * 2];
+    private static final int[] FACE_COLOR = new int[SIDE * 2];
+    /** How long a look at the light holds, in ticks. */
+    private static final int LIGHT_HOLDS = 5;
 
     private final BathShape shape;
     private final double rim;
@@ -96,7 +124,9 @@ final class Overflow {
     private final long built;
     /** How strongly it runs now: follows the rate slowly, so that it swells and dries up instead of appearing. */
     private float volume;
-    private double seen;
+    private long seen = Long.MIN_VALUE;
+    /** What was worked out for this tick, by its light. The frames until the next tick draw it again. */
+    private Int2ObjectOpenHashMap<Mesh> meshes = new Int2ObjectOpenHashMap<>();
 
     private Overflow(BathShape shape, double rim, int wall, long built) {
         this.shape = shape;
@@ -119,7 +149,7 @@ final class Overflow {
         return new Edge(cx - ax, cz - az, cx + ax, cz + az);
     }
 
-    private static Overflow around(BathSpoutBlockEntity spout, Level level) {
+    private static Overflow around(BathSpoutBlockEntity spout, Level level, Overflow old) {
         var shape = spout.shape();
         var field = new Overflow(shape, spout.rimY(), 1, level.getGameTime());
         var bounds = shape.bounds();
@@ -140,7 +170,7 @@ final class Overflow {
             }
         }
         field.spread(level, pools, queue);
-        field.finish(level, null);
+        field.finish(level, null, old);
         return field;
     }
 
@@ -156,7 +186,7 @@ final class Overflow {
         }
     }
 
-    private static Overflow around(ChannelEntity channel, Level level, List<Direction> sides, double rim) {
+    private static Overflow around(ChannelEntity channel, Level level, List<Direction> sides, double rim, Overflow old) {
         var field = new Overflow(null, rim, 0, level.getGameTime());
         var at = channel.getBlockPos();
         var pools = pools(level, null, at, at);
@@ -196,7 +226,7 @@ final class Overflow {
                 field.ends.add(new double[] { at.getX() + .5 + .5 * (back.getStepX() + side.getStepX()), at.getZ() + .5 + .5 * (back.getStepZ() + side.getStepZ()) });
             }
         }
-        field.finish(level, channel);
+        field.finish(level, channel, old);
         for (var side : sides) {
             field.face(level, at.getX(), at.getZ(), side, rim, sides);
         }
@@ -297,16 +327,30 @@ final class Overflow {
         return box.max(Direction.Axis.Y);
     }
 
-    private void finish(Level level, ChannelEntity channel) {
+    private void finish(Level level, ChannelEntity channel, Overflow old) {
+        boolean same = old != null && old.edges.equals(edges);
         for (var cell : cells.values()) {
-            int n = FINE + 1;
+            // The distances follow from the rim alone, not from what is built round it.
+            var known = same ? old.cells.get(key(cell.x, cell.z)) : null;
+            if (known != null) {
+                cell.away = known.away;
+                cell.fromX = known.fromX;
+                cell.fromZ = known.fromZ;
+                cell.uneven = known.uneven;
+                cell.nearest = known.nearest;
+                continue;
+            }
+            int n = SIDE;
             cell.away = new float[n * n];
+            cell.uneven = new float[n * n];
             cell.fromX = new float[n * n];
             cell.fromZ = new float[n * n];
             var near = near(cell.x, cell.z);
             for (int i = 0; i < n; i++) {
                 for (int j = 0; j < n; j++) {
                     measure(near, cell.x + (double) i / FINE, cell.z + (double) j / FINE, i * n + j, cell.away, cell.fromX, cell.fromZ);
+                    cell.nearest = Math.min(cell.nearest, cell.away[i * n + j]);
+                    cell.uneven[i * n + j] = uneven(cell.x + (double) i / FINE, cell.z + (double) j / FINE);
                 }
             }
         }
@@ -361,15 +405,55 @@ final class Overflow {
         var across = side.getClockWise();
         boolean left = open.contains(across.getOpposite()) && !inShape(x, z, across.getOpposite()) && drop(level, x, z, across.getOpposite(), top) >= .04;
         boolean right = open.contains(across) && !inShape(x, z, across) && drop(level, x, z, across, top) >= .04;
-        float[] away = new float[FINE + 1];
-        float[] fromX = new float[FINE + 1];
-        float[] fromZ = new float[FINE + 1];
+        float[] away = new float[SIDE];
+        float[] fromX = new float[SIDE];
+        float[] fromZ = new float[SIDE];
+        float[] uneven = new float[SIDE];
         var near = near(x, z);
-        for (int i = 0; i <= FINE; i++) {
+        for (int i = 0; i < SIDE; i++) {
             double s = (double) i / FINE - .5;
-            measure(near, x + .5 + .5 * side.getStepX() + s * across.getStepX(), z + .5 + .5 * side.getStepZ() + s * across.getStepZ(), i, away, fromX, fromZ);
+            double px = x + .5 + .5 * side.getStepX() + s * across.getStepX();
+            double pz = z + .5 + .5 * side.getStepZ() + s * across.getStepZ();
+            measure(near, px, pz, i, away, fromX, fromZ);
+            uneven[i] = uneven(px, pz);
         }
-        faces.add(new Face(x, z, side, top, drop > DEEPEST ? Double.NaN : top - drop, backed, left, right, away, fromX, fromZ));
+        boolean endless = drop > DEEPEST;
+        float deep = (float) Math.min(drop, DEEPEST);
+        // Rows end where the texture does: eight to a tile. The first is cut finer, to round the lip.
+        var depths = new FloatArrayList();
+        var along = new FloatArrayList();
+        depths.add(0);
+        along.add(0);
+        float down = 0;
+        for (int row = 0; down < deep; row++) {
+            float size = .25f * speed(down - backed);
+            float part = Math.min(1, (deep - down) / size);
+            if (row == 0) {
+                for (float cut : new float[] { .1f, .3f }) {
+                    if (cut < part) {
+                        depths.add(cut * size);
+                        along.add(cut);
+                    }
+                }
+            }
+            down = part < 1 ? deep : down + size;
+            depths.add(down);
+            along.add(row + part);
+        }
+        int rows = depths.size();
+        float[] torn = new float[rows * SIDE];
+        for (int r = 0; r < rows; r++) {
+            float free = depths.getFloat(r) - backed;
+            for (int i = 0; free > .3f && i < SIDE; i++) {
+                double s = (double) i / FINE - .5;
+                // By the place along the wall in the world, so that the threads go on from block to block.
+                double place = side.getAxis() == Direction.Axis.X ? z + .5 + s * across.getStepZ() : x + .5 + s * across.getStepX();
+                torn[r * SIDE + i] = smooth((free - .3f) / 5)
+                    * smooth(((float) StreamFilm.noise(place * 3.4, side.ordinal() * 11.3, depths.getFloat(r) * .12 + 40) - .25f) / .4f);
+            }
+        }
+        faces.add(new Face(x, z, side, top, endless ? Double.NaN : top - drop, backed, left, right, away, fromX, fromZ, uneven,
+            depths.toFloatArray(), along.toFloatArray(), torn, new int[rows], new long[] { Long.MIN_VALUE }));
     }
 
     private boolean inShape(int x, int z, Direction side) {
@@ -407,7 +491,7 @@ final class Overflow {
      * {@code ragged} (0 to 1) draws its edge back, so that it does not end along a straight line.
      */
     private float presence(float x, float z, float swell, float ragged) {
-        float presence = Mth.clamp(volume / .1f, 0, 1) * smooth((swell - .5f + 1.25f * volume) / .3f);
+        float presence = Mth.clamp(volume / .1f, 0, 1) * smooth((swell - .4f + 1.25f * volume) / .3f);
         for (var end : ends) {
             presence *= smooth(((float) Math.sqrt(Mth.square(x - end[0]) + Mth.square(z - end[1])) - .3f * ragged) / .55f);
         }
@@ -435,12 +519,16 @@ final class Overflow {
 
     // ---- Drawing ----
 
-    /** Everything one frame needs. */
-    private record Frame(Level level, PoseStack.Pose pose, VertexConsumer out, BlockPos origin, int color, float time, TextureAtlasSprite still,
+    /** Everything one drawing needs. */
+    private record Frame(Level level, Int2ObjectOpenHashMap<Mesh> meshes, BlockPos origin, int color, float time, TextureAtlasSprite still,
         TextureAtlasSprite ripple, TextureAtlasSprite run, TextureAtlasSprite froth) {
-        void vertex(double x, double y, double z, int argb, TextureAtlasSprite sprite, float u, float v, int light) {
-            out.addVertex(pose, (float) (x - origin.getX()), (float) (y - origin.getY()), (float) (z - origin.getZ())).setColor(argb)
-                .setUv(sprite.getU(u), sprite.getV(v)).setLight(light).setNormal(pose, 0, 1, 0);
+        /** At a place in the space of the block that owns the water. */
+        void vertex(float x, float y, float z, int argb, TextureAtlasSprite sprite, float u, float v, int light) {
+            var mesh = meshes.get(light);
+            if (mesh == null) {
+                meshes.put(light, mesh = new Mesh());
+            }
+            mesh.addVertex(x, y, z).setColor(argb).setUv(sprite.getU(u), sprite.getV(v)).setNormal(0, 1, 0);
         }
 
         int light(int x, double y, int z) {
@@ -448,7 +536,7 @@ final class Overflow {
         }
     }
 
-    static void bath(BathSpoutBlockEntity spout, float partial, PoseStack pose, MultiBufferSource buffers) {
+    static void bath(BathSpoutBlockEntity spout, PoseStack pose, MultiBufferSource buffers) {
         var level = spout.getLevel();
         int rate = spout.spillRate();
         var field = CACHE.get(spout);
@@ -462,15 +550,15 @@ final class Overflow {
                 CACHE.remove(spout);
                 return;
             }
-            field = renew(spout, field, around(spout, level));
+            field = renew(spout, field, around(spout, level, field));
         }
         // The surplus is shared along the whole rim: a long one runs thin, a short one thick.
         float target = count == 0 ? 0 : Mth.sqrt(Math.min(1, Math.max(2f, 3f * rate / count) / 50));
         int color = spout.shape().muddy() ? 0xED967E69 : BathWaterColor.of(spout.water());
-        field.draw(spout, level, target, color, partial, pose, buffers, null, 0);
+        field.draw(spout, level, target, color, pose, buffers, null, 0);
     }
 
-    static void flume(ChannelEntity channel, float partial, PoseStack pose, MultiBufferSource buffers, float water, int color) {
+    static void flume(ChannelEntity channel, PoseStack pose, MultiBufferSource buffers, float water, int color) {
         var level = channel.getLevel();
         int rate = channel.spillRate();
         var field = CACHE.get(channel);
@@ -480,9 +568,9 @@ final class Overflow {
         var sides = ChannelRenderer.spillSides(channel);
         double rim = channel.getBlockPos().getY() + FLUME_RIM + channel.outletOffset();
         if (field == null || field.rim != rim || Math.abs(level.getGameTime() - field.built) > 20) {
-            field = renew(channel, field, around(channel, level, sides, rim));
+            field = renew(channel, field, around(channel, level, sides, rim, field));
         }
-        field.draw(channel, level, rate == 0 ? 0 : Mth.sqrt(Math.min(1, rate / 50f)), color, partial, pose, buffers, sides,
+        field.draw(channel, level, rate == 0 ? 0 : Mth.sqrt(Math.min(1, rate / 50f)), color, pose, buffers, sides,
             channel.getBlockPos().getY() + water);
     }
 
@@ -490,27 +578,39 @@ final class Overflow {
         if (old != null) {
             next.volume = old.volume;
             next.seen = old.seen;
+            next.meshes = old.meshes;
         }
         CACHE.put(owner, next);
         return next;
     }
 
-    private void draw(BlockEntity owner, Level level, float target, int color, float partial, PoseStack pose, MultiBufferSource buffers,
+    private void draw(BlockEntity owner, Level level, float target, int color, PoseStack pose, MultiBufferSource buffers,
         List<Direction> flume, double inner) {
-        double now = level.getGameTime() + partial;
-        float passed = seen == 0 ? .05f : (float) Mth.clamp((now - seen) / 20, 0, .25);
-        seen = now;
-        volume = target > volume ? Math.min(target, volume + .9f * passed) : Math.max(target, volume - .45f * passed);
-        if (volume <= 0) {
-            if (target == 0) {
-                CACHE.remove(owner);
+        long now = level.getGameTime();
+        if (now != seen) {
+            float passed = seen == Long.MIN_VALUE ? .05f : Mth.clamp((now - seen) / 20f, 0, .25f);
+            seen = now;
+            volume = target > volume ? Math.min(target, volume + .9f * passed) : Math.max(target, volume - .45f * passed);
+            meshes.values().forEach(Mesh::clear);
+            if (volume <= 0) {
+                if (target == 0) {
+                    CACHE.remove(owner);
+                }
+                return;
             }
-            return;
+            work(owner, level, color, flume, inner);
         }
-        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         var out = level == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent()) : BathSpoutRenderer.translucent(buffers);
-        var frame = new Frame(level, pose.last(), out, owner.getBlockPos(), color, (float) ((level.getGameTime() % 24000 + partial) / 20),
-            atlas.apply(STILL), atlas.apply(RIPPLE), atlas.apply(RUN), atlas.apply(FROTH));
+        for (var entry : Int2ObjectMaps.fastIterable(meshes)) {
+            entry.getValue().draw(pose.last(), out, entry.getIntKey());
+        }
+    }
+
+    /** All vertices for this tick, in the space of the block that owns the water. */
+    private void work(BlockEntity owner, Level level, int color, List<Direction> flume, double inner) {
+        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        var frame = new Frame(level, meshes, owner.getBlockPos(), color, (level.getGameTime() % 24000) / 20f, atlas.apply(STILL), atlas.apply(RIPPLE),
+            atlas.apply(RUN), atlas.apply(FROTH));
         var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         boolean world = level == Minecraft.getInstance().level;
         for (var cell : cells.values()) {
@@ -543,70 +643,68 @@ final class Overflow {
     }
 
     private void film(Frame frame, Cell cell, int step) {
-        int n = FINE + 1;
-        float[] cover = new float[n * n];
-        float[] shine = new float[n * n];
-        float[] foam = new float[n * n];
-        float[] lift = new float[n * n];
+        // The water cannot come this far now, however uneven the ground is.
+        if (cell.nearest - wall > (.25f + 1.5f * volume) * 1.1f + .34f) {
+            return;
+        }
+        int n = SIDE;
         float fallen = (float) (rim - cell.top);
         float force = smooth((fallen - .15f) / 1.6f);
         float most = 0;
         for (int i = 0; i < n; i += step) {
             for (int j = 0; j < n; j += step) {
                 int at = i * n + j;
-                float x = cell.x + (float) i / FINE;
-                float z = cell.z + (float) j / FINE;
                 float beyond = cell.away[at] - wall;
                 float swell = swell(cell.fromX[at], cell.fromZ[at], frame.time);
                 float presence = presence(cell.fromX[at], cell.fromZ[at], swell, .5f);
-                float uneven = uneven(x, z);
+                float uneven = cell.uneven[at];
                 float left = reach(swell, presence, uneven) - beyond;
                 float wet = beyond <= .001f ? presence : Math.min(presence, smooth(left / .2f));
-                cover[at] = cell.water ? 0 : wet;
+                COVER[at] = cell.water ? 0 : wet;
                 // The edge of the water bulges and catches the light; behind it, low waves run outwards.
                 float shore = beyond <= .001f ? 0 : smooth(left / .1f) * (1 - smooth((left - .1f) / .16f));
                 float wave = .5f + .5f * Mth.sin(cell.away[at] * 8.5f + 5 * uneven - frame.time * 4.6f);
-                shine[at] = cover[at] * (.38f + .3f * wave * wave + .35f * shore);
-                foam[at] = force * presence * (1 - smooth((beyond - .04f) / (.2f + .3f * force * (.6f + .8f * volume)))) * (.75f + .5f * uneven);
-                lift[at] = LIFT + wet * .006f * (wave - .5f);
-                most = Math.max(most, Math.max(cover[at], foam[at]));
+                SHINE[at] = COVER[at] * (.38f + .3f * wave * wave + .35f * shore);
+                FOAM[at] = force * presence * (1 - smooth((beyond - .04f) / (.2f + .3f * force * (.6f + .8f * volume)))) * (.75f + .5f * uneven);
+                RISE[at] = LIFT + wet * .006f * (wave - .5f);
+                most = Math.max(most, Math.max(COVER[at], FOAM[at]));
             }
         }
         if (most < .02f) {
             return;
         }
-        int light = frame.light(cell.x, cell.top, cell.z);
-        layer(frame, cell, step, light, frame.still, cover, lift, 0, 0);
-        layer(frame, cell, step, light, frame.ripple, shine, lift, .003f, 1);
-        layer(frame, cell, step, light, frame.froth, foam, lift, .006f, 2);
+        long now = frame.level.getGameTime();
+        if (now < cell.lit || now - cell.lit >= LIGHT_HOLDS || cell.lit == Long.MIN_VALUE) {
+            cell.light = frame.light(cell.x, cell.top, cell.z);
+            cell.lit = now;
+        }
+        layer(frame, cell, step, frame.still, COVER, 0, 0);
+        layer(frame, cell, step, frame.ripple, SHINE, .003f, 1);
+        layer(frame, cell, step, frame.froth, FOAM, .006f, 2);
     }
 
     /** One layer of a cell; its texture goes on over two blocks and into the next cell. */
-    private static void layer(Frame frame, Cell cell, int step, int light, TextureAtlasSprite sprite, float[] amount, float[] lift, float above, int kind) {
-        int n = FINE + 1;
-        float tile = kind == 0 ? 1 : .5f;
-        float u0 = kind == 0 ? 0 : (cell.x & 1) * .5f;
-        float v0 = kind == 0 ? 0 : (cell.z & 1) * .5f;
+    private static void layer(Frame frame, Cell cell, int step, TextureAtlasSprite sprite, float[] amount, float above, int kind) {
         for (int i = 0; i < FINE; i += step) {
             for (int j = 0; j < FINE; j += step) {
-                int[] is = { i, i, i + step, i + step };
-                int[] js = { j, j + step, j + step, j };
-                float sum = 0;
-                for (int k = 0; k < 4; k++) {
-                    sum += amount[is[k] * n + js[k]];
-                }
-                if (sum < .03f) {
+                if (amount[i * SIDE + j] + amount[i * SIDE + j + step] + amount[(i + step) * SIDE + j] + amount[(i + step) * SIDE + j + step] < .03f) {
                     continue;
                 }
-                for (int k = 0; k < 4; k++) {
-                    float a = amount[is[k] * n + js[k]];
-                    float s = (float) is[k] / FINE;
-                    float t = (float) js[k] / FINE;
-                    int color = kind == 0 ? body(frame.color, a) : glint(frame.color, a);
-                    frame.vertex(cell.x + s, cell.top + lift[is[k] * n + js[k]] + above, cell.z + t, color, sprite, u0 + tile * s, v0 + tile * t, light);
-                }
+                point(frame, cell, sprite, amount, above, kind, i, j);
+                point(frame, cell, sprite, amount, above, kind, i, j + step);
+                point(frame, cell, sprite, amount, above, kind, i + step, j + step);
+                point(frame, cell, sprite, amount, above, kind, i + step, j);
             }
         }
+    }
+
+    private static void point(Frame frame, Cell cell, TextureAtlasSprite sprite, float[] amount, float above, int kind, int i, int j) {
+        int at = i * SIDE + j;
+        float s = (float) i / FINE;
+        float t = (float) j / FINE;
+        int color = kind == 0 ? body(frame.color, amount[at]) : glint(frame.color, amount[at]);
+        frame.vertex(cell.x - frame.origin.getX() + s, (float) (cell.top - frame.origin.getY()) + RISE[at] + above, cell.z - frame.origin.getZ() + t, color,
+            sprite, kind == 0 ? s : ((cell.x & 1) + s) / 2, kind == 0 ? t : ((cell.z & 1) + t) / 2, cell.light);
     }
 
     /** The film over the wall of a flume: up out of the water inside, then level to the outer edge. */
@@ -631,10 +729,11 @@ final class Overflow {
                         float presence = presence(rimX, rimZ, swell(rimX, rimZ, frame.time), ragged(0, frame.time));
                         float u = (float) (x - at.getX());
                         float v = (float) (z - at.getZ());
+                        float y = (float) (heights[rs[k]] - at.getY());
                         if (layer == 0) {
-                            frame.vertex(x, heights[rs[k]], z, body(frame.color, presence), frame.still, u, v, light);
+                            frame.vertex(u, y, v, body(frame.color, presence), frame.still, u, v, light);
                         } else {
-                            frame.vertex(x, heights[rs[k]] + .003, z, glint(frame.color, .7f * presence), frame.ripple,
+                            frame.vertex(u, y + .003f, v, glint(frame.color, .7f * presence), frame.ripple,
                                 ((at.getX() & 1) + u) / 2, ((at.getZ() & 1) + v) / 2, light);
                         }
                     }
@@ -648,78 +747,63 @@ final class Overflow {
      * the texture is drawn out, the sheet comes away, tears into threads and turns white.
      */
     private void curtain(Frame frame, Face face, int step) {
-        boolean endless = Double.isNaN(face.bottom);
-        float drop = endless ? DEEPEST : (float) (face.top - face.bottom);
         var side = face.side;
         var across = side.getClockWise();
-        int columns = FINE / step;
-        // Rows end where the texture does: eight to a tile. The first is cut finer, to round the lip.
-        var depths = new ArrayList<Float>();
-        var along = new ArrayList<Float>();
-        depths.add(0f);
-        along.add(0f);
-        float y = 0;
-        for (int row = 0; y < drop; row++) {
-            float size = .25f * speed(y - face.backed);
-            float part = Math.min(1, (drop - y) / size);
-            if (row == 0) {
-                for (float cut : new float[] { .1f, .3f }) {
-                    if (cut < part) {
-                        depths.add(cut * size);
-                        along.add(cut);
-                    }
-                }
-            }
-            y = part < 1 ? drop : y + size;
-            depths.add(y);
-            along.add(row + part);
-        }
-        float[][] strength = new float[columns + 1][];
-        for (int c = 0; c <= columns; c++) {
-            int at = c * step;
-            float swell = swell(face.fromX[at], face.fromZ[at], frame.time);
-            float presence = presence(face.fromX[at], face.fromZ[at], swell, 0);
+        float most = 0;
+        for (int i = 0; i < SIDE; i += step) {
+            SWELL[i] = swell(face.fromX[i], face.fromZ[i], frame.time);
+            float presence = presence(face.fromX[i], face.fromZ[i], SWELL[i], 0);
             // Down a step in the floor goes only what has come that far.
-            float beyond = face.away[at] - wall;
-            float arrived = 1;
-            if (beyond > .001f) {
-                float s = (float) at / FINE - .5f;
-                arrived = smooth((reach(swell, presence, uneven(face.x + .5 + .5 * side.getStepX() + s * across.getStepX(),
-                    face.z + .5 + .5 * side.getStepZ() + s * across.getStepZ())) - beyond) / .2f);
-            }
-            strength[c] = new float[] { presence * arrived, swell };
+            float beyond = face.away[i] - wall;
+            PRESENCE[i] = beyond <= .001f ? presence : presence * smooth((reach(SWELL[i], presence, face.uneven[i]) - beyond) / .2f);
+            most = Math.max(most, PRESENCE[i]);
         }
-        int light = 0;
-        int lit = Integer.MIN_VALUE;
-        float shade = side.getAxis() == Direction.Axis.Z ? .95f : .87f;
-        for (int r = 0; r + 1 < depths.size(); r++) {
-            float d0 = depths.get(r);
-            float d1 = depths.get(r + 1);
-            int at = Mth.floor(face.top - (d0 + d1) / 2);
-            if (at != lit) {
-                lit = at;
-                light = frame.light(face.x + side.getStepX(), at, face.z + side.getStepZ());
+        if (most < .01f) {
+            return;
+        }
+        int rows = face.depths.length;
+        long now = frame.level.getGameTime();
+        if (now < face.lit[0] || now - face.lit[0] >= LIGHT_HOLDS || face.lit[0] == Long.MIN_VALUE) {
+            face.lit[0] = now;
+            for (int r = 0; r + 1 < rows; r++) {
+                face.lights[r] = frame.light(face.x + side.getStepX(), Mth.floor(face.top - (face.depths[r] + face.depths[r + 1]) / 2), face.z + side.getStepZ());
             }
-            float base = Mth.floor(along.get(r) + 1e-3f);
-            float v0 = ((int) base % 8 + along.get(r) - base) / 8;
-            float v1 = v0 + (along.get(r + 1) - along.get(r)) / 8;
-            boolean free = d1 > face.backed + .01f;
-            for (int c = 0; c < columns; c++) {
-                if (strength[c][0] + strength[c + 1][0] < .02f) {
+        }
+        row(frame, face, across, 0, 0, step);
+        boolean forward = (side.getAxis() == Direction.Axis.X ? across.getStepZ() : across.getStepX()) > 0;
+        int tile = (side.getAxis() == Direction.Axis.X ? face.z : face.x) & 1;
+        for (int r = 0; r + 1 < rows; r++) {
+            // Two rows of vertices are kept in turn.
+            int upper = (r & 1) * SIDE;
+            int lower = SIDE - upper;
+            row(frame, face, across, r + 1, lower, step);
+            int base = (int) (face.along[r] + 1e-3f);
+            float v0 = (base % 8 + face.along[r] - base) / 8;
+            float v1 = v0 + (face.along[r + 1] - face.along[r]) / 8;
+            int light = face.lights[r];
+            for (int i = 0; i < FINE; i += step) {
+                if (PRESENCE[i] + PRESENCE[i + step] < .02f) {
                     continue;
                 }
-                int[] cs = { c, c, c + 1, c + 1 };
-                float[] ds = { d0, d1, d1, d0 };
-                float[] vs = { v0, v1, v1, v0 };
+                float u0 = (tile + (forward ? (float) i / FINE : 1 - (float) i / FINE)) / 2;
+                float u1 = (tile + (forward ? (float) (i + step) / FINE : 1 - (float) (i + step) / FINE)) / 2;
+                hang(frame, upper + i + step, u1, v0, light);
+                hang(frame, lower + i + step, u1, v1, light);
+                hang(frame, lower + i, u0, v1, light);
+                hang(frame, upper + i, u0, v0, light);
                 // A sheet with nothing behind it is seen from both sides.
-                for (int turn = 0; turn < (free ? 2 : 1); turn++) {
-                    for (int k = 0; k < 4; k++) {
-                        int kk = turn == 0 ? 3 - k : k;
-                        corner(frame, face, across, (float) cs[kk] / columns, cs[kk] * step, strength[cs[kk]], ds[kk], drop, endless, vs[kk], shade, light);
-                    }
+                if (face.depths[r + 1] > face.backed + .01f) {
+                    hang(frame, upper + i, u0, v0, light);
+                    hang(frame, lower + i, u0, v1, light);
+                    hang(frame, lower + i + step, u1, v1, light);
+                    hang(frame, upper + i + step, u1, v0, light);
                 }
             }
         }
+    }
+
+    private static void hang(Frame frame, int at, float u, float v, int light) {
+        frame.vertex(FACE_X[at], FACE_Y[at], FACE_Z[at], FACE_COLOR[at], frame.run, u, v, light);
     }
 
     /** How many times as fast as down a wall water moves that has fallen free for a distance. */
@@ -727,8 +811,11 @@ final class Overflow {
         return free <= 0 ? 1 : Math.min(5, Mth.sqrt(1 + 5 * free));
     }
 
-    private void corner(Frame frame, Face face, Direction across, float s, int column, float[] strength, float depth, float drop, boolean endless, float v,
-        float shade, int light) {
+    /** The vertices of a face at one depth. */
+    private void row(Frame frame, Face face, Direction across, int row, int into, int step) {
+        float depth = face.depths[row];
+        float drop = face.drop();
+        boolean endless = Double.isNaN(face.bottom);
         float free = Math.max(0, depth - face.backed);
         // Round the lip, close along the wall, away from it where the wall ends, and out over the floor at the foot.
         float away = depth <= 0 ? -.004f : .012f + .02f * (.5f + volume) * Mth.sin(Mth.PI * Mth.clamp(depth / .3f, 0, 1));
@@ -737,36 +824,35 @@ final class Overflow {
         if (!endless && depth > drop - foot) {
             away += .05f * Mth.square((depth - drop + foot) / foot);
         }
-        float along = s - .5f;
-        if (s == 0 && face.leftTurn) {
-            along -= Math.max(0, away);
-        } else if (s == 1 && face.rightTurn) {
-            along += Math.max(0, away);
-        }
         var side = face.side;
-        double x = face.x + .5 + (.5 + away) * side.getStepX() + along * across.getStepX();
-        double z = face.z + .5 + (.5 + away) * side.getStepZ() + along * across.getStepZ();
-        double y = Math.max(face.top + LIFT - depth, endless ? -1e9 : face.bottom + .012);
-        // Along the wall in the world, so that the threads go on from block to block.
-        float place = (float) (side.getAxis() == Direction.Axis.X ? face.z + .5 + (s - .5) * across.getStepZ() : face.x + .5 + (s - .5) * across.getStepX());
-        float torn = 0;
-        if (free > .3f) {
-            float thread = (float) StreamFilm.noise(place * 3.4, side.ordinal() * 11.3, depth * .12 + 40);
-            torn = smooth((free - .3f) / 5) * (1 - .45f * volume) * smooth((thread - .25f) / .4f);
-        }
+        float x = face.x - frame.origin.getX() + .5f + (.5f + away) * side.getStepX();
+        float z = face.z - frame.origin.getZ() + .5f + (.5f + away) * side.getStepZ();
+        double height = face.top + LIFT - depth;
+        float y = (float) ((endless ? height : Math.max(height, face.bottom + .012)) - frame.origin.getY());
         float white = .2f + .5f * smooth(free / 4);
-        float clear = FastColor.ARGB32.alpha(frame.color) / 255f;
-        float presence = ends.isEmpty() ? strength[0]
-            : presence(face.fromX[column], face.fromZ[column], strength[1], ragged(depth, frame.time));
-        float alpha = presence * (1 - .9f * torn) * (.62f + .38f * Math.max(clear, white)) * (.85f + .15f * strength[1]);
+        float strength = .62f + .38f * Math.max(FastColor.ARGB32.alpha(frame.color) / 255f, white);
         if (endless) {
-            alpha *= 1 - smooth((depth - .5f * drop) / (.5f * drop));
+            strength *= 1 - smooth((depth - .5f * drop) / (.5f * drop));
         }
+        float shade = side.getAxis() == Direction.Axis.Z ? .95f : .87f;
         int tint = FastColor.ARGB32.lerp(white, frame.color, 0xFFF1FAFC);
-        int color = FastColor.ARGB32.color(Math.round(255 * Mth.clamp(alpha, 0, 1)), Math.round(FastColor.ARGB32.red(tint) * shade),
-            Math.round(FastColor.ARGB32.green(tint) * shade), Math.round(FastColor.ARGB32.blue(tint) * shade));
-        boolean forward = (side.getAxis() == Direction.Axis.X ? across.getStepZ() : across.getStepX()) > 0;
-        int cell = side.getAxis() == Direction.Axis.X ? face.z : face.x;
-        frame.vertex(x, y, z, color, frame.run, ((cell & 1) + (forward ? s : 1 - s)) / 2, v, light);
+        int red = Math.round(FastColor.ARGB32.red(tint) * shade);
+        int green = Math.round(FastColor.ARGB32.green(tint) * shade);
+        int blue = Math.round(FastColor.ARGB32.blue(tint) * shade);
+        float ragged = ends.isEmpty() ? 0 : ragged(depth, frame.time);
+        for (int i = 0; i < SIDE; i += step) {
+            float along = (float) i / FINE - .5f;
+            if (i == 0 && face.leftTurn) {
+                along -= Math.max(0, away);
+            } else if (i == FINE && face.rightTurn) {
+                along += Math.max(0, away);
+            }
+            float presence = ends.isEmpty() ? PRESENCE[i] : Math.min(PRESENCE[i], presence(face.fromX[i], face.fromZ[i], SWELL[i], ragged));
+            float alpha = presence * strength * (1 - .9f * face.torn[row * SIDE + i] * (1 - .45f * volume)) * (.85f + .15f * SWELL[i]);
+            FACE_X[into + i] = x + along * across.getStepX();
+            FACE_Y[into + i] = y;
+            FACE_Z[into + i] = z + along * across.getStepZ();
+            FACE_COLOR[into + i] = FastColor.ARGB32.color(Math.round(255 * Mth.clamp(alpha, 0, 1)), red, green, blue);
+        }
     }
 }
