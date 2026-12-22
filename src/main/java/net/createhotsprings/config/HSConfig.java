@@ -49,6 +49,10 @@ public final class HSConfig {
         .comment("Highest source temperature of cold mineral springs in °C (below 25, the least a hot spring rises at).")
         .defineInRange("springs.coldMaxCelsius", SpringGenerator.COLD_MAX_CELSIUS, 1.0, 24.9);
 
+    public static final ModConfigSpec.BooleanValue HOT_RIVERS = BUILDER
+        .comment("Whether hot rivers run from the mountain lakes and some mountain springs when chunks are generated.")
+        .define("worldgen.hotRivers", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private record Region(ModConfigSpec.DoubleValue chance, ModConfigSpec.DoubleValue minCelsius, ModConfigSpec.DoubleValue maxCelsius,
@@ -56,6 +60,10 @@ public final class HSConfig {
     }
 
     private HSConfig() {
+    }
+
+    public static boolean hotRivers() {
+        return !SPEC.isLoaded() || HOT_RIVERS.get();
     }
 
     /** The settings as loaded, or the defaults before a world's settings are. */

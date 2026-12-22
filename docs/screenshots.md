@@ -85,6 +85,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/lowland.json` | 通常ワールド（シード1）でチャンク（19, 22）の平野（`lowland`）の野湯を探し、`docs/images/lowland-pool.png` に出力 |
 | `docs/shots/summit.json` | 山頂の温泉湖。下記の地形MODを併用し、`findPool.summit` で山頂の候補だけを探して全景と岸辺を撮影 |
 | `docs/shots/terrain.json` | `-Pstandalone` でTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れ、シード1の通常地形に自然生成された野湯を撮影 |
+| `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した川岸、合流、滝、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
 | `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中。`findPool.alpine` は12×12チャンクの区画を探索し、`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
 | `docs/shots/lake-gate.json` | 温泉湖の岸から取水する水門。閉じた状態と全開の状態を同じ位置から撮影（`-Pstandalone`） |
 | `docs/shots/cross.json` | 湯どいの四方接続、レンチで東側を切断した後、分岐のPonder（Createあり） |

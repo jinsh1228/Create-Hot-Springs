@@ -4,11 +4,16 @@ import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Visual exposure only. Never subtract from the water or the collectible sulfur ledger. */
 public final class MineralDeposit {
     private static final int[] COLORS = {0xBE6034, 0xF1CD55, 0xF8F2DD};
     private static final int[] THRESHOLDS = {2400, 12000, 36000};
+    /** Ten hours for each step, so that only water nearly free of minerals leaves its bed clean. */
+    private static final int AGES = 720_000;
     private final double[] exposure = new double[3];
     private int stage;
     private int color;
@@ -24,6 +29,23 @@ public final class MineralDeposit {
 
     public float strength() {
         return strength;
+    }
+
+    /** What a spring that has run over the same rock since long before the player came has left there. */
+    public static MineralDeposit lasting(SpringData spring) {
+        var deposit = new MineralDeposit();
+        for (int i = 0; i < THRESHOLDS.length; i++) {
+            deposit.expose(spring, AGES);
+        }
+        // Even clear water has built up a crust by then; cloudy water still marks its bed more heavily.
+        deposit.strength = 0.6f + 0.4f * deposit.strength;
+        return deposit;
+    }
+
+    /** Natural rock that a river has always run over. What a player builds there is new and stays clean; soil, snow and ice hold no scale. */
+    public static boolean holds(BlockState state) {
+        return (state.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) || state.is(Blocks.MOSSY_COBBLESTONE) || state.is(Blocks.COBBLESTONE))
+            && !state.is(BlockTags.DIRT) && !state.is(BlockTags.ICE) && !state.is(BlockTags.SNOW) && state.canOcclude();
     }
 
     public boolean expose(SpringData spring, int ticks) {

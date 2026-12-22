@@ -18,7 +18,7 @@ public final class SpringColumn {
     private SpringColumn() {
     }
 
-    static OptionalInt bottom(LevelAccessor level, BlockPos vent) {
+    public static OptionalInt bottom(LevelAccessor level, BlockPos vent) {
         for (int y = vent.getY() - 1; y >= level.getMinBuildHeight(); y--) {
             var state = level.getBlockState(vent.atY(y));
             if (state.is(Blocks.BEDROCK)) {
@@ -36,7 +36,7 @@ public final class SpringColumn {
      * the cells that touch open space become mineral deposits instead, and a few stalactites hang from a cave ceiling at the spot.
      * Open cells are left as they are, so the shaft never stands as a pillar of water through a cavern.
      */
-    static void fill(LevelAccessor level, BlockPos vent, int bottom) {
+    public static void fill(LevelAccessor level, BlockPos vent, int bottom) {
         var column = HSBlocks.SPRING_COLUMN.get().defaultBlockState();
         for (int y = vent.getY() - 1; y >= bottom; y--) {
             var pos = vent.atY(y);
@@ -57,7 +57,7 @@ public final class SpringColumn {
 
     /** Air, water, lava, plants and anything else a player could walk or swim through: the inside of a cave. */
     private static boolean open(BlockState state) {
-        return !state.is(HSBlocks.SPRING_COLUMN.get()) && (state.isAir() || state.is(Blocks.POINTED_DRIPSTONE) || !state.blocksMotion());
+        return !state.is(HSBlocks.SPRING_COLUMN.get()) && !state.is(HSBlocks.HOT_STREAM.get()) && (state.isAir() || state.is(Blocks.POINTED_DRIPSTONE) || !state.blocksMotion());
     }
 
     /** True when a shaft cell borders a cave, the shaft's own cells excepted. */

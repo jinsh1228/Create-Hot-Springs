@@ -208,6 +208,10 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Natural shorelines may contain settled sand or gravel. A falling stack must have a solid base. */
     private static boolean wall(BlockGetter level, BlockPos pos, BlockState state, boolean natural) {
+        // A hot river leaves a natural pool over its lip. The running water stands as high as the pool's.
+        if (natural && state.is(HSBlocks.HOT_STREAM.get())) {
+            return true;
+        }
         if (!natural || !(state.getBlock() instanceof FallingBlock)) {
             return wall(state);
         }

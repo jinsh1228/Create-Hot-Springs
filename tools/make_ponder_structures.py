@@ -329,6 +329,60 @@ def natural_pool():
     return s
 
 
+def hot_river():
+    """A hot river: a spring fills an upper reach, falls into a lower one, and a second stream runs in from the side. Snow lies on the banks."""
+    s = Structure(9, 7, 9)
+    stream = "create_hot_springs:hot_stream"
+
+    def water(x, y, z, direction, falling=False, amount=8):
+        s.block(x, y, z, stream, amount=str(amount), direction=str(direction), falling="true" if falling else "false")
+
+    def column(x, z, height, top, snow=False):
+        for y in range(height):
+            s.block(x, y, z, "minecraft:stone" if (x * 5 + y * 3 + z) % 4 else "minecraft:tuff")
+        s.block(x, height, z, top, **({"snowy": "false"} if top == "minecraft:grass_block" else {}))
+        if snow:
+            s.block(x, height + 1, z, "minecraft:snow", layers="1")
+
+    north, west = 6, 4
+    for x in range(9):
+        for z in range(9):
+            if 3 <= x <= 5 and z >= 6:
+                if z == 8:
+                    if x == 4:
+                        for y in range(4):
+                            s.block(x, y, z, "minecraft:calcite")
+                        s.block(x, 4, z, "create_hot_springs:spring_vent", facing="north")
+                    else:
+                        column(x, z, 4, "minecraft:calcite")
+                    continue
+                for y in range(4):
+                    s.block(x, y, z, "minecraft:calcite" if y == 3 or (x + y) % 3 else "minecraft:tuff")
+                water(x, 4, z, north, amount=7 if z == 6 else 8)
+            elif 3 <= x <= 5:
+                s.block(x, 0, z, "minecraft:calcite" if z > 3 else "minecraft:stone" if (x + z) % 2 else "minecraft:andesite")
+                water(x, 1, z, north)
+                if z == 5:
+                    for y in range(2, 5):
+                        water(x, y, z, north, True)
+            elif x >= 6 and 1 <= z <= 2:
+                s.block(x, 0, z, "minecraft:tuff" if x == 6 else "minecraft:stone")
+                if x == 6:
+                    water(x, 1, z, west)
+                    water(x, 2, z, west, True)
+                    water(x, 3, z, west, True)
+                else:
+                    s.block(x, 1, z, "minecraft:tuff")
+                    s.block(x, 2, z, "minecraft:calcite")
+                    water(x, 3, z, west)
+            else:
+                beside = x in (2, 6)
+                high = 4 if z >= 5 else 3 if x >= 6 and z in (0, 3) else 2 if z == 4 else 1
+                rock = "minecraft:calcite" if z >= 4 else "minecraft:mossy_cobblestone"
+                column(x, z, high, rock if beside else "minecraft:grass_block", snow=True)
+    return s
+
+
 def artesian_well():
     """A natural artesian well: the pool of natural_pool in stone bricks, with the stone head of the well standing over the spring vent."""
     s = Structure(7, 3, 7)
@@ -643,7 +697,7 @@ def mineral_deposits():
     return s
 
 
-STORYBOARDS = {"sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():
