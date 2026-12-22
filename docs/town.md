@@ -194,7 +194,13 @@ Minecraft 1.21.1、標準のワールドタイプ、構造物あり、シード 
 
 表は客室から眺める庭、裏手は男女別の浴場です。幅40・奥行48・高さ30ブロックと奥行きがあるので、敷地の取れない町には建ちません。庭には小さな池、鹿威し、飛び石、石灯籠があります。
 
+![池のある、客室から眺める庭](images/town-garden-inn.png)
+
+![梁の見える高い天井のロビー](images/town-garden-lobby.png)
+
 ロビーから廊下を進むと、男湯と女湯ののれんが並んでいます。のれんの奥の壁を回り込むと脱衣所です。
+
+![廊下に並ぶ男湯と女湯ののれん](images/town-garden-noren.png)
 
 浴槽は男女それぞれ次の3つです。どちらの湯も第1源泉です。
 
@@ -204,7 +210,13 @@ Minecraft 1.21.1、標準のワールドタイプ、構造物あり、シード 
 | 岩の露天風呂（塀の中。外気浴の椅子2脚付き） | 28マス |
 | 水風呂（湯殿の中） | 2×2 |
 
+![天井の高い湯殿と檜の薬草湯](images/town-garden-hall.png)
+
+![塀に囲まれた女湯の露天風呂](images/town-garden-yard.png)
+
 湯殿の屋根の棟が2階の窓と露天風呂の間に入るので、客室から見えるのは屋根だけです。
+
+![裏手から見た湯殿の屋根と、男女に仕切った露天風呂](images/town-garden-back.png)
 
 町並みは[銀山温泉](https://www.ginzanonsen.jp/)と[城崎温泉](https://kinosaki-spa.gr.jp/about/kinosaki/)、引き湯は[草津温泉の湯滝周辺](https://www.kusatsu-onsen.ne.jp/kankou/1246.php)、広間から男女の脱衣所・浴場へ向かう配置は[美楽温泉 SPA HERBS の館内図](https://spa-herbs.jp/guide/floormap.html)を参考にしました。
 
