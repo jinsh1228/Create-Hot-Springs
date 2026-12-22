@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import net.createhotsprings.bath.BasinPlan;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.SpringVentBlock;
 import net.createhotsprings.block.YunohanaClusterBlock;
 import net.createhotsprings.config.HSConfig;
@@ -49,6 +51,8 @@ public final class CaveSpring {
     private static final int HIGHEST_ROOF = 48;
     /** Blocks of clear air wanted over every water cell. */
     private static final int CLEARANCE = 3;
+    /** Blocks between the water and the vent of another basin at about the same height. */
+    private static final int NEIGHBOUR = 26;
     private static final int NONE = 0;
     private static final int YES = 1;
     private static final int NO = 2;
@@ -151,6 +155,9 @@ public final class CaveSpring {
         level.setBlock(vent.pos, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, vent.facing)
             .setValue(SpringVentBlock.ORIGIN, region == SpringRegion.SEA_CAVE ? SpringVentBlock.Origin.SEA_CAVE : SpringVentBlock.Origin.CAVE),
             Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(vent.pos) instanceof BathSpoutBlockEntity spout) {
+            spout.plan(plan(shore));
+        }
         SpringColumn.fill(level, vent.pos, vent.bottom);
         var source = SpringGenerator.caveSource(level.getLevel().getSeed(), level.getLevel().dimension(), new ChunkPos(vent.pos), region,
             HSConfig.settings());
@@ -466,8 +473,8 @@ public final class CaveSpring {
 
     /** Whether another vent stands close enough for the basins to meet. */
     private boolean crowded() {
-        for (int x = chunk.x - 2; x <= chunk.x + 2; x++) {
-            for (int z = chunk.z - 2; z <= chunk.z + 2; z++) {
+        for (int x = chunk.x - 4; x <= chunk.x + 4; x++) {
+            for (int z = chunk.z - 4; z <= chunk.z + 4; z++) {
                 if (!level.hasChunk(x, z)) {
                     continue;
                 }
@@ -476,10 +483,21 @@ public final class CaveSpring {
                     continue;
                 }
                 for (var pos : access.getBlockEntitiesPos()) {
-                    if (Math.abs(pos.getY() - waterline) <= 16 && access.getBlockState(pos).is(HSBlocks.SPRING_VENT.get())) {
+                    // A vent stands on the rim of its basin, so one farther off may still have its water next to this one.
+                    if (Math.abs(pos.getY() - waterline) <= 16 && access.getBlockState(pos).is(HSBlocks.SPRING_VENT.get())
+                        && (chunk.getChessboardDistance(new ChunkPos(pos)) <= 2 || reaches(pos))) {
                         return true;
                     }
                 }
+            }
+        }
+        return false;
+    }
+
+    private boolean reaches(BlockPos vent) {
+        for (int i = 0; i < water.length; i++) {
+            if (water[i] && Math.hypot(minX + i % SPAN - vent.getX(), minZ + i / SPAN - vent.getZ()) <= NEIGHBOUR) {
+                return true;
             }
         }
         return false;
@@ -549,6 +567,16 @@ public final class CaveSpring {
 
     private int depth(int shore) {
         return Math.min(kind.maxDepth, 1 + (shore - 1) / 2);
+    }
+
+    private BasinPlan plan(int[] shore) {
+        var columns = new ArrayList<BlockPos>();
+        for (int i = 0; i < water.length; i++) {
+            if (water[i]) {
+                columns.add(at(i, waterline));
+            }
+        }
+        return new BasinPlan(columns, java.util.stream.IntStream.range(0, water.length).filter(i -> water[i]).map(i -> depth(shore[i])).toArray());
     }
 
     private record Vent(BlockPos pos, Direction facing, int bottom) { }

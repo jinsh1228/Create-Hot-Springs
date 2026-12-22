@@ -330,6 +330,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private double ventCarry;
     /** Whether a spring vent has filled its pool the first time. */
     private boolean ventFilled;
+    /** The basin as it was dug, until it has been mended once. Null for every other bath. */
+    private BasinPlan plan;
     private int thawCursor;
 
     public boolean unlimitedVent() {
@@ -565,6 +567,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return level != null && level.getBlockState(column.above()).is(HSBlocks.BATH_COVER.get());
     }
 
+    /** Has the vent of a newly dug basin mend it once the chunks round it stand. */
+    public void plan(BasinPlan basin) {
+        plan = basin;
+        setChanged();
+    }
+
     void serverTick() {
         if (!(level instanceof ServerLevel server)) {
             return;
@@ -581,6 +589,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             if (riverbed()) {
                 checkRiver(server);
             } else {
+                if (plan != null && plan.mend(server)) {
+                    plan = null;
+                    setChanged();
+                }
                 meltSnow(server);
                 reshape(BathShape.find(server, worldPosition, facing()));
                 if (quenchLava(server)) {
@@ -1427,6 +1439,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
         }
         tag.putBoolean("vent_filled", ventFilled);
+        if (plan != null) {
+            tag.put("basin_plan", plan.save());
+        }
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
 
@@ -1447,6 +1462,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         townFlume = tag.getBoolean("town_flume");
         supplyChunk = (townIntake != 0 || townFlume) && tag.contains("town_supply") ? new ChunkPos(tag.getLong("town_supply")) : null;
         ventFilled = tag.getBoolean("vent_filled");
+        plan = tag.contains("basin_plan") ? BasinPlan.load(tag.getCompound("basin_plan")) : null;
         riverLevel = tag.contains("river_level") ? tag.getInt("river_level") : RiverPool.UNKNOWN_LEVEL;
         riverInlet = tag.getInt("river_inlet");
         riverSeeps = tag.getInt("river_seeps");

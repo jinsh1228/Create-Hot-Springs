@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.Tags;
 
 /**
  * The inside of a bath as its spout finds it: the open cells level with the spout, walled in by bath walls, down to a floor of bath walls or drains. Constructed baths have a uniform depth; natural pools may have terraces. The water stands in these cells; no fluid block is placed in the world.
@@ -212,6 +213,9 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         if (natural && state.is(HSBlocks.HOT_STREAM.get())) {
             return true;
         }
+        if (natural && (sculk(state) || state.is(Tags.Blocks.ORES) || state.is(Blocks.MOSS_BLOCK))) {
+            return true;
+        }
         if (!natural || !(state.getBlock() instanceof FallingBlock)) {
             return wall(state);
         }
@@ -228,6 +232,16 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             }
         }
         return false;
+    }
+
+    /** Whether the block at {@code pos} holds the water of a natural pool. */
+    static boolean naturalWall(BlockGetter level, BlockPos pos) {
+        return wall(level, pos, level.getBlockState(pos), true);
+    }
+
+    /** The solid growth of the deep dark. It takes over the rock of a pool without letting the water out. */
+    static boolean sculk(BlockState state) {
+        return state.is(Blocks.SCULK) || state.is(Blocks.SCULK_CATALYST) || state.is(Blocks.SCULK_SENSOR) || state.is(Blocks.SCULK_SHRIEKER);
     }
 
     /** A functional part of a constructed bath's lining. */
@@ -414,6 +428,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         return block == net.minecraft.world.level.block.Blocks.WATER && !state.getFluidState().isSource()
             || block == net.minecraft.world.level.block.Blocks.VINE
             || block == net.minecraft.world.level.block.Blocks.GLOW_LICHEN
+            || block == net.minecraft.world.level.block.Blocks.SCULK_VEIN
             || block instanceof net.minecraft.world.level.block.BushBlock
             || block instanceof net.minecraft.world.level.block.GrowingPlantBlock
             || block == net.minecraft.world.level.block.Blocks.HANGING_ROOTS

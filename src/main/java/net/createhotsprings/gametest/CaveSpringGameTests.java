@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BasinPlan;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
@@ -194,6 +195,7 @@ public final class CaveSpringGameTests {
                         return h.getLevel();
                     case "hasChunk":
                         return false;
+                    case "getBlockEntity":
                     case "scheduleTick":
                         return null;
                     case "getBiome":
@@ -238,6 +240,45 @@ public final class CaveSpringGameTests {
         var vent = CENTRE.relative(Direction.WEST, 2);
         h.setBlock(vent, h.getBlockState(vent).setValue(SpringVentBlock.ORIGIN, SpringVentBlock.Origin.CAVE));
         return vent;
+    }
+
+    /** What the chunks round a cave spring do to its basin when they are decorated after it. */
+    @GameTest(template = "empty", batch = "cave_vent_mended", timeoutTicks = 100)
+    public static void aCaveVentMendsWhatLaterChunksDidToItsBasin(GameTestHelper h) {
+        var pos = caveVent(h);
+        var level = h.getLevel();
+        var shape = BathShape.find(level, h.absolutePos(pos), Direction.EAST);
+        h.assertTrue(shape.whole(), "Whole as dug");
+        var vent = (BathSpoutBlockEntity) h.getBlockEntity(pos);
+        vent.plan(new BasinPlan(shape.columns(), shape.columns().stream().mapToInt(shape::depthAt).toArray()));
+        vent.loadWithComponents(vent.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.setBlock(CENTRE.west(), Blocks.DRIPSTONE_BLOCK);
+        h.setBlock(CENTRE.west().above(), Blocks.DRIPSTONE_BLOCK);
+        h.setBlock(CENTRE.north(), HSBlocks.SULFUR_CRYSTAL.get());
+        h.setBlock(CENTRE.below(), Blocks.WATER);
+        h.setBlock(CENTRE.east(2), Blocks.AIR);
+        h.setBlock(CENTRE.north(2), Blocks.SCULK);
+        h.succeedWhen(() -> {
+            h.assertTrue(vent.shape().whole() && vent.shape().columns().size() == shape.columns().size(), "Mended: " + vent.shape().problem());
+            h.assertTrue(vent.water().amount() == vent.capacity(), "And filled");
+            h.assertBlockPresent(Blocks.DRIPSTONE_BLOCK, CENTRE.east(2));
+            h.assertBlockPresent(Blocks.SCULK, CENTRE.north(2));
+            h.assertBlockPresent(Blocks.AIR, CENTRE.west().above());
+            h.assertTrue(!vent.saveWithoutMetadata(level.registryAccess()).contains("basin_plan"), "Once and for all");
+        });
+    }
+
+    /** Sculk spreads again whenever something dies near it, and ore may lie in any rock. */
+    @GameTest(template = "empty", batch = "cave_vent_sculk")
+    public static void sculkAndOreHoldTheWaterOfANaturalPool(GameTestHelper h) {
+        var pos = caveVent(h);
+        h.setBlock(CENTRE, Blocks.SCULK_VEIN.defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(Direction.DOWN), true));
+        h.setBlock(CENTRE.below(), Blocks.SCULK_CATALYST);
+        h.setBlock(CENTRE.east(2), Blocks.DEEPSLATE_COAL_ORE);
+        h.setBlock(CENTRE.north(2), Blocks.SCULK);
+        var shape = BathShape.find(h.getLevel(), h.absolutePos(pos), Direction.EAST);
+        h.assertTrue(shape.whole() && shape.contains(h.absolutePos(CENTRE).getX(), h.absolutePos(CENTRE).getZ()), "Whole: " + shape.problem());
+        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "cave_vent", timeoutTicks = 120)
