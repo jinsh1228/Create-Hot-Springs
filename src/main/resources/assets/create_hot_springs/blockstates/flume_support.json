@@ -1,15 +1,31 @@
 {
   "variants": {
-    "part=single": {
+    "axis=x,part=single": {
+      "model": "create_hot_springs:block/flume_support",
+      "y": 90
+    },
+    "axis=z,part=single": {
       "model": "create_hot_springs:block/flume_support"
     },
-    "part=base": {
+    "axis=x,part=base": {
+      "model": "create_hot_springs:block/flume_support_base",
+      "y": 90
+    },
+    "axis=z,part=base": {
       "model": "create_hot_springs:block/flume_support_base"
     },
-    "part=middle": {
+    "axis=x,part=middle": {
+      "model": "create_hot_springs:block/flume_support_middle",
+      "y": 90
+    },
+    "axis=z,part=middle": {
       "model": "create_hot_springs:block/flume_support_middle"
     },
-    "part=top": {
+    "axis=x,part=top": {
+      "model": "create_hot_springs:block/flume_support_top",
+      "y": 90
+    },
+    "axis=z,part=top": {
       "model": "create_hot_springs:block/flume_support_top"
     }
   }

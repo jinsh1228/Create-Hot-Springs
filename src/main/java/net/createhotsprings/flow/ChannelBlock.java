@@ -131,6 +131,17 @@ public class ChannelBlock extends BaseEntityBlock {
         return CODEC;
     }
 
+    /** The state of a trough whose neighbours are known beforehand: the side water comes from, and the sides it leaves by as bits of FlumePorts. */
+    public static BlockState laid(BlockState state, Direction facing, Direction from, int outputs) {
+        state = state.setValue(FACING, facing).setValue(FlumePorts.FRONT, (outputs & 1) != 0).setValue(FlumePorts.BACK, true);
+        if (state.hasProperty(BRANCH)) {
+            int open = outputs | FlumePorts.bit(facing, from);
+            state = state.setValue(BRANCH, outputs & 7).setValue(FlumePorts.BACK, (open & 8) != 0)
+                .setValue(INCOMING_LEFT, (open & 2) != 0).setValue(INCOMING_RIGHT, (open & 4) != 0);
+        }
+        return state;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);

@@ -393,7 +393,8 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     }
 
     private static boolean open(BlockState state, boolean natural) {
-        if (state.isAir() || state.is(HSBlocks.HERB_BAG.get())) {
+        // Snow settles on the floor of an empty bath in the open. The first warm water melts it.
+        if (state.isAir() || state.is(Blocks.SNOW) || state.is(HSBlocks.HERB_BAG.get())) {
             return true;
         }
         if (!natural || state.hasBlockEntity()) {
@@ -401,8 +402,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         }
         // Submerged vegetation is part of the water volume, never a substitute for a sealed lake bed.
         var block = state.getBlock();
-        return block == net.minecraft.world.level.block.Blocks.SNOW
-            || block == net.minecraft.world.level.block.Blocks.VINE
+        return block == net.minecraft.world.level.block.Blocks.VINE
             || block == net.minecraft.world.level.block.Blocks.GLOW_LICHEN
             || block instanceof net.minecraft.world.level.block.BushBlock
             || block instanceof net.minecraft.world.level.block.GrowingPlantBlock
