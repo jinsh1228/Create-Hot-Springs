@@ -86,6 +86,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return new Ledger(poured, drained + amount, toDrains, spilled, disinfectant);
         }
 
+        /** Water that overflowed to a drain and went back into the bath. */
+        Ledger refund(long amount) {
+            return new Ledger(poured, drained, toDrains - amount, spilled, disinfectant);
+        }
+
         Ledger overflow(long toDrain, long spill) {
             return new Ledger(poured, drained, toDrains + toDrain, spilled + spill, disinfectant);
         }
@@ -144,6 +149,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private boolean dirty;
     private Bathing.Conditions conditions;
     private int bathers;
+    /** Millibuckets of the bath's volume taken up by the bodies in it: the water they push aside runs over the rim. */
+    private int displaced;
+    /** What the bodies in the bath pushed to the overflow drains and no pump has taken: it flows back when they get out. */
+    private int returnable;
     /** When the bath last overflowed, for the flowing-through notice. */
     private long lastOverflow = Long.MIN_VALUE / 2;
     /** Until when, and how much (mB per pour) water is running over the rim of a full bath; for the clients' sheets of water. */
@@ -681,7 +690,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (action.simulate()) {
             return stack.getAmount();
         }
-        int overflow = water.add(incoming.get(), stack.getAmount(), capacity());
+        int overflow = water.add(incoming.get(), stack.getAmount(), Math.max(0, capacity() - displaced));
         keepSourceTemperature();
         ledger = ledger.pour(stack.getAmount(), incoming.get().disinfectant());
         if (overflow > 0) {
@@ -779,6 +788,54 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
         }
         bathing = weight;
+        // Whoever stands in the water pushes some of it aside: a body of this volume in a bath that was brimful sends as much over the rim.
+        int volume = 0;
+        if (shape.whole() && !water.isEmpty()) {
+            double surface = shape.surface(water.amount());
+            for (var entity : server.getEntitiesOfClass(LivingEntity.class, shape.bounds())) {
+                double depth = depth(entity, surface);
+                if (depth > 0.05 && !(entity instanceof Player player && player.isSpectator())) {
+                    double width = entity.getBbWidth();
+                    volume += (int) Math.round(width * width * Math.min(depth, entity.getBbHeight()) * 1000);
+                }
+            }
+            volume = Math.min(volume, capacity() / 2);
+        }
+        displaced = volume;
+        if (volume > 0 && water.amount() > capacity() - volume) {
+            long before = ledger.toDrains();
+            overflow(water.remove(water.amount() - (capacity() - volume)));
+            returnable = (int) Math.min(BathDrainBlockEntity.BUFFER, returnable + ledger.toDrains() - before);
+            dirty = true;
+        }
+        // A flow-through bath (an overflow drain) fills up again to the level it had once they have got out, with the water it had pushed aside.
+        if (returnable > 0 && shape.whole() && !water.isEmpty()) {
+            int missing = Math.min(returnable, capacity() - volume - water.amount());
+            for (var pos : shape.drains()) {
+                if (missing <= 0) {
+                    break;
+                }
+                if (BathShape.loaded(server, pos) && server.getBlockEntity(pos) instanceof BathDrainBlockEntity drain) {
+                    var back = drain.takeBack(missing);
+                    var incoming = BathWater.Incoming.of(back);
+                    if (!back.isEmpty() && incoming.isPresent()) {
+                        water.add(incoming.get(), back.getAmount(), capacity());
+                        ledger = ledger.refund(back.getAmount());
+                        returnable -= back.getAmount();
+                        missing -= back.getAmount();
+                        dirty = true;
+                    }
+                }
+            }
+            // What a pump has since drawn off cannot come back.
+            int held = 0;
+            for (var pos : shape.drains()) {
+                if (BathShape.loaded(server, pos) && server.getBlockEntity(pos) instanceof BathDrainBlockEntity drain) {
+                    held += drain.held().getAmount();
+                }
+            }
+            returnable = Math.min(returnable, held);
+        }
         if (count != bathers) {
             bathers = count;
             dirty = true;

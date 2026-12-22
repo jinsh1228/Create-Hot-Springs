@@ -130,6 +130,18 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
         return taken;
     }
 
+    /** Gives back to the bath what it overflowed here and no pump has drawn off yet, up to {@code wanted}. */
+    FluidStack takeBack(int wanted) {
+        int amount = Math.min(wanted, held.getAmount());
+        if (amount <= 0 || mode() != DrainMode.OVERFLOW) {
+            return FluidStack.EMPTY;
+        }
+        var stack = held.copyWithAmount(amount);
+        held = held.getAmount() == amount ? FluidStack.EMPTY : held.copyWithAmount(held.getAmount() - amount);
+        setChanged();
+        return stack;
+    }
+
     private FluidStack take(int wanted, IFluidHandler.FluidAction action) {
         if (wanted <= 0) {
             return FluidStack.EMPTY;
