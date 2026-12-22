@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "NN",
+    "NN"
+  ],
+  "key": {
+    "N": {
+      "item": "create_hot_springs:onsen_sign"
+    }
+  },
+  "result": {
+    "id": "create_hot_springs:large_onsen_sign",
+    "count": 1
+  }
+}

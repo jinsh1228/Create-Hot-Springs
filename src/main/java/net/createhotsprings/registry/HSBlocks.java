@@ -33,6 +33,10 @@ public final class HSBlocks {
         }
     }
 
+    static {
+        HSDecor.register(BLOCKS);
+    }
+
     public static final DeferredBlock<net.createhotsprings.block.ShowerBlock> SHOWER = BLOCKS.register("shower",
         () -> new net.createhotsprings.block.ShowerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
             .sound(SoundType.COPPER).strength(1.5f).noOcclusion().noCollission()));

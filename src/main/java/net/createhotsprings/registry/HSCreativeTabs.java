@@ -15,11 +15,30 @@ public final class HSCreativeTabs {
         .title(Component.translatable("itemGroup." + CreateHotSprings.MOD_ID))
         .icon(() -> HSItems.WELLHEAD.get().getDefaultInstance())
         .displayItems((parameters, output) -> HSItems.registry().getEntries().forEach(item -> {
+            if (material(item)) {
+                return;
+            }
             if ((item != HSItems.BATH_FILTER && !HSItems.BATH_OUTLETS.containsValue(item)) || CreateHotSprings.hasCreate()) {
                 output.accept(item.get());
             }
         }))
         .build());
+
+    /** The furnishings and the Japanese materials have a tab of their own. */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MATERIALS = TABS.register("materials", () -> CreativeModeTab.builder()
+        .title(Component.translatable("itemGroup." + CreateHotSprings.MOD_ID + ".materials"))
+        .icon(() -> new net.minecraft.world.item.ItemStack(HSDecor.get("red_chochin")))
+        .withTabsBefore(MAIN.getId())
+        .displayItems((parameters, output) -> {
+            HSDecor.all().values().forEach(output::accept);
+            HSBlocks.FURNISHINGS.values().forEach(output::accept);
+        })
+        .build());
+
+    private static boolean material(DeferredHolder<net.minecraft.world.item.Item, ? extends net.minecraft.world.item.Item> item) {
+        return item.get() instanceof net.minecraft.world.item.BlockItem block
+            && (block.getBlock() instanceof net.createhotsprings.town.BathFurniture || HSDecor.all().containsKey(item.getId().getPath()));
+    }
 
     private HSCreativeTabs() { }
 

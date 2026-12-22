@@ -5,6 +5,7 @@ import java.util.List;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.FlumeWood;
+import net.createhotsprings.registry.HSDecor;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +25,11 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(java.util.Arrays.stream(net.createhotsprings.town.BathFurniture.Kind.values())
             .map(kind -> CreateHotSprings.id(kind.name().toLowerCase(java.util.Locale.ROOT))).toArray(ResourceLocation[]::new))
             .addStoryBoard("furnishings", ExtrasPonderScenes::furnishings);
+        helper.forComponents(materials(HSDecor.Group.DOORS, HSDecor.Group.TATAMI)).addStoryBoard("sliding_doors", MaterialsPonderScenes::doors);
+        helper.forComponents(materials(HSDecor.Group.ROOF, HSDecor.Group.WALLS)).addStoryBoard("tiled_roof", MaterialsPonderScenes::roof);
+        helper.forComponents(materials(HSDecor.Group.LAMPS, HSDecor.Group.ROOM)).addStoryBoard("japanese_room", MaterialsPonderScenes::room);
+        helper.forComponents(materials(HSDecor.Group.TILES, HSDecor.Group.STONE, HSDecor.Group.WASHROOM, HSDecor.Group.SIGNS))
+            .addStoryBoard("washing_place", MaterialsPonderScenes::washing);
         helper.forComponents(CreateHotSprings.id("bath_counter")).addStoryBoard("bath_extras", ExtrasPonderScenes::milk);
         helper.forComponents(plus(woods("sloped_flume", "half_sloped_flume", "flume")))
             .addStoryBoard("slopes", FlowScenes::slopes);
@@ -87,6 +93,10 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("geyser", HydrothermalVentPonderScenes::geyser);
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))
             .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
+    }
+
+    private static ResourceLocation[] materials(HSDecor.Group... groups) {
+        return java.util.Arrays.stream(groups).flatMap(group -> HSDecor.of(group).stream()).map(CreateHotSprings::id).toArray(ResourceLocation[]::new);
     }
 
     private static ResourceLocation[] timber() {

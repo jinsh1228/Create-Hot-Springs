@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "crosswise=false": {
+      "model": "create_hot_springs:block/ryukyu_tatami"
+    },
+    "crosswise=true": {
+      "model": "create_hot_springs:block/ryukyu_tatami_cross"
+    }
+  }
+}

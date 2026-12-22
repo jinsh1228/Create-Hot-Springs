@@ -20,6 +20,8 @@
 | 湯の花 | [yunohana](yunohana/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 
+| 和の建材と調度（78種） | [japanese_materials](japanese_materials/README.md) | 実装済み（0.6.110） |
+| 浴場の建材（15種） | [bath_furnishings](bath_furnishings/README.md) | 実装済み（0.6.110で描き直し） |
 | 湯の花ブロック | [yunohana_block](yunohana_block/README.md) | 実装済み |
 | 湯の花の塊 | [yunohana_cluster](yunohana_cluster/README.md) | 実装済み |
 | 湯の花かき | [yunohana_rake](yunohana_rake/README.md) | 実装済み |

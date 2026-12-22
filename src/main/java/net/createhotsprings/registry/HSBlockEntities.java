@@ -25,6 +25,10 @@ public final class HSBlockEntities {
             HSBlocks.FURNISHINGS.get(net.createhotsprings.town.BathFurniture.Kind.YUMORI_BASKET).get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<net.createhotsprings.decor.LockerEntity>> LOCKER = TYPES.register("locker",
+        () -> BlockEntityType.Builder.of(net.createhotsprings.decor.LockerEntity::new, HSDecor.get("clothes_locker"), HSDecor.get("shoe_locker")).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<WellheadBlockEntity>> WELLHEAD = TYPES.register("wellhead",
         () -> BlockEntityType.Builder.<WellheadBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
             ? Goggles.makeWellhead(pos, state) : new WellheadBlockEntity(pos, state), HSBlocks.WELLHEAD.get()).build(null));

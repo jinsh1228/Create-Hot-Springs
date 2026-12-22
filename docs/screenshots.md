@@ -68,6 +68,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/town.json` | 温泉街の全景、のれん、内湯、湯畑 |
 | `docs/shots/hillside.json`、`docs/shots/hillside-b.json` | 山麓の温泉街の自然生成2地点と通路・地形の検査 |
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
+| `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種（Createあり） |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
 | `docs/shots/regeneration.json` | プレイヤーと動物・村人の再生能力の温度条件を説明するPonder（Createあり） |

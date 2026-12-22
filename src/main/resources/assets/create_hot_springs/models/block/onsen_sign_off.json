@@ -1,0 +1,123 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#aged_wood",
+    "aged_wood": "create_hot_springs:block/aged_wood",
+    "onsen_sign_panel_off": "create_hot_springs:block/onsen_sign_panel_off",
+    "onsen_sign_mark_off": "create_hot_springs:block/onsen_sign_mark_off"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        13.5
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            0,
+            16,
+            2.5
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            0,
+            16,
+            2.5
+          ],
+          "cullface": "up"
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            0,
+            16,
+            2.5
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            0,
+            16,
+            2.5
+          ],
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        13.5
+      ],
+      "to": [
+        16,
+        16,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#onsen_sign_panel_off",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        13
+      ],
+      "to": [
+        16,
+        16,
+        13.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#onsen_sign_mark_off",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

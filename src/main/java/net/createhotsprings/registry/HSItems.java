@@ -23,6 +23,15 @@ public final class HSItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateHotSprings.MOD_ID);
     static {
         HSBlocks.FURNISHINGS.values().forEach(block -> ITEMS.registerSimpleBlockItem(block));
+        HSDecor.all().forEach((name, block) -> {
+            if (name.equals("futon")) {
+                ITEMS.register(name, () -> new net.minecraft.world.item.BedItem(block.get(), new Item.Properties().stacksTo(1)));
+            } else if (block.getId().getPath().endsWith("_door") || name.endsWith("fusuma")) {
+                ITEMS.register(name, () -> new net.minecraft.world.item.DoubleHighBlockItem(block.get(), new Item.Properties()));
+            } else {
+                ITEMS.registerSimpleBlockItem(block);
+            }
+        });
     }
 
     public static final DeferredItem<BlockItem> WELLHEAD = ITEMS.registerSimpleBlockItem(HSBlocks.WELLHEAD);
