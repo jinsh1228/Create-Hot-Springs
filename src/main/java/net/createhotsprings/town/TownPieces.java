@@ -83,8 +83,19 @@ public final class TownPieces {
         var placed = new ArrayList<>(town.lots());
         placed.addAll(town.towers());
         placed.addAll(town.props());
+        int remaining = 40;
+        int rooms = placed.stream().mapToInt(lot -> TownResidentSpawns.capacity(lot.building())).sum();
         for (var lot : placed) {
-            out.accept(new Building(templates, lot, springs));
+            var building = new Building(templates, lot, springs);
+            int capacity = TownResidentSpawns.capacity(lot.building());
+            if (capacity > 0) {
+                // Allocate the town population once. Chunks can then be generated in any order.
+                int guests = Math.min(capacity, Math.round((float) remaining * capacity / rooms));
+                building.line.putInt("guests", guests);
+                remaining -= guests;
+                rooms -= capacity;
+            }
+            out.accept(building);
         }
         var chunks = new java.util.TreeMap<Long, List<TownPlanner.Trough>>();
         for (var trough : town.troughs()) {
@@ -432,6 +443,7 @@ public final class TownPieces {
             for (var futon : template.filterBlocks(templatePosition, settings(placeSettings.getRotation(), line).setBoundingBox(box), HSDecor.get("futon"))) {
                 made.removeBlockEntity(futon.pos());
             }
+            TownResidentSpawns.place(template, level, templatePosition, placeSettings.getRotation(), box, chunk, line.getInt("guests"));
             if (building() != TownBuilding.SPRING_TOWER) {
                 return;
             }

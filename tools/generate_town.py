@@ -49,7 +49,7 @@ WALL_TAG = json.loads((ROOT / "src/main/resources/data/create_hot_springs/tags/b
 
 def holds_water(name):
     """Whether a block counts as the wall or floor of a bath in the game."""
-    return name in WALL_TAG or name == MOD + "vibra" or name.endswith(("_planks", "_log", "terracotta"))
+    return name in WALL_TAG or name in (MOD + "vibra", MOD + "jet_nozzle", MOD + "bath_electrode") or name.endswith(("_planks", "_log", "terracotta"))
 
 
 def full(name):
@@ -98,6 +98,7 @@ class Build:
         self.name, self.w, self.h, self.d = name, w, h, d
         self.cells, self.tags, self.people = {}, {}, []
         self.pools, self.targets = [], []
+        self.resident_baths = {}
         self.rooms = 0
         self.door, self.ports = None, []
         self.rng = random.Random(seed)
@@ -314,11 +315,58 @@ class Build:
         dx, dz = SIDES[facing]
         self.pools.append(((x + dx, y, z + dz), (x1 - x0 - 1) * (z1 - z0 - 1)))
         if vibra:
-            # The whole tub bubbles: a unit reaches two and a half blocks.
+            # The whole tub bubbles, or its back half where jets blow in front: a unit reaches two and a half blocks.
             for pz in range(z0 + 2, z1 - 1, 2):
+                if vibra == "back" and pz <= (z0 + z1) / 2:
+                    continue
                 self.put((x0 + x1) // 2, y - 1, pz, MOD + "vibra", enabled=True)
         if herbs:
             self.put(x1 - 1 if x < (x0 + x1) / 2 else x0 + 1, y, z0 + 1 if z == z1 else z1 - 1, MOD + "herb_bag")
+
+    def jets(self, cells, y, facing):
+        """Nozzles of a jet bath in the wall of a tub, blowing the way they face."""
+        for x, z in cells:
+            self.put(x, y, z, MOD + "jet_nozzle", facing=facing, enabled=True)
+
+    def electric(self, inner, outer, z, y, material):
+        """An electric bath in the front corner of a tub that lies along z: a short partition at x = inner sets it apart from the rest, a plate in
+        it faces another in the tub's own side at x = outer, and a board on the partition gives the name of the bath, as it has to be shown."""
+        step = 1 if outer > inner else -1
+        for i, (pool, capacity) in enumerate(self.pools):
+            (x, level, _), z1 = pool, z + 1
+            if level == y and self.name_at(inner, y, z) == AIR and self.connected(pool, (inner, y, z)):
+                self.pools[i] = (pool, capacity - 2)
+                break
+        else:
+            raise AssertionError((self.name, "no tub for an electric bath", inner, z))
+        self.put(inner, y, z1, material)
+        for x, facing in ((inner, "east" if step > 0 else "west"), (outer, "west" if step > 0 else "east")):
+            self.put(x, y, z, MOD + "bath_electrode", facing=facing, strength=2, powered=True)
+        self.put(inner, y + 1, z, "spruce_sign", rotation=8)
+        self.tags[inner, y + 1, z] = text_tag("電気風呂")
+
+    def connected(self, start, goal):
+        """Whether the water of a tub reaches from one cell to the other."""
+        seen, queue = {start}, [start]
+        while queue:
+            x, y, z = queue.pop()
+            for dx, dz in SIDES.values():
+                p = (x + dx, y, z + dz)
+                if p not in seen and p in self.cells and self.cells[p][0] == AIR:
+                    seen.add(p)
+                    queue.append(p)
+        return goal in seen
+
+    def yumomi(self, x, y, z, facing, boards=3):
+        self.put(x, y, z, MOD + "yumomi_rack", facing=facing, boards=boards)
+
+    def stone_bath(self, x, z, y, facing):
+        """A stone bath with its feet at x, z, kept hot by magma under the floor."""
+        dx, dz = SIDES[facing]
+        for part, k in (("foot", 0), ("head", 1)):
+            self.put(x + k * dx, y, z + k * dz, MOD + "stone_bath", facing=facing, part=part, warm=True)
+        self.tags[x, y, z] = compound([named(6, "celsius", struct.pack(">d", 50))])
+        self.put(x, y - 2, z, "magma_block")
 
     # --- walls ----------------------------------------------------------------------------------------------------------------------
 
@@ -669,7 +717,7 @@ class Build:
                 dx, dz = SIDES[OPPOSITE[state["facing"]]]
                 assert self.name_at(x + dx, y, z + dz) not in (AIR, MOD + "tatami"), (self.name, "nothing behind", (x, y, z), kind)
             below, under = self.cells.get((x, y - 1, z), ("minecraft:dirt" if y == 2 else AIR, {}))
-            if kind.startswith("potted_") or kind in ("flower_pot", "cake", "candle", "dressing_basket", "herb_bag", "bath_counter", "bath_stool",
+            if kind.startswith("potted_") or kind in ("flower_pot", "cake", "candle", "dressing_basket", "herb_bag", "stone_bath", "yumomi_rack", "sitting_bath", "bath_counter", "bath_stool",
                                                       "wooden_tub", "stone_lantern", "rest_chair", "futon", "andon", "chabudai", "red_wagasa",
                                                       "indigo_wagasa", "shoe_locker") or kind.endswith(("carpet", "zabuton", "_door", "fusuma")) and state.get("half") != "upper":
                 assert below != AIR and not (below.endswith("_slab") and under.get("type") == "bottom"), (self.name, "nothing below", (x, y, z), kind)
@@ -680,21 +728,24 @@ class Build:
                 side = SIDES[RIGHT[state["facing"]]]
                 assert any(self.name_at(x + k * side[0], y, z + k * side[1]) != AIR for k in (-1, 1)), (self.name, "a sign without a bracket", (x, y, z))
 
-    def walk(self, start):
+    def walk(self, start, levels=None):
         open_to = ("air", "noren", "men_noren", "women_noren", "carpet", "duckboard", "short_grass", "fern", "_door", "_sign", "fusuma", "zabuton")
 
         def clear(x, y, z):
             return self.name_at(x, y, z).split(":")[1].endswith(open_to)
 
-        seen, queue = {start}, [start]
+        from collections import deque
+        seen, queue = {start: 0}, deque([start])
         while queue:
-            x, y, z = queue.pop()
+            x, y, z = queue.popleft()
             for dx, dz in SIDES.values():
                 X, Z = x + dx, z + dz
                 if not (0 <= X < self.w and 0 <= Z < self.d):
                     continue
                 for Y in (y + 1, y, y - 1):
                     p = (X, Y, Z)
+                    if levels is not None and Y not in levels:
+                        continue
                     # Layer 1 is the ground even where the template leaves it to the terrain.
                     support = Y - 1 == 1 and (X, 1, Z) not in self.cells or not clear(X, Y - 1, Z)
                     if p in seen or Y < 2 or not clear(X, Y, Z) or not clear(X, Y + 1, Z) or not support:
@@ -705,11 +756,56 @@ class Build:
                         continue
                     if Y < y and not clear(X, Y + 2, Z):
                         continue
-                    seen.add(p)
+                    seen[p] = seen[x, y, z] + 1
                     queue.append(p)
         return seen
 
+    def assign_residents(self):
+        """Store local spawn and bath positions on each usable guest bed."""
+        used = set()
+        bath_counts = {y: 0 for y in self.resident_baths}
+        lengths = []
+        candidates = []
+        for (x, y, z), (name, state) in list(self.cells.items()):
+            if name != MOD + "futon" or state["part"] != "head" or y not in self.resident_baths:
+                continue
+            dx, dz = SIDES[state["facing"]]
+            spawn = (x - 2 * dx, y, z - 2 * dz)
+            positions = self.resident_baths[y]
+            bath = positions[bath_counts[y] % len(positions)]
+            bath_counts[y] += 1
+            assert spawn not in used and self.name_at(*spawn) == AIR, (self.name, "spawn", spawn)
+            assert self.name_at(spawn[0], y + 1, spawn[2]) == AIR, (self.name, "headroom", spawn)
+            # Check the actual generated room/corridor on this storey, including
+            # stepping up one block over the tub rim and back down into the basin.
+            reached = self.walk(spawn, (y, y + 1))
+            assert bath in reached, (self.name, "resident cannot bathe", spawn, bath)
+
+            used.add(spawn)
+            candidates.append((y, reached[bath], (x, y, z), spawn))
+            self.targets.append(spawn)
+        # Choose nearby rooms first, spreading guests over floors and individual bathing spots.
+        floors = {y: [] for y in self.resident_baths}
+        for y, distance, pillow, spawn in sorted(candidates):
+            floors[y].append((pillow, spawn))
+        order = 0
+        for i in range(max(bath_counts.values(), default=0)):
+            for y, rooms in sorted(floors.items()):
+                if i < len(rooms):
+                    pillow, spawn = rooms[i]
+                    spots = self.resident_baths[y]
+                    bath = spots[i % len(spots)]
+                    distance = self.walk(spawn, (y, y + 1)).get(bath)
+                    assert distance and distance <= 40, (self.name, "bath unreachable or too far", spawn, bath)
+                    assert spawn in self.walk(bath, (y, y + 1)), (self.name, "resident cannot return", bath, spawn)
+                    lengths.append(distance)
+                    self.tags[pillow] = compound([named(TAG_LIST, "town_resident", int_list([*spawn, *bath, order]))])
+                    order += 1
+        if used:
+            print(f"{self.name}: {len(used)} guest places, baths {self.resident_baths}, paths {min(lengths)}–{max(lengths)} blocks")
+
     def save(self):
+        self.assign_residents()
         self.verify()
         out = Structure(self.w, self.h, self.d)
         for (x, y, z), (name, state) in sorted(self.cells.items(), key=lambda c: (c[0][1], c[0][0], c[0][2])):
@@ -725,8 +821,8 @@ class Build:
 # --- inns ---------------------------------------------------------------------------------------------------------------------------------
 
 def bedroom(b, x0, z0, x1, z1, y, corridor="south", door="east", seed=0):
-    """A guest room: tatami, two futons side by side with their heads to the corridor, a low table with cushions, a paper lamp on the floor and
-    a chest with a plant. The cells on the door's side stay free from the corridor to the window. A wide room gets a sitting corner at the window."""
+    """A guest room: tatami, two beds with a clear aisle between their pillows,
+    a low table with cushions and a chest with a plant by the window."""
     b.tatami(x0, y, z0, x1, y, z1, borderless=seed % 3 == 2)
     w = x1 - x0 + 1
 
@@ -734,16 +830,16 @@ def bedroom(b, x0, z0, x1, z1, y, corridor="south", door="east", seed=0):
         """Cells counted from the wall across from the door, and from the corridor."""
         return (x0 + u - 1 if door == "east" else x1 - u + 1), (z1 - v + 1 if corridor == "south" else z0 + v - 1)
 
-    for u in (1, 2):
+    for u in (1, 3):
         for v, part in ((1, "head"), (2, "foot")):
             x, z = at(u, v)
             b.put(x, y + 1, z, MOD + "futon", part=part, facing=corridor, occupied=False)
-    x, z = at(3, 1)
+    x, z = at(1, 5)
     b.put(x, y + 1, z, "barrel", facing="up")
     b.put(x, y + 2, z, ("potted_bamboo", "potted_azalea_bush", "potted_cherry_sapling")[seed % 3])
     x, z = at(w - 2, 4)
     b.table(x, y + 1, z, seed)
-    x, z = at(1, 5)
+    x, z = at(3, 5)
     b.put(x, y + 1, z, MOD + "andon")
     if w > 8:
         for u in (3, 4):
@@ -773,6 +869,16 @@ def guest_floor(b, x0, z0, slots, y, plaster, front, back, seed, height=3, rise=
     room, suite (two slots; the second one is named suite too), stairs, lounge, void (open to the floor below), passage (through to the back),
     dining or shop (furnished by the caller), hall (no wall to the corridor) or none (left to the caller). rise is that of the stairs from here."""
     x1 = x0 + 6 * slots
+    # One small shared bath per guest floor, retaining the rooms and stairs around it.
+    # Prefer the lounge; otherwise use a regular room, leaving suites intact.
+    bath_slot = None
+    if y > 1:
+        for wanted in ("lounge", "room"):
+            candidates = [(row, i) for row, kinds in enumerate((front, back))
+                          for i, kind in enumerate(kinds) if kind == wanted]
+            bath_slot = min(candidates, key=lambda slot: abs(slot[1] - slots // 2), default=None)
+            if bath_slot is not None:
+                break
     single = ("hall", "dining", "void")
     for row, kinds, wall, near, far in ((0, front, z0 + 6, z0 + 1, z0 + 5), (1, back, z0 + 10, z0 + 11, z0 + 15)):
         second = False
@@ -783,14 +889,22 @@ def guest_floor(b, x0, z0, slots, y, plaster, front, back, seed, height=3, rise=
                 b.box(a, y + 1, near, a, y + height, far, plaster)
                 b.box(a, y + 1, wall, a, y + height, wall, POST, axis="y")
             facing = "north" if row else "south"
-            if kind in ("room", "suite", "dining", "shop"):
+            if kind in ("room", "suite", "dining", "shop") or (row, i) == bath_slot:
                 b.box(a + (kind != kinds[i - 1] or not second and kind != "dining" or i == 0), y + 1, wall, a + 5, y + height, wall, plaster)
-            if kind in ("room", "dining") or second:
+            if kind in ("room", "dining") or second or (row, i) == bath_slot:
                 # A pair of painted doors under a latticed transom, sliding apart.
                 for x, hinge in ((a + 4, "west"), (a + 5, "east")):
                     b.leaf(x, y + 1, wall, facing, "left" if (hinge == "west") == (facing == "north") else "right", "pine_fusuma" if (seed + i) % 3 == 0 else "fusuma")
                     b.put(x, y + 3, wall, MOD + "lattice_window", facing=facing)
-            if kind == "room" or second:
+            if (row, i) == bath_slot:
+                # The one-block-deep tub fits a four-by-four footprint, leaving
+                # a dry aisle by the doors. Its low rim can be stepped over.
+                z = near if row == 0 else far - 3
+                b.pool(a + 1, z, a + 4, z + 3, y + 1, (a + 1, z + 1), material=MOD + "hinoki_planks")
+                b.tags[a + 1, y + 1, z + 1] = compound([named(TAG_BYTE, key, bytes([1])) for key in ("town_flume", "guest_bath")])
+                b.resident_baths[y + 1] = tuple((x, y + 1, pz) for x in (a + 2, a + 3) for pz in (z + 1, z + 2))
+                b.targets.append((a + 5, y + 1, near + 2))
+            elif kind == "room" or second:
                 bedroom(b, a - 5 if second else a + 1, near, a + 5, far, y, facing, "east", seed + i + 3 * row)
                 b.targets.append((a + 4, y + 1, near + 2))
             elif kind == "stairs":
@@ -1250,9 +1364,12 @@ def palace_inn():
         b.box(X(1), 1, front + 10, X(15), 1, back - 1, tiles)
         b.box(X(1), 2, back - 1, X(15), 3, back - 1, mosaic)
         for p, q, spout, material, kind in ((1, 7, 4, MOD + "hinoki_planks", {"floor": MOD + "green_mosaic_tile"}),
-                                            (7, 11, 9, MOD + "mosaic_tile", {"floor": MOD + "aqua_hexagon_tile", "vibra": True})):
+                                            (7, 11, 9, MOD + "mosaic_tile", {"floor": MOD + "aqua_hexagon_tile", "vibra": "back"})):
             lo, hi = sorted((X(p), X(q)))
             b.pool(lo, back - 6, hi, back - 1, 1, (X(spout), back - 1), material, **kind)
+        b.jets([(X(8), back - 6), (X(10), back - 6)], 1, "south")
+        b.electric(X(5), X(7), back - 5, 1, MOD + "hinoki_planks")
+        b.yumomi(X(1), 2, back - 4, "west" if sgn < 0 else "east")
         lo, hi = sorted((X(12), X(15)))
         b.box(lo, 1, back - 4, hi, 1, back - 1, MOD + "mikage_bath_rim")
         b.box(lo + 1, 1, back - 3, hi - 1, 1, back - 2, "water")
@@ -1317,7 +1434,8 @@ def washing_place(b, x, z, back, inward):
 
 def public_bath(name, tile, plaster, seed):
     """A neighbourhood bathhouse (sotoyu) for two springs: under one great gable a hall to rest in with a milk stall, and for men on one side and
-    women on the other a tub for each spring, a bubbling tub, a tub of herbs, a cold plunge and two rows of washing places."""
+    women on the other a tub for each spring, one with an electric bath in its corner, a tub of bubbles and jets, a tub of herbs, a cold plunge
+    and two rows of washing places."""
     half = 19
     cx = 23
     x0, x1, z0, z1 = cx - half, cx + half, 5, 35
@@ -1401,7 +1519,11 @@ def public_bath(name, tile, plaster, seed):
         b.box(X(1), 1, z0 + 14, X(18), 1, z1 - 1, floor)
         b.box(X(1), 2, z1 - 1, X(18), 3, z1 - 1, mosaic)
         tub(1, 6, 2, MOD + "hinoki_planks", floor=MOD + "green_mosaic_tile", spring=1)
-        tub(6, 10, 8, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra=True)
+        tub(6, 10, 8, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra="back")
+        b.jets([(X(7), z1 - 8), (X(9), z1 - 8)], 1, "south")
+        b.electric(X(4), X(6), z1 - 7, 1, MOD + "hinoki_planks")
+        b.yumomi(X(1), 2, z1 - 5, outward)
+        b.yumomi(X(1), 2, z1 - 4, outward, 2)
         tub(10, 14, 12, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", herbs=True)
         tub(14, 18, 16, MOD + "mikage_bath_rim", floor=MOD + "mosaic_tile")
         for u, text in ((1, "二の湯"), (6, "泡の湯"), (10, "薬草湯"), (14, "一の湯")):
@@ -1568,9 +1690,38 @@ def hillside_bath():
     b.save()
 
 
+def warm_stones(b, x0, z0):
+    """A room for ganbanyoku on the east side of a lounge whose wall is at x0: four beds of stone over a hot floor, kept closed and warm."""
+    x1, z1 = x0 + 9, z0 + 8
+    b.box(x0 + 1, 1, z0 - 1, x1 + 1, 1, z1 + 1 if x1 > 45 else z1, BASE)
+    b.box(x0, 0, z0, x1, 0, z1, "stone_bricks")
+    b.storey(x0, z0, x1, z1, 1, {"north": ([0, 3, 6, 9], ["high", "high", "high"]), "south": ([0, 3, 6, 9], ["plaster"] * 3),
+                                 "west": ([0, 4, 8], ["plaster"] * 2), "east": ([0, 4, 8], ["high", "plaster"])}, height=3, panel=NAMAKO)
+    b.box(x0 + 1, 1, z0 + 1, x1 - 1, 1, z1 - 1, FLOOR)
+    b.clear_box(x0 + 1, 2, z0 + 1, x1 - 1, 4, z1 - 1)
+    b.put(x0, 1, z0 + 2, FLOOR)
+    b.leaf(x0, 2, z0 + 2, "east", "left", "sliding_door")
+    b.put(x0, 4, z0 + 2, SHIKKUI)
+    b.sign(x0 - 1, 3, z0 + 3, "west", "岩盤浴", "spruce", wall=True)
+    for x in range(x0 + 2, x1, 2):
+        b.stone_bath(x, z1 - 3, 2, "south")
+    for x in range(x0 + 1, x1, 2):
+        b.put(x, 2, z1 - 1, MOD + "andon")
+    # Somewhere to rest between two turns, with water to drink.
+    for x in (x0 + 5, x0 + 6):
+        b.put(x, 2, z0 + 1, MOD + "rest_chair", facing="south")
+    b.put(x1 - 1, 2, z0 + 1, "water_cauldron", level=3)
+    b.put(x1 - 2, 2, z0 + 1, "potted_bamboo")
+    b.lamp(x0 + 5, 4, z0 + 4)
+    b.ceiling(x0, z0, x1, z1, 5)
+    crossing_roof(b, x0 - 1, z0 - 2, x1 + 2, z1 + 2, 6, KAWARA, "x", hip=4, gentle=6, keep=lambda x, z: x > x0 and (z <= z1 or x > x0 + 7))
+    b.targets.append((x0 + 5, 2, z0 + 3))
+
+
 def grand_bath():
     """The town's great bathhouse, for three springs: a galleried front hall with a drum tower, then for men and women each a changing room, a tiled
-    hall with the first spring, a bubbling tub and a tub of herbs, and a garden with a bath for each of the other two, a sauna and a cold plunge."""
+    hall with the first spring and an electric bath in its corner, a tub of bubbles and jets and a tub of herbs, and a garden with a bath for each of
+    the other two, sitting baths, a sauna and a cold plunge. Off the lounge lies a room of warm stones to lie on (ganbanyoku)."""
     b = Build("grand_bath", 51, 34, 55, 11)
     cx = 25
     x0, x1 = cx - 13, cx + 13
@@ -1729,7 +1880,9 @@ def grand_bath():
         # Tiled hall: three tubs below a mural of Mount Fuji, washing places on the partition and on a low wall in the middle.
         b.box(X(1), 1, 22, X(17), 1, 35, tiles)
         tub(2, 9, 27, 35, 6, MOD + "hinoki_planks", floor=MOD + "mosaic_tile")
-        tub(9, 13, 27, 35, 11, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra=True)
+        tub(9, 13, 27, 35, 11, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra="back")
+        b.jets([(X(10), 27), (X(12), 27)], 1, "south")
+        b.electric(X(6), X(9), 28, 1, MOD + "hinoki_planks")
         tub(13, 17, 27, 35, 15, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", herbs=True)
         for u in (4, 7):
             b.put(X(u), 0, 31, "sea_lantern")
@@ -1782,9 +1935,17 @@ def grand_bath():
                 b.put(X(u), 6, z, KAWARA[2] if z in (38, 42) else KAWARA[0], **({"type": "top"} if z in (38, 42) else {}))
         b.box(X(11), 6, 38, X(11), 6, 42, KAWARA[2], type="bottom")
         b.box(X(19), 6, 38, X(19), 6, 42, KAWARA[2], type="bottom")
-        b.box(X(5), 0, 38, X(10), 0, 42, "stone_bricks")
-        b.box(X(5), 1, 38, X(10), 1, 42, MOD + "mikage_bath_rim")
-        b.box(X(6), 1, 39, X(9), 1, 41, "water")
+        b.box(X(5), 0, 40, X(10), 0, 43, "stone_bricks")
+        b.box(X(5), 1, 40, X(10), 1, 43, MOD + "mikage_bath_rim")
+        b.box(X(6), 1, 41, X(9), 1, 42, "water")
+        # Sitting baths against the hall: the trough of the first spring passes behind them and fills them on its way.
+        for u in (7, 8, 9):
+            b.put(X(u), 2, 38, MOD + "sitting_bath", facing="south")
+            b.tags[X(u), 2, 38] = compound([named(TAG_BYTE, "town_flume", b"\1"), named(TAG_INT, "town_spring", struct.pack(">i", 0))])
+            b.put(X(u), 1, 39, MOD + "mikage_bath_rim")
+        b.sign(X(8), 3, 37, "south", "座り湯", "spruce", wall=True)
+        for z in (46, 48):
+            b.yumomi(X(1), 2, z, outward)
         b.box(X(11), 2, 42, X(11), 3, 42, POST, axis="y")
         b.sign(X(10), 3, 42, "north", "水風呂", "spruce")
         for u in (1, 2, 3):
@@ -1819,6 +1980,7 @@ def grand_bath():
     b.water([[(cx + 2, 54), (cx + 2, 53), (cx + side * 13, 53), (cx + side * 13, 50)] for side in (-1, 1)], [2, 2], {(cx, 53): low[cx, 53] + 2}, spring=2)
     for x, text in ((cx - 11, "三の湯"), (cx - 5, "二の湯"), (cx + 5, "二の湯"), (cx + 11, "三の湯")):
         b.sign(x, 3, 50, "north", text, "spruce", wall=True)
+    warm_stones(b, x1, 5)
     b.garden(1, 3, 1, 51, 0.6)
     b.garden(3, 3, 10, 12, 0.6)
     b.garden(3, 13, 5, 36, 0.6)

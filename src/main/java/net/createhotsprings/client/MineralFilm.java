@@ -245,7 +245,7 @@ final class MineralFilm {
     }
 
     static void nozzle(NozzleEntity nozzle, PoseStack pose, MultiBufferSource buffers, int light) {
-        if (nozzle.deposit().stage() == 0) {
+        if (nozzle.deposit().stage() == 0 || nozzle.kind() == NozzleBlock.Kind.SEAT) {
             return;
         }
         var film = new MineralFilm(nozzle.deposit(), buffers, light);

@@ -95,6 +95,7 @@ public class BathSpoutBlock extends BaseEntityBlock {
         return createTickerHelper(type, HSBlockEntities.BATH_SPOUT.get(), (world, pos, tickState, spout) -> {
             if (spout.shape().whole() && !spout.water().isEmpty()) {
                 SpringDrag.apply(world, spout.shape(), spout.water().amount());
+                net.createhotsprings.spa.JetNozzleBlock.push(world, spout);
             }
             if (world.isClientSide && world.getGameTime() % 2 == 0 && spout.spillRate() > 0) {
                 net.createhotsprings.flow.ChannelEffects.bathSpill(world, spout);
@@ -107,6 +108,8 @@ public class BathSpoutBlock extends BaseEntityBlock {
                 net.createhotsprings.flow.ChannelEffects.localMist.accept(spout, surface);
                 if (!spout.vent()) {
                     VibraBlock.bubble(world, spout, surface);
+                    net.createhotsprings.spa.JetNozzleBlock.bubble(world, spout, surface);
+                    net.createhotsprings.spa.ElectricBath.sparkle(world, spout, surface);
                 }
                 if (columns.size() <= 256 && spout.vent() && spout.ventKelvin() > 0) {
                     var mouth = pos.relative(spout.facing());

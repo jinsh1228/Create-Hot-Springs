@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,powered=false,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0"
+    },
+    "facing=north,powered=false,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1"
+    },
+    "facing=north,powered=false,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2"
+    },
+    "facing=north,powered=false,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3"
+    },
+    "facing=north,powered=false,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4"
+    },
+    "facing=north,powered=true,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0"
+    },
+    "facing=north,powered=true,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1"
+    },
+    "facing=north,powered=true,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2"
+    },
+    "facing=north,powered=true,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3"
+    },
+    "facing=north,powered=true,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4"
+    },
+    "facing=east,powered=false,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0",
+      "y": 90
+    },
+    "facing=east,powered=false,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1",
+      "y": 90
+    },
+    "facing=east,powered=false,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2",
+      "y": 90
+    },
+    "facing=east,powered=false,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3",
+      "y": 90
+    },
+    "facing=east,powered=false,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4",
+      "y": 90
+    },
+    "facing=east,powered=true,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0",
+      "y": 90
+    },
+    "facing=east,powered=true,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1",
+      "y": 90
+    },
+    "facing=east,powered=true,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2",
+      "y": 90
+    },
+    "facing=east,powered=true,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3",
+      "y": 90
+    },
+    "facing=east,powered=true,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4",
+      "y": 90
+    },
+    "facing=south,powered=false,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0",
+      "y": 180
+    },
+    "facing=south,powered=false,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1",
+      "y": 180
+    },
+    "facing=south,powered=false,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2",
+      "y": 180
+    },
+    "facing=south,powered=false,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3",
+      "y": 180
+    },
+    "facing=south,powered=false,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4",
+      "y": 180
+    },
+    "facing=south,powered=true,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0",
+      "y": 180
+    },
+    "facing=south,powered=true,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1",
+      "y": 180
+    },
+    "facing=south,powered=true,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2",
+      "y": 180
+    },
+    "facing=south,powered=true,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3",
+      "y": 180
+    },
+    "facing=south,powered=true,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4",
+      "y": 180
+    },
+    "facing=west,powered=false,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0",
+      "y": 270
+    },
+    "facing=west,powered=false,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1",
+      "y": 270
+    },
+    "facing=west,powered=false,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2",
+      "y": 270
+    },
+    "facing=west,powered=false,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3",
+      "y": 270
+    },
+    "facing=west,powered=false,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4",
+      "y": 270
+    },
+    "facing=west,powered=true,strength=0": {
+      "model": "create_hot_springs:block/bath_electrode_0",
+      "y": 270
+    },
+    "facing=west,powered=true,strength=1": {
+      "model": "create_hot_springs:block/bath_electrode_1",
+      "y": 270
+    },
+    "facing=west,powered=true,strength=2": {
+      "model": "create_hot_springs:block/bath_electrode_2",
+      "y": 270
+    },
+    "facing=west,powered=true,strength=3": {
+      "model": "create_hot_springs:block/bath_electrode_3",
+      "y": 270
+    },
+    "facing=west,powered=true,strength=4": {
+      "model": "create_hot_springs:block/bath_electrode_4",
+      "y": 270
+    }
+  }
+}

@@ -56,7 +56,12 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
         ROCK(new int[][] {
             {0, 0, 3, 5, 10, 16}, {11, 0, 1, 16, 12, 16}, {5, 0, 9, 11, 14, 16}, {2, 8, 5, 14, 13, 16}, {4, 13, 8, 12, 16, 15},
             {4, 0, 0, 12, 4, 9}},
-            500, 16, .32f, .19f, .19f, false);
+            500, 16, .32f, .19f, .19f, false),
+        /**
+         * The seat of a sitting bath (座り湯): the water wells out along the top of the back, runs down it and over the seat, and falls off the front
+         * edge. {@code FACING} is the way the sitter looks. Keep in step with art/bath_attractions/generate.py.
+         */
+        SEAT(new int[][] {{0, 0, 11, 16, 16, 16}, {0, 0, 0, 16, 7, 11}}, 200, 2, .455f, .4f, .42f, false);
 
         final int[][] boxes;
         /** Millibuckets held, and let out a tick. */
@@ -148,6 +153,9 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
     /** Placed against what was clicked: the back of the spout faces the flume or pipe, so it runs on in the direction of the click. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        if (kind == Kind.SEAT) {
+            return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        }
         if (kind.diagonal) {
             // The water leaves along the diagonal the player looks along: FACING is the side just anticlockwise of it.
             return defaultBlockState().setValue(FACING, Direction.fromYRot(context.getRotation() - 45));
@@ -179,6 +187,18 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
             result = Shapes.or(result, Block.box(turned[0], box[1], turned[1], turned[2], box[4], turned[3]));
         }
         return result;
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        if (kind != Kind.SEAT || player.isPassenger() || player.isShiftKeyDown() || !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) {
+            return super.useWithoutItem(state, level, pos, player, hit);
+        }
+        if (!level.isClientSide) {
+            net.createhotsprings.sauna.SeatEntity.sit(level, pos, player, .36);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

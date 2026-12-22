@@ -51,7 +51,7 @@ public final class HSBlockEntities {
             ? Goggles.makeBathDrain(pos, state) : new BathDrainBlockEntity(pos, state), HSBlocks.BATH_DRAIN.get()).build(null));
 
     public static final Supplier<BlockEntityType<net.createhotsprings.flow.NozzleEntity>> NOZZLE = TYPES.register("shower_spout",
-        () -> BlockEntityType.Builder.of(net.createhotsprings.flow.NozzleEntity::new, java.util.stream.Stream.concat(HSBlocks.SHOWER_SPOUTS.values().stream(), HSBlocks.OUTLET_BLOCKS.values().stream()).map(java.util.function.Supplier::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+        () -> BlockEntityType.Builder.of(net.createhotsprings.flow.NozzleEntity::new, java.util.stream.Stream.of(HSBlocks.SHOWER_SPOUTS, HSBlocks.OUTLET_BLOCKS, HSBlocks.SITTING_BATHS).flatMap(blocks -> blocks.values().stream()).map(java.util.function.Supplier::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathFilterBlockEntity>> BATH_FILTER = TYPES.register("bath_filter",
@@ -70,6 +70,10 @@ public final class HSBlockEntities {
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<net.createhotsprings.food.FoodSteamerBlockEntity>> FOOD_STEAMER = TYPES.register("food_steamer",
         () -> BlockEntityType.Builder.of(net.createhotsprings.food.FoodSteamerBlockEntity::new, HSBlocks.FOOD_STEAMER.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<net.createhotsprings.spa.StoneBathEntity>> STONE_BATH = TYPES.register("stone_bath",
+        () -> BlockEntityType.Builder.of(net.createhotsprings.spa.StoneBathEntity::new, HSBlocks.STONE_BATH.get()).build(null));
 
     /** Every flume of every wood, then the sluice gate. */
     private static Block[] channelBlocks() {

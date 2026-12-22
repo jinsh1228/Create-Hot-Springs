@@ -57,6 +57,15 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> SAUNA_THERMOMETER = ITEMS.registerSimpleBlockItem(HSBlocks.SAUNA_THERMOMETER);
     public static final DeferredItem<BlockItem> VENTILATION_FAN = ITEMS.registerSimpleBlockItem(HSBlocks.VENTILATION_FAN);
     public static final DeferredItem<BlockItem> VIBRA = ITEMS.registerSimpleBlockItem(HSBlocks.VIBRA);
+    public static final DeferredItem<BlockItem> JET_NOZZLE = ITEMS.registerSimpleBlockItem(HSBlocks.JET_NOZZLE);
+    public static final DeferredItem<BlockItem> BATH_ELECTRODE = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_ELECTRODE);
+    static {
+        HSBlocks.SITTING_BATHS.forEach((name, block) -> ITEMS.registerSimpleBlockItem(name, block));
+    }
+    public static final DeferredItem<BlockItem> STONE_BATH = ITEMS.registerSimpleBlockItem(HSBlocks.STONE_BATH);
+    public static final DeferredItem<net.createhotsprings.spa.YumomiBoardItem> YUMOMI_BOARD =
+        ITEMS.registerItem("yumomi_board", net.createhotsprings.spa.YumomiBoardItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<BlockItem> YUMOMI_RACK = ITEMS.registerSimpleBlockItem(HSBlocks.YUMOMI_RACK);
     public static final DeferredItem<BlockItem> BATH_DRAIN = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_DRAIN);
     public static final Map<FlumeWood, DeferredItem<BlockItem>> SHOWER_SPOUTS = new EnumMap<>(FlumeWood.class);
     static {

@@ -865,7 +865,82 @@ def steaming():
     return s
 
 
-STORYBOARDS = {"steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+def basin(size_x, size_z, x0, z0, x1, z1, rim, floor):
+    """A smooth stone base with a tub one block deep on it: rim x0..x1 by z0..z1 in layer 2 over a floor in layer 1."""
+    s = Structure(size_x, 5, size_z)
+    for x in range(size_x):
+        for z in range(size_z):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            s.block(x, 1, z, floor)
+            if x in (x0, x1) or z in (z0, z1):
+                s.block(x, 2, z, rim)
+    return s
+
+
+def yumomi():
+    """A hot tub of hinoki with the stand of the boards behind it."""
+    s = basin(7, 7, 1, 0, 5, 4, HS + "hinoki_planks", HS + "hinoki_planks")
+    s.block(1, 2, 2, HS + "bath_spout", facing="east")
+    for x, boards in ((2, 3), (4, 0)):
+        s.block(x, 1, 5, "minecraft:spruce_planks")
+        s.block(x, 2, 5, HS + "yumomi_rack", facing="north", boards=str(boards))
+    return s
+
+
+def jet_bath():
+    """A tub with two pairs of nozzles in its south wall."""
+    s = basin(7, 7, 0, 0, 6, 6, HS + "polished_mikage_stone", HS + "mosaic_tile")
+    s.block(0, 2, 3, HS + "bath_spout", facing="east")
+    for x in (2, 4):
+        s.block(x, 2, 6, HS + "jet_nozzle", facing="north", enabled="true")
+    return s
+
+
+def electric_bath():
+    """A tub three blocks wide between two plates."""
+    s = basin(7, 7, 1, 1, 5, 5, HS + "polished_mikage_stone", HS + "mosaic_tile")
+    s.block(3, 2, 5, HS + "bath_spout", facing="north")
+    s.block(1, 2, 3, HS + "bath_electrode", facing="east", strength="0", powered="false")
+    s.block(5, 2, 3, HS + "bath_electrode", facing="west", strength="0", powered="false")
+    return s
+
+
+def sitting_bath():
+    """Three seats on the rim of a shallow tub, with a flume from behind to the middle one."""
+    s = basin(7, 7, 1, 0, 5, 3, HS + "polished_mikage_stone", HS + "mosaic_tile")
+    s.block(1, 2, 2, HS + "bath_spout", facing="east")
+    for x in (2, 3, 4):
+        s.block(x, 3, 3, HS + ("hinoki_sitting_bath" if x == 4 else "sitting_bath"), facing="north")
+    for z in (4, 5, 6):
+        for y in (1, 2):
+            s.block(3, y, z, "minecraft:spruce_planks")
+        s.block(3, 3, z, HS + "flume", facing="north", open_front="true", open_back="true", incoming_left="false", incoming_right="false", branch="1")
+    return s
+
+
+def stone_bath():
+    """Two stone beds in a small room; hot water runs in a flume two blocks below their feet."""
+    s = Structure(7, 7, 7)
+    for x in range(7):
+        for z in range(7):
+            if z == 2:
+                s.block(x, 0, z, HS + "flume", facing="east", open_front="true", open_back="true", incoming_left="false", incoming_right="false", branch="1")
+            else:
+                s.block(x, 0, z, "minecraft:smooth_stone")
+            s.block(x, 1, z, HS + "hinoki_planks")
+            for y in (2, 3, 4):
+                if x in (0, 6) or z in (0, 6):
+                    s.block(x, y, z, HS + "sugi_planks")
+            s.block(x, 5, z, HS + "sugi_planks")
+    for x in (2, 4):
+        for z, part in ((2, "foot"), (3, "head")):
+            s.block(x, 2, z, HS + "stone_bath", facing="south", part=part, warm="false")
+    return s
+
+
+STORYBOARDS = {"yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

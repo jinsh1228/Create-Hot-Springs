@@ -66,6 +66,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/well-handle.json` | 井戸頭の上に乗せた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
+| `docs/shots/residents.json` | 宿の村人の入浴と就寝、客室の布団（単体） |
 | `docs/shots/town.json` | 自然生成した温泉街の全景、広場、門、大浴場、宿、足湯、湯どい |
 | `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説（Createあり） |
 | `docs/shots/hillside.json` | 自然生成した山麓の温泉街の全景、石段、湯どい、共同浴場 |
@@ -131,6 +132,10 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -PdocShots=docs/shots/vibra.json` の後に `python3 tools/doc_shots.py docs/shots/vibra.json` を実行します。5×5の浴槽にバイブラを中央に1台置いた全景と近景、Ponderの説明を撮ります。
 
+### 湯もみ板・座り湯・電気風呂・ジェットバス・岩盤浴
+
+`./gradlew runClient -PdocShots=docs/shots/bath-attractions.json` の後に `python3 tools/doc_shots.py docs/shots/bath-attractions.json` を実行します。各設備を1列に並べた場所で、全景・近景と、座る・横になる・かき混ぜる場面を撮ります。Ponderは `docs/shots/bath-attractions-ponder.json` です。
+
 ### 瓶入り牛乳
 
 `./gradlew runClient -PdocShots=docs/shots/milk.json` の後に `python3 tools/doc_shots.py docs/shots/milk.json` を実行します。Ponderの「湯上がりの瓶入り牛乳」で飲むタイミングを説明する場面を撮ります。
@@ -139,6 +144,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -Pstandalone -PdocShots=docs/shots/town.json` と `python3 tools/doc_shots.py docs/shots/town.json` を実行します。シード12345で構造物を有効にした通常ワールドを作り、観戦モードで `naturalTown` の座標の町へ移動します。構造や源泉の手動設置はありません。
 
+- `residents.json` は時刻を6000から15000に変えて観察します。`checkResidents` は撮影地点から各軸160ブロック以内の読み込み済みの村人と住民、眠っている住民を数えます。`sleepCamera` は近くで眠っている村人の布団を足元側から撮ります。村人の位置は固定していません。
 - `townCamera` は `[建物の種類, 何棟目か, x, y, z, 向き, 俯角]` です。座標と向きは `tools/generate_town.py` の雛形（入口が北、z=0）で書き、実際に置かれた場所と向きに直して撮ります。その建物がない町では `the town has no` と記録します。
 - `inspectTown` を付けたカットでは、町の全浴槽の形・湯量・絶対温度をログに記録します。`whole true` なら浴槽として成立しています。
 - `"clouds": false` で雲を消します。

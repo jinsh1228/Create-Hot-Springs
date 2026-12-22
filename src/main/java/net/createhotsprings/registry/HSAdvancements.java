@@ -15,6 +15,12 @@ public final class HSAdvancements {
     public static final String RIVER_SPRING = "river_spring";
     public static final String RIVER_BATH = "river_bath";
 
+    public static final String YUMOMI = "yumomi";
+    public static final String SITTING_BATH = "sitting_bath";
+    public static final String ELECTRIC_BATH = "electric_bath";
+    public static final String ELECTRIC_SHOCK = "electric_shock";
+    public static final String JET_BATH = "jet_bath";
+    public static final String STONE_BATH = "stone_bath";
     private static final String SAVED = CreateHotSprings.MOD_ID + ":advancements";
 
     private HSAdvancements() { }

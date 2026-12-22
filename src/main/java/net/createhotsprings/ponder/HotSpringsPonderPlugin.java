@@ -76,6 +76,16 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("sauna", SaunaPonderScenes::totonou);
         helper.forComponents(CreateHotSprings.id("vibra"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("vibra", ExtrasPonderScenes::vibra);
+        helper.forComponents(CreateHotSprings.id("yumomi_board"), CreateHotSprings.id("yumomi_rack"))
+            .addStoryBoard("yumomi", SpaPonderScenes::yumomi);
+        helper.forComponents(CreateHotSprings.id("jet_nozzle"), CreateHotSprings.id("vibra"))
+            .addStoryBoard("jet_bath", SpaPonderScenes::jetBath);
+        helper.forComponents(CreateHotSprings.id("bath_electrode"))
+            .addStoryBoard("electric_bath", SpaPonderScenes::electricBath);
+        helper.forComponents(net.createhotsprings.registry.HSBlocks.SITTING_BATHS.keySet().stream().map(CreateHotSprings::id).toArray(ResourceLocation[]::new))
+            .addStoryBoard("sitting_bath", SpaPonderScenes::sittingBath);
+        helper.forComponents(CreateHotSprings.id("stone_bath"))
+            .addStoryBoard("stone_bath", SpaPonderScenes::stoneBath);
         helper.forComponents(CreateHotSprings.id("bath_cover"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::cover);
         helper.forComponents(CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))

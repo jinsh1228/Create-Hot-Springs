@@ -1,0 +1,331 @@
+{
+ "language": "ja_jp",
+ "guiScale": 2,
+ "springs": [
+  {
+   "block": [
+    -16,
+    0
+   ],
+   "archetype": "simple",
+   "celsius": 48,
+   "seed": 3,
+   "yield": 5
+  },
+  {
+   "block": [
+    0,
+    0
+   ],
+   "archetype": "simple",
+   "celsius": 48,
+   "seed": 3,
+   "yield": 5
+  },
+  {
+   "block": [
+    16,
+    0
+   ],
+   "archetype": "simple",
+   "celsius": 48,
+   "seed": 3,
+   "yield": 5
+  },
+  {
+   "block": [
+    32,
+    0
+   ],
+   "archetype": "simple",
+   "celsius": 48,
+   "seed": 3,
+   "yield": 5
+  },
+  {
+   "block": [
+    -1,
+    0
+   ],
+   "archetype": "simple",
+   "celsius": 48,
+   "seed": 3,
+   "yield": 5
+  }
+ ],
+ "setup": [
+  "time set 3500",
+  "weather clear",
+  "fill -24 -61 -14 34 -61 18 minecraft:smooth_stone",
+  "fill -12 -60 -2 30 -57 -2 create_hot_springs:shikkui",
+  "fill -12 -60 -2 30 -60 -2 create_hot_springs:hinoki_planks",
+  "fill 0 -61 -1 6 -61 4 create_hot_springs:polished_mikage_stone",
+  "fill 1 -62 0 5 -62 3 create_hot_springs:mosaic_tile",
+  "fill 1 -61 0 5 -61 3 minecraft:air",
+  "setblock 0 -61 2 create_hot_springs:bath_spout[facing=east]",
+  "setblock 2 -61 -1 create_hot_springs:jet_nozzle[facing=south]",
+  "setblock 4 -61 -1 create_hot_springs:jet_nozzle[facing=south]",
+  "fill 8 -61 -1 12 -61 3 create_hot_springs:polished_mikage_stone",
+  "fill 9 -62 0 11 -62 2 create_hot_springs:mosaic_tile",
+  "fill 9 -61 0 11 -61 2 minecraft:air",
+  "setblock 10 -61 3 create_hot_springs:bath_spout[facing=north]",
+  "setblock 8 -61 1 create_hot_springs:bath_electrode[facing=east,strength=2,powered=true]",
+  "setblock 12 -61 1 create_hot_springs:bath_electrode[facing=west,strength=2,powered=true]",
+  "fill 15 -61 1 21 -61 4 create_hot_springs:polished_mikage_stone",
+  "fill 16 -62 2 20 -62 3 create_hot_springs:mosaic_tile",
+  "fill 16 -61 2 20 -61 3 minecraft:air",
+  "setblock 15 -61 3 create_hot_springs:bath_spout[facing=east]",
+  "fill 16 -60 1 20 -60 1 create_hot_springs:sitting_bath[facing=south]",
+  "setblock 19 -60 1 create_hot_springs:hinoki_sitting_bath[facing=south]",
+  "setblock 20 -60 1 create_hot_springs:hinoki_sitting_bath[facing=south]",
+  "fill 16 -60 0 20 -60 0 create_hot_springs:polished_mikage_stone",
+  "setblock 18 -60 0 create_hot_springs:flume[facing=south]",
+  "setblock 18 -60 -1 create_hot_springs:flume[facing=south]",
+  "fill 24 -61 -1 30 -61 5 create_hot_springs:hinoki_planks",
+  "setblock 25 -60 1 create_hot_springs:stone_bath[facing=north,part=foot,warm=true]{celsius:50.0d}",
+  "setblock 25 -60 0 create_hot_springs:stone_bath[facing=north,part=head,warm=true]",
+  "setblock 25 -62 1 minecraft:magma_block",
+  "setblock 27 -60 1 create_hot_springs:stone_bath[facing=north,part=foot,warm=true]{celsius:50.0d}",
+  "setblock 27 -60 0 create_hot_springs:stone_bath[facing=north,part=head,warm=true]",
+  "setblock 27 -62 1 minecraft:magma_block",
+  "setblock 29 -60 1 create_hot_springs:stone_bath[facing=north,part=foot,warm=true]{celsius:50.0d}",
+  "setblock 29 -60 0 create_hot_springs:stone_bath[facing=north,part=head,warm=true]",
+  "setblock 29 -62 1 minecraft:magma_block",
+  "fill -10 -61 -1 -4 -61 4 create_hot_springs:hinoki_planks",
+  "fill -9 -62 0 -5 -62 3 create_hot_springs:hinoki_planks",
+  "fill -9 -61 0 -5 -61 3 minecraft:air",
+  "setblock -10 -61 2 create_hot_springs:bath_spout[facing=east]",
+  "setblock -3 -60 -1 create_hot_springs:yumomi_rack[facing=south,boards=3]",
+  "setblock -2 -60 -1 create_hot_springs:yumomi_rack[facing=south,boards=2]",
+  "setblock -1 -60 -1 create_hot_springs:yumomi_rack[facing=south,boards=0]"
+ ],
+ "setupWait": 100,
+ "baths": [
+  {
+   "spout": [
+    0,
+    -61,
+    2
+   ],
+   "amount": 20000,
+   "celsius": 40,
+   "analyzed": true
+  },
+  {
+   "spout": [
+    10,
+    -61,
+    3
+   ],
+   "amount": 9000,
+   "celsius": 39,
+   "analyzed": true
+  },
+  {
+   "spout": [
+    15,
+    -61,
+    3
+   ],
+   "amount": 1500,
+   "celsius": 40,
+   "analyzed": true
+  },
+  {
+   "spout": [
+    -10,
+    -61,
+    2
+   ],
+   "amount": 20000,
+   "celsius": 50,
+   "analyzed": true
+  }
+ ],
+ "nozzles": [
+  {
+   "pos": [
+    18,
+    -60,
+    1
+   ],
+   "celsius": 40
+  },
+  {
+   "pos": [
+    16,
+    -60,
+    1
+   ],
+   "celsius": 40
+  },
+  {
+   "pos": [
+    20,
+    -60,
+    1
+   ],
+   "celsius": 40
+  }
+ ],
+ "shots": [
+  {
+   "name": "sitting-bath",
+   "camera": [
+    21.2,
+    -57.6,
+    5.6,
+    142,
+    32
+   ],
+   "wait": 60,
+   "output": "docs/images/sitting-bath.png",
+   "width": 1080
+  },
+  {
+   "name": "sitting-bath-sit",
+   "camera": [
+    17.5,
+    -60,
+    3.2,
+    20,
+    -22
+   ],
+   "wait": 50,
+   "output": "docs/images/sitting-bath-sit.png",
+   "width": 1080,
+   "use": [
+    17,
+    -60,
+    1,
+    "up"
+   ],
+   "thirdPerson": "front"
+  },
+  {
+   "name": "jet-bath",
+   "camera": [
+    3.5,
+    -57.6,
+    6.6,
+    180,
+    38
+   ],
+   "wait": 60,
+   "output": "docs/images/jet-bath.png",
+   "width": 1080,
+   "thirdPerson": "first",
+   "commands": [
+    "ride @p dismount"
+   ]
+  },
+  {
+   "name": "jet-bath-close",
+   "camera": [
+    5.3,
+    -59.8,
+    3.4,
+    135,
+    42
+   ],
+   "wait": 60,
+   "output": "docs/images/jet-bath-close.png",
+   "width": 1080
+  },
+  {
+   "name": "electric-bath",
+   "camera": [
+    10.5,
+    -57.9,
+    4.6,
+    180,
+    52
+   ],
+   "wait": 60,
+   "output": "docs/images/electric-bath.png",
+   "width": 1080
+  },
+  {
+   "name": "electric-plate",
+   "camera": [
+    10.9,
+    -61.4,
+    1.2,
+    90,
+    24
+   ],
+   "wait": 60,
+   "output": "docs/images/electric-plate.png",
+   "width": 1080
+  },
+  {
+   "name": "stone-bath",
+   "camera": [
+    30.4,
+    -57.6,
+    4.6,
+    143,
+    30
+   ],
+   "wait": 60,
+   "output": "docs/images/stone-bath.png",
+   "width": 1080
+  },
+  {
+   "name": "stone-bath-lie",
+   "camera": [
+    27.5,
+    -60,
+    3.6,
+    30,
+    -38
+   ],
+   "wait": 50,
+   "output": "docs/images/stone-bath-lie.png",
+   "width": 1080,
+   "use": [
+    27,
+    -60,
+    1,
+    "up"
+   ],
+   "thirdPerson": "front"
+  },
+  {
+   "name": "yumomi-rack",
+   "camera": [
+    -2.0,
+    -58.4,
+    2.4,
+    172,
+    14
+   ],
+   "wait": 60,
+   "output": "docs/images/yumomi-rack.png",
+   "width": 1080,
+   "thirdPerson": "first",
+   "commands": [
+    "ride @p dismount"
+   ]
+  },
+  {
+   "name": "yumomi",
+   "camera": [
+    -6.5,
+    -60,
+    4.6,
+    180,
+    38
+   ],
+   "wait": 3,
+   "output": "docs/images/yumomi.png",
+   "width": 1080,
+   "commands": [
+    "give @p create_hot_springs:yumomi_board"
+   ],
+   "useItem": true,
+   "hud": true,
+   "openWait": 2
+  }
+ ]
+}

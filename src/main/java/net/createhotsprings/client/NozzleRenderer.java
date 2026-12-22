@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.NozzleBlock;
 import net.createhotsprings.flow.NozzleEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -50,9 +51,24 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         int color = nozzle.waterColor();
         float scroll = -time * .5f % 1;
         var p = pose.last();
+        float back = .5f;
+        if (kind == NozzleBlock.Kind.SEAT) {
+            // Down the back of the seat in a thin film, out of the slot along its top.
+            back = 3 / 16f;
+            float z = back - .012f;
+            float top = 15 / 16f;
+            float down = -time * .9f % 1;
+            float v0 = down < 0 ? down + 1 : down;
+            float length = (top - y) / 2;
+            v0 = v0 / 2;
+            out.addVertex(p, half, top, z).setColor(color).setUv(flow.getU(0), flow.getV(v0)).setLight(light).setNormal(p, 0, 0, -1);
+            out.addVertex(p, half, y, z).setColor(color).setUv(flow.getU(0), flow.getV(v0 + length)).setLight(light).setNormal(p, 0, 0, -1);
+            out.addVertex(p, -half, y, z).setColor(color).setUv(flow.getU(.5f), flow.getV(v0 + length)).setLight(light).setNormal(p, 0, 0, -1);
+            out.addVertex(p, -half, top, z).setColor(color).setUv(flow.getU(.5f), flow.getV(v0)).setLight(light).setNormal(p, 0, 0, -1);
+        }
         if (!kind.diagonal()) {
-            out.addVertex(p, -half, y, .5f).setColor(color).setUv(flow.getU(0), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, half, y, .5f).setColor(color).setUv(flow.getU(.5f), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -half, y, back).setColor(color).setUv(flow.getU(0), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, half, y, back).setColor(color).setUv(flow.getU(.5f), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
         }

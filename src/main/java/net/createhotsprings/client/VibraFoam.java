@@ -15,7 +15,7 @@ final class VibraFoam {
     private final int[] tint = new int[17 * 17];
 
     void draw(VertexConsumer out, PoseStack.Pose pose, TextureAtlasSprite sprite, int light,
-              BlockPos cell, java.util.Map<BlockPos, java.util.List<BlockPos>> area, float x, float y, float z, float time, int n) {
+              BlockPos cell, java.util.Map<BlockPos, java.util.List<BlockPos>> area, java.util.List<net.createhotsprings.spa.BathFittings.Jet> streams, float x, float y, float z, float time, int n) {
         boolean west = !area.containsKey(cell.west()), east = !area.containsKey(cell.east());
         boolean north = !area.containsKey(cell.north()), south = !area.containsKey(cell.south());
         var jets = area.get(cell);
@@ -33,6 +33,9 @@ final class VibraFoam {
                 float density = Mth.clamp(.64f + .35f*swell + .38f*ripple + .34f*fleck, .15f, 1);
                 float fade = Mth.clamp(edge * 3, 0, 1);
                 float radial = VibraBlock.density(jets, cell, u, v);
+                for (var stream : streams) {
+                    radial = Math.max(radial, net.createhotsprings.spa.JetNozzleBlock.foam(stream, cell.getX() + u, cell.getZ() + v));
+                }
                 fade *= Mth.clamp(radial * (1 + .65f*swell*(1-radial)), 0, 1);
                 int k = i*17+j;
                 height[k] = y + .003f + fade * (.012f + .072f*density*density);

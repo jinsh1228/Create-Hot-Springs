@@ -204,7 +204,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Whether a block may stand around or under the water. The spout and drains are bath walls too. */
     public static boolean wall(BlockState state) {
-        return state.is(WALLS) || state.is(HSBlocks.SLUICE_GATE.get()) || spout(state) || state.is(HSBlocks.VIBRA.get()) || state.is(HSBlocks.BATH_DRAIN.get());
+        return state.is(WALLS) || state.is(HSBlocks.SLUICE_GATE.get()) || spout(state) || bathFitting(state);
     }
 
     /** Natural shorelines may contain settled sand or gravel. A falling stack must have a solid base. */
@@ -247,7 +247,8 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
     /** A functional part of a constructed bath's lining. */
     private static boolean bathFitting(BlockState state) {
         return state.is(HSBlocks.BATH_SPOUT.get())
-            || state.is(HSBlocks.VIBRA.get()) || state.is(HSBlocks.BATH_DRAIN.get()) || state.is(HSBlocks.SLUICE_GATE.get());
+            || state.is(HSBlocks.VIBRA.get()) || state.is(HSBlocks.BATH_DRAIN.get()) || state.is(HSBlocks.SLUICE_GATE.get())
+            || state.is(HSBlocks.JET_NOZZLE.get()) || state.is(HSBlocks.BATH_ELECTRODE.get());
     }
 
     /** A bath spout, or a natural pool's spring vent, which is one too. */

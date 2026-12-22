@@ -95,6 +95,14 @@
           "create_hot_springs:totonou": {}
         }
       }
+    },
+    "loosened": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "create_hot_springs:loosened": {}
+        }
+      }
     }
   },
   "requirements": [
@@ -127,6 +135,9 @@
     ],
     [
       "totonou"
+    ],
+    [
+      "loosened"
     ]
   ]
 }

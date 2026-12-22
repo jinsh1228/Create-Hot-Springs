@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_hot_springs:block/sitting_bath"
+    },
+    "facing=east": {
+      "model": "create_hot_springs:block/sitting_bath",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_hot_springs:block/sitting_bath",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_hot_springs:block/sitting_bath",
+      "y": 270
+    }
+  }
+}

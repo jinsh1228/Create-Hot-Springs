@@ -962,6 +962,22 @@ public final class DocShots {
                     camera = kawayuCamera(current.getAsJsonArray("kawayuCamera"));
                 } else if (current.has("poolCamera")) {
                     camera = poolCamera(mc, current.getAsJsonArray("poolCamera"));
+                } else if (current.has("sleepCamera")) {
+                    var origin = mc.player.position();
+                    var sleepers = mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,
+                        mc.player.getBoundingBox().inflate(24), v -> v.isSleeping());
+                    sleepers.sort(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(origin)));
+                    for (var sleeper : sleepers) {
+                        var bed = sleeper.getSleepingPos().orElseThrow();
+                        var state = mc.level.getBlockState(bed);
+                        if (state.getBlock() instanceof net.minecraft.world.level.block.BedBlock) {
+                            var facing = state.getValue(net.minecraft.world.level.block.BedBlock.FACING);
+                            var pos = bed.getCenter().relative(facing.getOpposite(), 3.15)
+                                .relative(facing.getCounterClockWise(), 1.15);
+                            camera = Optional.of(new double[] {pos.x, bed.getY() + .18, pos.z, facing.toYRot() + 20, 21});
+                            break;
+                        }
+                    }
                 } else if (current.has("townCamera")) {
                     camera = townCamera(mc, current.getAsJsonArray("townCamera"));
                 } else if (current.has("caveCamera")) {
@@ -1092,6 +1108,24 @@ public final class DocShots {
                             break;
                         }
                     }
+                }
+                if (current.has("checkResidents")) {
+                    var server = mc.getSingleplayerServer();
+                    server.execute(() -> {
+                        var world = server.overworld();
+                        var camera = server.getPlayerList().getPlayers().getFirst().position();
+                        var nearby = world.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,
+                            new net.minecraft.world.phys.AABB(camera, camera).inflate(160));
+                        var assigned = nearby.stream().filter(v -> v.getPersistentData().contains("create_hot_springs:lodging")).toList();
+                        long sleeping = assigned.stream().filter(v -> v.isSleeping()).count();
+                        LOG.info("DOC SHOTS: time {} villagers {} residents {} sleeping {}", world.getDayTime(), nearby.size(), assigned.size(), sleeping);
+                        for (var villager : nearby) {
+                            if (villager.distanceToSqr(camera) < 24 * 24) {
+                                LOG.info("DOC SHOTS: resident {} at {} sleeping {} health {} plan {}",
+                                    villager.getId(), villager.blockPosition(), villager.isSleeping(), villager.getHealth(), villager.getPersistentData().get("create_hot_springs:lodging"));
+                            }
+                        }
+                    });
                 }
                 if (current.has("inspectTown")) {
                     var server = mc.getSingleplayerServer();

@@ -68,10 +68,12 @@ public class CreateHotSprings {
             });
         }
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.spa.StoneBathEntity::onDrink);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onExpired);
         NeoForge.EVENT_BUS.addListener(Inspectable::inspect);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.OnsenTown::finishTerrain);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.TownResident::tick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.BathFurniture::seatTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.item.SpringMeterItem::inspect);
         modEventBus.addListener(WellheadBlockEntity::registerCapabilities);

@@ -76,10 +76,20 @@ public final class VibraBlock extends Block {
         var player = level.getNearestPlayer(spout.getBlockPos().getX(), surface, spout.getBlockPos().getZ(), 48, entity -> true);
         if (player == null) {
             spout.foamCells = java.util.Map.of();
+            spout.foamJets = java.util.List.of();
             return;
         }
         var cells = bubblingColumns(level, spout, surface);
         spout.foamCells = cells;
+        spout.foamJets = spout.fittings().jets().stream().filter(jet -> net.createhotsprings.spa.JetNozzleBlock.blows(level, jet, surface)).toList();
+        if (!spout.foamJets.isEmpty()) {
+            // Cells only the jets reach have no plate of their own.
+            var foam = new java.util.HashMap<>(cells);
+            for (var cell : net.createhotsprings.spa.JetNozzleBlock.foamCells(level, spout.foamJets, spout, surface)) {
+                foam.putIfAbsent(cell, java.util.List.of());
+            }
+            spout.foamCells = foam;
+        }
 
         for (var cell : cells.keySet()) {
             double distance = player.distanceToSqr(cell.getX() + .5, surface, cell.getZ() + .5);

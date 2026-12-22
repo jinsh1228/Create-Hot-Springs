@@ -55,6 +55,10 @@ public final class TownLine extends StructureProcessor {
         if (tag == null) {
             return current;
         }
+        if (tag.contains("town_resident")) {
+            // Template-only metadata. Futons have no block entity.
+            return new StructureBlockInfo(current.pos(), current.state(), null);
+        }
         if (tag.contains("town_heat")) {
             boolean warm = (heated >> tag.getInt("town_spring") & 1) != 0;
             return new StructureBlockInfo(current.pos(), (warm ? Blocks.MAGMA_BLOCK : Blocks.COPPER_BLOCK).defaultBlockState(), null);

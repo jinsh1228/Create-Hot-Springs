@@ -19,7 +19,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** A bounded vertical ray. A blocked outlet retains its water, an open cliff spills it. Water from the open end of an upright pipe has a vertical {@code direction}. */
-record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
+public record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
     static final int MAX_FALL = 256;
 
     static Landing trace(ServerLevel level, BlockPos start, BlockState source, Direction direction) {
@@ -104,6 +104,10 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
     private record Lookup(BlockPos controller, long retryAt) {}
 
     /** Search only loaded chunks in the largest supported bath's footprint. */
+    public static BathSpoutBlockEntity existing(ServerLevel level, BlockPos cell) {
+        return existing(level, cell, false);
+    }
+
     private static BathSpoutBlockEntity existing(ServerLevel level, BlockPos cell, boolean retryMiss) {
         if (!level.hasChunkAt(cell)) {
             return null;
