@@ -624,7 +624,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             server.removeBlock(worldPosition, false);
             return;
         }
-        if ((vent() || townIntake > 0 || townFlume && !ventFilled) && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
+        if ((vent() || townIntake > 0 || townFlume && (!ventFilled || guestBath)) && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
             well(server);
             if (vent() && townIntake == 0 && !townFlume && !minerals.ancient() && minerals.settle(ventSource(server).map(SpringSource::data).orElse(null))) {
                 changed();
@@ -848,6 +848,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private long lastTownFeed = Long.MIN_VALUE;
     /** A town bath fed by troughs: full when the town is first visited, and from then on given only what really arrives. */
     private boolean townFlume;
+    private boolean guestBath;
     private static final int TOWN_FLUME_MEMORY = 200;
 
     // Search around the common downstream receiver of lane one, including for rotated town templates.
@@ -994,6 +995,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     void well(ServerLevel server) {
+        if (guestBath && townFlume && ventFilled && supplyChunk != null && shape.whole()
+                && exchanger(server, worldPosition)) {
+            // The inn's small upstairs baths have their own concealed supply from the town spring.
+            ventSource(server).ifPresent(source -> arrive(ventWater(source, 40)));
+        }
         if (townFlume && ventFilled) {
             return;
         }
@@ -1434,6 +1440,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         if (townFlume) {
             tag.putBoolean("town_flume", true);
+            if (guestBath) {
+                tag.putBoolean("guest_bath", true);
+            }
             if (supplyChunk != null) {
                 tag.putLong("town_supply", supplyChunk.toLong());
             }
@@ -1460,6 +1469,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         ventCarry = tag.getDouble("vent_carry");
         townIntake = tag.getInt("town_intake");
         townFlume = tag.getBoolean("town_flume");
+        guestBath = townFlume && tag.getBoolean("guest_bath");
         supplyChunk = (townIntake != 0 || townFlume) && tag.contains("town_supply") ? new ChunkPos(tag.getLong("town_supply")) : null;
         ventFilled = tag.getBoolean("vent_filled");
         plan = tag.contains("basin_plan") ? BasinPlan.load(tag.getCompound("basin_plan")) : null;

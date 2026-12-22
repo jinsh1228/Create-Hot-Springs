@@ -832,13 +832,21 @@ public final class TownPlanner {
         }
         raise(FOOT_BATH, .8, false);
         raise(INN_GARDEN_B, .8, true);
+        // Give smaller towns a second inn before the remaining space is filled with shops.
+        while (residentCapacity() < 30 && raise(INN_STREET_A, .5, true)) {
+            // Each accepted inn contributes its own beds and baths.
+        }
         // Fill the gaps that are left with houses that fit them.
         TownBuilding[] small = {SHOP_SWEETS, INN_STREET_A, SHOP_GIFTS, TEA_HOUSE, SHOP_NOODLES, INN_STREET_B};
         int misses = 0;
         for (int i = random.nextInt(small.length); lots.size() < 36 && misses < small.length; i++) {
             misses = raise(small[i % small.length], .15 + random.nextDouble() * .75, random.nextBoolean()) ? 0 : misses + 1;
         }
-        return lots.size() >= LEAST_BUILDINGS;
+        return lots.size() >= LEAST_BUILDINGS && residentCapacity() >= 30;
+    }
+
+    private int residentCapacity() {
+        return lots.stream().mapToInt(lot -> TownResidentSpawns.capacity(lot.building())).sum();
     }
 
     // --- finishing ------------------------------------------------------------------------------------------------------------------
