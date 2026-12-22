@@ -59,6 +59,9 @@ public final class HSConfig {
     public static final ModConfigSpec.DoubleValue RIVER_MAX_CELSIUS = BUILDER
         .comment("Highest temperature in °C at which water rises through hot river gravel.")
         .defineInRange("river.maxCelsius", RiverSprings.DEFAULT_MAX_CELSIUS, 25.0, 98.0);
+    public static final ModConfigSpec.BooleanValue HOT_RIVERS = BUILDER
+        .comment("Whether hot rivers run from the mountain lakes and some mountain springs when chunks are generated.")
+        .define("worldgen.hotRivers", true);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
@@ -76,6 +79,10 @@ public final class HSConfig {
         }
         double min = RIVER_MIN_CELSIUS.get();
         return new RiverSprings.Settings(RIVER_CHANCE.get(), min, Math.max(min, RIVER_MAX_CELSIUS.get()));
+    }
+
+    public static boolean hotRivers() {
+        return !SPEC.isLoaded() || HOT_RIVERS.get();
     }
 
     /** The settings as loaded, or the defaults before a world's settings are. */

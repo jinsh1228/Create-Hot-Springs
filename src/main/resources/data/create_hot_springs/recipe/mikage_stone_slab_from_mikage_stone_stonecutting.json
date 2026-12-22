@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "create_hot_springs:mikage_stone"
+  },
+  "result": {
+    "id": "create_hot_springs:mikage_stone_slab",
+    "count": 2
+  }
+}

@@ -1,0 +1,124 @@
+package net.createhotsprings.ponder;
+
+import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+
+import net.createhotsprings.decor.FaucetBlock;
+import net.createhotsprings.decor.LockerBlock;
+import net.createhotsprings.decor.OnsenSignBlock;
+import net.createmod.catnip.math.Pointing;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.phys.Vec3;
+
+/** The Japanese materials: sliding doors and mats, tiled roofs and walls, the furniture of a room, and the washing place. */
+public final class MaterialsPonderScenes {
+    private MaterialsPonderScenes() { }
+
+    private static CreateSceneBuilder open(SceneBuilder builder, String id, String title) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title(id, title);
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(.85f);
+        scene.showBasePlate();
+        scene.idle(10);
+        return scene;
+    }
+
+    private static void say(CreateSceneBuilder scene, String text, Vec3 at) {
+        scene.overlay().showText(120).text(text).pointAt(at).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+    }
+
+    public static void doors(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = open(builder, "sliding_doors", "Sliding doors and tatami");
+        scene.world().showSection(util.select().fromTo(0, 1, 4, 8, 4, 4), Direction.DOWN);
+        scene.idle(20);
+        say(scene, "Set the leaf from the left half of the floor to make it slide left, or from the right half to make it slide right.",
+            util.vector().centerOf(3, 2, 4));
+        for (int x : new int[] {3, 4}) {
+            scene.overlay().showControls(util.vector().centerOf(x, 2, 4), Pointing.DOWN, 20).rightClick();
+            for (int y : new int[] {1, 2}) {
+                scene.world().modifyBlock(new BlockPos(x, y, 4), state -> state.setValue(DoorBlock.OPEN, true), false);
+            }
+            scene.idle(20);
+        }
+        say(scene, "An open leaf slides into the wall or past the next leaf. Leaves side by side run in separate grooves. Redstone moves them too.",
+            util.vector().centerOf(2, 2, 4));
+        say(scene, "Fill the space above or beside the doors with shoji and lattice windows.", util.vector().centerOf(4, 3, 4));
+        for (int z = 3; z >= 0; z--) {
+            scene.world().showSection(util.select().fromTo(0, 1, z, 4, 1, z), Direction.DOWN);
+            scene.idle(6);
+        }
+        say(scene, "Tatami halves complete a mat of one block by two on their own. Sneak while laying one to keep the direction you face.",
+            util.vector().topOf(1, 1, 2));
+        scene.world().showSection(util.select().fromTo(5, 1, 0, 8, 1, 3), Direction.DOWN);
+        scene.idle(15);
+        say(scene, "Ryukyu tatami has no border. Each half lies crosswise to the next and makes a chequered floor.", util.vector().topOf(6, 1, 2));
+        scene.markAsFinished();
+    }
+
+    public static void roof(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = open(builder, "tiled_roof", "Tiled roofs and walls");
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 7, 3, 6), Direction.DOWN);
+        scene.idle(20);
+        say(scene, "Build the walls with white shikkui, charred yakisugi boards, and namako walls of tile and plaster.", util.vector().centerOf(3, 1, 2));
+        for (int y = 4; y <= 6; y++) {
+            scene.world().showSection(util.select().fromTo(0, y, 0, 8, y, 8), Direction.DOWN);
+            scene.idle(12);
+        }
+        say(scene, "Lay the slopes with roof tile stairs. The ribs run down the slope, and corners turn as ordinary stairs do.",
+            util.vector().centerOf(4, 4, 1));
+        scene.world().showSection(util.select().fromTo(0, 7, 0, 8, 7, 8), Direction.DOWN);
+        scene.idle(15);
+        say(scene, "Run ridge tiles along the top and close both ends with an onigawara facing out.", util.vector().centerOf(0, 7, 4));
+        say(scene, "Mix red or green dye into eight roof tiles to glaze them.", util.vector().centerOf(4, 5, 2));
+        scene.markAsFinished();
+    }
+
+    public static void room(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = open(builder, "japanese_room", "A Japanese room");
+        scene.world().showSection(util.select().fromTo(0, 1, 6, 8, 4, 8), Direction.DOWN);
+        scene.idle(20);
+        say(scene, "Hang a paper lantern under a block, on a wall, or stand it on the floor. An andon lamp lights a corner softly.",
+            util.vector().centerOf(4, 3, 5));
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 8, 1, 5), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(3, 1, 3), Pointing.DOWN, 50).rightClick();
+        say(scene, "Set zabuton cushions round a chabudai table and right-click one to sit. Sneak to get up.", util.vector().topOf(3, 1, 3));
+        say(scene, "A futon lies two blocks long and works as a bed. Villagers do not claim it.", util.vector().topOf(6, 1, 4));
+        say(scene, "A paper umbrella opens two blocks wide and stands two high. Leave the block above it free.", util.vector().topOf(1, 1, 1));
+        scene.markAsFinished();
+    }
+
+    public static void washing(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = open(builder, "washing_place", "The washing place and the rim of the bath");
+        scene.world().showSection(util.select().fromTo(0, 1, 7, 8, 4, 8), Direction.DOWN);
+        scene.idle(20);
+        var faucet = new BlockPos(2, 2, 6);
+        scene.world().showSection(util.select().fromTo(0, 1, 6, 8, 4, 6), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().centerOf(faucet), Pointing.DOWN, 40).rightClick();
+        scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, true), false);
+        say(scene, "Fix mirrors and faucets to the wall. A faucet runs for five seconds and stops; its water is only for show.",
+            util.vector().centerOf(faucet));
+        scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, false), false);
+        var locker = new BlockPos(6, 1, 6);
+        scene.overlay().showControls(util.vector().centerOf(locker), Pointing.DOWN, 40).rightClick();
+        scene.world().modifyBlock(locker, state -> state.setValue(LockerBlock.OPEN, true), false);
+        say(scene, "A changing room locker holds 27 stacks and a shoe locker 18. Anyone can open them.", util.vector().centerOf(locker));
+        scene.world().modifyBlock(locker, state -> state.setValue(LockerBlock.OPEN, false), false);
+        var sign = new BlockPos(6, 3, 6);
+        scene.world().modifyBlock(sign, state -> state.setValue(OnsenSignBlock.LIT, false), false);
+        scene.idle(12);
+        scene.world().modifyBlock(sign, state -> state.setValue(OnsenSignBlock.LIT, true), false);
+        say(scene, "Right-click the onsen sign to switch it. A redstone signal puts it out.", util.vector().centerOf(sign));
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 8, 2, 4), Direction.DOWN);
+        scene.idle(15);
+        say(scene, "Tiles, mikage granite, river stones, stone rims and boulders all hold bath water. Use them for the floor and the rim.",
+            util.vector().topOf(4, 1, 0));
+        scene.markAsFinished();
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "MM",
+    "MM"
+  ],
+  "key": {
+    "M": {
+      "item": "create_hot_springs:mikage_stone"
+    }
+  },
+  "result": {
+    "id": "create_hot_springs:polished_mikage_stone",
+    "count": 4
+  }
+}

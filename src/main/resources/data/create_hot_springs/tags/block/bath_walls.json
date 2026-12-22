@@ -50,6 +50,18 @@
     "minecraft:grass_block",
     "minecraft:mud",
     "minecraft:packed_mud",
-    "minecraft:clay"
+    "minecraft:clay",
+    "create_hot_springs:hexagon_tile",
+    "create_hot_springs:aqua_hexagon_tile",
+    "create_hot_springs:rose_hexagon_tile",
+    "create_hot_springs:mosaic_tile",
+    "create_hot_springs:green_mosaic_tile",
+    "create_hot_springs:rose_mosaic_tile",
+    "create_hot_springs:mikage_stone",
+    "create_hot_springs:polished_mikage_stone",
+    "create_hot_springs:river_stones",
+    "create_hot_springs:natural_stone_bath_rim",
+    "create_hot_springs:mikage_bath_rim",
+    "create_hot_springs:bath_boulder"
   ]
 }

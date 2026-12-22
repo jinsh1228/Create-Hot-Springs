@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "side": "create_hot_springs:block/yakisugi",
+    "top": "create_hot_springs:block/yakisugi",
+    "bottom": "create_hot_springs:block/yakisugi"
+  }
+}

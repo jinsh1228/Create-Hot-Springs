@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.material.Fluids;
@@ -89,6 +90,9 @@ final class RiverWaterRenderer {
             float y = column.getY() - origin.getY() + SURFACE;
             float z = column.getZ() - origin.getZ();
             int light = LevelRenderer.getLightColor(level, above.set(column).move(0, 1, 0));
+            for (var side : Direction.Plane.HORIZONTAL) {
+                GateWater.beside(level, column, side, origin, column.getY() + SURFACE, pose, out, sprite, color);
+            }
             out.addVertex(pose, x, y, z).setColor(color).setUv(sprite.getU0(), sprite.getV0()).setLight(light).setNormal(pose, 0, 1, 0);
             out.addVertex(pose, x, y, z + 1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(light).setNormal(pose, 0, 1, 0);
             out.addVertex(pose, x + 1, y, z + 1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(light).setNormal(pose, 0, 1, 0);

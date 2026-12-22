@@ -1,0 +1,371 @@
+package net.createhotsprings.river;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
+import java.util.function.Predicate;
+
+import net.createhotsprings.bath.BathHygiene;
+import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.config.HSConfig;
+import net.createhotsprings.registry.HSAttachments;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotRiverPlan.Column;
+import net.createhotsprings.river.HotRiverPlan.Head;
+import net.createhotsprings.river.HotRiverPlan.Kind;
+import net.createhotsprings.spring.SpringGenerator;
+import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.worldgen.AlpinePool;
+import net.createhotsprings.worldgen.MountainPool;
+import net.createhotsprings.worldgen.SpringColumn;
+import net.createhotsprings.worldgen.SpringPool;
+import net.createhotsprings.worldgen.YunohanaDeposits;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.QuartPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowyDirtBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+/**
+ * Hot rivers in the world: which lakes and mountain springs feed one, and the digging of a chunk's own columns of it. The plan of a square of
+ * {@value #REGION_CHUNKS} chunks comes from the seed and the terrain's noise, so chunks may be generated in any order.
+ */
+public final class HotRivers {
+    /** Two by two cells of the lakes' grid, so a lake never lies across the edge. */
+    public static final int REGION_CHUNKS = 2 * AlpinePool.GRID_CHUNKS;
+    /** One exposed mountain spring in this many becomes the head of a river. */
+    private static final int HEAD_CHANCE = 4;
+    private static final int MOST_SPRINGS = 4;
+    private static final double LEAST_HEAD_KELVIN = 318.15;
+    private static final int CACHED = 48;
+    private static final Map<ServerLevel, Map<Key, HotRiverPlan>> CACHE = new WeakHashMap<>();
+
+    private record Key(int x, int z, SpringGenerator.Settings settings) { }
+
+    private HotRivers() { }
+
+    public static HotRiverPlan plan(ServerLevel level, ChunkPos chunk) {
+        return region(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+    }
+
+    /** The rivers of a square of the overworld, worked out once and without loading a chunk. */
+    public static HotRiverPlan region(ServerLevel level, int regionX, int regionZ) {
+        Map<Key, HotRiverPlan> plans;
+        synchronized (CACHE) {
+            plans = CACHE.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
+        }
+        if (plans.size() >= CACHED) {
+            plans.clear();
+        }
+        return plans.computeIfAbsent(new Key(regionX, regionZ, HSConfig.settings()), key -> survey(level, regionX, regionZ));
+    }
+
+    private static HotRiverPlan survey(ServerLevel level, int regionX, int regionZ) {
+        var chunks = level.getChunkSource();
+        var generator = chunks.getGenerator();
+        var terrain = TerrainSampler.of(level);
+        var lakes = new ArrayList<AlpinePool.Site>();
+        var heads = new ArrayList<Head>();
+        if (level.dimension().equals(Level.OVERWORLD) && HSConfig.hotRivers()) {
+            for (int dx = 0; dx < 2; dx++) {
+                for (int dz = 0; dz < 2; dz++) {
+                    AlpinePool.site(level, regionX * 2 + dx, regionZ * 2 + dz).ifPresent(lakes::add);
+                }
+            }
+            for (var lake : lakes) {
+                SpringSources.generated(level, new ChunkPos(lake.vent())).ifPresent(source -> heads.add(new Head(lake.centre(), Optional.of(lake),
+                    source.data(), source.data().sourceKelvin(), HotRiverPlan.LAKE_FLOW, lake.region())));
+            }
+            heads.sort(Comparator.comparingInt(head -> head.centre().getY()));
+            heads.addAll(springs(level, regionX, regionZ, terrain, lakes));
+        }
+        int size = REGION_CHUNKS * 16;
+        return HotRiverPlan.survey(level.getSeed(), regionX * size, regionZ * size, size, terrain, generator.getSeaLevel(), (x, z) -> {
+            var biome = generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(terrain.applyAsInt(x, z)),
+                QuartPos.fromBlock(z), chunks.randomState().sampler());
+            return BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
+        }, lakes, heads);
+    }
+
+    private static List<Head> springs(ServerLevel level, int regionX, int regionZ, IntBinaryOperator terrain, List<AlpinePool.Site> lakes) {
+        var found = new ArrayList<Head>();
+        long seed = level.getSeed();
+        for (int dx = 2; dx < REGION_CHUNKS - 2 && found.size() < MOST_SPRINGS; dx++) {
+            for (int dz = 2; dz < REGION_CHUNKS - 2 && found.size() < MOST_SPRINGS; dz++) {
+                var chunk = new ChunkPos(regionX * REGION_CHUNKS + dx, regionZ * REGION_CHUNKS + dz);
+                if (!candidate(seed, chunk) || !SpringGenerator.possibleExposedMountain(seed, chunk, HSConfig.settings())
+                    || lakes.stream().anyMatch(lake -> lake.intersects(chunk))) {
+                    continue;
+                }
+                var source = SpringSources.generated(level, chunk);
+                if (source.isEmpty() || !source.get().exposed() || !MountainPool.mountain(source.get().region())
+                    || source.get().data().sourceKelvin() < LEAST_HEAD_KELVIN) {
+                    continue;
+                }
+                int x = chunk.getMinBlockX() + 8;
+                int z = chunk.getMinBlockZ() + 8;
+                int middle = terrain.applyAsInt(x, z);
+                int low = middle;
+                int high = middle;
+                for (int ox = -4; ox <= 4; ox += 4) {
+                    for (int oz = -4; oz <= 4; oz += 4) {
+                        int height = terrain.applyAsInt(x + ox, z + oz);
+                        low = Math.min(low, height);
+                        high = Math.max(high, height);
+                    }
+                }
+                if (high - low > 9 || low < level.getSeaLevel() + 8) {
+                    continue;
+                }
+                found.add(new Head(new BlockPos(x, Math.min(middle, (low + high) / 2), z), Optional.empty(), source.get().data(),
+                    source.get().data().sourceKelvin(), source.get().yield(), source.get().region()));
+            }
+        }
+        found.sort(Comparator.comparingInt((Head head) -> -head.flow()).thenComparingLong(head -> head.centre().asLong()));
+        return found;
+    }
+
+    private static boolean candidate(long seed, ChunkPos chunk) {
+        return new XoroshiroRandomSource(seed ^ chunk.toLong() ^ 0x4F1BBCDCBFA53E0BL).nextInt(HEAD_CHANCE) == 0;
+    }
+
+    /** Whether a river rises in the chunk, so that its basin takes the place of the spring's ordinary pool. */
+    public static boolean rises(ServerLevel level, ChunkPos chunk) {
+        return candidate(level.getSeed(), chunk) && plan(level, chunk).basin(chunk).isPresent();
+    }
+
+    /** Digs the chunk's part before anything grows, and leaves the record of its water with the chunk. */
+    public static boolean generate(WorldGenLevel level, ChunkPos chunk) {
+        var plan = plan(level.getLevel(), chunk);
+        if (plan.columns(chunk).isEmpty()) {
+            return false;
+        }
+        var boxes = buildings(level, chunk);
+        var water = place(level, chunk, plan, pos -> boxes.stream().anyMatch(box -> box.isInside(pos)));
+        if (water.isEmpty()) {
+            return false;
+        }
+        level.getChunk(chunk.x, chunk.z).setData(HSAttachments.STREAM, water.get());
+        return true;
+    }
+
+    /** The pieces of structures standing in the chunk. Their starts are known before anything is built. */
+    private static List<BoundingBox> buildings(WorldGenLevel level, ChunkPos chunk) {
+        var boxes = new ArrayList<BoundingBox>();
+        if (!(level instanceof net.minecraft.server.level.WorldGenRegion region)) {
+            return boxes;
+        }
+        for (var start : level.getLevel().structureManager().forWorldGenRegion(region).startsForStructure(chunk, structure -> true)) {
+            for (var piece : start.getPieces()) {
+                var box = piece.getBoundingBox();
+                if (box.intersects(chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ())) {
+                    boxes.add(box.inflatedBy(1));
+                }
+            }
+        }
+        return boxes;
+    }
+
+    /** Builds the columns of one chunk. Nothing outside the chunk is read or written. */
+    public static Optional<StreamChunk> place(LevelAccessor level, ChunkPos chunk, HotRiverPlan plan, Predicate<BlockPos> blocked) {
+        var columns = plan.columns(chunk);
+        if (columns.isEmpty()) {
+            return Optional.empty();
+        }
+        var record = new StreamChunk.Builder(plan);
+        for (var column : columns) {
+            var surface = new BlockPos(column.x(), column.surface(), column.z());
+            if (blocked.test(surface) || blocked.test(surface.atY(column.top()))) {
+                continue;
+            }
+            int original = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.x(), column.z()) - 1;
+            var ground = level.getBlockState(surface.atY(original));
+            boolean flooded = !ground.getFluidState().isEmpty() && !ground.is(HSBlocks.HOT_STREAM.get());
+            if (flooded && (column.kind() == Kind.BANK || original >= column.surface())) {
+                continue;
+            }
+            switch (column.kind()) {
+                case WATER, BASIN -> dig(level, column, plan, original);
+                case BANK -> bank(level, column, plan, original, ground);
+                case VENT -> vent(level, column, plan, original);
+            }
+            if (column.kind() == Kind.WATER) {
+                record.add(column);
+            }
+        }
+        return record.build();
+    }
+
+    private static void set(LevelAccessor level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+    }
+
+    private static void clear(LevelAccessor level, BlockPos pos, int from, int downTo) {
+        for (int y = from; y > downTo; y--) {
+            set(level, pos.atY(y), Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    private static void footing(LevelAccessor level, Column column, int original, int top) {
+        var pos = new BlockPos(column.x(), top, column.z());
+        int from = Math.max(Math.min(original + 1, column.foot()), top - HotRiverPlan.MAX_FOOTING);
+        for (int y = Math.max(level.getMinBuildHeight() + 1, from); y < top; y++) {
+            if (y > original || !level.getBlockState(pos.atY(y)).blocksMotion() || y >= column.foot()) {
+                set(level, pos.atY(y), Blocks.TUFF.defaultBlockState());
+            }
+        }
+    }
+
+    private static void dig(LevelAccessor level, Column column, HotRiverPlan plan, int original) {
+        var pos = new BlockPos(column.x(), column.surface(), column.z());
+        clear(level, pos, original, column.top());
+        footing(level, column, original, column.floor());
+        set(level, pos.atY(column.floor()), floor(column, plan));
+        for (int y = column.floor() + 1; y <= column.top(); y++) {
+            set(level, pos.atY(y), column.kind() == Kind.BASIN ? Blocks.AIR.defaultBlockState() : HotStreamBlock.water(column, y));
+        }
+    }
+
+    private static void vent(LevelAccessor level, Column column, HotRiverPlan plan, int original) {
+        var pos = new BlockPos(column.x(), column.surface(), column.z());
+        clear(level, pos, original, column.surface());
+        footing(level, column, original, column.surface());
+        OptionalInt bottom = SpringColumn.bottom(level, pos);
+        if (bottom.isEmpty()) {
+            set(level, pos, Blocks.CALCITE.defaultBlockState());
+            return;
+        }
+        set(level, pos, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, facing(plan, pos)));
+        SpringColumn.fill(level, pos, bottom.getAsInt());
+    }
+
+    private static Direction facing(HotRiverPlan plan, BlockPos vent) {
+        for (var river : plan.rivers()) {
+            var centre = river.head().centre();
+            if (river.head().lake().isEmpty() && centre.distManhattan(vent) < 6) {
+                return Direction.getNearest(centre.getX() - vent.getX(), 0, centre.getZ() - vent.getZ());
+            }
+        }
+        return Direction.EAST;
+    }
+
+    private static void bank(LevelAccessor level, Column column, HotRiverPlan plan, int original, BlockState ground) {
+        int target = Math.clamp(original, column.floor(), Math.max(column.floor(), column.cut()));
+        var pos = new BlockPos(column.x(), target, column.z());
+        var random = RandomSource.create(pos.asLong() ^ 0x2545F4914F6CDD1DL);
+        double celsius = plan.reaches().get(column.reach()).kelvin() - 273.15;
+        clear(level, pos, original, target);
+        footing(level, column, original, target);
+        boolean frozen = ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.POWDER_SNOW) || ground.is(Blocks.ICE) || ground.is(Blocks.PACKED_ICE)
+            || ground.is(Blocks.SNOW);
+        boolean lip = column.edge() <= 1.45 || column.beside();
+        if (!lip && column.edge() > 1.45 + random.nextDouble() * 1.6 && !(frozen && column.edge() < thaw(celsius) + 1)) {
+            // The ground of the place reaches down to the water where nothing stops it.
+            if (target != original) {
+                set(level, pos, ground.blocksMotion() ? ground : Blocks.STONE.defaultBlockState());
+            }
+            return;
+        }
+        var water = plan.reaches().get(column.reach()).water();
+        if (!column.beside() && target > column.surface() - 3 && celsius >= 36 && random.nextInt(9) == 0 && YunohanaDeposits.sulfurSpring(water)) {
+            YunohanaDeposits.deposit(level, pos, random);
+            return;
+        }
+        if (lip && !column.beside() && celsius < 44 && target <= original && ground.is(Blocks.GRASS_BLOCK) && random.nextInt(3) > 0) {
+            set(level, pos, ground);
+            return;
+        }
+        set(level, pos, rock(column, celsius, random));
+    }
+
+    private static BlockState rock(Column column, double celsius, RandomSource random) {
+        if (celsius >= 44 || column.beside()) {
+            var rim = SpringPool.Materials.of(column.region()).rim();
+            return (random.nextInt(3) == 0 ? Blocks.CALCITE : rim.get(random.nextInt(rim.size()))).defaultBlockState();
+        }
+        return (switch (random.nextInt(6)) {
+            case 0, 1 -> Blocks.STONE;
+            case 2 -> Blocks.COBBLESTONE;
+            case 3 -> Blocks.ANDESITE;
+            case 4 -> Blocks.TUFF;
+            default -> celsius < 38 ? Blocks.MOSSY_COBBLESTONE : Blocks.CALCITE;
+        }).defaultBlockState();
+    }
+
+    /** 0 to 1 and even over a few blocks, so that the stones of a bed lie in patches instead of a chequered pattern. */
+    private static double patch(int x, int z, int salt) {
+        double scale = 3.7;
+        int cx = Mth.floor(x / scale);
+        int cz = Mth.floor(z / scale);
+        double fx = Mth.smoothstep(x / scale - cx);
+        double fz = Mth.smoothstep(z / scale - cz);
+        double jitter = (RandomSource.create(BlockPos.asLong(x, salt, z)).nextDouble() - 0.5) * 0.16;
+        return Math.clamp(Mth.lerp2(fx, fz, corner(cx, cz, salt), corner(cx + 1, cz, salt), corner(cx, cz + 1, salt),
+            corner(cx + 1, cz + 1, salt)) + jitter, 0, 1);
+    }
+
+    private static double corner(int x, int z, int salt) {
+        return new XoroshiroRandomSource(BlockPos.asLong(x, salt, z) * 0x9E3779B97F4A7C15L).nextDouble();
+    }
+
+    /** Sinter where the water is hot, ochre where it carries iron, stones and gravel where it has cooled. */
+    private static BlockState floor(Column column, HotRiverPlan plan) {
+        var reach = plan.reaches().get(column.reach());
+        double celsius = reach.kelvin() - 273.15;
+        if (column.kind() == Kind.BASIN) {
+            return SpringPool.Materials.of(column.region()).floor().defaultBlockState();
+        }
+        double patch = patch(column.x(), column.z(), 1);
+        if (celsius >= 48) {
+            return (patch > 0.62 ? Blocks.TUFF : Blocks.CALCITE).defaultBlockState();
+        }
+        if (celsius >= 40) {
+            return (patch > 0.7 ? Blocks.CALCITE : patch > 0.5 ? Blocks.TUFF : patch > 0.3 ? Blocks.STONE : Blocks.ANDESITE).defaultBlockState();
+        }
+        return (patch > 0.66 ? Blocks.GRAVEL : patch > 0.5 ? Blocks.STONE : patch > 0.34 ? Blocks.ANDESITE : Blocks.MOSSY_COBBLESTONE)
+            .defaultBlockState();
+    }
+
+    /** How many blocks from the water its warmth keeps free of snow. */
+    public static int thaw(double celsius) {
+        return celsius >= 70 ? 4 : celsius >= 50 ? 3 : celsius >= 40 ? 2 : celsius >= 30 ? 1 : 0;
+    }
+
+    /** Takes the fresh snow off the banks once the generator has laid it. */
+    public static void thaw(LevelAccessor level, ChunkPos chunk, HotRiverPlan plan) {
+        for (var column : plan.columns(chunk)) {
+            if (column.edge() > thaw(plan.reaches().get(column.reach()).kelvin() - 273.15) + 0.5) {
+                continue;
+            }
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.x(), column.z());
+            for (int y = top + 1; y >= top - 1; y--) {
+                var pos = new BlockPos(column.x(), y, column.z());
+                var state = level.getBlockState(pos);
+                if (state.is(Blocks.SNOW)) {
+                    set(level, pos, Blocks.AIR.defaultBlockState());
+                } else if (state.getBlock() instanceof SnowyDirtBlock && state.getValue(SnowyDirtBlock.SNOWY)) {
+                    set(level, pos, state.setValue(SnowyDirtBlock.SNOWY, false));
+                }
+            }
+        }
+    }
+}

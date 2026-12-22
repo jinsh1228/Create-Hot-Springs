@@ -67,20 +67,40 @@ def thermometer(level):
 
 
 def chair():
-    elements = [
-        box("seat", [1, 6, 1], [15, 8, 13], "#plank"),
-        box("back", [1, 8, 12], [15, 16, 14], "#plank"),
-        box("back_top", [0, 15, 11], [16, 16, 15], "#frame"),
-        box("arm_left", [0, 8, 1], [1, 10, 13], "#frame"),
-        box("arm_right", [15, 8, 1], [16, 10, 13], "#frame"),
-        box("leg_front_left", [1, 0, 1], [3, 6, 3], "#frame"),
-        box("leg_front_right", [13, 0, 1], [15, 6, 3], "#frame"),
-        box("leg_back_left", [1, 0, 12], [3, 6, 14], "#frame"),
-        box("leg_back_right", [13, 0, 12], [15, 6, 14], "#frame"),
-        box("footrest", [2, 3, -2], [14, 5, 1], "#plank"),
+    """A slatted deck chair of pale cypress on a dark frame, with a cotton pillow; the wood is drawn by art/japanese_materials."""
+    elements = [box("rail_left", [1, 5, 0], [2.5, 6.5, 14], "#frame"), box("rail_right", [13.5, 5, 0], [15, 6.5, 14], "#frame")]
+    for index, z in enumerate((0, 2.6, 5.2, 7.8, 10.4)):
+        elements.append(box("seat_%d" % index, [1.5, 6.5, z], [14.5, 7.5, z + 2.1], "#plank"))
+    lean = {"origin": [8, 7.5, 12], "axis": "x", "angle": 22.5}
+    for index, y in enumerate((8, 10.6, 13.2)):
+        elements.append(box("back_%d" % index, [1.5, y, 11.5], [14.5, y + 2.1, 12.5], "#plank"))
+    elements += [
+        box("back_left", [1, 7, 12.3], [2.5, 16, 13.3], "#frame"),
+        box("back_right", [13.5, 7, 12.3], [15, 16, 13.3], "#frame"),
+        box("pillow", [4, 12.4, 10.6], [12, 15.4, 11.7], "#cotton"),
     ]
-    return {"textures": {"particle": "minecraft:block/spruce_planks", "plank": "minecraft:block/birch_planks",
-                         "frame": "minecraft:block/stripped_spruce_log"}, "elements": elements}
+    for element in elements[-6:]:
+        element["rotation"] = lean
+    elements += [
+        box("arm_left", [0, 9.5, 1], [2, 10.5, 13], "#frame"),
+        box("arm_right", [14, 9.5, 1], [16, 10.5, 13], "#frame"),
+        box("post_left", [.5, 0, 1], [2, 9.5, 2.5], "#frame"),
+        box("post_right", [14, 0, 1], [15.5, 9.5, 2.5], "#frame"),
+        box("leg_left", [.5, 0, 11.5], [2, 9.5, 13], "#frame"),
+        box("leg_right", [14, 0, 11.5], [15.5, 9.5, 13], "#frame"),
+        box("footrest", [2, 3.5, -3], [14, 4.5, -.6], "#plank"),
+        box("foot_left", [3, 4, -2], [4, 5.5, 1], "#frame"),
+        box("foot_right", [12, 4, -2], [13, 5.5, 1], "#frame"),
+    ]
+    for element in elements:
+        if min(element["from"][2], 0) < 0:
+            for face in ("up", "down"):
+                element["faces"][face]["uv"] = [2, 0, 14, 2.4]
+            for face in ("east", "west"):
+                element["faces"][face]["uv"] = [0, 0, 2.4, 1]
+    return {"textures": {"particle": "create_hot_springs:block/pale_wood", "plank": "create_hot_springs:block/pale_wood",
+                         "frame": "create_hot_springs:block/aged_wood", "cotton": "create_hot_springs:block/futon_cotton"},
+            "elements": elements}
 
 
 def main():

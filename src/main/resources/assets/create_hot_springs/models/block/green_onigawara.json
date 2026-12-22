@@ -1,0 +1,975 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#green_kawara_side",
+    "green_kawara_side": "create_hot_springs:block/green_kawara_side",
+    "green_kawara_top": "create_hot_springs:block/green_kawara_top",
+    "green_kawara_demon": "create_hot_springs:block/green_kawara_demon"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        4
+      ],
+      "to": [
+        13,
+        2,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            3,
+            0,
+            13,
+            12
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            3,
+            4,
+            13,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            3,
+            14,
+            13,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            3,
+            14,
+            13,
+            16
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4,
+            14,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            0,
+            14,
+            12,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        2,
+        4
+      ],
+      "to": [
+        12,
+        4,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4,
+            0,
+            12,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4,
+            4,
+            12,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4,
+            12,
+            12,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4,
+            12,
+            12,
+            14
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4,
+            12,
+            16,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            0,
+            12,
+            12,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        4,
+        4
+      ],
+      "to": [
+        11,
+        7,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            5,
+            0,
+            11,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            2,
+            0,
+            8,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            5,
+            9,
+            11,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            5,
+            9,
+            11,
+            12
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            4,
+            9,
+            16,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            0,
+            9,
+            12,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        7,
+        4
+      ],
+      "to": [
+        10,
+        8,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            6,
+            0,
+            10,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            2,
+            0,
+            6,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            6,
+            8,
+            10,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            6,
+            8,
+            10,
+            9
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            4,
+            8,
+            16,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_top",
+          "uv": [
+            0,
+            8,
+            12,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.6,
+        4,
+        11
+      ],
+      "to": [
+        11.4,
+        7.4,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4.6,
+            3,
+            11.4,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4.6,
+            11,
+            11.4,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4.6,
+            8.6,
+            11.4,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            4.6,
+            8.6,
+            11.4,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            11,
+            8.6,
+            13,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            3,
+            8.6,
+            5,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        11,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            1,
+            12,
+            15,
+            15
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            1,
+            1,
+            15,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            1,
+            5,
+            4,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            5,
+            15,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        11,
+        1.5
+      ],
+      "to": [
+        13,
+        14,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            12,
+            13,
+            14.5
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            1.5,
+            13,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            2,
+            13,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            2,
+            13,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            1.5,
+            2,
+            4,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            2,
+            14.5,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        11,
+        2
+      ],
+      "to": [
+        4,
+        16,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            12,
+            4,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ],
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            0,
+            14,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            0,
+            4,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            0,
+            4,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            0,
+            14,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        11,
+        2
+      ],
+      "to": [
+        14,
+        16,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            12,
+            14,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            2,
+            14,
+            4
+          ],
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            0,
+            4,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            0,
+            14,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            0,
+            4,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            12,
+            0,
+            14,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        5,
+        0
+      ],
+      "to": [
+        10,
+        8,
+        1
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            6,
+            0,
+            10,
+            1
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            6,
+            8,
+            10,
+            11
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            6,
+            8,
+            10,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            0,
+            8,
+            1,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            15,
+            8,
+            16,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        9,
+        0.4
+      ],
+      "to": [
+        7,
+        10,
+        1
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            15,
+            7,
+            15.6
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            0.4,
+            7,
+            1
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            9,
+            6,
+            13,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            6,
+            7,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            0.4,
+            6,
+            1,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            15,
+            6,
+            15.6,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        9,
+        0.4
+      ],
+      "to": [
+        13,
+        10,
+        1
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            9,
+            15,
+            13,
+            15.6
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            9,
+            0.4,
+            13,
+            1
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            3,
+            6,
+            7,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            9,
+            6,
+            13,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            0.4,
+            6,
+            1,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            15,
+            6,
+            15.6,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        2.5,
+        0.5
+      ],
+      "to": [
+        14,
+        3.5,
+        1
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            15,
+            14,
+            15.5
+          ]
+        },
+        "up": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            0.5,
+            14,
+            1
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            12.5,
+            14,
+            13.5
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            2,
+            12.5,
+            14,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            0.5,
+            12.5,
+            1,
+            13.5
+          ]
+        },
+        "east": {
+          "texture": "#green_kawara_demon",
+          "uv": [
+            15,
+            12.5,
+            15.5,
+            13.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0.5
+      ],
+      "to": [
+        16,
+        1.5,
+        4.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            0,
+            11.5,
+            16,
+            15.5
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            0,
+            0.5,
+            16,
+            4.5
+          ]
+        },
+        "north": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            0,
+            14.5,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            0,
+            14.5,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            0.5,
+            14.5,
+            4.5,
+            16
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#green_kawara_side",
+          "uv": [
+            11.5,
+            14.5,
+            15.5,
+            16
+          ],
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,254 @@
 {
-  "parent": "create_hot_springs:block/noren"
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#bamboo_culms",
+    "bamboo_culms": "create_hot_springs:block/bamboo_culms",
+    "black_lacquer": "create_hot_springs:block/black_lacquer",
+    "noren": "create_hot_springs:block/noren"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        13.5,
+        7.2
+      ],
+      "to": [
+        16,
+        15.2,
+        8.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bamboo_culms",
+          "uv": [
+            0.7,
+            0,
+            2.3,
+            16
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#bamboo_culms",
+          "uv": [
+            13.7,
+            0,
+            15.3,
+            16
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#bamboo_culms",
+          "uv": [
+            0.8,
+            0,
+            2.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#bamboo_culms",
+          "uv": [
+            0.8,
+            0,
+            2.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#bamboo_culms",
+          "uv": [
+            13.7,
+            0.8,
+            15.3,
+            2.5
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#bamboo_culms",
+          "uv": [
+            0.7,
+            0.8,
+            2.3,
+            2.5
+          ],
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        13.3,
+        7
+      ],
+      "to": [
+        2.3,
+        15.4,
+        9.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#black_lacquer",
+          "uv": [
+            1.5,
+            0,
+            2.3,
+            2.5
+          ]
+        },
+        "up": {
+          "texture": "#black_lacquer",
+          "uv": [
+            1.5,
+            13.5,
+            2.3,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.7,
+            0.6,
+            14.5,
+            2.7
+          ]
+        },
+        "south": {
+          "texture": "#black_lacquer",
+          "uv": [
+            1.5,
+            0.6,
+            2.3,
+            2.7
+          ]
+        },
+        "west": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.5,
+            0.6,
+            16,
+            2.7
+          ]
+        },
+        "east": {
+          "texture": "#black_lacquer",
+          "uv": [
+            0,
+            0.6,
+            2.5,
+            2.7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        13.7,
+        13.3,
+        7
+      ],
+      "to": [
+        14.5,
+        15.4,
+        9.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.7,
+            0,
+            14.5,
+            2.5
+          ]
+        },
+        "up": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.7,
+            13.5,
+            14.5,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#black_lacquer",
+          "uv": [
+            1.5,
+            0.6,
+            2.3,
+            2.7
+          ]
+        },
+        "south": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.7,
+            0.6,
+            14.5,
+            2.7
+          ]
+        },
+        "west": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.5,
+            0.6,
+            16,
+            2.7
+          ]
+        },
+        "east": {
+          "texture": "#black_lacquer",
+          "uv": [
+            0,
+            0.6,
+            2.5,
+            2.7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        7.7
+      ],
+      "to": [
+        16,
+        16,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#noren",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#noren",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
 }

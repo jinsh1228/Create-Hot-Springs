@@ -1,5 +1,6 @@
 package net.createhotsprings.worldgen;
 
+import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringSources;
 import net.minecraft.world.level.ChunkPos;
@@ -26,7 +27,13 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         var alpine = AlpinePool.covering(level.getLevel(), chunk);
         // Excavate before vegetation so trees cannot grow across the future shoreline.
         if (alpineStage) {
-            return alpine.isPresent() && AlpinePool.placeChunk(level, chunk, alpine.get());
+            boolean lake = alpine.isPresent() && AlpinePool.placeChunk(level, chunk, alpine.get());
+            // The outlet of a lake is cut through its finished shore.
+            return HotRivers.generate(level, chunk) || lake;
+        }
+        HotRivers.thaw(level, chunk, HotRivers.plan(level.getLevel(), chunk));
+        if (HotRivers.rises(level.getLevel(), chunk)) {
+            return false;
         }
         if (alpine.isPresent()) {
             return false;

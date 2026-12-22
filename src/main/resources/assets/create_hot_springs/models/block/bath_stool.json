@@ -1,136 +1,574 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "#hinoki_planks",
-    "hinoki_planks": "create_hot_springs:block/hinoki_planks",
-    "sugi_planks": "create_hot_springs:block/sugi_planks"
+    "particle": "#pale_wood",
+    "pale_wood": "create_hot_springs:block/pale_wood",
+    "aged_wood": "create_hot_springs:block/aged_wood"
   },
   "elements": [
     {
       "from": [
-        3,
-        6,
+        2.5,
+        6.6,
         3
       ],
       "to": [
-        13,
+        13.5,
+        8,
+        5.9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pale_wood",
+          "uv": [
+            10.1,
+            2.5,
+            13,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#pale_wood",
+          "uv": [
+            3,
+            2.5,
+            5.9,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#pale_wood",
+          "uv": [
+            8,
+            2.5,
+            9.4,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#pale_wood",
+          "uv": [
+            8,
+            2.5,
+            9.4,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#pale_wood",
+          "uv": [
+            3,
+            8,
+            5.9,
+            9.4
+          ]
+        },
+        "east": {
+          "texture": "#pale_wood",
+          "uv": [
+            10.1,
+            8,
+            13,
+            9.4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        6.6,
+        6.4
+      ],
+      "to": [
+        13.5,
+        8,
+        9.6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pale_wood",
+          "uv": [
+            6.4,
+            2.5,
+            9.6,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#pale_wood",
+          "uv": [
+            6.4,
+            2.5,
+            9.6,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#pale_wood",
+          "uv": [
+            8,
+            2.5,
+            9.4,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#pale_wood",
+          "uv": [
+            8,
+            2.5,
+            9.4,
+            13.5
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#pale_wood",
+          "uv": [
+            6.4,
+            8,
+            9.6,
+            9.4
+          ]
+        },
+        "east": {
+          "texture": "#pale_wood",
+          "uv": [
+            6.4,
+            8,
+            9.6,
+            9.4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        6.6,
+        10.1
+      ],
+      "to": [
+        13.5,
         8,
         13
       ],
       "faces": {
         "down": {
-          "texture": "#hinoki_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            3,
+            2.5,
+            5.9,
+            13.5
+          ],
+          "rotation": 90
         },
         "up": {
-          "texture": "#hinoki_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            10.1,
+            2.5,
+            13,
+            13.5
+          ],
+          "rotation": 90
         },
         "north": {
-          "texture": "#hinoki_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            8,
+            2.5,
+            9.4,
+            13.5
+          ],
+          "rotation": 90
         },
         "south": {
-          "texture": "#hinoki_planks"
-        },
-        "east": {
-          "texture": "#hinoki_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            8,
+            2.5,
+            9.4,
+            13.5
+          ],
+          "rotation": 90
         },
         "west": {
-          "texture": "#hinoki_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            10.1,
+            8,
+            13,
+            9.4
+          ]
+        },
+        "east": {
+          "texture": "#pale_wood",
+          "uv": [
+            3,
+            8,
+            5.9,
+            9.4
+          ]
         }
       }
     },
     {
       "from": [
-        4,
+        3.5,
         0,
-        4
+        3.5
       ],
       "to": [
-        6,
-        6,
-        12
+        5,
+        6.6,
+        12.5
       ],
       "faces": {
         "down": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            3.5,
+            5,
+            12.5
+          ],
+          "cullface": "down"
         },
         "up": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            3.5,
+            5,
+            12.5
+          ]
         },
         "north": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            11,
+            9.4,
+            12.5,
+            16
+          ]
         },
         "south": {
-          "texture": "#sugi_planks"
-        },
-        "east": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            9.4,
+            5,
+            16
+          ]
         },
         "west": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            9.4,
+            12.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            9.4,
+            12.5,
+            16
+          ]
         }
       }
     },
     {
       "from": [
-        10,
+        11,
         0,
-        4
+        3.5
       ],
       "to": [
-        12,
-        6,
-        12
+        12.5,
+        6.6,
+        12.5
       ],
       "faces": {
         "down": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            11,
+            3.5,
+            12.5,
+            12.5
+          ],
+          "cullface": "down"
         },
         "up": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            11,
+            3.5,
+            12.5,
+            12.5
+          ]
         },
         "north": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            9.4,
+            5,
+            16
+          ]
         },
         "south": {
-          "texture": "#sugi_planks"
-        },
-        "east": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            11,
+            9.4,
+            12.5,
+            16
+          ]
         },
         "west": {
-          "texture": "#sugi_planks"
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            9.4,
+            12.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#pale_wood",
+          "uv": [
+            3.5,
+            9.4,
+            12.5,
+            16
+          ]
         }
       }
     },
     {
       "from": [
-        6,
+        5,
         3,
         7
       ],
       "to": [
-        10,
-        5,
+        11,
+        4.4,
         9
       ],
       "faces": {
         "down": {
-          "texture": "#hinoki_planks"
+          "texture": "#aged_wood",
+          "uv": [
+            7,
+            5,
+            9,
+            11
+          ],
+          "rotation": 90
         },
         "up": {
-          "texture": "#hinoki_planks"
+          "texture": "#aged_wood",
+          "uv": [
+            7,
+            5,
+            9,
+            11
+          ],
+          "rotation": 90
         },
         "north": {
-          "texture": "#hinoki_planks"
+          "texture": "#aged_wood",
+          "uv": [
+            11.6,
+            5,
+            13,
+            11
+          ],
+          "rotation": 90
         },
         "south": {
-          "texture": "#hinoki_planks"
-        },
-        "east": {
-          "texture": "#hinoki_planks"
+          "texture": "#aged_wood",
+          "uv": [
+            11.6,
+            5,
+            13,
+            11
+          ],
+          "rotation": 90
         },
         "west": {
-          "texture": "#hinoki_planks"
+          "texture": "#aged_wood",
+          "uv": [
+            7,
+            11.6,
+            9,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            7,
+            11.6,
+            9,
+            13
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.4,
+        5.6,
+        3.3
+      ],
+      "to": [
+        5.1,
+        6.6,
+        12.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            3.4,
+            3.3,
+            5.1,
+            12.7
+          ]
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            3.4,
+            3.3,
+            5.1,
+            12.7
+          ]
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            10.9,
+            9.4,
+            12.6,
+            10.4
+          ]
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            3.4,
+            9.4,
+            5.1,
+            10.4
+          ]
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            9.4,
+            3.3,
+            10.4,
+            12.7
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            9.4,
+            3.3,
+            10.4,
+            12.7
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "from": [
+        10.9,
+        5.6,
+        3.3
+      ],
+      "to": [
+        12.6,
+        6.6,
+        12.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            10.9,
+            3.3,
+            12.6,
+            12.7
+          ]
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            10.9,
+            3.3,
+            12.6,
+            12.7
+          ]
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            3.4,
+            9.4,
+            5.1,
+            10.4
+          ]
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            10.9,
+            9.4,
+            12.6,
+            10.4
+          ]
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            9.4,
+            3.3,
+            10.4,
+            12.7
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            9.4,
+            3.3,
+            10.4,
+            12.7
+          ],
+          "rotation": 90
         }
       }
     }

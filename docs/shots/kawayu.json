@@ -305,6 +305,44 @@
       "width": 900
     },
     {
+      "name": "kawayu-gate",
+      "commands": [
+        "setblock 14 -60 6 create_hot_springs:sluice_gate[facing=west,opening=2]"
+      ],
+      "camera": [
+        17.0,
+        -56.9,
+        8.4,
+        128,
+        48
+      ],
+      "commandWait": 300,
+      "wait": 60,
+      "output": "docs/images/kawayu-gate.png",
+      "width": 900,
+      "crop": [
+        330,
+        170,
+        640,
+        360
+      ]
+    },
+    {
+      "name": "kawayu-gate-river",
+      "commands": [
+        "setblock 14 -60 6 create_hot_springs:sluice_gate[facing=west,opening=0]"
+      ],
+      "camera": [
+        12.9,
+        -57.4,
+        6.5,
+        -90,
+        48
+      ],
+      "commandWait": 60,
+      "wait": 40
+    },
+    {
       "name": "kawayu-goggles",
       "commands": [
         "item replace entity @p armor.head with create:goggles"

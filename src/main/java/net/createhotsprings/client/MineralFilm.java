@@ -35,14 +35,22 @@ final class MineralFilm {
 
     private MineralFilm(MineralDeposit deposit, MultiBufferSource buffers, int light) {
         this.out = BathSpoutRenderer.translucent(buffers);
-        this.sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(MASK[deposit.stage() - 1]);
+        this.sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(mask(deposit.stage()));
         this.light = light;
+        this.color = tint(deposit);
+    }
+
+    static ResourceLocation mask(int stage) {
+        return MASK[stage - 1];
+    }
+
+    static int tint(MineralDeposit deposit) {
         // Keep the wood grain and stone visible even under the heaviest scale.
         int alpha = deposit.ancient() ? 225 : Math.round(48 + 115 * deposit.strength());
         int rgb = deposit.color();
         int grey = ((rgb >> 16 & 255) + 2 * (rgb >> 8 & 255) + (rgb & 255)) / 4;
         int muted = net.minecraft.util.FastColor.ARGB32.lerp(.28f, rgb, grey * 0x010101);
-        this.color = (alpha << 24) | (muted & 0xffffff);
+        return (alpha << 24) | (muted & 0xffffff);
     }
 
     private void vertex(PoseStack.Pose p, float x, float y, float z, float u, float v, boolean top) {

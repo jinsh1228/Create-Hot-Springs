@@ -12,7 +12,7 @@
 | 温泉分析書 | [analysis_sheet](analysis_sheet/README.md) | 仮テクスチャ（組込み済み） |
 | 湯口（ブロック） | [bath_spout](bath_spout/README.md) | 仮モデル・仮テクスチャ（0.3.0でゲームに組込み済み） |
 | 湧出口（ブロック） | [spring_vent](spring_vent/README.md) | 仮モデル・仮テクスチャ（0.5.1でゲームに組込み済み） |
-| 湯の湧く砂利（ブロック） | [hot_spring_gravel](hot_spring_gravel/README.md) | 仮テクスチャ6種（0.6.110でゲームに組込み済み） |
+| 湯の湧く砂利（ブロック） | [hot_spring_gravel](hot_spring_gravel/README.md) | 仮テクスチャ6種（0.6.112でゲームに組込み済み） |
 | 排水口（ブロック） | [bath_drain](bath_drain/README.md) | 仮テクスチャ（0.3.0でゲームに組込み済み） |
 | 入浴の効果のアイコン | [bath_effects](bath_effects/README.md) | 仮アイコン（18×18、組込み済み） |
 | 循環ろ過器（ブロック） | [bath_filter](bath_filter/README.md) | 仮モデル・仮テクスチャ（0.5.0でゲームに組込み済み） |
@@ -21,6 +21,8 @@
 | 湯の花 | [yunohana](yunohana/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 
+| 和の建材と調度（78種） | [japanese_materials](japanese_materials/README.md) | 実装済み（0.6.110） |
+| 浴場の建材（15種） | [bath_furnishings](bath_furnishings/README.md) | 実装済み（0.6.110で描き直し） |
 | 湯の花ブロック | [yunohana_block](yunohana_block/README.md) | 実装済み |
 | 湯の花の塊 | [yunohana_cluster](yunohana_cluster/README.md) | 実装済み |
 | 湯の花かき | [yunohana_rake](yunohana_rake/README.md) | 実装済み |

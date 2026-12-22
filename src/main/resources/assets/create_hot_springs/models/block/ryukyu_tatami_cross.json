@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "particle": "create_hot_springs:block/tatami_side",
+    "side": "create_hot_springs:block/tatami_side",
+    "top": "create_hot_springs:block/ryukyu_tatami_cross",
+    "bottom": "create_hot_springs:block/aged_boards"
+  }
+}

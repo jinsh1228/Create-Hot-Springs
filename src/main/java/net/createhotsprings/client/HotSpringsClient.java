@@ -3,9 +3,16 @@ package net.createhotsprings.client;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
+import net.createhotsprings.river.HotStreamBlock;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -38,6 +45,11 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         net.createhotsprings.flow.ChannelEffects.audio = WaterAudio::emit;
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::tick);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onChunkUnload);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onLoggingOut);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onSectionGeometry);
+        net.createhotsprings.river.StreamChunk.received = HotStreamClient::receive;
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
@@ -59,6 +71,11 @@ public class HotSpringsClient {
     }
 
     private static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (var fluid : HSFluids.all()) {
+                fluid.forms().forEach(form -> ItemBlockRenderTypes.setRenderLayer(form, RenderType.translucent()));
+            }
+        });
         if (CreateHotSprings.hasCreate()) {
             event.enqueueWork(CreatePonder::register);
         }
@@ -90,6 +107,12 @@ public class HotSpringsClient {
                 @Override
                 public int getTintColor() {
                     return fluid.color();
+                }
+
+                @Override
+                public int getTintColor(FluidState state, BlockAndTintGetter level, BlockPos pos) {
+                    var block = level.getBlockState(pos);
+                    return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamClient.color(level, pos, block.getValue(HotStreamBlock.FALLING)) : getTintColor();
                 }
 
                 @Override
