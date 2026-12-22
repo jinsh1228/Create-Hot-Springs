@@ -7,6 +7,8 @@ Usage: python3 tools/generate_textures.py
 import pathlib
 from PIL import Image
 
+from roughness import roughen
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/create_hot_springs/textures"
 
@@ -1047,7 +1049,7 @@ TEXTURES = {
 }
 
 for path, (art, make) in TEXTURES.items():
-    image = make()
+    image = roughen(make(), pathlib.Path(path).name)
     out = ASSETS / (path + ".png")
     out.parent.mkdir(parents=True, exist_ok=True)
     image.save(out)

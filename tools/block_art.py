@@ -9,6 +9,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from roughness import roughen
+
 NS = 'create_hot_springs'
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / 'src/main/resources'
@@ -147,7 +149,7 @@ class Art:
         self.textures = {}
 
     def texture(self, name, tile, animation=None):
-        image = tile.im if isinstance(tile, Tile) else tile
+        image = roughen(tile.im if isinstance(tile, Tile) else tile, name)
         self.textures[name] = image
         for folder in (self.here, ASSETS / 'textures/block'):
             image.save(folder / (name + '.png'))

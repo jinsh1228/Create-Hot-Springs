@@ -6,6 +6,9 @@ import zipfile
 from pathlib import Path
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+from roughness import roughen  # noqa: E402
+
 here = Path(__file__).resolve().parent
 root = here.parents[1] / 'src/main/resources'
 mod = 'create_hot_springs'
@@ -172,7 +175,7 @@ def timber_tiles(species, wood, bark):
                     color = palette[shade]
                 image.putpixel((x, y), color)
         for folder in (here, dest):
-            image.save(folder / (name + '.png'))
+            roughen(image, name).save(folder / (name + '.png'))
 
     tile(species + '_planks', PLANKS, wood)
     log = species + '_log'
