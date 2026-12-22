@@ -45,7 +45,6 @@ final class WaterAudio {
             }
             case OVERFLOW -> layer(pos, kind, near, .055f + .35f * flow, 1);
             case SPILL_IMPACT -> layer(pos, kind, near, (.075f + .45f * flow) * (.35f + energy), 1);
-            case DRAIN -> layer(pos, kind, near, .06f + .28f * flow, 1);
             case OUTLET -> layer(pos, kind, near, .06f + .37f * flow, 1);
             case SHOWER -> layer(pos, kind, near, (.10f + .61f * flow) * (.78f + energy), 1.04f - energy * .08f);
             case BUBBLES -> layer(pos, kind, near, .38f, 1);

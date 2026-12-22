@@ -23,7 +23,7 @@ public final class ChannelEffects {
     public enum WaterSound {
         TRICKLE("trickle"), STREAM("running_water"), RUSH("torrent"),
         FALL("falling_water"), SHOWER("shower_jet"), BUBBLES("vibra"),
-        OVERFLOW("overflow"), SPILL_IMPACT("spill_impact"), OUTLET("outlet"), DRAIN("bath_drain");
+        OVERFLOW("overflow"), SPILL_IMPACT("spill_impact"), OUTLET("outlet");
 
         public final Supplier<SoundEvent> event;
 

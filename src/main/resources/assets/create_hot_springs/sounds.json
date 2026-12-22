@@ -1,5 +1,4 @@
 {
-  "bath_drain": { "subtitle": "subtitles.create_hot_springs.bath_drain", "sounds": ["create_hot_springs:bath_drain"] },
   "running_water": {
     "subtitle": "subtitles.create_hot_springs.running_water",
     "sounds": [

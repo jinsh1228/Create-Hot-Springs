@@ -1,4 +1,4 @@
-"""Generate seamless spill and drain loops from kurt's Stream Sounds (CC BY 3.0).
+"""Generate seamless spill and outlet loops from kurt's Stream Sounds (CC BY 3.0).
 
 Usage: python3 -B tools/generate_spill_sounds.py [path/to/stream-waterfall.zip]
 Requires NumPy, SciPy and libsndfile with Vorbis and MP3 support.
@@ -19,12 +19,11 @@ from generate_flow_sounds import TARGET_RMS, rms, RATE, ROOT, field, preview_cli
 PREVIEW = ROOT.parents[5] / "docs/audio/spills.mp3"
 
 # Recording, start (s), loop duration (s), and filter passband (Hz).
-# These four takes are independent of the other continuous water sounds.
+# These three takes are independent of the other continuous water sounds.
 PROFILES = {
     "overflow": ("stream2", 0.4, 7.5, 100, 4500),
     "spill_impact": ("waterfall1", 8.0, 10.8, 200, 14000),
     "outlet": ("stream3", 0.2, 8.8, 100, 12000),
-    "bath_drain": ("stream4", 0.2, 8.8, 50, 1800),
 }
 
 
@@ -70,7 +69,7 @@ def main():
 
     # Six seconds of each decoded asset, separated by one second of silence.
     gap = np.zeros(RATE, dtype=np.float32)
-    preview = np.concatenate([clips[0], gap, clips[1], gap, clips[2], gap, clips[3]])
+    preview = np.concatenate([clips[0], gap, clips[1], gap, clips[2]])
     write_mp3(PREVIEW, np.ascontiguousarray(preview, dtype=np.float32))
     print(f"Preview: {PREVIEW}")
 

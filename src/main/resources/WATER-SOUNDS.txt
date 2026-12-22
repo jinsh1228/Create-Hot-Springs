@@ -18,7 +18,7 @@ level adjustment, fades and encoding.
 
 Additional recordings from "Stream Sounds" by kurt, CC BY 3.0 (links above):
 stream2 -> overflow, waterfall1 -> spill_impact,
-stream3 -> outlet, stream4 -> bath_drain.
+stream3 -> outlet.
 Excerpted, downmixed, resampled, band filtered, crossfaded, normalized and
 encoded by tools/generate_spill_sounds.py. These OGG files and the preview
 spills.mp3 are distributed under CC BY 3.0.

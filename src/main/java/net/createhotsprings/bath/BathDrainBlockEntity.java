@@ -1,9 +1,6 @@
 package net.createhotsprings.bath;
 
 import java.util.List;
-import net.createhotsprings.flow.ChannelEffects;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 
 import net.createhotsprings.CreateHotSprings;
@@ -101,30 +98,6 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
         }
     }
 
-    // Aggregate actual intake, never simulations or the later removal of buffered overflow.
-    private int intake;
-    private long audibleUntil;
-    private float audibleRate;
-
-    void flushIntake(Level world) {
-        if (intake > 0) {
-            world.blockEvent(worldPosition, getBlockState().getBlock(), 1, Math.min(255, intake));
-            intake = 0;
-        }
-    }
-
-    void beginDrainSound(long now, int amount) {
-        audibleUntil = now + 10;
-        audibleRate = amount / 10f;
-    }
-
-    void drainSound(Level world) {
-        if (world.getGameTime() < audibleUntil && audibleRate > 0) {
-            ChannelEffects.audio.emit(world, Vec3.atBottomCenterOf(worldPosition).add(0, 1.02, 0),
-                ChannelEffects.WaterSound.DRAIN, audibleRate, 0);
-        }
-    }
-
     /** An open outlet discards water by gravity. */
     void gravityFlow() {
         if (mode == DrainMode.CLOSED || level == null) {
@@ -152,7 +125,6 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
             return 0;
         }
         // The overflow is the bath water as it is now; what is held already takes its make-up, since it came out of the same bath.
-        intake += taken;
         held = overflow.copyWithAmount(held.getAmount() + taken);
         setChanged();
         return taken;
@@ -165,11 +137,7 @@ public class BathDrainBlockEntity extends BlockEntity implements Inspectable {
         switch (mode()) {
             case DRAIN -> {
                 var linked = spoutEntity();
-                var removed = linked == null ? FluidStack.EMPTY : linked.drainAt(worldPosition, wanted, action);
-                if (action.execute()) {
-                    intake += removed.getAmount();
-                }
-                return removed;
+                return linked == null ? FluidStack.EMPTY : linked.drainAt(worldPosition, wanted, action);
             }
             case OVERFLOW -> {
                 int amount = Math.min(wanted, held.getAmount());
