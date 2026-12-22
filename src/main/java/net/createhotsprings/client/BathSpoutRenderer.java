@@ -161,14 +161,17 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 continue;
             }
             int light = LevelRenderer.getLightColor(level, wall.above());
-            pose.pushPose();
-            pose.translate(wall.getX() + .5 - origin.getX(), 0, wall.getZ() + .5 - origin.getZ());
-            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - edge.yaw()));
-            var across = edge.side().getClockWise();
-            float anchor = (wall.getX() + .5f) * across.getStepX() + (wall.getZ() + .5f) * across.getStepZ()
-                + edge.side().ordinal() * 7.3f + (edge.other() == null ? 0 : 3.1f);
-            ChannelRenderer.sheet(pose.last(), out, foam, water, light, color, (float) (rim - origin.getY()), time, share, drop, anchor);
-            pose.popPose();
+            // Round an outside corner it hangs down both outer faces of the corner cell, so that it meets the sheets of the walls beside it.
+            var sides = edge.other() == null ? java.util.List.of(edge.side()) : java.util.List.of(edge.side(), edge.other());
+            for (var side : sides) {
+                pose.pushPose();
+                pose.translate(wall.getX() + .5 - origin.getX(), 0, wall.getZ() + .5 - origin.getZ());
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - side.toYRot()));
+                var across = side.getClockWise();
+                float anchor = (wall.getX() + .5f) * across.getStepX() + (wall.getZ() + .5f) * across.getStepZ() + side.ordinal() * 7.3f;
+                ChannelRenderer.sheet(pose.last(), out, foam, water, light, color, (float) (rim - origin.getY()), time, share, drop, anchor);
+                pose.popPose();
+            }
         }
     }
 

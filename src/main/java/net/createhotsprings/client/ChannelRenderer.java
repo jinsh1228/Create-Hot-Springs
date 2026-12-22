@@ -417,7 +417,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         int columns = 8;
         int steps = Math.max(film > 0 ? 18 : 0, Math.min(40, 10 + Mth.ceil(drop * 3)));
         int rows = steps + 3;
-        int baseAlpha = Math.min(235, (int) (Math.max(color >>> 24, 150) * (1 + .5f * film)));
+        // Thin enough to see the wall through it while it runs down.
+        int baseAlpha = (int) Mth.lerp(film, 105, 225);
         float[][] px = new float[rows][columns + 1];
         float[][] py = new float[rows][columns + 1];
         float[][] pz = new float[rows][columns + 1];
