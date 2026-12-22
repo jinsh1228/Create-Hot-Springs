@@ -9,10 +9,12 @@ import java.util.function.ToDoubleBiFunction;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.decor.LockerBlock;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.flow.Settling;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSDecor;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.sauna.SaunaRoom;
 import net.createhotsprings.spa.BathFittings;
@@ -39,9 +41,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -52,6 +56,7 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -139,6 +144,70 @@ public class TownGameTests {
             }
         }
         h.succeed();
+    }
+
+    /** Every bath of an inn belongs to the men or to the women, with a curtain of its own, and from nowhere on the mats of the rooms and halls can a bather be seen. */
+    @GameTest(template = "empty")
+    public static void innsKeepTheirBathsApart(GameTestHelper h) {
+        var level = h.getLevel();
+        for (var building : TownBuilding.values()) {
+            if (!building.name().startsWith("INN_")) {
+                continue;
+            }
+            var origin = h.absolutePos(BlockPos.ZERO).atY(180);
+            level.getStructureManager().get(building.template()).orElseThrow().placeInWorld(level, origin, origin, new StructurePlaceSettings()
+                .addProcessor(new TownLine(List.of(0L, 0L, 0L), List.of(0, 0, 0), 7)), level.random, 2);
+            var eyes = new java.util.ArrayList<Vec3>();
+            var bathers = new java.util.ArrayList<Vec3>();
+            var tubs = new java.util.TreeMap<Integer, Integer>();
+            var curtains = new java.util.TreeMap<Integer, int[]>();
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                var state = level.getBlockState(cell);
+                int storey = cell.getY() - origin.getY();
+                if (state.is(HSDecor.get("tatami")) || state.is(HSDecor.get("ryukyu_tatami"))) {
+                    // A guest standing anywhere on the mats, up to the windows.
+                    eyes.add(Vec3.atBottomCenterOf(cell).add(0, 2.62, 0));
+                } else if (state.is(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.MEN_NOREN)) || state.is(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.WOMEN_NOREN))) {
+                    curtains.computeIfAbsent(storey - 3, key -> new int[2])[state.is(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.MEN_NOREN)) ? 0 : 1]++;
+                } else if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity spout) {
+                    spout.refreshShape();
+                    tubs.merge(storey == 1 ? 1 : storey - 1, 1, Integer::sum);
+                    for (var water : spout.shape().columns()) {
+                        for (double up : new double[] {.6, 1.6}) {
+                            bathers.add(Vec3.atBottomCenterOf(water).add(0, up, 0));
+                        }
+                    }
+                }
+            }
+            h.assertTrue(!eyes.isEmpty() && !tubs.isEmpty(), building + " has rooms and baths");
+            h.assertTrue(tubs.keySet().equals(curtains.keySet()), building + " has baths on " + tubs.keySet() + " and curtains on " + curtains.keySet());
+            tubs.forEach((storey, count) -> h.assertTrue(count % 2 == 0, building + " has " + count + " baths on layer " + storey));
+            curtains.forEach((storey, sides) -> h.assertTrue(sides[0] > 0 && sides[0] == sides[1], building + " marks both sides on layer " + storey));
+            for (var eye : eyes) {
+                for (var bather : bathers) {
+                    h.assertTrue(!sees(level, eye, bather), building + " shows a bather at " + bather.subtract(Vec3.atLowerCornerOf(origin))
+                        + " to a guest at " + eye.subtract(Vec3.atLowerCornerOf(origin)));
+                }
+            }
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                level.removeBlockEntity(cell);
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+        }
+        h.succeed();
+    }
+
+    /** Whether a line of sight is free of everything but what can be looked through. */
+    private static boolean sees(Level level, Vec3 from, Vec3 to) {
+        return BlockGetter.traverseBlocks(from, to, level, (world, pos) -> {
+            var state = world.getBlockState(pos);
+            boolean solid = state.canOcclude() || state.getBlock() instanceof LockerBlock || state.getBlock() instanceof DoorBlock
+                || state.is(HSDecor.get("shoji_window"));
+            if (!solid || state.is(HSDecor.get("sliding_door")) || state.is(HSDecor.get("lattice_window"))) {
+                return null;
+            }
+            return state.getShape(world, pos).clip(from, to, pos) == null ? null : Boolean.FALSE;
+        }, world -> Boolean.TRUE);
     }
 
     private record Ground(ToDoubleBiFunction<Integer, Integer> height) implements TownTerrain {

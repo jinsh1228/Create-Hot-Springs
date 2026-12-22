@@ -812,10 +812,12 @@ public final class TownPlanner {
             return false;
         }
         raise(INN_PALACE, .35, false);
+        // The garden inns are deep, and find no room once the narrower houses line the streets.
+        raise(INN_GARDEN_A, .5, true);
         raise(INN_GRAND_A, .4, false);
         raise(FOOT_BATH, .12, false);
-        raise(INN_GARDEN_A, .5, true);
         raise(INN_GRAND_B, .65, false);
+        raise(INN_GARDEN_B, .8, true);
         raise(SHRINE, .1, true);
         if (!great && bath) {
             raise(PUBLIC_BATH_B, .75, false);
@@ -831,7 +833,6 @@ public final class TownPlanner {
             raise(PUBLIC_BATH_A, .5, true);
         }
         raise(FOOT_BATH, .8, false);
-        raise(INN_GARDEN_B, .8, true);
         // Give smaller towns a second inn before the remaining space is filled with shops.
         while (residentCapacity() < 30 && raise(INN_STREET_A, .5, true)) {
             // Each accepted inn contributes its own beds and baths.

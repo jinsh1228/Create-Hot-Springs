@@ -26,7 +26,7 @@
 
 ![道沿いに湯を送る源泉やぐら](images/hill-tower.png)
 
-![宿の庭へ届く湯どい](images/hill-garden.png)
+![庭のある宿の裏の湯殿へ届く湯どい](images/hill-garden.png)
 
 ## 共同浴場
 

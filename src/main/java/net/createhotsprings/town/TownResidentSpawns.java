@@ -18,11 +18,11 @@ final class TownResidentSpawns {
 
     static int capacity(TownBuilding building) {
         return switch (building) {
-            case INN_PALACE -> 96;
-            case INN_GRAND_A -> 54;
-            case INN_GRAND_B -> 56;
-            case INN_STREET_A, INN_STREET_B -> 24;
-            case INN_GARDEN_A, INN_GARDEN_B -> 20;
+            case INN_PALACE -> 80;
+            case INN_GRAND_A -> 42;
+            case INN_GRAND_B -> 48;
+            case INN_STREET_A, INN_STREET_B -> 20;
+            case INN_GARDEN_A, INN_GARDEN_B -> 18;
             default -> 0;
         };
     }

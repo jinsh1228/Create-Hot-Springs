@@ -19,6 +19,6 @@
     {"name": "hill-tubs", "townCamera": ["PUBLIC_BATH_A", 0, 33, 3.6, 25, -12, 20], "wait": 120, "output": "docs/images/hill-tubs.png", "width": 1152},
     {"name": "hill-plunge", "townCamera": ["PUBLIC_BATH_A", 0, 28, 2.6, 26, -135, 14], "wait": 60, "output": "docs/images/hill-plunge.png", "width": 1152},
     {"name": "hill-tower", "townCamera": ["PUBLIC_BATH_A", 0, 44, 10, 46, 150, 18], "wait": 60, "output": "docs/images/hill-tower.png", "width": 1152},
-    {"name": "hill-garden", "townCamera": ["INN_GARDEN_A", 0, 14, 7, 2.5, 10, 22], "wait": 60, "output": "docs/images/hill-garden.png", "width": 1152, "inspectTown": true}
+    {"name": "hill-garden", "townCamera": ["INN_GARDEN_A", 0, 26, 12, 58, 160, 24], "wait": 60, "output": "docs/images/hill-garden.png", "width": 1152, "inspectTown": true}
   ]
 }
