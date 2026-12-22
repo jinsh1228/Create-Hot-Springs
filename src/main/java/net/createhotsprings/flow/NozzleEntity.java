@@ -148,26 +148,24 @@ public class NozzleEntity extends BlockEntity {
         }
         int before = flow;
         flow = 0;
-        if (!held.isEmpty()) {
-            pour(server);
-        }
+        boolean mineralChanged = !held.isEmpty() && pour(server);
         if (flow > 0) {
             idle = 0;
         } else if (++idle == 3) {
             kelvin = 0;
             fall = -1;
         }
-        if (flow != before || flow > 0 && sentBottom != bottom || flow == 0 && sentFlow != 0) {
+        if (mineralChanged || flow != before || flow > 0 && sentBottom != bottom || flow == 0 && sentFlow != 0) {
             sentFlow = flow;
             sentBottom = bottom;
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
     }
 
-    private void pour(ServerLevel server) {
+    private boolean pour(ServerLevel server) {
         var landing = Landing.trace(server, mouthCell(), getBlockState(), facing());
         if (landing == null) {
-            return;
+            return false;
         }
         var stack = held.copyWithAmount(Math.min(held.getAmount(), kind().rate() * INTERVAL));
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
@@ -175,11 +173,9 @@ public class NozzleEntity extends BlockEntity {
         var outgoing = WaterTemperature.with(stack, temp);
         int sent = landing.receive(server, facing(), outgoing, 0);
         if (sent <= 0) {
-            return;
+            return false;
         }
-        if (minerals.expose(stack.get(net.createhotsprings.registry.HSComponents.SPRING.get()), INTERVAL)) {
-            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
-        }
+        boolean mineralChanged = minerals.exposeFlow(stack.get(net.createhotsprings.registry.HSComponents.SPRING.get()), INTERVAL);
         held.shrink(sent);
         if (held.isEmpty()) {
             held = FluidStack.EMPTY;
@@ -193,6 +189,7 @@ public class NozzleEntity extends BlockEntity {
             invigorate(server);
         }
         setChanged();
+        return mineralChanged;
     }
 
     /** How far beyond its front face the arc of a stream falling {@code height} blocks lands; a flume's stream of the same height lands as far. */

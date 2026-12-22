@@ -501,10 +501,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             lookAtSky();
         }
         if (now % 100 == Math.floorMod(worldPosition.asLong(), 100) && shape.whole() && !vent()
-                && !water.isEmpty() && minerals.stage() < 3 && shape.surface(water.amount()) > rimY() - .25) {
+                && !water.isEmpty() && shape.surface(water.amount()) > rimY() - .25) {
             if (minerals.expose(water, 100)) {
                 changed();
-            } else {
+            } else if (minerals.stage() < 3) {
                 setChanged();
             }
         }

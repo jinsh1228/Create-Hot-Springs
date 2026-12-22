@@ -12,7 +12,6 @@ import net.createhotsprings.flow.NozzleBlock;
 import net.createhotsprings.flow.NozzleEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -31,10 +30,15 @@ final class MineralFilm {
     private final int color;
 
     private MineralFilm(MineralDeposit deposit, MultiBufferSource buffers, int light) {
-        this.out = buffers.getBuffer(RenderType.cutout());
+        this.out = BathSpoutRenderer.translucent(buffers);
         this.sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(MASK[deposit.stage() - 1]);
         this.light = light;
-        this.color = 0xff000000 | deposit.color();
+        // Keep the wood grain and stone visible even under the heaviest scale.
+        int alpha = Math.round(48 + 115 * deposit.strength());
+        int rgb = deposit.color();
+        int grey = ((rgb >> 16 & 255) + 2 * (rgb >> 8 & 255) + (rgb & 255)) / 4;
+        int muted = net.minecraft.util.FastColor.ARGB32.lerp(.28f, rgb, grey * 0x010101);
+        this.color = (alpha << 24) | (muted & 0xffffff);
     }
 
     private void vertex(PoseStack.Pose p, float x, float y, float z, float u, float v, boolean top) {
@@ -81,7 +85,7 @@ final class MineralFilm {
             int seed = wall.hashCode() * 0x9e3779b9;
             film.mirrored = seed < 0;
             film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(), wall.above());
-            film.band(pose.last(), 8, -8, 16, 16, 5 + ((seed >>> 16) & 3), 7 + ((seed >>> 20) & 3));
+            film.band(pose.last(), 8, -8, 16, 16, 4 + ((seed >>> 16) & 3), 6 + ((seed >>> 20) & 3));
             pose.popPose();
         }
         if (bath.getBlockState().is(net.createhotsprings.registry.HSBlocks.BATH_SPOUT.get())) {

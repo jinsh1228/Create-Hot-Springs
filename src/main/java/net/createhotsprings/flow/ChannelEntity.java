@@ -633,8 +633,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         } else if (!held.isEmpty() && time >= nextMove) {
             distribute(server);
         }
-        if (!gate() && lastFlow > 0 && minerals.expose(lastSpring, INTERVAL)) {
-            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        if (!gate() && lastFlow > 0 && minerals.exposeFlow(lastSpring, INTERVAL)) {
+            dirty = true;
         }
         if (before != lastFlow) {
             dirty = true;
@@ -659,6 +659,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private FluidStack sentWater;
     private int sentFlow, sentGrade, sentTint, sentPorts, sentDisconnect;
     private boolean sentCover;
+    private int sentMineralStage, sentMineralColor;
+    private float sentMineralStrength;
     private double sentTemperature, sentDeposit;
     private final int[] sentDrops = new int[3];
     private final int[] sentSurfaces = new int[3];
@@ -667,6 +669,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (sentWater != null && spillRate() == 0 && sentFlow == lastFlow && sentGrade == grade
                 && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
                 && sentCover == covered && sentTemperature == lastKelvin && sentDeposit == deposit && java.util.Arrays.equals(sentDrops, falls) && java.util.Arrays.equals(sentSurfaces, surfaces)
+                && sentMineralStage == minerals.stage() && sentMineralColor == minerals.color()
+                && (minerals.stage() == 0 || sentMineralStrength == minerals.strength())
                 && held.getAmount() == sentWater.getAmount()
                 && (held.isEmpty() && sentWater.isEmpty() || FluidStack.isSameFluidSameComponents(held, sentWater))) {
             return false;
@@ -680,6 +684,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         sentCover = covered;
         sentTemperature = lastKelvin;
         sentDeposit = deposit;
+        sentMineralStage = minerals.stage();
+        sentMineralColor = minerals.color();
+        sentMineralStrength = minerals.strength();
         System.arraycopy(falls, 0, sentDrops, 0, falls.length);
         System.arraycopy(surfaces, 0, sentSurfaces, 0, surfaces.length);
         return true;

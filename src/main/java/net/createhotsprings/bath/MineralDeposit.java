@@ -3,6 +3,7 @@ package net.createhotsprings.bath;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 
 /** Visual exposure only. Never subtract from the water or the collectible sulfur ledger. */
 public final class MineralDeposit {
@@ -11,6 +12,7 @@ public final class MineralDeposit {
     private final double[] exposure = new double[3];
     private int stage;
     private int color;
+    private float strength;
 
     public int stage() {
         return stage;
@@ -20,27 +22,44 @@ public final class MineralDeposit {
         return color;
     }
 
+    public float strength() {
+        return strength;
+    }
+
     public boolean expose(SpringData spring, int ticks) {
-        if (spring == null || stage == 3) {
+        if (spring == null) {
             return false;
         }
         return sample(spring.amount(Constituent.FERROUS) + spring.amount(Constituent.FERRIC),
             spring.amount(Constituent.HYDROGEN_SULFIDE), spring.amount(Constituent.HYDROSULFIDE),
             spring.amount(Constituent.THIOSULFATE), spring.amount(Constituent.CALCIUM),
-            spring.amount(Constituent.HYDROGEN_CARBONATE), ticks);
+            spring.amount(Constituent.HYDROGEN_CARBONATE), ticks, BathWaterColor.turbidity(spring));
+    }
+
+    /** A successful flow may carry plain water without a spring analysis. */
+    public boolean exposeFlow(SpringData spring, int ticks) {
+        if (spring == null) {
+            return sample(0, 0, 0, 0, 0, 0, ticks, 0);
+        }
+        return expose(spring, ticks);
     }
 
     public boolean expose(BathWater water, int ticks) {
-        if (water.isEmpty() || stage == 3) {
+        if (water.isEmpty()) {
             return false;
         }
         return sample(water.amount(Constituent.FERROUS) + water.amount(Constituent.FERRIC),
             water.amount(Constituent.HYDROGEN_SULFIDE), water.amount(Constituent.HYDROSULFIDE),
             water.amount(Constituent.THIOSULFATE), water.amount(Constituent.CALCIUM),
-            water.amount(Constituent.HYDROGEN_CARBONATE), ticks);
+            water.amount(Constituent.HYDROGEN_CARBONATE), ticks, BathWaterColor.turbidity(water.mainSpring().orElse(null)));
     }
 
-    private boolean sample(double iron, double gas, double sulfide, double thio, double calcium, double bicarbonate, int ticks) {
+    private boolean sample(double iron, double gas, double sulfide, double thio, double calcium, double bicarbonate, int ticks, float turbidity) {
+        boolean changed = stage > 0 && strength != turbidity;
+        strength = turbidity;
+        if (stage == 3) {
+            return changed;
+        }
         double sulfur = 32.06 * (gas / Constituent.HYDROGEN_SULFIDE.molarMass()
             + sulfide / Constituent.HYDROSULFIDE.molarMass() + 2 * thio / Constituent.THIOSULFATE.molarMass());
         // Relative staining strengths, deliberately capped for mineral-rich springs.
@@ -52,7 +71,7 @@ public final class MineralDeposit {
             strongest = 2;
         }
         if (exposure[strongest] < THRESHOLDS[stage]) {
-            return false;
+            return changed;
         }
         color = COLORS[strongest];
         stage++;
@@ -66,6 +85,7 @@ public final class MineralDeposit {
         var data = new CompoundTag();
         data.putInt("Stage", stage);
         data.putInt("Color", color);
+        data.putFloat("Strength", strength);
         data.putDouble("Iron", exposure[0]);
         data.putDouble("Sulfur", exposure[1]);
         data.putDouble("Calcite", exposure[2]);
@@ -76,6 +96,9 @@ public final class MineralDeposit {
         var data = tag.getCompound("MineralDeposit");
         stage = Math.clamp(data.getInt("Stage"), 0, 3);
         color = data.getInt("Color") & 0xffffff;
+        float stored = data.contains("Strength", Tag.TAG_ANY_NUMERIC) ? data.getFloat("Strength")
+            : tag.contains("MineralDeposit", Tag.TAG_COMPOUND) ? 0.4f : 0f;
+        strength = Float.isFinite(stored) ? Math.clamp(stored, 0f, 1f) : 0.4f;
         exposure[0] = data.getDouble("Iron");
         exposure[1] = data.getDouble("Sulfur");
         exposure[2] = data.getDouble("Calcite");
