@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | 斜め湯どい | [sloped_flume](sloped_flume/README.md) | 実装済み |
 | ハーフ斜め湯どい | [half_sloped_flume](half_sloped_flume/README.md) | 実装済み |
-| 井戸頭（ブロック） | [wellhead](wellhead/README.md) | 仮モデル・仮テクスチャ（0.2.0でゲームに組込み済み） |
+| 井戸頭（ブロック） | [wellhead](wellhead/README.md) | 実装済み |
+| 地獄谷の地面4種（ブロック） | [valley_ground](valley_ground/README.md) | 実装済み |
 | 地熱探査計 | [geothermal_meter](geothermal_meter/README.md) | 仮テクスチャ（組込み済み） |
 | 温泉の試料 | [hot_spring_sample](hot_spring_sample/README.md) | 仮テクスチャ（組込み済み） |
 | 温泉分析書 | [analysis_sheet](analysis_sheet/README.md) | 仮テクスチャ（組込み済み） |

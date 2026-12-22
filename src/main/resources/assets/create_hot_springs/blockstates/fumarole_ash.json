@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "create_hot_springs:block/fumarole_ash"
+      },
+      {
+        "model": "create_hot_springs:block/fumarole_ash",
+        "y": 90
+      },
+      {
+        "model": "create_hot_springs:block/fumarole_ash",
+        "y": 180
+      },
+      {
+        "model": "create_hot_springs:block/fumarole_ash",
+        "y": 270
+      },
+      {
+        "model": "create_hot_springs:block/fumarole_ash_1"
+      },
+      {
+        "model": "create_hot_springs:block/fumarole_ash_1",
+        "y": 90
+      },
+      {
+        "model": "create_hot_springs:block/fumarole_ash_1",
+        "y": 180
+      },
+      {
+        "model": "create_hot_springs:block/fumarole_ash_1",
+        "y": 270
+      }
+    ]
+  }
+}

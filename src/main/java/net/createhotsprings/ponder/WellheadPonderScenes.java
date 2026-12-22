@@ -66,8 +66,6 @@ public final class WellheadPonderScenes {
 
         scene.world().setKineticSpeed(util.select().fromTo(1, 4, 1, 1, 4, 2), 0);
         var handle = WELLHEAD.above();
-        scene.world().setBlock(handle, net.createhotsprings.registry.HSBlocks.WELL_HANDLE.get().defaultBlockState()
-            .setValue(net.createhotsprings.well.WellHandleBlock.FACING, Direction.SOUTH), false);
         scene.world().showSection(util.select().position(handle), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showControls(util.vector().centerOf(handle), Pointing.DOWN, 60).rightClick();

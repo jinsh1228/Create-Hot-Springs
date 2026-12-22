@@ -5,6 +5,8 @@ import java.util.Map;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.client.StreamFilmElement;
+import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.Constituent;
@@ -15,6 +17,8 @@ import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -98,24 +102,24 @@ public final class NaturalPoolPonderScenes {
         scene.configureBasePlate(0, 0, 7);
         scene.showBasePlate();
         scene.idle(10);
-        stain(scene);
-        scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 1, 5), Direction.DOWN);
+        var head = new BlockPos(3, 3, 3);
+        scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
         scene.idle(15);
-        for (int step = 1; step <= 6; step++) {
-            pour(scene, 1500, SULFUR.sourceKelvin());
-            scene.idle(6);
-        }
+        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(1, 0, 1, 5, 4, 5))));
+        var steam = scene.effects().simpleParticleEmitter(ChannelEffects.STEAM.get(), new Vec3(0, .03, 0));
+        scene.effects().emitParticles(util.vector().topOf(head), steam, 1, 420);
         scene.overlay().showText(130)
-            .text("Rarely, a spring under pressure wells up through a well of stone bricks, mossy and cracked with age, instead of a plain pool. Its water is the chunk's spring.")
-            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
-        var head = VENT.above();
-        scene.world().showSection(util.select().position(head), Direction.DOWN);
-        scene.idle(10);
-        scene.overlay().showText(150)
-            .text("The Artesian Well Head stands over the Spring Vent. It is only a stone head, not a wellhead: it pumps nothing, and drops itself when broken with a pickaxe. Draw the spring through a Wellhead of your own, with a Create pump or a Well Handle.")
+            .text("Rarely, a spring under pressure rises in an old well of its own. Hot water always wells up through the stone head, falls from it on every side and runs off as a rill.")
             .pointAt(util.vector().topOf(head)).placeNearTarget().attachKeyFrame();
-        scene.idle(160);
+        scene.idle(140);
+        scene.overlay().showText(110)
+            .text("The basin around it is as hot as the chunk's spring. Measure it with a thermometer before stepping in.")
+            .pointAt(util.vector().topOf(new BlockPos(3, 1, 1))).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.overlay().showText(130)
+            .text("The Artesian Well Head is only masonry: set down elsewhere it stays dry. Draw the spring through a Wellhead of your own, with a Create pump or a Well Handle.")
+            .pointAt(util.vector().topOf(head)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
         scene.markAsFinished();
     }
 }

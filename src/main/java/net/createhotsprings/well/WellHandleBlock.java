@@ -34,7 +34,7 @@ public class WellHandleBlock extends HorizontalDirectionalBlock implements net.m
     public static final MapCodec<WellHandleBlock> CODEC = simpleCodec(WellHandleBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final String KEY = CreateHotSprings.MOD_ID + ".well_handle.";
-    private static final VoxelShape SHAPE = box(3, 0, 3, 13, 16, 13);
+    private static final VoxelShape SHAPE = box(3, 0, 3, 13, 15, 13);
 
     public WellHandleBlock(Properties properties) {
         super(properties);

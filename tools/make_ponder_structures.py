@@ -186,7 +186,7 @@ def washing_place():
 
 
 def wellhead():
-    """Bedrock, a short column of pipes standing for the hundred and more of a real well, the wellhead, a pump and a tank."""
+    """Bedrock, a short column of pipes standing for the hundred and more of a real well, the wellhead with a handle on it, a pump and a tank."""
     s = Structure(5, 6, 5)
     for x in range(5):
         for z in range(5):
@@ -197,6 +197,7 @@ def wellhead():
     s.block(1, 4, 2, "create:mechanical_pump", facing="west", waterlogged="false")
     s.block(1, 4, 1, "create:cogwheel", axis="x", waterlogged="false")
     s.block(0, 4, 2, "create:fluid_tank", bottom="true", top="true", shape="window")
+    s.block(2, 5, 2, "create_hot_springs:well_handle", facing="south")
     return s
 
 
@@ -414,6 +415,9 @@ def hot_river():
                 high = 4 if z >= 5 else 3 if x >= 6 and z in (0, 3) else 2 if z == 4 else 1
                 rock = "minecraft:calcite" if z >= 4 else "minecraft:mossy_cobblestone"
                 column(x, z, high, rock if beside else "minecraft:grass_block", snow=True)
+    return s
+
+
 def kawayu():
     """A shallow river on the left with a low gravel bank on the right; hot water already rises in three places of its bed."""
     s = Structure(9, 5, 9)
@@ -433,22 +437,76 @@ def kawayu():
 
 
 def artesian_well():
-    """A natural artesian well: the pool of natural_pool in stone bricks, with the stone head of the well standing over the spring vent."""
-    s = Structure(7, 3, 7)
+    """A natural artesian well: a head on a stone foot in the middle of a round basin, water falling from it on all sides, and a rill to the south."""
+    s = Structure(7, 4, 7)
+    stream = "create_hot_springs:hot_stream"
+    around = {(1, 0): 0, (1, 1): 1, (0, 1): 2, (-1, 1): 3, (-1, 0): 4, (-1, -1): 5, (0, -1): 6, (1, -1): 7}
+    masonry = ["minecraft:mossy_stone_bricks", "minecraft:stone_bricks", "minecraft:cobblestone", "minecraft:cracked_stone_bricks", "minecraft:mossy_cobblestone"]
     for x in range(7):
         for z in range(7):
-            inside = 2 <= x <= 4 and 2 <= z <= 4
-            s.block(x, 0, z, "minecraft:stone_bricks" if inside else "minecraft:grass_block", **({} if inside else {"snowy": "false"}))
-    rim = ["minecraft:stone_bricks", "minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks"]
-    for x in range(1, 6):
-        for z in range(1, 6):
-            if 2 <= x <= 4 and 2 <= z <= 4:
-                continue
-            if (x, z) == (1, 3):
-                s.block(x, 1, z, "create_hot_springs:spring_vent", facing="east")
-                s.block(x, 2, z, "create_hot_springs:artesian_well")
+            dx, dz = x - 3, z - 3
+            far = (dx * dx + dz * dz) ** .5
+            if (dx, dz) == (0, 0):
+                s.block(x, 0, z, "minecraft:stone_bricks")
+                s.block(x, 1, z, "minecraft:mossy_cobblestone")
+                s.block(x, 2, z, "minecraft:mossy_cobblestone")
+                s.block(x, 3, z, "create_hot_springs:artesian_well", flowing="true")
+            elif far < 2.6 or dx == 0 and dz == -3:
+                s.block(x, 0, z, masonry[(x * 3 + z * 5) % 5] if far < 2.6 else "minecraft:gravel")
+                direction = around[(max(-1, min(1, dx)) if abs(dx) * 2 >= abs(dz) else 0, max(-1, min(1, dz)) if abs(dz) * 2 >= abs(dx) else 0)]
+                s.block(x, 1, z, stream, amount="8" if far < 2.6 else "7", direction=str(direction), falling="false")
+                if abs(dx) + abs(dz) == 1:
+                    for y in (2, 3):
+                        s.block(x, y, z, stream, amount="8", direction=str(direction), falling="true")
             else:
-                s.block(x, 1, z, rim[(x * 3 + z * 5) % len(rim)])
+                s.block(x, 0, z, "minecraft:dirt")
+                if far < 3.7:
+                    s.block(x, 1, z, masonry[(x * 5 + z * 3) % 5])
+                else:
+                    s.block(x, 1, z, "minecraft:grass_block", snowy="false")
+    return s
+
+
+def hell_valley():
+    """A corner of a hell valley: a lake on the mountain behind, its water falling over the edge of the valley, a pond, a geyser and fumaroles."""
+    s = Structure(9, 8, 9)
+    own = "create_hot_springs:"
+    ground = [own + "fumarole_ash", own + "fumarole_ash", own + "silica_rock", own + "fumarole_ash", own + "altered_clay"]
+    beds = [own + "silica_rock", own + "silica_rock", own + "altered_clay", own + "fumarole_ash", own + "silica_rock", own + "altered_clay"]
+
+    def water(x, y, z, direction, falling=False):
+        s.block(x, y, z, own + "hot_stream", amount="8", direction=str(direction), falling="true" if falling else "false")
+
+    for x in range(9):
+        for z in range(9):
+            if z >= 6:
+                lake = 3 <= x <= 5 and z >= 6
+                top = 6 if x in (2, 3, 4, 5, 6) else 5 if x in (1, 7) else 4
+                for y in range(top + (0 if lake else 1)):
+                    turf = not lake and y == top and top < 6
+                    s.block(x, y, z, "minecraft:grass_block" if turf else own + "rusty_rock" if (x, z % 2) in ((1, 0), (7, 0)) else beds[y % 6],
+                            **({"snowy": "false"} if turf else {}))
+                if lake:
+                    water(x, 6, z, 6)
+            elif x == 4:
+                s.block(x, 0, z, own + "silica_rock")
+                water(x, 1, z, 6)
+                if z == 5:
+                    for y in range(2, 7):
+                        water(x, y, z, 6, True)
+            else:
+                pond = 6 <= x <= 7 and 2 <= z <= 3
+                s.block(x, 0, z, own + "silica_rock" if pond else ground[(x * 3 + z * 2) % 5])
+                if pond:
+                    water(x, 1, z, 8)
+                else:
+                    s.block(x, 1, z, own + "silica_rock" if x >= 5 and 1 <= z <= 4 else ground[(x * 2 + z * 3) % 5])
+    s.block(1, 1, 3, own + "geyser", fumarole="false")
+    for x, z in ((0, 5), (2, 5), (7, 5)):
+        s.block(x, 2, z, own + "yunohana_block")
+        s.block(x, 3, z, own + "geyser", fumarole="true")
+    s.block(1, 2, 5, own + "yunohana_cluster", age="3", facing="up", waterlogged="false")
+    s.block(2, 2, 4, own + "yunohana_cluster", age="1", facing="up", waterlogged="false")
     return s
 
 
@@ -747,8 +805,8 @@ def geyser():
     s = Structure(7, 6, 7)
     for x in range(7):
         for z in range(7):
-            s.block(x, 0, z, 'minecraft:tuff' if x+z < 4 else 'minecraft:calcite')
-    s.block(2, 1, 3, 'create_hot_springs:geyser')
+            s.block(x, 0, z, 'create_hot_springs:altered_clay' if abs(x - 2) + abs(z - 3) < 2 else 'create_hot_springs:silica_rock' if (x * 2 + z) % 5 == 0 else 'create_hot_springs:fumarole_ash')
+    s.block(2, 1, 3, 'create_hot_springs:geyser', fumarole='false')
     for x in range(3,7):
         s.block(x, 1, 3, 'create_hot_springs:flume', facing='east', open_front='true', open_back='true')
     return s
@@ -793,7 +851,7 @@ def mineral_deposits():
     return s
 
 
-STORYBOARDS = {"kawayu": kawayu, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"hell_valley": hell_valley, "kawayu": kawayu, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

@@ -124,7 +124,7 @@ public class HotSpringsClient {
                 @Override
                 public int getTintColor(FluidState state, BlockAndTintGetter level, BlockPos pos) {
                     var block = level.getBlockState(pos);
-                    return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamClient.color(level, pos) : getTintColor();
+                    return block.is(HSBlocks.HOT_STREAM.get()) || block.is(HSBlocks.ARTESIAN_WELL.get()) ? HotStreamClient.color(level, pos) : getTintColor();
                 }
 
                 /** The falls of a river are drawn as strands of water with the chunk, not as blocks of fluid. */

@@ -27,17 +27,6 @@
       "width": 850
     },
     {
-      "name": "ponder-artesian-well",
-      "ponder": {
-        "id": "create_hot_springs:artesian_well",
-        "time": 300
-      },
-      "openWait": 25,
-      "wait": 20,
-      "output": "docs/images/ponder-artesian-well.png",
-      "width": 850
-    },
-    {
       "name": "ponder-herbs",
       "ponder": {
         "id": "create_hot_springs:herb_bag",

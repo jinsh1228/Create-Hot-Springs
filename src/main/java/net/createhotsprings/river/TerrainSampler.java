@@ -2,6 +2,7 @@ package net.createhotsprings.river;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.IntBinaryOperator;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -11,16 +12,19 @@ import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
 
 /**
  * The height of the undecorated terrain at many places close together. The generator's own query works out four columns of noise for every
  * answer; this keeps the columns, which neighbouring places share, and interpolates between them as the generator does. Used by one thread.
  */
-final class TerrainSampler implements IntBinaryOperator {
+public final class TerrainSampler implements IntBinaryOperator {
     private static final double CLEARLY_AIR = -0.35;
 
     private final DensityFunction density;
@@ -41,21 +45,23 @@ final class TerrainSampler implements IntBinaryOperator {
     }
 
     /** The highest block of a column, water included, for any generator. */
-    static IntBinaryOperator of(ServerLevel level) {
+    public static IntBinaryOperator of(ServerLevel level) {
         var chunks = level.getChunkSource();
         var generator = chunks.getGenerator();
         if (!(generator instanceof NoiseBasedChunkGenerator noise)) {
             return heights(level);
         }
-        var settings = noise.generatorSettings().value();
-        var cells = settings.noiseSettings().clampToHeightAccessor(level);
+        var sampler = of(noise.generatorSettings().value(), chunks.randomState(), level);
+        return sampler.isPresent() ? sampler.get() : heights(level);
+    }
+
+    /** As {@link #of(ServerLevel)}, for a noise generator that has no level yet. Nothing where the density does not take our caches. */
+    public static Optional<TerrainSampler> of(NoiseGeneratorSettings settings, RandomState state, LevelHeightAccessor accessor) {
+        var cells = settings.noiseSettings().clampToHeightAccessor(accessor);
         Map<DensityFunction, DensityFunction> shared = new HashMap<>();
-        var density = TerrainDensity.with(chunks.randomState(), function -> shared.computeIfAbsent(function, TerrainSampler::cached));
-        if (density.isEmpty()) {
-            return heights(level);
-        }
-        return new TerrainSampler(density.get(), cells.getCellWidth(), cells.getCellHeight(), cells.minY(), cells.height() / cells.getCellHeight(),
-            settings.seaLevel());
+        var density = TerrainDensity.with(state, function -> shared.computeIfAbsent(function, TerrainSampler::cached));
+        return density.map(function -> new TerrainSampler(function, cells.getCellWidth(), cells.getCellHeight(), cells.minY(), cells.height() / cells.getCellHeight(),
+            settings.seaLevel()));
     }
 
     /** The generator's own answer for every column. */

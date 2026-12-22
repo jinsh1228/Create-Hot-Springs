@@ -42,6 +42,10 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_VENT);
     public static final DeferredItem<BlockItem> SHOWER = ITEMS.registerSimpleBlockItem(HSBlocks.SHOWER);
     public static final DeferredItem<BlockItem> GEYSER = ITEMS.registerSimpleBlockItem(HSBlocks.GEYSER);
+    public static final DeferredItem<BlockItem> SILICA_ROCK = ITEMS.registerSimpleBlockItem(HSBlocks.SILICA_ROCK);
+    public static final DeferredItem<BlockItem> RUSTY_ROCK = ITEMS.registerSimpleBlockItem(HSBlocks.RUSTY_ROCK);
+    public static final DeferredItem<BlockItem> ALTERED_CLAY = ITEMS.registerSimpleBlockItem(HSBlocks.ALTERED_CLAY);
+    public static final DeferredItem<BlockItem> FUMAROLE_ASH = ITEMS.registerSimpleBlockItem(HSBlocks.FUMAROLE_ASH);
     public static final DeferredItem<BlockItem> HYDROTHERMAL_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.HYDROTHERMAL_VENT);
     public static final DeferredItem<BlockItem> YUNOHANA_BLOCK = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_BLOCK);
     public static final DeferredItem<BlockItem> YUNOHANA_CLUSTER = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_CLUSTER);

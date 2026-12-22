@@ -1,5 +1,7 @@
 package net.createhotsprings.ponder;
 
+import net.createhotsprings.client.StreamFilmElement;
+import net.createhotsprings.flow.ChannelEffects;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createhotsprings.registry.HSBlocks;
@@ -10,6 +12,7 @@ import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 public final class HydrothermalVentPonderScenes {
@@ -62,6 +65,42 @@ public final class HydrothermalVentPonderScenes {
         scene.markAsFinished();
     }
 
+    public static void valley(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("hell_valley", "Hell Valley");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.62f);
+        scene.setSceneOffsetY(-2);
+        scene.showBasePlate();
+        scene.idle(5);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 8, 4, 5).substract(util.select().fromTo(4, 1, 0, 4, 7, 5)), Direction.DOWN);
+        scene.idle(10);
+        var gas = scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, .12, 0));
+        for (var vent : new BlockPos[] { new BlockPos(0, 3, 5), new BlockPos(2, 3, 5), new BlockPos(7, 3, 5) }) {
+            scene.effects().emitParticles(util.vector().topOf(vent), gas, .5f, 560);
+        }
+        scene.overlay().showText(120)
+            .text("Hell Valleys lie only where mountains rise around a valley, and never side by side. Gas has turned the ground to Fumarole Ash, Altered Clay, Silicified Rock and Rusty Rock.")
+            .pointAt(util.vector().topOf(new BlockPos(2, 1, 1))).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.world().showSection(util.select().fromTo(0, 1, 6, 8, 7, 8), Direction.DOWN);
+        scene.idle(15);
+        scene.world().showSection(util.select().fromTo(4, 1, 0, 4, 7, 5), Direction.DOWN);
+        scene.idle(10);
+        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(3, 0, 4, 5, 7, 6))));
+        var spray = scene.effects().simpleParticleEmitter(ChannelEffects.SPRAY.get(), new Vec3(0, 0.12, -0.05));
+        scene.effects().emitParticles(new Vec3(4.5, 1.95, 4.9), spray, 3, 400);
+        scene.overlay().showText(120)
+            .text("At least one hot spring lake lies above every valley, higher than its edge. Its water falls over the edge and runs along the floor as a hot river.")
+            .pointAt(util.vector().blockSurface(new BlockPos(4, 5, 5), Direction.NORTH)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showText(120)
+            .text("The ponds are natural baths, but their water is close to boiling. Fumaroles hiss without pause, and geysers erupt from time to time.")
+            .pointAt(util.vector().topOf(new BlockPos(6, 1, 2))).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.markAsFinished();
+    }
+
     public static void geyser(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("geyser", "Geysers in Hell Valley");
@@ -70,7 +109,7 @@ public final class HydrothermalVentPonderScenes {
         scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 2, 6), Direction.DOWN);
         scene.idle(10);
         var outlet = util.vector().topOf(new BlockPos(2, 1, 3));
-        var spray = scene.effects().simpleParticleEmitter(ParticleTypes.SPLASH, new Vec3(0, .15, 0));
+        var spray = scene.effects().simpleParticleEmitter(ChannelEffects.SPRAY.get(), new Vec3(0, .15, 0));
         scene.effects().emitParticles(outlet, spray, 3, 90);
         scene.overlay().showText(90)
             .text("In Hell Valley, bubbling and a low rumble warn of a coming eruption.")

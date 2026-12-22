@@ -13,19 +13,30 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ModelEvent;
 
 /** Draws the lever of a well handle apart from its body, swinging down and back up about its pivot after every stroke. */
 public class WellHandleRenderer implements BlockEntityRenderer<WellHandleBlockEntity> {
     private static final ModelResourceLocation LEVER = ModelResourceLocation.standalone(CreateHotSprings.id("block/well_handle_lever"));
     /** How far the grip dips, in degrees. */
-    private static final float DIP = 28;
+    private static final float DIP = 24;
+
+    /** Where the pin of the lever sits in a model that faces north, from the middle of the block. */
+    private static final float PIVOT_Y = 18 / 16f;
+    private static final float PIVOT_Z = -5.5f / 16;
 
     public WellHandleRenderer(BlockEntityRendererProvider.Context context) {
     }
 
     public static void register(ModelEvent.RegisterAdditional event) {
         event.register(LEVER);
+    }
+
+    /** The lever reaches out of the block. */
+    @Override
+    public AABB getRenderBoundingBox(WellHandleBlockEntity handle) {
+        return new AABB(handle.getBlockPos()).inflate(1);
     }
 
     @Override
@@ -40,10 +51,10 @@ public class WellHandleRenderer implements BlockEntityRenderer<WellHandleBlockEn
         var model = Minecraft.getInstance().getModelManager().getModel(LEVER);
         pose.pushPose();
         pose.translate(.5, 0, .5);
-        pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
-        pose.translate(0, 14 / 16f, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+        pose.translate(0, PIVOT_Y, PIVOT_Z);
         pose.mulPose(Axis.XP.rotationDegrees(angle));
-        pose.translate(-.5, -14 / 16f, -.5);
+        pose.translate(-.5, -PIVOT_Y, -.5 - PIVOT_Z);
         Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(RenderType.cutout()),
             handle.getBlockState(), model, 1, 1, 1, light, overlay);
         pose.popPose();

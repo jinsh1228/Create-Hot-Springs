@@ -45,13 +45,10 @@ public final class HellValleyBiomeGameTests {
             "Hell Valley is advertised to the locate command and the feature sorter");
         h.assertTrue(!nether.possibleBiomes().contains(biome), "Unmodified Nether sources do not advertise Hell Valley");
 
-        var candidate = Climate.target(0.2F, 0.0F, 0.35F, -0.1F, 0.0F, 0.3F);
-        h.assertTrue(source.getNoiseBiome(candidate).is(HellValleyBiomes.KEY)
-            && direct.getNoiseBiome(candidate).is(HellValleyBiomes.KEY), "An inland geothermal climate selects the new biome");
-        h.assertTrue(!source.getNoiseBiome(Climate.target(0.2F, 0.0F, -0.8F, -0.1F, 0.0F, 0.3F)).is(HellValleyBiomes.KEY),
-            "Ocean climate is excluded");
-        h.assertTrue(!source.getNoiseBiome(Climate.target(0.2F, 0.0F, 0.35F, -0.1F, 0.9F, 0.3F)).is(HellValleyBiomes.KEY),
-            "Deep biome selection is preserved");
+        for (float weirdness = -1; weirdness <= 1; weirdness += .1F) {
+            h.assertTrue(!source.getNoiseBiome(Climate.target(0.2F, 0.0F, 0.35F, -0.1F, 0.0F, weirdness)).is(HellValleyBiomes.KEY),
+                "No climate alone makes a hell valley");
+        }
 
         var settings = registries.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         var generator = new NoiseBasedChunkGenerator(source, settings);
@@ -78,6 +75,9 @@ public final class HellValleyBiomeGameTests {
             }
         }
         h.assertTrue(found != null, "Seed " + SEED + " has a contiguous surface Hell Valley patch within 4096 blocks");
+        int deep = QuartPos.fromBlock(-40);
+        h.assertTrue(!source.getNoiseBiome(QuartPos.fromBlock(found.getX()), deep, QuartPos.fromBlock(found.getZ()), sampler).is(HellValleyBiomes.KEY),
+            "The biomes deep below a valley stay");
         var located = source.findClosestBiome3d(found, 64, 32, 16, holder -> holder.is(HellValleyBiomes.KEY),
             sampler, h.getLevel());
         h.assertTrue(located != null && located.getSecond().is(HellValleyBiomes.KEY), "The real biome locate algorithm finds Hell Valley");

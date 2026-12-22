@@ -6,7 +6,9 @@ import java.util.Set;
 
 import net.createhotsprings.worldgen.HellValleyBiomeSource;
 import net.createhotsprings.worldgen.HellValleyBiomes;
+import net.createhotsprings.worldgen.MountainValleys;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
@@ -25,6 +27,9 @@ public abstract class MultiNoiseBiomeSourceMixin implements HellValleyBiomeSourc
     @Unique
     private Set<Holder<Biome>> chs$biomes;
 
+    @Unique
+    private volatile MountainValleys chs$valleys;
+
     @Override
     public void chs$installHellValley(Holder<Biome> biome) {
         var possible = new LinkedHashSet<>(((BiomeSource) (Object) this).possibleBiomes());
@@ -38,10 +43,35 @@ public abstract class MultiNoiseBiomeSourceMixin implements HellValleyBiomeSourc
         return chs$biomes;
     }
 
-    @Inject(method = "getNoiseBiome(Lnet/minecraft/world/level/biome/Climate$TargetPoint;)Lnet/minecraft/core/Holder;",
+    /** Every sampler of a world reads the same noise, so the first one to ask will do. */
+    @Override
+    public MountainValleys chs$valleys(Climate.Sampler sampler) {
+        if (chs$hellValley == null) {
+            return null;
+        }
+        var valleys = chs$valleys;
+        if (valleys != null) {
+            return valleys;
+        }
+        // The threads that generate the first chunks all ask at once, and what one of them works out should serve the others.
+        synchronized (this) {
+            if (chs$valleys == null) {
+                chs$valleys = new MountainValleys(sampler.depth(), HellValleyBiomes.LOWEST);
+            }
+            return chs$valleys;
+        }
+    }
+
+    @Inject(method = "getNoiseBiome(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;",
         at = @At("RETURN"), cancellable = true)
-    private void chs$selectHellValley(Climate.TargetPoint climate, CallbackInfoReturnable<Holder<Biome>> callback) {
-        if (chs$hellValley != null && HellValleyBiomes.matches(climate, callback.getReturnValue())) {
+    private void chs$selectHellValley(int x, int y, int z, Climate.Sampler sampler, CallbackInfoReturnable<Holder<Biome>> callback) {
+        // The search for strongholds asks for the biomes at the height 0 all over the world, where there is no need to look for valleys.
+        if (QuartPos.toBlock(y) < HellValleyBiomes.DEEPEST) {
+            return;
+        }
+        var valleys = chs$valleys(sampler);
+        if (valleys != null && valleys.contains(QuartPos.toBlock(x), QuartPos.toBlock(z))
+            && HellValleyBiomes.replaces(sampler.sample(x, y, z), callback.getReturnValue())) {
             callback.setReturnValue(chs$hellValley);
         }
     }

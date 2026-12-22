@@ -248,56 +248,138 @@ def effect_overheated():
     ], EFFECT)
 
 
-def wellhead_side():
-    image = plate(COPPER)
-    # A steel band where the body meets the outlets.
-    for x in range(16):
-        for y, shade in ((5, "l"), (6, "m"), (9, "m"), (10, "d")):
-            image.putpixel((x, y), STEEL[shade] + (255,))
+IRON = {"k": (38, 41, 46), "d": (56, 60, 66), "m": (74, 79, 86), "l": (94, 100, 107), "h": (122, 128, 134)}
+PUMP = {"k": (24, 50, 40), "d": (34, 70, 55), "m": (45, 90, 71), "l": (61, 110, 88), "h": (92, 140, 116)}
+BRONZE = {"k": (98, 60, 42), "d": (134, 80, 55), "m": (166, 102, 70), "l": (190, 124, 86), "h": (212, 152, 112)}
+
+
+def cylinder(shades, seed, worn=0.0, rings=()):
+    """The side of a round body eight pixels wide in the middle of the tile: bright a little left of the middle, dark to the sides."""
+    order = "kdmlh"
+    across = [0, 0, 1, 1, 1, 2, 3, 4, 3, 2, 2, 1, 1, 0, 0, 0]
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            tone = across[x]
+            n = (x * 53 + y * 97 + (x ^ y * 5) * 29 + seed * 41) % 37
+            tone += 1 if n == 0 else -1 if n in (9, 23) else 0
+            if y in rings:
+                tone += 1
+            elif y - 1 in rings:
+                tone -= 1
+            image.putpixel((x, y), shades[order[max(0, min(4, tone))]] + (255,))
+            if worn and (x * 31 + y * 17 + (x * y) % 11 * 7 + seed) % 41 < worn * 41:
+                image.putpixel((x, y), BRONZE["d"] + (255,))
+    return image
+
+
+def cast(shades, seed, speck=5):
+    """A cast surface: calm, with a light upper edge and a few soft marks."""
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = (x * 43 + y * 71 + (x * y + seed) % 13 * 11) % 47
+            image.putpixel((x, y), shades["l" if n < speck - 2 else "d" if n > 47 - speck else "m"] + (255,))
+    return image
+
+
+def wellhead_casing():
+    """The copper casing, with the green of old copper in the seams above and below the ports."""
+    image = cylinder(BRONZE, 3, rings=(4, 13))
+    for x, y in ((5, 5), (6, 5), (9, 5), (10, 5), (4, 6), (11, 6), (5, 14), (7, 14), (8, 14), (10, 14), (4, 12), (11, 13)):
+        image.putpixel((x, y), (96, 134, 112, 255))
     return image
 
 
 def wellhead_flange():
-    image = plate(STEEL, rivets=False, seam=False)
-    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12), (7, 2), (2, 7), (13, 8), (8, 13)):
-        image.putpixel((x, y), STEEL["k"] + (255,))
-        image.putpixel((x + 1, y), STEEL["h"] + (255,))
-    return image
+    return cast(IRON, 2)
 
 
-def wellhead_top():
-    image = plate(STEEL, rivets=False, seam=False)
-    wheel = [
-        "................",
-        "................",
-        ".....rrrrrr.....",
-        "....rRRRRRRr....",
-        "...rR..rr..Rr...",
-        "..rR...rr...Rr..",
-        "..rR...rr...Rr..",
-        "..rRrrrRRrrrRr..",
-        "..rRrrrRRrrrRr..",
-        "..rR...rr...Rr..",
-        "..rR...rr...Rr..",
-        "...rR..rr..Rr...",
-        "....rRRRRRRr....",
-        ".....rrrrrr.....",
-        "................",
-        "................",
-    ]
-    overlay = draw(wheel, OTHER)
-    image.alpha_composite(overlay)
-    return image
+def wellhead_bolt():
+    return cast(BRASS, 1, 3)
 
 
 def wellhead_outlet():
-    """The face a pipe meets: a 6x6 opening at uv 5..11 in a copper plate."""
-    full = plate(COPPER, rivets=False, seam=False)
-    for y in range(5, 11):
-        for x in range(5, 11):
-            edge = x in (5, 10) or y in (5, 10)
-            full.putpixel((x, y), (COPPER["l"] if edge and (x == 5 or y == 5) else COPPER["d"] if edge else OTHER["x"]) + (255,))
-    return full
+    """The face of a port, uv 4..12: an iron flange with four bolts round a dark opening."""
+    image = cast(IRON, 5)
+    for y in range(4, 12):
+        for x in range(4, 12):
+            distance = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5
+            if distance < 2.3:
+                image.putpixel((x, y), OTHER["x"] + (255,))
+            elif distance < 3.3:
+                image.putpixel((x, y), BRONZE["l" if x + y < 15 else "d"] + (255,))
+            elif x in (4, 11) and y in (4, 11):
+                image.putpixel((x, y), BRASS["l"] + (255,))
+            elif x == 4 or y == 4:
+                image.putpixel((x, y), IRON["l"] + (255,))
+            elif x == 11 or y == 11:
+                image.putpixel((x, y), IRON["d"] + (255,))
+    return image
+
+
+def well_handle_body():
+    """Green enamel on cast iron."""
+    return cylinder(PUMP, 7, worn=.03, rings=(5,))
+
+
+def well_handle_rim():
+    image = cast(PUMP, 4)
+    for i in range(16):
+        image.putpixel((i, 1), PUMP["l"] + (255,))
+        image.putpixel((i, 3), PUMP["d"] + (255,))
+    return image
+
+
+def well_handle_iron():
+    return cast(IRON, 9, 7)
+
+
+def well_handle_inside():
+    """Looking into the pump: water in the dark."""
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            image.putpixel((x, y), ((26, 44, 48) if (x * 5 + y * 9) % 14 else (52, 82, 88)) + (255,))
+    return image
+
+
+def valley_ground(seed, tones, cracks=0, grain=.5):
+    """Weathered ground that joins without a seam: broad soft patches in close tones, a little grain, and hair cracks in rock."""
+    import random
+    rng = random.Random(seed)
+    grids = [(size, [[rng.random() for _ in range(size)] for _ in range(size)]) for size in (4, 8)]
+
+    def field(grid, size, x, y):
+        u, v = x / 16 * size, y / 16 * size
+        i, k = int(u), int(v)
+        fu, fv = u - i, v - k
+        a, b = grid[k % size][i % size], grid[k % size][(i + 1) % size]
+        c, d = grid[(k + 1) % size][i % size], grid[(k + 1) % size][(i + 1) % size]
+        return (a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv
+
+    image = Image.new("RGBA", (16, 16))
+    values = [[.6 * field(grids[0][1], 4, x, y) + .4 * field(grids[1][1], 8, x, y) + grain * (rng.random() - .5) * .4 for x in range(16)] for y in range(16)]
+    order = sorted(value for row in values for value in row)
+    for y in range(16):
+        for x in range(16):
+            rank = order.index(values[y][x]) / len(order)
+            shade = 0 if rank < .1 else 1 if rank < .42 else 2 if rank < .82 else 3
+            image.putpixel((x, y), tones[shade] + (255,))
+    for _ in range(cracks):
+        x, y = rng.randrange(16), rng.randrange(16)
+        for _ in range(rng.randrange(4, 8)):
+            image.putpixel((x % 16, y % 16), tones[0] + (255,))
+            image.putpixel((x % 16, (y + 1) % 16), tones[3] + (255,))
+            x += 1
+            y += rng.choice((-1, 0, 0, 1))
+    return image
+
+
+SILICA_ROCK = [(186, 180, 166), (201, 196, 183), (210, 205, 193), (222, 218, 207)]
+RUSTY_ROCK = [(132, 88, 62), (150, 104, 74), (163, 117, 85), (180, 138, 105)]
+ALTERED_CLAY = [(178, 156, 116), (190, 169, 129), (199, 180, 142), (210, 194, 160)]
+FUMAROLE_ASH = [(160, 156, 147), (171, 167, 158), (179, 175, 166), (190, 187, 178)]
 
 
 def geothermal_meter():
@@ -1026,15 +1108,27 @@ def vibra(part):
 
 
 TEXTURES = {
+    "block/silica_rock": ("valley_ground", lambda: valley_ground(11, SILICA_ROCK, 2)),
+    "block/silica_rock_1": ("valley_ground", lambda: valley_ground(12, SILICA_ROCK, 1)),
+    "block/rusty_rock": ("valley_ground", lambda: valley_ground(21, RUSTY_ROCK, 2)),
+    "block/rusty_rock_1": ("valley_ground", lambda: valley_ground(22, RUSTY_ROCK, 1)),
+    "block/altered_clay": ("valley_ground", lambda: valley_ground(31, ALTERED_CLAY)),
+    "block/altered_clay_1": ("valley_ground", lambda: valley_ground(32, ALTERED_CLAY)),
+    "block/fumarole_ash": ("valley_ground", lambda: valley_ground(41, FUMAROLE_ASH, 0, .8)),
+    "block/fumarole_ash_1": ("valley_ground", lambda: valley_ground(42, FUMAROLE_ASH, 0, .8)),
     "block/vibra": ("vibra", lambda: vibra("on")),
     "block/vibra_off": ("vibra", lambda: vibra("off")),
     "block/vibra_side": ("vibra", lambda: vibra("side")),
     **{f"block/hot_spring_gravel_{i}": ("hot_spring_gravel", lambda i=i: hot_spring_gravel(i)) for i in range(6)},
     "block/hydrothermal_vent": ("hydrothermal_vent", lambda: hydrothermal_vent(False)),
     "block/hydrothermal_vent_top": ("hydrothermal_vent", lambda: hydrothermal_vent(True)),
-    "block/wellhead_side": ("wellhead", wellhead_side),
+    "block/wellhead_casing": ("wellhead", wellhead_casing),
+    "block/wellhead_bolt": ("wellhead", wellhead_bolt),
     "block/wellhead_flange": ("wellhead", wellhead_flange),
-    "block/wellhead_top": ("wellhead", wellhead_top),
+    "block/well_handle_body": ("well_handle", well_handle_body),
+    "block/well_handle_rim": ("well_handle", well_handle_rim),
+    "block/well_handle_iron": ("well_handle", well_handle_iron),
+    "block/well_handle_inside": ("well_handle", well_handle_inside),
     "block/wellhead_outlet": ("wellhead", wellhead_outlet),
     "item/thermometer": ("thermometer", thermometer),
     "item/spring_analyzer": ("spring_analyzer", spring_analyzer),

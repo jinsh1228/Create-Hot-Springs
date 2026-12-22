@@ -23,8 +23,6 @@ public final class HSFeatures {
     public static final Supplier<HydrothermalVentFeature> HYDROTHERMAL_VENT = FEATURES.register("hydrothermal_vent",
         HydrothermalVentFeature::new);
 
-    public static final Supplier<net.createhotsprings.worldgen.HellValleyFeature> HELL_VALLEY = FEATURES.register("hell_valley",
-        net.createhotsprings.worldgen.HellValleyFeature::new);
 
     public static final Supplier<net.createhotsprings.worldgen.CaveSpringFeature> CAVE_SPRING = FEATURES.register("cave_spring",
         net.createhotsprings.worldgen.CaveSpringFeature::new);

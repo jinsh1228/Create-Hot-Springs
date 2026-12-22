@@ -2,6 +2,7 @@ package net.createhotsprings.worldgen;
 
 import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.spring.SpringGenerator;
+import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSources;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -27,9 +28,10 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         var alpine = AlpinePool.covering(level.getLevel(), chunk);
         // Excavate before vegetation so trees cannot grow across the future shoreline.
         if (alpineStage) {
+            boolean valley = HellValleys.generate(level, chunk);
             boolean lake = alpine.isPresent() && AlpinePool.placeChunk(level, chunk, alpine.get());
             // The outlet of a lake is cut through its finished shore.
-            return HotRivers.generate(level, chunk) || lake;
+            return HotRivers.generate(level, chunk) || lake || valley;
         }
         HotRivers.thaw(level, chunk, HotRivers.plan(level.getLevel(), chunk));
         if (HotRivers.rises(level.getLevel(), chunk)) {
@@ -45,20 +47,17 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         var source = SpringSources.generated(level.getLevel(), chunk);
-        if (source.isEmpty()) {
+        // The ponds of a hell valley are part of its plan.
+        if (source.isEmpty() || source.get().region() == SpringRegion.HELL_VALLEY) {
             return false;
         }
         long seed = level.getLevel().getSeed();
-        // A rare artesian spring flows out of a stone well of its own, where no natural pool wells up.
+        // A rare artesian spring rises in an old well and runs over its brim, where no natural pool wells up.
         if (!source.get().exposed()) {
             if (!source.get().artesian() || !SpringGenerator.artesianWell(seed, chunk)) {
                 return false;
             }
-            boolean well = SpringPool.place(level, chunk, source.get().region(), context.random(), SpringPool.artesianWell());
-            if (well && YunohanaDeposits.sulfurSpring(source.get().data())) {
-                YunohanaDeposits.scatter(level, chunk, context.random());
-            }
-            return well;
+            return ArtesianWell.place(level, chunk, source.get(), context.random()).isPresent();
         }
         boolean placed;
         if (MountainPool.mountain(source.get().region())) {

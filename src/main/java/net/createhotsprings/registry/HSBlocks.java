@@ -41,6 +41,19 @@ public final class HSBlocks {
         () -> new net.createhotsprings.block.ShowerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
             .sound(SoundType.COPPER).strength(1.5f).noOcclusion().noCollission()));
 
+    /** The ground of a hell valley: bleached rock, the clay it decays to, rock stained by iron and the grey ground of the floor. */
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> SILICA_ROCK = valleyRock("silica_rock", MapColor.TERRACOTTA_WHITE, 1.5f, SoundType.CALCITE, true);
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> RUSTY_ROCK = valleyRock("rusty_rock", MapColor.TERRACOTTA_ORANGE, 1.5f, SoundType.CALCITE, true);
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> ALTERED_CLAY = valleyRock("altered_clay", MapColor.SAND, .7f, SoundType.PACKED_MUD, false);
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> FUMAROLE_ASH = valleyRock("fumarole_ash", MapColor.TERRACOTTA_LIGHT_GRAY, .7f, SoundType.TUFF, false);
+
+    private static DeferredBlock<net.minecraft.world.level.block.Block> valleyRock(String name, MapColor color, float strength, SoundType sound, boolean pickaxe) {
+        return BLOCKS.register(name, () -> {
+            var properties = BlockBehaviour.Properties.of().mapColor(color).strength(strength, pickaxe ? 6 : strength).sound(sound);
+            return new net.minecraft.world.level.block.Block(pickaxe ? properties.requiresCorrectToolForDrops() : properties);
+        });
+    }
+
     public static final DeferredBlock<net.createhotsprings.worldgen.GeyserBlock> GEYSER = BLOCKS.register("geyser",
         () -> new net.createhotsprings.worldgen.GeyserBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
             .strength(3, 6).sound(SoundType.BASALT).requiresCorrectToolForDrops()));
@@ -52,8 +65,8 @@ public final class HSBlocks {
     public static final DeferredBlock<WellheadBlock> WELLHEAD = BLOCKS.register("wellhead", () -> new WellheadBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));
 
-    /** The stone head of a natural artesian well; the world generator stands it over the spring's vent. */
-    public static final DeferredBlock<net.minecraft.world.level.block.Block> ARTESIAN_WELL = BLOCKS.register("artesian_well", () -> new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of()
+    /** The stone head of a natural artesian well, which the water runs over without end. */
+    public static final DeferredBlock<net.createhotsprings.well.ArtesianWellBlock> ARTESIAN_WELL = BLOCKS.register("artesian_well", () -> new net.createhotsprings.well.ArtesianWellBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.STONE).strength(3.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion()));
 
     public static final DeferredBlock<net.createhotsprings.well.WellHandleBlock> WELL_HANDLE = BLOCKS.register("well_handle",

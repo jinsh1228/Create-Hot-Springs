@@ -94,7 +94,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(CreateHotSprings.id("spring_vent"), CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"),
             CreateHotSprings.id("hot_spring_sample"))
             .addStoryBoard("hot_river", HotRiverPonderScenes::river);
-        helper.forComponents(CreateHotSprings.id("artesian_well"), CreateHotSprings.id("spring_vent"))
+        helper.forComponents(CreateHotSprings.id("artesian_well"))
             .addStoryBoard("artesian_well", NaturalPoolPonderScenes::artesian);
         helper.forComponents(CreateHotSprings.id("sulfur_crystal"), CreateHotSprings.id("dripping_sinter"), CreateHotSprings.id("steam_vent"),
                 CreateHotSprings.id("spring_vent"))
@@ -105,6 +105,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::herbs);
         helper.forComponents(CreateHotSprings.id("shower"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("mud_bath", ExtrasPonderScenes::mudBath);
+        helper.forComponents(CreateHotSprings.id("geyser"), CreateHotSprings.id("silica_rock"), CreateHotSprings.id("rusty_rock"),
+                CreateHotSprings.id("altered_clay"), CreateHotSprings.id("fumarole_ash"))
+            .addStoryBoard("hell_valley", HydrothermalVentPonderScenes::valley);
         helper.forComponents(CreateHotSprings.id("geyser"))
             .addStoryBoard("geyser", HydrothermalVentPonderScenes::geyser);
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))

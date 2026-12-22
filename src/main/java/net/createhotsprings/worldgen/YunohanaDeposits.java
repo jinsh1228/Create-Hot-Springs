@@ -125,7 +125,7 @@ public final class YunohanaDeposits {
         }
     }
 
-    private static void cluster(LevelAccessor level, BlockPos pos, Direction face, RandomSource random) {
+    static void cluster(LevelAccessor level, BlockPos pos, Direction face, RandomSource random) {
         if (!level.getBlockState(pos).isAir()) {
             return;
         }

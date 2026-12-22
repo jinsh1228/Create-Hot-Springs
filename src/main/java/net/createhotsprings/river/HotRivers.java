@@ -11,6 +11,9 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleBiFunction;
+
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathSpoutBlock;
@@ -21,8 +24,10 @@ import net.createhotsprings.river.HotRiverPlan.Column;
 import net.createhotsprings.river.HotRiverPlan.Head;
 import net.createhotsprings.river.HotRiverPlan.Kind;
 import net.createhotsprings.spring.SpringGenerator;
+import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.worldgen.AlpinePool;
+import net.createhotsprings.worldgen.HellValleys;
 import net.createhotsprings.worldgen.MountainPool;
 import net.createhotsprings.worldgen.SpringColumn;
 import net.createhotsprings.worldgen.SpringPool;
@@ -55,16 +60,79 @@ public final class HotRivers {
     /** One exposed mountain spring in this many becomes the head of a river. */
     private static final int HEAD_CHANCE = 4;
     private static final int MOST_SPRINGS = 4;
+    private static final int MOST_VALLEY_SPRINGS = 4;
+    private static final long VALLEY_SALT = 0x5D1C_77A3_9E21L;
     private static final double LEAST_HEAD_KELVIN = 318.15;
     private static final int CACHED = 48;
     private static final Map<ServerLevel, Map<Key, HotRiverPlan>> CACHE = new WeakHashMap<>();
+
+    private static final Map<ServerLevel, Map<Key, Valley>> VALLEYS = new WeakHashMap<>();
+    /** Ordinary rivers keep this far from the square of a hell valley's waters, so that their banks stay outside. */
+    private static final int CLEAR = 24;
+
+    /** The waters of a hell valley: the lakes above it and all the rivers of its square. */
+    public record Valley(HotRiverPlan plan, List<AlpinePool.Site> lakes) { }
 
     private record Key(int x, int z, SpringGenerator.Settings settings) { }
 
     private HotRivers() { }
 
     public static HotRiverPlan plan(ServerLevel level, ChunkPos chunk) {
+        var valley = valley(level, chunk);
+        if (valley.isPresent()) {
+            return valley.get().plan();
+        }
         return region(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+    }
+
+    /** The waters of the hell valley in whose square a chunk lies. They take the place of the ordinary rivers and lakes there. */
+    public static Optional<Valley> valley(ServerLevel level, ChunkPos chunk) {
+        return HellValleys.middle(level, chunk.getMinBlockX(), chunk.getMinBlockZ(), ValleyWaters.HALF).map(middle -> {
+            Map<Key, Valley> valleys;
+            synchronized (VALLEYS) {
+                valleys = VALLEYS.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
+            }
+            if (valleys.size() >= CACHED) {
+                valleys.clear();
+            }
+            return valleys.computeIfAbsent(new Key(middle.getX(), middle.getZ(), HSConfig.settings()), key -> survey(level, middle));
+        });
+    }
+
+    /** The spring of a lake above a hell valley, when its vent stands here. */
+    public static Optional<SpringSource> lakeSource(ServerLevel level, BlockPos vent) {
+        var chunk = new ChunkPos(vent);
+        return valley(level, chunk).filter(valley -> valley.lakes().stream().anyMatch(lake -> lake.vent().equals(vent)))
+            .map(valley -> SpringGenerator.valleySource(level.getSeed(), level.dimension(), chunk));
+    }
+
+    private static Valley survey(ServerLevel level, BlockPos middle) {
+        var carved = HellValleys.carved(level, TerrainSampler.of(level));
+        // Many places for a lake are tried over the same ground.
+        var known = new Long2IntOpenHashMap();
+        IntBinaryOperator terrain = (x, z) -> known.computeIfAbsent(ChunkPos.asLong(x, z), key -> carved.applyAsInt(x, z));
+        long seed = level.getSeed();
+        int sea = level.getSeaLevel();
+        var inside = HellValleys.ground(level);
+        var lakes = ValleyWaters.lakes(seed, middle, sea, terrain, inside);
+        int minX = middle.getX() - ValleyWaters.HALF;
+        int minZ = middle.getZ() - ValleyWaters.HALF;
+        var heads = new ArrayList<Head>();
+        if (HSConfig.hotRivers()) {
+            for (var lake : lakes) {
+                heads.add(ValleyWaters.head(seed, lake));
+            }
+            heads.addAll(valleySprings(level, minX >> 4, minZ >> 4, terrain));
+        }
+        return new Valley(HotRiverPlan.survey(seed, minX, minZ, ValleyWaters.SIZE, terrain, sea, air(level, terrain), lakes, heads,
+            inside::closed, inside::floor), lakes);
+    }
+
+    /** The temperature running water cools to at a place. */
+    private static ToDoubleBiFunction<Integer, Integer> air(ServerLevel level, IntBinaryOperator terrain) {
+        var chunks = level.getChunkSource();
+        return (x, z) -> BathHygiene.ambientKelvin(chunks.getGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x),
+            QuartPos.fromBlock(terrain.applyAsInt(x, z)), QuartPos.fromBlock(z), chunks.randomState().sampler()).value().getBaseTemperature());
     }
 
     /** The rivers of a square of the overworld, worked out once and without loading a chunk. */
@@ -80,8 +148,6 @@ public final class HotRivers {
     }
 
     private static HotRiverPlan survey(ServerLevel level, int regionX, int regionZ) {
-        var chunks = level.getChunkSource();
-        var generator = chunks.getGenerator();
         var terrain = TerrainSampler.of(level);
         var lakes = new ArrayList<AlpinePool.Site>();
         var heads = new ArrayList<Head>();
@@ -99,11 +165,9 @@ public final class HotRivers {
             heads.addAll(springs(level, regionX, regionZ, terrain, lakes));
         }
         int size = REGION_CHUNKS * 16;
-        return HotRiverPlan.survey(level.getSeed(), regionX * size, regionZ * size, size, terrain, generator.getSeaLevel(), (x, z) -> {
-            var biome = generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(terrain.applyAsInt(x, z)),
-                QuartPos.fromBlock(z), chunks.randomState().sampler());
-            return BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
-        }, lakes, heads);
+        int half = ValleyWaters.HALF + CLEAR;
+        return HotRiverPlan.survey(level.getSeed(), regionX * size, regionZ * size, size, terrain, level.getSeaLevel(), air(level, terrain), lakes,
+            heads, (x, z) -> HellValleys.middle(level, x, z, half).isPresent(), (x, z) -> true);
     }
 
     private static List<Head> springs(ServerLevel level, int regionX, int regionZ, IntBinaryOperator terrain, List<AlpinePool.Site> lakes) {
@@ -113,7 +177,8 @@ public final class HotRivers {
             for (int dz = 2; dz < REGION_CHUNKS - 2 && found.size() < MOST_SPRINGS; dz++) {
                 var chunk = new ChunkPos(regionX * REGION_CHUNKS + dx, regionZ * REGION_CHUNKS + dz);
                 if (!candidate(seed, chunk) || !SpringGenerator.possibleExposedMountain(seed, chunk, HSConfig.settings())
-                    || lakes.stream().anyMatch(lake -> lake.intersects(chunk))) {
+                    || lakes.stream().anyMatch(lake -> lake.intersects(chunk))
+                    || HellValleys.middle(level, chunk.getMinBlockX(), chunk.getMinBlockZ(), ValleyWaters.HALF + CLEAR).isPresent()) {
                     continue;
                 }
                 var source = SpringSources.generated(level, chunk);
@@ -144,6 +209,47 @@ public final class HotRivers {
         return found;
     }
 
+    /** Springs at the feet of the walls of a hell valley. Their water gathers in the lowest part of it or joins the river from a lake. */
+    private static List<Head> valleySprings(ServerLevel level, int fromX, int fromZ, IntBinaryOperator terrain) {
+        var found = new ArrayList<Head>();
+        long seed = level.getSeed();
+        for (int dx = 2; dx < ValleyWaters.SIZE / 16 - 2; dx++) {
+            for (int dz = 2; dz < ValleyWaters.SIZE / 16 - 2; dz++) {
+                var chunk = new ChunkPos(fromX + dx, fromZ + dz);
+                int x = chunk.getMinBlockX() + 8;
+                int z = chunk.getMinBlockZ() + 8;
+                if (!candidate(seed ^ VALLEY_SALT, chunk)) {
+                    continue;
+                }
+                var valley = HellValleys.at(level, x, z);
+                if (valley.isEmpty() || valley.get().depthInside(x, z) < 22) {
+                    continue;
+                }
+                int middle = terrain.applyAsInt(x, z);
+                int low = middle;
+                int high = middle;
+                boolean free = true;
+                for (int ox = -4; ox <= 4; ox += 4) {
+                    for (int oz = -4; oz <= 4; oz += 4) {
+                        int height = terrain.applyAsInt(x + ox, z + oz);
+                        low = Math.min(low, height);
+                        high = Math.max(high, height);
+                        var column = valley.get().column(x + ox, z + oz, middle);
+                        free &= column == null || column.shore() > 4;
+                    }
+                }
+                if (!free || high - low > 5) {
+                    continue;
+                }
+                var source = SpringGenerator.valleySource(seed, level.dimension(), chunk);
+                found.add(new Head(new BlockPos(x, Math.min(middle, (low + high) / 2), z), Optional.empty(), source.data(),
+                    source.data().sourceKelvin(), source.yield(), source.region(), true));
+            }
+        }
+        found.sort(Comparator.comparingInt((Head head) -> -head.centre().getY()).thenComparingLong(head -> head.centre().asLong()));
+        return found.size() > MOST_VALLEY_SPRINGS ? found.subList(0, MOST_VALLEY_SPRINGS) : found;
+    }
+
     private static boolean candidate(long seed, ChunkPos chunk) {
         return new XoroshiroRandomSource(seed ^ chunk.toLong() ^ 0x4F1BBCDCBFA53E0BL).nextInt(HEAD_CHANCE) == 0;
     }
@@ -169,7 +275,7 @@ public final class HotRivers {
     }
 
     /** The pieces of structures standing in the chunk. Their starts are known before anything is built. */
-    private static List<BoundingBox> buildings(WorldGenLevel level, ChunkPos chunk) {
+    public static List<BoundingBox> buildings(WorldGenLevel level, ChunkPos chunk) {
         var boxes = new ArrayList<BoundingBox>();
         if (!(level instanceof net.minecraft.server.level.WorldGenRegion region)) {
             return boxes;

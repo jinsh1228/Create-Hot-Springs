@@ -29,15 +29,21 @@
     {
       "name": "well-handle",
       "camera": [
-        3.2,
-        -57.6,
-        5.2,
-        160,
-        28
+        -0.6,
+        -57.9,
+        4.4,
+        -128,
+        20
       ],
       "wait": 3,
       "output": "docs/images/well-handle.png",
-      "width": 960
+      "width": 960,
+      "crop": [
+        420,
+        240,
+        600,
+        450
+      ]
     }
   ]
 }

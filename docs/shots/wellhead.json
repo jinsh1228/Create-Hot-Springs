@@ -70,19 +70,19 @@
     {
       "name": "wellhead-overview",
       "camera": [
-        6.2,
-        -58.2,
-        6.8,
-        140,
-        25
+        5.2,
+        -58.4,
+        5.4,
+        143,
+        24
       ],
       "wait": 80,
       "output": "docs/images/wellhead-overview.png",
       "crop": [
-        240,
+        200,
         60,
-        800,
-        600
+        880,
+        660
       ],
       "width": 640
     },
@@ -139,7 +139,7 @@
         180,
         60
       ],
-      "slot": 1,
+      "slot": 0,
       "hud": true,
       "use": [
         6,
@@ -156,7 +156,8 @@
         800,
         360
       ],
-      "width": 640
+      "width": 640,
+      "keepChat": true
     },
     {
       "name": "geothermal-meter-cold",
@@ -167,7 +168,7 @@
         180,
         60
       ],
-      "slot": 1,
+      "slot": 0,
       "hud": true,
       "use": [
         -200,
@@ -185,7 +186,8 @@
         360
       ],
       "width": 640,
-      "commandWait": 40
+      "commandWait": 40,
+      "keepChat": true
     },
     {
       "name": "ponder-wellhead",

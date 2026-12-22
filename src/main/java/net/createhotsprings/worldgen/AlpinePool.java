@@ -12,6 +12,8 @@ import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotRivers;
+import net.createhotsprings.river.ValleyWaters;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSources;
 import net.minecraft.core.BlockPos;
@@ -100,7 +102,14 @@ public final class AlpinePool {
 
     private static Optional<Site> survey(ServerLevel level, int gridX, int gridZ) {
         var summit = surveySummit(level, gridX, gridZ);
-        return summit.isPresent() ? summit : surveySlope(level, gridX, gridZ);
+        var site = summit.isPresent() ? summit : surveySlope(level, gridX, gridZ);
+        return site.filter(lake -> !nearValley(level, lake));
+    }
+
+    /** The lakes above a hell valley are planned together with its rivers. */
+    private static boolean nearValley(ServerLevel level, Site lake) {
+        int reach = ValleyWaters.HALF + (int) Math.ceil(Math.max(lake.radiusX(), lake.radiusZ()) * 1.19) + APRON + 2;
+        return HellValleys.middle(level, lake.centre().getX(), lake.centre().getZ(), reach).isPresent();
     }
 
     /** The vent must lie on a genuine exposed spring. Survey a bounded grid of source chunks
@@ -224,6 +233,10 @@ public final class AlpinePool {
     }
 
     public static Optional<Site> covering(ServerLevel level, ChunkPos chunk) {
+        var valley = HotRivers.valley(level, chunk);
+        if (valley.isPresent()) {
+            return valley.get().lakes().stream().filter(site -> site.intersects(chunk)).findFirst();
+        }
         return site(level, Math.floorDiv(chunk.x, GRID_CHUNKS), Math.floorDiv(chunk.z, GRID_CHUNKS))
             .filter(site -> site.intersects(chunk));
     }

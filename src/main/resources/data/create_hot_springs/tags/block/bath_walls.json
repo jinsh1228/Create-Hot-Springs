@@ -64,6 +64,10 @@
     "create_hot_springs:natural_stone_bath_rim",
     "create_hot_springs:mikage_bath_rim",
     "create_hot_springs:bath_boulder",
+    "create_hot_springs:silica_rock",
+    "create_hot_springs:rusty_rock",
+    "create_hot_springs:altered_clay",
+    "create_hot_springs:fumarole_ash",
     {
       "id": "create_hot_springs:embedded_pipe",
       "required": false

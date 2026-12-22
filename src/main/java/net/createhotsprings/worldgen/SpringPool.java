@@ -32,13 +32,6 @@ public final class SpringPool {
     public static final int CLEARANCE = 4;
     private static final int TRIES = 48;
 
-    /** The stone-brick curb and floor of a self-flowing artesian well (自噴井戸). */
-    public static Materials artesianWell() {
-        return ARTESIAN;
-    }
-
-    private static final Materials ARTESIAN = new Materials(List.of(Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS), Blocks.STONE_BRICKS);
-
     /** What the rim and the floor are made of: the sinter and rock of volcanic peaks, the stones of the hills, the sand of the desert. */
     public record Materials(List<Block> rim, Block floor) {
         public static Materials of(SpringRegion region) {
@@ -50,7 +43,8 @@ public final class SpringPool {
                 case ARID -> new Materials(List.of(Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE), Blocks.SANDSTONE);
                 case COAST, STONY_SHORE -> new Materials(List.of(Blocks.STONE, Blocks.COBBLESTONE, Blocks.ANDESITE), Blocks.STONE);
                 case YELLOWSTONE -> new Materials(List.of(Blocks.YELLOW_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.ORANGE_TERRACOTTA), Blocks.YELLOW_TERRACOTTA);
-                case CALDERA, HELL_VALLEY -> new Materials(List.of(Blocks.BASALT, Blocks.BLACKSTONE, Blocks.BLACKSTONE, Blocks.TUFF), Blocks.BLACKSTONE);
+                case HELL_VALLEY -> new Materials(List.of(HSBlocks.SILICA_ROCK.get(), HSBlocks.SILICA_ROCK.get(), HSBlocks.ALTERED_CLAY.get()), HSBlocks.SILICA_ROCK.get());
+                case CALDERA -> new Materials(List.of(Blocks.BASALT, Blocks.BLACKSTONE, Blocks.BLACKSTONE, Blocks.TUFF), Blocks.BLACKSTONE);
                 case CAVE -> new Materials(List.of(Blocks.CALCITE, Blocks.DRIPSTONE_BLOCK, Blocks.DRIPSTONE_BLOCK), Blocks.DRIPSTONE_BLOCK);
                 case SEA_CAVE -> new Materials(List.of(Blocks.CALCITE, Blocks.CALCITE, Blocks.SMOOTH_BASALT, Blocks.DRIPSTONE_BLOCK), Blocks.CALCITE);
                 case SWAMP -> new Materials(List.of(Blocks.PACKED_MUD, Blocks.MUD), Blocks.CLAY);
@@ -160,7 +154,8 @@ public final class SpringPool {
         return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.SAND) || state.is(BlockTags.TERRACOTTA)
             || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.PACKED_ICE) || state.is(Blocks.CALCITE) || state.is(Blocks.GRAVEL)
             || state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.BASALT) || state.is(Blocks.SMOOTH_BASALT) || state.is(Blocks.BLACKSTONE)
-            || state.is(Blocks.OBSIDIAN) || state.is(Blocks.CLAY) || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE);
+            || state.is(HSBlocks.SILICA_ROCK.get()) || state.is(HSBlocks.ALTERED_CLAY.get()) || state.is(HSBlocks.RUSTY_ROCK.get())
+            || state.is(HSBlocks.FUMAROLE_ASH.get()) || state.is(Blocks.OBSIDIAN) || state.is(Blocks.CLAY) || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE);
     }
 
     /** Keep trunks, built blocks, water and other obstructions intact throughout the excavated volume. */
@@ -223,9 +218,5 @@ public final class SpringPool {
         level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, site.ventSide().getOpposite()),
             Block.UPDATE_CLIENTS);
         SpringColumn.fill(level, vent, bottom);
-        if (materials == ARTESIAN) {
-            // The stone head of an artesian well stands over the vent.
-            level.setBlock(vent.above(), HSBlocks.ARTESIAN_WELL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
     }
 }

@@ -7,7 +7,6 @@ import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -71,7 +70,10 @@ public final class GeyserBlock extends Block {
             level.sendParticles(steam ? ChannelEffects.PLUME.get() : ChannelEffects.STEAM.get(),
                     x, y, z, 0, .012, steam ? .065 : .03, .006, 1);
             if (warning) {
-                level.sendParticles(ParticleTypes.SPLASH, x, y, z, 18, .38, .12, .38, .1);
+                for (int i = 0; i < 5; i++) {
+                    level.sendParticles(ChannelEffects.SPRAY.get(), x, y, z, 0, random.nextGaussian() * .05, .1 + .1 * random.nextDouble(),
+                        random.nextGaussian() * .05, 1);
+                }
                 level.playSound(null, pos, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, SoundSource.BLOCKS, .7f, .8f);
                 if (t < period(pos) - WARNING + 20) {
                     level.playSound(null, pos, SoundEvents.LAVA_AMBIENT, SoundSource.BLOCKS, 2, .55f);
@@ -89,13 +91,17 @@ public final class GeyserBlock extends Block {
         }
         for (int i = 0; i < height; i += 2) {
             double width = .13 + .035 * i;
-            level.sendParticles(ParticleTypes.FALLING_WATER, x, y + i, z, 7, width, .55, width, .02);
             level.sendParticles(ChannelEffects.STEAM.get(), x, y + i, z, 0, 0, .1, 0, 1);
-            level.sendParticles(ChannelEffects.SPRAY.get(), x, y + i, z, 0, random.nextGaussian() * .04,
-                    .42, random.nextGaussian() * .04, 1);
+            for (int drop = 0; drop < 3; drop++) {
+                level.sendParticles(ChannelEffects.SPRAY.get(), x + random.nextGaussian() * width * .5, y + i, z + random.nextGaussian() * width * .5,
+                    0, random.nextGaussian() * .05, .32 + .2 * random.nextDouble(), random.nextGaussian() * .05, 1);
+            }
         }
         level.sendParticles(ChannelEffects.PLUME.get(), x, y + height - .5, z, 0, .015, .07, .01, 1);
-        level.sendParticles(ParticleTypes.SPLASH, x, y + height - .5, z, 36, .8, .35, .8, .23);
+        for (int drop = 0; drop < 10; drop++) {
+            level.sendParticles(ChannelEffects.SPRAY.get(), x, y + height - .5, z, 0, random.nextGaussian() * .12, .15 * random.nextDouble(),
+                random.nextGaussian() * .12, 1);
+        }
         if (t % 16 < 4) {
             level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 1.6f, .65f);
             var type = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(HSMobEffects.SCALD);
@@ -116,7 +122,7 @@ public final class GeyserBlock extends Block {
             var inlet = pos.relative(side);
             if (level.hasChunkAt(inlet) && level.getBlockEntity(inlet) instanceof ChannelEntity channel
                     && !channel.gate() && channel.facing() == side) {
-                var spring = HellValleyFeature.source(level, pos);
+                var spring = HellValleys.source(level, pos);
                 var water = new FluidStack(spring.fluid().source().get(), 40);
                 water.set(HSComponents.SPRING.get(), spring.data());
                 channel.fill(WaterTemperature.with(water, spring.data().sourceKelvin()), 0, false);

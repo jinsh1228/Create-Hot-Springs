@@ -76,6 +76,8 @@
     "create_hot_springs:sulfur_crystal",
     "create_hot_springs:dripping_sinter",
     "create_hot_springs:steam_vent",
+    "create_hot_springs:silica_rock",
+    "create_hot_springs:rusty_rock",
     "create_hot_springs:rock_bath_outlet",
     {
       "id": "create_hot_springs:embedded_pipe",

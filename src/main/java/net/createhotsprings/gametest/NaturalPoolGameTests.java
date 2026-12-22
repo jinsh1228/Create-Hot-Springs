@@ -6,6 +6,7 @@ import java.util.Optional;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringArchetype;
@@ -13,6 +14,7 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.worldgen.ArtesianWell;
 import net.createhotsprings.worldgen.SpringPool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,12 +68,58 @@ public class NaturalPoolGameTests {
         }
         double share = wells / 10000.0;
         h.assertTrue(Math.abs(share - net.createhotsprings.spring.SpringGenerator.ARTESIAN_WELL_SHARE) < .03, "Share of artesian springs with a well: " + share);
-        h.assertTrue(SpringPool.artesianWell().floor() == Blocks.STONE_BRICKS && SpringPool.artesianWell().rim().contains(Blocks.MOSSY_STONE_BRICKS),
-            "A well is curbed in stone bricks");
-        for (var block : SpringPool.artesianWell().rim()) {
-            h.assertTrue(block.defaultBlockState().is(net.createhotsprings.bath.BathShape.WALLS), "Water stands in a well curbed with " + block);
-        }
         h.succeed();
+    }
+
+    /** The well stands on its own, over no vent and in no pool, and its water runs all round it. */
+    @GameTest(template = "empty", batch = "artesian_well", timeoutTicks = 200)
+    public static void anArtesianWellStandsAloneInRunningWater(GameTestHelper h) {
+        var level = h.getLevel();
+        var chunk = new ChunkPos(h.absolutePos(CENTRE));
+        int ground = h.absolutePos(CENTRE).getY() + 14;
+        // Tests that ran here before may have left a river on record, blocks overhead or machines in the way of the shaft.
+        level.getChunk(chunk.x, chunk.z).removeData(HSAttachments.STREAM);
+        for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), h.absolutePos(BlockPos.ZERO).getY(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground + 12, chunk.getMaxBlockZ())) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+        for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 3, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground, chunk.getMaxBlockZ())) {
+            level.setBlock(pos, (pos.getY() == ground ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), 2);
+        }
+        var spring = placeSpring(h, CENTRE, 62, 6);
+        var site = ArtesianWell.place(level, chunk, spring, RandomSource.create(5)).orElseThrow();
+        var record = level.getChunk(chunk.x, chunk.z).getData(HSAttachments.STREAM);
+        h.runAfterDelay(60, () -> {
+            var head = site.head();
+            h.assertTrue(level.getBlockState(head).is(HSBlocks.ARTESIAN_WELL.get()) && !level.getFluidState(head).isEmpty(), "Water stands in the head");
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var beside = head.relative(side);
+                h.assertTrue(level.getBlockState(beside).is(HSBlocks.HOT_STREAM.get()) && level.getBlockState(beside.below()).is(HSBlocks.HOT_STREAM.get())
+                    && level.getBlockState(beside.below(2)).is(HSBlocks.HOT_STREAM.get()), "It falls into the basin to the " + side);
+            }
+            int wet = 0;
+            for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 3, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground + 5, chunk.getMaxBlockZ())) {
+                h.assertTrue(!level.getBlockState(pos).is(HSBlocks.SPRING_VENT.get()), "There is no spring vent under a well");
+                if (level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
+                    wet++;
+                    var column = record.column(pos.getX(), pos.getZ());
+                    h.assertTrue(column.isPresent() && pos.getY() <= column.get().top(), "All water is on record: " + pos);
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        var bank = pos.relative(side);
+                        h.assertTrue(pos.getY() > ground || !new ChunkPos(bank).equals(chunk) || !level.getBlockState(bank).isAir(), "The banks hold at " + bank);
+                    }
+                }
+            }
+            h.assertTrue(wet > 28, "A basin with a rill: " + wet);
+            BathGameTests.near(h, record.reaches().getFirst().kelvin(), spring.data().sourceKelvin(), .01, "As hot as the spring");
+            level.setBlockAndUpdate(head, Blocks.AIR.defaultBlockState());
+            h.assertTrue(level.getBlockState(head).is(HSBlocks.HOT_STREAM.get()), "The water does not stop without the head");
+            level.setBlockAndUpdate(head, HSBlocks.ARTESIAN_WELL.get().defaultBlockState());
+            level.getChunk(chunk.x, chunk.z).removeData(HSAttachments.STREAM);
+            for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 4, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground + 6, chunk.getMaxBlockZ())) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            }
+            h.succeed();
+        });
     }
 
     /** The middle of the pool, at the height of the water. */

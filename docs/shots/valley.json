@@ -2,56 +2,86 @@
   "language": "ja_jp",
   "normalWorld": true,
   "seed": 12345,
-  "setupWait": 880,
+  "setupWait": 900,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a -1890 130 -4010",
+    "time set 5000"
+  ],
   "shots": [
     {
       "name": "hell-valley",
       "camera": [
-        -3201,
-        127,
-        1504,
-        144,
-        42
+        -1862,
+        122,
+        -4002,
+        124.0,
+        -2.3
       ],
-      "wait": 230,
+      "wait": 330,
       "width": 1120,
       "output": "docs/images/hell-valley.png"
     },
     {
+      "name": "valley-lake",
+      "camera": [
+        -1978,
+        206,
+        -4048,
+        137.9,
+        29.5
+      ],
+      "wait": 120,
+      "width": 1120,
+      "output": "docs/images/valley-lake.png"
+    },
+    {
       "name": "valley-pond",
       "camera": [
-        -3237,
-        84,
-        1501,
-        140,
-        46
+        -1868,
+        101,
+        -4003,
+        146.3,
+        29.0
       ],
-      "wait": 95,
+      "wait": 120,
       "width": 1120,
       "output": "docs/images/valley-pond.png"
     },
     {
       "name": "geyser",
       "burst": [
-        -3225,
-        85,
-        1465
+        -1866,
+        91,
+        -4002
       ],
       "camera": [
-        -3215,
-        90,
-        1480,
-        147,
-        -5
+        -1850,
+        107,
+        -3992,
+        129.5,
+        22.2
       ],
-      "wait": 90,
+      "wait": 60,
       "width": 1120,
       "output": "docs/images/geyser.png"
+    },
+    {
+      "name": "ponder-hell-valley",
+      "ponder": {
+        "id": "create_hot_springs:silica_rock",
+        "time": 330
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-hell-valley.png"
     },
     {
       "name": "ponder-geyser",
       "ponder": {
         "id": "create_hot_springs:geyser",
+        "scene": 1,
         "time": 150
       },
       "openWait": 40,
@@ -59,9 +89,5 @@
       "width": 900,
       "output": "docs/images/ponder-geyser.png"
     }
-  ],
-  "setup": [
-    "gamemode spectator @a",
-    "tp @a -3225 130 1465"
   ]
 }

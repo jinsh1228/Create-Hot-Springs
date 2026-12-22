@@ -47,8 +47,16 @@ public final class HotRiverPlan {
     private static final double FALL_COOLING = 3;
     public static final int LAKE_FLOW = 30;
 
-    /** Where a river rises: a lake that overflows, or a spring that fills a basin of its own. */
-    public record Head(BlockPos centre, Optional<AlpinePool.Site> lake, SpringData water, double kelvin, int flow, SpringRegion region) {
+    /**
+     * Where a river rises: a lake that overflows, or a spring that fills a basin of its own. The water of a {@code bound} one may only end
+     * where the square's rivers are meant to.
+     */
+    public record Head(BlockPos centre, Optional<AlpinePool.Site> lake, SpringData water, double kelvin, int flow, SpringRegion region,
+        boolean bound) {
+        public Head(BlockPos centre, Optional<AlpinePool.Site> lake, SpringData water, double kelvin, int flow, SpringRegion region) {
+            this(centre, lake, water, kelvin, flow, region, false);
+        }
+
         int level() {
             return centre.getY();
         }
@@ -89,6 +97,8 @@ public final class HotRiverPlan {
     private final int seaLevel;
     private final IntBinaryOperator terrain;
     private final java.util.function.ToDoubleBiFunction<Integer, Integer> air;
+    private Places closed = (x, z) -> false;
+    private Places goal = (x, z) -> true;
     private final Long2IntOpenHashMap heights = new Long2IntOpenHashMap();
     private final List<AlpinePool.Site> lakes = new ArrayList<>();
     private final List<Course> courses = new ArrayList<>();
@@ -96,6 +106,11 @@ public final class HotRiverPlan {
     private final Map<Long, List<Column>> chunks = new HashMap<>();
     private final Map<Long, BlockPos> basins = new HashMap<>();
     private List<River> rivers = List.of();
+
+    /** Tells some columns from the others. */
+    public interface Places {
+        boolean test(int x, int z);
+    }
 
     /** A river while it is worked out. */
     private static final class Course {
@@ -138,7 +153,15 @@ public final class HotRiverPlan {
      */
     public static HotRiverPlan survey(long seed, int minX, int minZ, int size, IntBinaryOperator terrain, int seaLevel,
         java.util.function.ToDoubleBiFunction<Integer, Integer> air, List<AlpinePool.Site> lakes, List<Head> heads) {
+        return survey(seed, minX, minZ, size, terrain, seaLevel, air, lakes, heads, (x, z) -> false, (x, z) -> true);
+    }
+
+    /** The same with ground no route may enter, and the ground where the water of bound heads has to end. */
+    public static HotRiverPlan survey(long seed, int minX, int minZ, int size, IntBinaryOperator terrain, int seaLevel,
+        java.util.function.ToDoubleBiFunction<Integer, Integer> air, List<AlpinePool.Site> lakes, List<Head> heads, Places closed, Places goal) {
         var plan = new HotRiverPlan(seed, minX, minZ, size, terrain, seaLevel, air);
+        plan.closed = closed;
+        plan.goal = goal;
         plan.lakes.addAll(lakes);
         for (var head : heads) {
             plan.route(head);
@@ -147,6 +170,20 @@ public final class HotRiverPlan {
         plan.lay();
         plan.finish();
         return plan;
+    }
+
+    /** Only the courses the water would take, to try out places for a lake. */
+    static List<River> courses(long seed, int minX, int minZ, int size, IntBinaryOperator terrain, int seaLevel, List<AlpinePool.Site> lakes,
+        List<Head> heads, Places closed, Places goal) {
+        var plan = new HotRiverPlan(seed, minX, minZ, size, terrain, seaLevel, (x, z) -> LEAST_KELVIN);
+        plan.closed = closed;
+        plan.goal = goal;
+        plan.lakes.addAll(lakes);
+        for (var head : heads) {
+            plan.route(head);
+        }
+        plan.finish();
+        return plan.rivers;
     }
 
     public List<Column> columns(ChunkPos chunk) {
@@ -264,6 +301,9 @@ public final class HotRiverPlan {
             int z = nodeZ(node);
             int height = ground(x, z);
             if (height < seaLevel) {
+                if (head.bound()) {
+                    continue;
+                }
                 end = node;
                 break;
             }
@@ -275,7 +315,7 @@ public final class HotRiverPlan {
                 }
             }
             double score = Math.max(height, seaLevel) * 9.0 + cost[node] * 0.35;
-            if (score < lowestScore && walked[node] >= 36) {
+            if (score < lowestScore && walked[node] >= 36 && (!head.bound() || goal.test(x, z))) {
                 lowestScore = score;
                 lowest = node;
             }
@@ -362,6 +402,9 @@ public final class HotRiverPlan {
     }
 
     private boolean blocked(int x, int z, int height) {
+        if (closed.test(x, z)) {
+            return true;
+        }
         for (var lake : lakes) {
             if (lake.distance(x, z) < 1.5) {
                 return true;
@@ -449,7 +492,12 @@ public final class HotRiverPlan {
             double gentle = Math.clamp(1.25 - 2.2 * slope, 0.15, 1);
             double ends = Math.clamp(Math.min(i, count - 1 - i) / 14.0, 0, 1);
             double swing = (5.8 * Math.sin(phase + i * Math.PI * 2 / 47) + 2.2 * Math.sin(second + i * Math.PI * 2 / 19)) * gentle * ends;
-            swung.add(new double[] { clampX(p[0] - tz / length * swing), clampZ(p[1] + tx / length * swing) });
+            double[] aside = { clampX(p[0] - tz / length * swing), clampZ(p[1] + tx / length * swing) };
+            // It does not swing into ground the route kept clear of.
+            for (int part = 0; part < 3 && closed.test(Mth.floor(aside[0]), Mth.floor(aside[1])); part++) {
+                aside = new double[] { (aside[0] + p[0]) / 2, (aside[1] + p[1]) / 2 };
+            }
+            swung.add(aside);
         }
         points = sample(swung);
         course.xs = points.stream().mapToDouble(p -> p[0]).toArray();
@@ -888,7 +936,7 @@ public final class HotRiverPlan {
             for (int i = 0; i < course.length(); i++) {
                 points.add(new BlockPos(Mth.floor(course.xs[i]), course.levels[i], Mth.floor(course.zs[i])));
             }
-            list.add(new River(course.head, List.copyOf(points), Arrays.stream(course.reach).boxed().toList(), course.joins, course.joinsAt,
+            list.add(new River(course.head, List.copyOf(points), course.reach == null ? List.of() : Arrays.stream(course.reach).boxed().toList(), course.joins, course.joinsAt,
                 course.sea));
         }
         rivers = List.copyOf(list);

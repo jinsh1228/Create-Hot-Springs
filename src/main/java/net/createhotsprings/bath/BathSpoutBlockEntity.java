@@ -913,6 +913,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     private Optional<SpringSource> caveSource;
+    private Optional<SpringSource> lakeSource;
 
     private Optional<SpringSource> ventSource(ServerLevel server) {
         if (vent() && townIntake == 0 && origin() != SpringVentBlock.Origin.SURFACE) {
@@ -922,8 +923,16 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
             return caveSource;
         }
-        if (vent() && townIntake == 0 && net.createhotsprings.worldgen.HellValleyFeature.valley(server, worldPosition)) {
-            return Optional.of(net.createhotsprings.worldgen.HellValleyFeature.source(server, worldPosition));
+        if (vent() && townIntake == 0 && net.createhotsprings.worldgen.HellValleys.biome(server, worldPosition)) {
+            return Optional.of(net.createhotsprings.worldgen.HellValleys.source(server, worldPosition));
+        }
+        if (vent() && townIntake == 0) {
+            if (lakeSource == null) {
+                lakeSource = net.createhotsprings.river.HotRivers.lakeSource(server, worldPosition);
+            }
+            if (lakeSource.isPresent()) {
+                return lakeSource;
+            }
         }
         var sources = SpringSources.get(server);
         if (supplyChunk == null) {
