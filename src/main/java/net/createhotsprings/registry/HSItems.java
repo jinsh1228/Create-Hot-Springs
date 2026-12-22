@@ -38,6 +38,7 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> ARTESIAN_WELL = ITEMS.registerSimpleBlockItem(HSBlocks.ARTESIAN_WELL);
     public static final DeferredItem<BlockItem> WELL_HANDLE = ITEMS.registerSimpleBlockItem(HSBlocks.WELL_HANDLE);
     public static final DeferredItem<BlockItem> BATH_SPOUT = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_SPOUT);
+    public static final DeferredItem<BlockItem> HOT_SPRING_GRAVEL = ITEMS.registerSimpleBlockItem(HSBlocks.HOT_SPRING_GRAVEL);
     public static final DeferredItem<BlockItem> SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_VENT);
     public static final DeferredItem<BlockItem> SHOWER = ITEMS.registerSimpleBlockItem(HSBlocks.SHOWER);
     public static final DeferredItem<BlockItem> GEYSER = ITEMS.registerSimpleBlockItem(HSBlocks.GEYSER);

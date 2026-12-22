@@ -20,6 +20,8 @@ import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.RiverDigging;
+import net.createhotsprings.river.RiverSprings;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.Settling;
@@ -320,6 +322,119 @@ public final class DocShots {
                 }
             }
         });
+    }
+
+    /**
+     * "kawayu": [{"at": [x, z], "radius": 14, "celsius": 62, "salt": 1, "seed": 1, "archetype": "simple"}] lays hot ground under the flat world.
+     * "digKawayu": [[x, y, z]] in a shot digs those holes as a player would.
+     */
+    private static void placeKawayu(Minecraft mc) {
+        if (!spec.has("kawayu")) {
+            return;
+        }
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            for (JsonElement element : spec.getAsJsonArray("kawayu")) {
+                var entry = element.getAsJsonObject();
+                int x = entry.getAsJsonArray("at").get(0).getAsInt();
+                int z = entry.getAsJsonArray("at").get(1).getAsInt();
+                var archetype = SpringArchetype.valueOf(entry.get("archetype").getAsString().toUpperCase(java.util.Locale.ROOT));
+                var composition = archetype.compose(new XoroshiroRandomSource(entry.get("seed").getAsLong()));
+                var data = new SpringData(server.overworld().dimension(), x >> 4, z >> 4, (float) (entry.get("celsius").getAsDouble() + 273.15),
+                    (float) composition.ph(), composition.constituents());
+                var field = new RiverSprings.Field(x, z, entry.get("radius").getAsInt(), entry.get("salt").getAsLong(), data);
+                RiverSprings.place(server.overworld(), field);
+            }
+        });
+    }
+
+    private static void digKawayu(Minecraft mc, JsonArray holes) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            for (var hole : holes) {
+                var pos = position(hole.getAsJsonArray());
+                server.overworld().setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                if (!RiverDigging.dig(server.overworld(), pos)) {
+                    LOG.warn("DOC SHOTS: no hot water at {}", pos);
+                }
+            }
+        });
+    }
+
+    /**
+     * "findKawayu": {"radius": 12, "skip": 0, "ring": true} looks for hot ground by a river in a normal world, cell by cell from the spawn, and
+     * logs all it finds. Shots then place the camera with "kawayuCamera": [dx, up, dz], from its middle at the water's surface, looking back at it.
+     */
+    private static void findKawayu(Minecraft mc) {
+        if (!spec.has("findKawayu")) {
+            return;
+        }
+        var find = spec.getAsJsonObject("findKawayu");
+        int radius = find.get("radius").getAsInt();
+        searching = true;
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            try {
+                var level = server.overworld();
+                int skip = find.has("skip") ? find.get("skip").getAsInt() : 0;
+                int found = 0;
+                int cells = 0;
+                for (int ring = 0; ring <= radius; ring++) {
+                    for (int x = -ring; x <= ring; x++) {
+                        for (int z = -ring; z <= ring; z++) {
+                            if (Math.max(Math.abs(x), Math.abs(z)) != ring) {
+                                continue;
+                            }
+                            cells++;
+                            var field = RiverSprings.cell(level, x, z);
+                            if (field.isEmpty()) {
+                                continue;
+                            }
+                            found++;
+                            if (poolVent != null) {
+                                continue;
+                            }
+                            var at = field.get();
+                            level.getChunk(at.x() >> 4, at.z() >> 4);
+                            int hot = 0;
+                            for (var pos : BlockPos.betweenClosed(at.x() - at.radius(), level.getSeaLevel() - 9, at.z() - at.radius(),
+                                at.x() + at.radius(), level.getSeaLevel(), at.z() + at.radius())) {
+                                hot += level.getBlockState(pos).is(HSBlocks.HOT_SPRING_GRAVEL.get()) ? 1 : 0;
+                            }
+                            BlockPos stones = null;
+                            for (var pos : BlockPos.betweenClosed((at.x() >> 4) * 16, level.getSeaLevel() - 1, (at.z() >> 4) * 16,
+                                (at.x() >> 4) * 16 + 15, level.getSeaLevel() - 1, (at.z() >> 4) * 16 + 15)) {
+                                var state = level.getBlockState(pos);
+                                if (stones == null && (state.is(net.minecraft.world.level.block.Blocks.COBBLESTONE)
+                                    || state.is(net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE))) {
+                                    stones = pos.immutable();
+                                }
+                            }
+                            LOG.info("DOC SHOTS: kawayu at {} {} radius {}, {} °C, biome {}, {} open seeps, ring {}", at.x(), at.z(), at.radius(),
+                                Math.round(at.spring().sourceKelvin() - 273.15), level.getBiome(new BlockPos(at.x(), level.getSeaLevel(), at.z())).unwrapKey(), hot, stones);
+                            if (find.has("ring") && find.get("ring").getAsBoolean() && stones == null || skip-- > 0) {
+                                continue;
+                            }
+                            poolVent = new BlockPos(stones == null ? at.x() : stones.getX() + 2, level.getSeaLevel() - 1, stones == null ? at.z() : stones.getZ());
+                        }
+                    }
+                }
+                LOG.info("DOC SHOTS: {} patches of hot ground in {} cells", found, cells);
+            } finally {
+                searching = false;
+            }
+        });
+    }
+
+    private static Optional<double[]> kawayuCamera(JsonArray offset) {
+        if (poolVent == null) {
+            return Optional.empty();
+        }
+        double dx = offset.get(0).getAsDouble();
+        double up = offset.get(1).getAsDouble();
+        double dz = offset.get(2).getAsDouble();
+        return Optional.of(new double[] {poolVent.getX() + 0.5 + dx, poolVent.getY() + 1 + up, poolVent.getZ() + 0.5 + dz,
+            Math.toDegrees(Math.atan2(dx, -dz)), Math.toDegrees(Math.atan2(up + 1.62, Math.hypot(dx, dz)))});
     }
 
     /**
@@ -760,6 +875,8 @@ public final class DocShots {
             placeSprings(mc);
             run(mc, setup);
             findPool(mc);
+            placeKawayu(mc);
+            findKawayu(mc);
             delay = spec.has("setupWait") ? spec.get("setupWait").getAsInt() : 60;
             return;
         }
@@ -809,6 +926,9 @@ public final class DocShots {
                     mc.player.getInventory().selected = current.get("slot").getAsInt();
                 }
                 run(mc, current.getAsJsonArray("commands"));
+                if (current.has("digKawayu")) {
+                    digKawayu(mc, current.getAsJsonArray("digKawayu"));
+                }
                 Optional<double[]> camera = Optional.empty();
                 if (current.has("lakeGate") && poolVent != null) {
                     var server = mc.getSingleplayerServer();
@@ -838,6 +958,8 @@ public final class DocShots {
                         LOG.info("DOC SHOTS: lake gate {}, vent {}", gate, site.vent());
                     });
                     camera = Optional.of(new double[] {gate.getX() + 5.5, gate.getY() + 2.6, gate.getZ() + 1.6, 109, 51});
+                } else if (current.has("kawayuCamera")) {
+                    camera = kawayuCamera(current.getAsJsonArray("kawayuCamera"));
                 } else if (current.has("poolCamera")) {
                     camera = poolCamera(mc, current.getAsJsonArray("poolCamera"));
                 } else if (current.has("townCamera")) {
@@ -940,7 +1062,7 @@ public final class DocShots {
                     return;
                 }
                 frame = 0;
-                if (poolVent != null && spec.getAsJsonObject("findPool").has("alpine")) {
+                if (poolVent != null && spec.has("findPool") && spec.getAsJsonObject("findPool").has("alpine")) {
                     if (current.has("lakeGate")) {
                         var edge = lakeSite.centre();
                         while (lakeSite.water(edge.getX(), edge.getZ())) {

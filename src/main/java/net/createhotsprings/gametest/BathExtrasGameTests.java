@@ -373,14 +373,16 @@ public class BathExtrasGameTests {
         var manager = h.getLevel().getServer().getAdvancements();
         for (var name : java.util.List.of("root", "survey", "well", "hand_pump", "sample", "analysis", "drink", "bad_water", "lightness",
             "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "vibra", "warmth", "refreshed",
-            "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou", "towel", "chill")) {
+            "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou", "towel", "chill",
+            "river_spring", "river_bath")) {
             var advancement = manager.get(net.createhotsprings.CreateHotSprings.id(name));
             h.assertTrue(advancement != null, "The advancement " + name + " loads");
             h.assertTrue(advancement.value().parent().isPresent() == !name.equals("root"), "and only the root has no parent: " + name);
         }
         // Code awards the single criterion "c" of these; a bare mock player is not a server player and is left alone.
         for (var name : java.util.List.of(net.createhotsprings.registry.HSAdvancements.SOAK, net.createhotsprings.registry.HSAdvancements.DRINK,
-            net.createhotsprings.registry.HSAdvancements.BAD_WATER)) {
+            net.createhotsprings.registry.HSAdvancements.BAD_WATER, net.createhotsprings.registry.HSAdvancements.RIVER_SPRING,
+            net.createhotsprings.registry.HSAdvancements.RIVER_BATH)) {
             h.assertTrue(manager.get(net.createhotsprings.CreateHotSprings.id(name)).value().criteria().containsKey("c"), "Awardable: " + name);
         }
         for (var name : java.util.List.of(net.createhotsprings.registry.HSAdvancements.ALL_BATHED, net.createhotsprings.registry.HSAdvancements.ALL_DRUNK)) {

@@ -4,29 +4,29 @@
   "normalWorld": true,
   "seed": 1,
   "findPool": {
-    "radius": 2,
+    "radius": 90,
     "regions": [
       "peaks",
       "stony_peaks",
       "foothills"
     ],
     "center": [
-      68,
-      15
+      -60,
+      -60
     ]
   },
   "setup": [
     "item replace entity @p armor.head with create:goggles",
-    "tp @p 1097 76 252"
+    "time set 1400"
   ],
   "setupWait": 100,
   "shots": [
     {
       "name": "natural-pool",
       "poolCamera": [
-        2,
-        5,
-        0,
+        6,
+        6,
+        3,
         -2
       ],
       "commandWait": 120,
@@ -44,7 +44,7 @@
       "name": "ponder-spring-vent",
       "ponder": {
         "id": "create_hot_springs:spring_vent",
-        "time": 420
+        "time": 660
       },
       "openWait": 40,
       "wait": 40,

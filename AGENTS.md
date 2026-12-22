@@ -13,7 +13,7 @@ Japanese Hot Springs（CHS）はNeoForge単体で動く温泉MODです。Create�
 | 履歴・引き継ぎ | `CHANGELOG.md`（最初の機能追加で作成）、`docs/archive/`。当時の未実装・旧数値を現行仕様と混同しない |
 | ID・版 | `gradle.properties` と `CreateHotSprings.MOD_ID`。mod ID `create_hot_springs`、Java `net.createhotsprings`、作者 jin、ライセンスMIT（2026-12-19決定）。[版の管理](#版の管理) |
 | 登録・整形 | `registry/HS*`。通常の整形、1文1行、波括弧を省略しない。親の詰めた書き方へ合わせない |
-| 生成物 | GameTestの構造（`data/create_hot_springs/structure/*.nbt`）は `tools/make_test_structure.py`、Ponderの構造（`assets/create_hot_springs/ponder/*.nbt`）は `tools/make_ponder_structures.py`、温泉街の建物（`data/create_hot_springs/structure/town/*.nbt`）は `tools/generate_town.py`、湯どいの支持台のモデルは `tools/generate_flume_support.py`、洞窟の温泉のブロック3種のモデル・ドロップは `tools/generate_cave_assets.py`、テクスチャ（`textures/**/*.png` と `art/*/` の写し）は `tools/generate_textures.py`、素材ごとのざらつきの種類と強さは `tools/roughness.py`（各生成スクリプトが使う。新しいブロックのテクスチャもここへ加える）、和の建材・浴場の建材のモデル・図柄・レシピ・ドロップ・タグ・名前は `art/japanese_materials/generate.py` と `art/bath_furnishings/generate.py`（この順に実行）、吐水口・岩の湯口は `art/bath_outlet/generate.py`、埋め込み配管は `art/embedded_pipe/generate.py`、文書の画像は `docs/shots/*.json` と `tools/doc_shots.py` が正本。言語ファイルは今は `assets/create_hot_springs/lang/*.json` を直接編集し、ブロック・アイテムが増えたら `tools/generate_assets.py` と `tools/lang.py` を作って正本を移す。生成済みのリソースを手で直さない |
+| 生成物 | GameTestの構造（`data/create_hot_springs/structure/*.nbt`）は `tools/make_test_structure.py`、Ponderの構造（`assets/create_hot_springs/ponder/*.nbt`）は `tools/make_ponder_structures.py`、温泉街の建物（`data/create_hot_springs/structure/town/*.nbt`）は `tools/generate_town.py`、湯どいの支持台のモデルは `tools/generate_flume_support.py`、洞窟の温泉のブロック3種のモデル・ドロップは `tools/generate_cave_assets.py`、テクスチャ（`textures/**/*.png` と `art/*/` の写し）は `tools/generate_textures.py`、素材ごとのざらつきの種類と強さは `tools/roughness.py`（各生成スクリプトが使う。新しいブロックのテクスチャもここへ加える）、和の建材・浴場の建材のモデル・図柄・レシピ・ドロップ・タグ・名前は `art/japanese_materials/generate.py` と `art/bath_furnishings/generate.py`（この順に実行）、吐水口・岩の湯口は `art/bath_outlet/generate.py`、埋め込み配管は `art/embedded_pipe/generate.py`、析出の模様（`mineral_*.png`）は `tools/generate_mineral_masks.py`、川湯のブロック・進捗・生成のJSONは `tools/generate_kawayu_assets.py`、文書の画像は `docs/shots/*.json` と `tools/doc_shots.py` が正本。言語ファイルは今は `assets/create_hot_springs/lang/*.json` を直接編集し、ブロック・アイテムが増えたら `tools/generate_assets.py` と `tools/lang.py` を作って正本を移す。生成済みのリソースを手で直さない |
 
 ユーザーの継続指定（CFSと同じ運用）により、必要な確認後にコミットし、**特に理由がない限り `main` へプッシュします**（理由があって別ブランチにする場合は、その理由を明記する。作業ブランチで作業した場合も、`origin/main` を取り込んでから `main` へ反映する）。毎回の確認やPR作成は不要です。プッシュ前にリモート更新を確認し、強制プッシュしません。大きな仕様変更はユーザーへ確認します。計画・文書整理だけの依頼でゲームの機能を追加しません。
 
@@ -59,6 +59,7 @@ Japanese Hot Springs（CHS）はNeoForge単体で動く温泉MODです。Create�
 python3 tools/make_test_structure.py
 python3 tools/make_ponder_structures.py
 python3 tools/generate_textures.py
+python3 tools/generate_kawayu_assets.py
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/wellhead.json
 python3 tools/doc_shots.py docs/shots/wellhead.json
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/bath.json
@@ -75,10 +76,14 @@ xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots
 python3 tools/doc_shots.py docs/shots/cave.json
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/pipe-falls.json
 python3 tools/doc_shots.py docs/shots/pipe-falls.json
+xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/kawayu.json
+python3 tools/doc_shots.py docs/shots/kawayu.json
 ```
 
-GameTestは `net.createhotsprings.gametest` に置き、構造は `empty`（16×5×5、石の床）を使う。
+GameTestは `net.createhotsprings.gametest` に置き、構造は `empty`（16×5×5、石の床）を使う。川湯のように広い水面の要るテストは `river`（32×6×32）を使う。
 
 ## アート制作
 
 新しいブロック・アイテムを追加するたび、同じ変更で `art/` に制作データ（仕様・寸法と接続面・仮モデルとPNG・編集元・進捗）を追加し、同フォルダー内で制作と納品が完結するようにします。ZIPで代替しません。外観は親の[基本的なデザインルール](https://github.com/Chemi-Create-Team/chemicreate-sub/blob/main/DESIGN.md#visual-policy)（16×16を原則とするピクセル密度、素材表現、形状で機能を伝える）に従います。温泉らしい素材（檜・御影石・湯の花の付いた石など）は [DESIGN.mdの外観](DESIGN.md#visuals) を参照します。
+
+**テクスチャは、並べたときに規則的な模様・等間隔の繰り返しに見えないようにします（ユーザー指定、2026-12-22）。** 地面・石・砂利・湯の花のように面で並ぶ素材は、目立つ点（穴・しみ・明るい粒）を毎回同じ位置に置かず、数・位置・大きさ・形の違う絵柄を複数作り、ブロックステートで絵柄と向きを位置ごとに混ぜます（例：「湯の湧く砂利」は6種×4方向）。納品前に、複数のブロックを並べた状態で繰り返しが目立たないことを確認します。板・れんが・タイル・金属の部品のように、規則正しいこと自体が素材の形であるものは除きます。

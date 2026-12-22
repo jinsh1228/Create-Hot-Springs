@@ -14,6 +14,10 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/create-hot-spri
 
 [山麓の温泉街の探し方と実際の生成例](docs/hillside.md)
 
+川や湖のほとりで湯気を見つけたら、掘ってみてください。湧いた湯を石で囲えば、[川湯](docs/kawayu.md)の露天風呂になります。
+
+![川岸に石を積んで作った川湯](docs/images/kawayu-pool.png)
+
 海底を探検するときは、岩の煙突から上がる泡に注意してください。[熱水噴出孔の見分け方と水温](docs/springs.md#熱水噴出孔)
 
 ![泉質の色を保ったまま落ちる温泉水](docs/images/flume-fall.png)

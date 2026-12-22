@@ -103,6 +103,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |
+| `docs/shots/kawayu.json` | 平坦ワールドに川を作り、熱い地面を置いた[川湯](kawayu.md)。せき止める前と後、ゴーグル、Ponder。`kawayu` に中心・半径・湧く温度・模様の番号（`salt`）・泉質を指定する |
+| `docs/shots/kawayu-wild.json` | 通常のワールド（シード1）に自然に生成された川湯。`findKawayu` で原点から区画を順に調べ、見つけた場所をログに出す。`ring` が true なら古い石組みのある場所だけを選ぶ。カメラは `kawayuCamera`（見つけた場所からの東・上・南への距離） |
 | `docs/shots/pool.json` | 通常のワールド（シード1）で見つけた野湯の全景、湧出口のゴーグル、湧出口・湯どいのPonder |
 | `docs/shots/flume-woods.json` | 11種の木材の湯どい・ふたを掛けた湯どい・斜め湯どいの比較（`-Pstandalone`） |
 | `docs/shots/portrait.json` | 縦型の温泉分析書とPonder。`portrait` が true のときは2×3、さらに `large` が true なら3×4を設置します。 |

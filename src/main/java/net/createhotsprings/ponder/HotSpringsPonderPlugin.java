@@ -89,6 +89,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("timber", TimberPonderScenes::timber);
         helper.forComponents(CreateHotSprings.id("spring_vent"))
             .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
+        helper.forComponents(CreateHotSprings.id("hot_spring_gravel"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("sluice_gate"))
+            .addStoryBoard("kawayu", KawayuPonderScenes::kawayu);
         helper.forComponents(CreateHotSprings.id("spring_vent"), CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"),
             CreateHotSprings.id("hot_spring_sample"))
             .addStoryBoard("hot_river", HotRiverPonderScenes::river);
@@ -109,6 +111,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
         var mineralComponents = woods("flume", "sloped_flume", "half_sloped_flume", "shower_spout");
         mineralComponents.add(CreateHotSprings.id("bath_spout"));
+        mineralComponents.add(CreateHotSprings.id("spring_vent"));
+        mineralComponents.add(CreateHotSprings.id("hot_spring_gravel"));
         net.createhotsprings.registry.HSBlocks.OUTLET_BLOCKS.keySet().stream()
             .map(CreateHotSprings::id).forEach(mineralComponents::add);
         helper.forComponents(mineralComponents.toArray(ResourceLocation[]::new))
