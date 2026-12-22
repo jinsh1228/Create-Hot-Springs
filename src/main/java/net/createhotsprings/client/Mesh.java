@@ -71,6 +71,11 @@ final class Mesh implements VertexConsumer {
         return this;
     }
 
+    /** Empty again, keeping its room. */
+    void clear() {
+        count = 0;
+    }
+
     void draw(PoseStack.Pose pose, VertexConsumer out, int light) {
         var matrix = pose.pose();
         float nx = Float.NaN;

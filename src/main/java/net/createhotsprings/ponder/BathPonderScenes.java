@@ -112,7 +112,7 @@ public final class BathPonderScenes {
         // Pour on into the full bath: with no drain taking it, the surplus runs over the rim and spreads over the floor.
         pour(scene, 9000);
         scene.overlay().showText(130)
-            .text("With no drain to take it, what a full bath cannot hold runs over the rim and spreads over the floor in a thin, rippling film that comes and goes. It also rounds the corners.")
+            .text("With no drain to take it, what a full bath cannot hold runs over the rim and down the wall, and spreads over the floor in a thin, rippling film. A larger surplus reaches farther.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         for (int i = 0; i < 26; i++) {
             pour(scene, 60);
