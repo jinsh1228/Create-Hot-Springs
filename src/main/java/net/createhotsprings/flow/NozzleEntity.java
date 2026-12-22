@@ -1,5 +1,6 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.bath.MineralDeposit;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.BathWaterColor;
@@ -25,6 +26,12 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * therefore the only way to feed it, and the stream is always much thinner than a flume's own.
  */
 public class NozzleEntity extends BlockEntity {
+    private final MineralDeposit minerals = new MineralDeposit();
+
+    public MineralDeposit deposit() {
+        return minerals;
+    }
+
     public static final int INTERVAL = ChannelEntity.INTERVAL;
     public static final int CAPACITY = 200;
     /** Millibuckets a tick: a fifth of a flume's flow. */
@@ -141,26 +148,24 @@ public class NozzleEntity extends BlockEntity {
         }
         int before = flow;
         flow = 0;
-        if (!held.isEmpty()) {
-            pour(server);
-        }
+        boolean mineralChanged = !held.isEmpty() && pour(server);
         if (flow > 0) {
             idle = 0;
         } else if (++idle == 3) {
             kelvin = 0;
             fall = -1;
         }
-        if (flow != before || flow > 0 && sentBottom != bottom || flow == 0 && sentFlow != 0) {
+        if (mineralChanged || flow != before || flow > 0 && sentBottom != bottom || flow == 0 && sentFlow != 0) {
             sentFlow = flow;
             sentBottom = bottom;
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
     }
 
-    private void pour(ServerLevel server) {
+    private boolean pour(ServerLevel server) {
         var landing = Landing.trace(server, mouthCell(), getBlockState(), facing());
         if (landing == null) {
-            return;
+            return false;
         }
         var stack = held.copyWithAmount(Math.min(held.getAmount(), kind().rate() * INTERVAL));
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
@@ -168,8 +173,9 @@ public class NozzleEntity extends BlockEntity {
         var outgoing = WaterTemperature.with(stack, temp);
         int sent = landing.receive(server, facing(), outgoing, 0);
         if (sent <= 0) {
-            return;
+            return false;
         }
+        boolean mineralChanged = minerals.exposeFlow(stack.get(net.createhotsprings.registry.HSComponents.SPRING.get()), INTERVAL);
         held.shrink(sent);
         if (held.isEmpty()) {
             held = FluidStack.EMPTY;
@@ -183,6 +189,7 @@ public class NozzleEntity extends BlockEntity {
             invigorate(server);
         }
         setChanged();
+        return mineralChanged;
     }
 
     /** How far beyond its front face the arc of a stream falling {@code height} blocks lands; a flume's stream of the same height lands as far. */
@@ -215,6 +222,7 @@ public class NozzleEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        minerals.save(tag);
         if (!held.isEmpty()) {
             tag.put("Water", held.save(registries));
         }
@@ -223,6 +231,7 @@ public class NozzleEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        minerals.load(tag);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         flow = tag.getInt("Flow");
         kelvin = tag.getDouble("Temperature");

@@ -26,6 +26,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
 
     @Override
     public void render(NozzleEntity nozzle, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        MineralFilm.nozzle(nozzle, pose, buffers, light);
         if (nozzle.flow() <= 0 || nozzle.getLevel() == null) {
             return;
         }

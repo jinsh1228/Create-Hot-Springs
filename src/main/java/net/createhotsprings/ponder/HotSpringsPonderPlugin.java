@@ -93,6 +93,12 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("geyser", HydrothermalVentPonderScenes::geyser);
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))
             .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
+        var mineralComponents = woods("flume", "sloped_flume", "half_sloped_flume", "shower_spout");
+        mineralComponents.add(CreateHotSprings.id("bath_spout"));
+        net.createhotsprings.registry.HSBlocks.OUTLET_BLOCKS.keySet().stream()
+            .map(CreateHotSprings::id).forEach(mineralComponents::add);
+        helper.forComponents(mineralComponents.toArray(ResourceLocation[]::new))
+            .addStoryBoard("mineral_deposits", MineralDepositPonderScenes::minerals);
     }
 
     private static ResourceLocation[] materials(HSDecor.Group... groups) {

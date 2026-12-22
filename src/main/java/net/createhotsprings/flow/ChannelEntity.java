@@ -1,5 +1,6 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.bath.MineralDeposit;
 import java.util.List;
 import java.util.Locale;
 
@@ -31,6 +32,12 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /** One bounded mixing chamber. The inlet is fill-only: pumps cannot pull a column uphill through it. */
 public class ChannelEntity extends BlockEntity implements Inspectable {
+    private final MineralDeposit minerals = new MineralDeposit();
+
+    public MineralDeposit deposit() {
+        return minerals;
+    }
+
     public static final int INTERVAL = 5;
     public static final int CAPACITY = 2000;
     public static final int MAX_GRADE = 7;
@@ -626,6 +633,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         } else if (!held.isEmpty() && time >= nextMove) {
             distribute(server);
         }
+        if (!gate() && lastFlow > 0 && minerals.exposeFlow(lastSpring, INTERVAL)) {
+            dirty = true;
+        }
         if (before != lastFlow) {
             dirty = true;
         }
@@ -649,6 +659,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private FluidStack sentWater;
     private int sentFlow, sentGrade, sentTint, sentPorts, sentDisconnect;
     private boolean sentCover;
+    private int sentMineralStage, sentMineralColor;
+    private float sentMineralStrength;
     private double sentTemperature, sentDeposit;
     private final int[] sentDrops = new int[3];
     private final int[] sentSurfaces = new int[3];
@@ -657,6 +669,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (sentWater != null && spillRate() == 0 && sentFlow == lastFlow && sentGrade == grade
                 && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
                 && sentCover == covered && sentTemperature == lastKelvin && sentDeposit == deposit && java.util.Arrays.equals(sentDrops, falls) && java.util.Arrays.equals(sentSurfaces, surfaces)
+                && sentMineralStage == minerals.stage() && sentMineralColor == minerals.color()
+                && (minerals.stage() == 0 || sentMineralStrength == minerals.strength())
                 && held.getAmount() == sentWater.getAmount()
                 && (held.isEmpty() && sentWater.isEmpty() || FluidStack.isSameFluidSameComponents(held, sentWater))) {
             return false;
@@ -670,6 +684,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         sentCover = covered;
         sentTemperature = lastKelvin;
         sentDeposit = deposit;
+        sentMineralStage = minerals.stage();
+        sentMineralColor = minerals.color();
+        sentMineralStrength = minerals.strength();
         System.arraycopy(falls, 0, sentDrops, 0, falls.length);
         System.arraycopy(surfaces, 0, sentSurfaces, 0, surfaces.length);
         return true;
@@ -683,6 +700,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        minerals.save(tag);
         if (!held.isEmpty()) {
             tag.put("Water", held.save(registries));
         }
@@ -698,6 +716,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        minerals.load(tag);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         grade = tag.getInt("Grade");
         incomingPorts = tag.getInt("IncomingPorts") & 15;

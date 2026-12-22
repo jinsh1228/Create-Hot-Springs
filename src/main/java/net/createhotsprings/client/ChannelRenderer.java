@@ -33,6 +33,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     @Override
     public void render(ChannelEntity channel, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        MineralFilm.channel(channel, pose, buffers, light);
         if (!channel.covered() && channel.depositFraction() == 0 && channel.amount() == 0 && channel.flow() == 0) {
             return;
         }

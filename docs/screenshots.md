@@ -66,6 +66,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
 | `docs/shots/town.json` | 温泉街の全景、のれん、内湯、湯畑 |
+| `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説（Createあり） |
 | `docs/shots/hillside.json`、`docs/shots/hillside-b.json` | 山麓の温泉街の自然生成2地点と通路・地形の検査 |
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種（Createあり） |
