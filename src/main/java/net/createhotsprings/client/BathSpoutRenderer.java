@@ -79,6 +79,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (spout.riverbed()) {
             RiverWaterRenderer.draw(spout, poseStack, buffers);
             LakeSteam.draw(spout, shape.surface(water.amount()), partialTick, poseStack);
+            JetFoot.bath(spout, poseStack, buffers);
             return;
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
@@ -151,6 +152,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             }
         }
         spill(spout, partialTick, poseStack, buffers);
+        JetFoot.bath(spout, poseStack, buffers);
         LakeSteam.draw(spout, surface, partialTick, poseStack);
     }
 

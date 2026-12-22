@@ -170,11 +170,11 @@
       "width": 960,
       "commands": [],
       "camera": [
-        12.4,
-        -59.0,
-        8.7,
+        12.6,
+        -60.0,
+        9.4,
         152,
-        20
+        27
       ],
       "output": "docs/images/rock-outlet-close.png"
     },

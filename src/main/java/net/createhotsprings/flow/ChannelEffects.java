@@ -122,6 +122,29 @@ public final class ChannelEffects {
         return hot * (.055 + .945 * cold);
     }
 
+    /** How hard a broad fall strikes the water below it, 0 to 1. */
+    public static float force(float drop, int flow) {
+        return Mth.clamp(.12f + .15f * Mth.sqrt(drop) + .03f * Mth.sqrt(flow), .15f, 1);
+    }
+
+    /** The same for the water of a flume or a spout, which has less body: by half the width of the stream. Water that hardly falls only slips in. */
+    public static float jetForce(float drop, int flow, float half) {
+        return drop <= 0 || flow <= 0 ? 0 : Mth.clamp((.02f + .15f * Mth.sqrt(drop) + .02f * Mth.sqrt(flow)) * (.25f + 1.5f * half) * Math.min(1, .35f + .65f * drop),
+            .02f, .75f);
+    }
+
+    /** The cloud of fine water that rolls away from the foot of a fall, hot or not. */
+    public static void billow(Level level, Vec3 at, double dx, double dz, double half, float force, RandomSource random) {
+        if (random.nextFloat() >= .7f * force * force + .03f) {
+            return;
+        }
+        double push = (.015 + .05 * random.nextDouble()) * (.4 + force);
+        double sway = random.nextGaussian() * .02 * (.4 + force);
+        double along = (random.nextDouble() * 2 - 1) * half;
+        level.addParticle(STEAM.get(), true, at.x - dz * along + dx * .3 * (half + .5), at.y + .1 + .5 * force * random.nextDouble(),
+            at.z + dx * along + dz * .3 * (half + .5), dx * push - dz * sway, .008 + .03 * random.nextDouble() * (.4 + force), dz * push + dx * sway);
+    }
+
     public static int sprayCount(int flow, int drop) {
         return flow <= 0 || drop <= 0 ? 0 : Math.min(38, 7 + (int) (Math.sqrt(drop) * (3 + Math.sqrt(flow))));
     }
@@ -168,7 +191,7 @@ public final class ChannelEffects {
     }
 
     /** The spray and the mist where a stream of {@code flow} millibuckets an interval lands. */
-    private static void splash(Level level, long now, double x, double surface, double z, int flow, double kelvin) {
+    private static void splash(Level level, long now, Vec3 at, double ax, double az, double half, float force, int flow, double kelvin) {
         var rng = level.random;
         if (now % 2 == 0) {
             int spray = 2 + Math.min(4, flow / 12);
@@ -177,12 +200,13 @@ public final class ChannelEffects {
                 double dx = Mth.cos((float) angle), dz = Mth.sin((float) angle);
                 double radius = .02 + rng.nextDouble() * .1;
                 double speed = .03 + .07 * rng.nextDouble();
-                level.addParticle(SPRAY.get(), x + dx * radius, surface + .04, z + dz * radius,
+                level.addParticle(SPRAY.get(), at.x + dx * radius, at.y + .04, at.z + dz * radius,
                     dx * speed, .05 + .1 * rng.nextDouble(), dz * speed);
             }
         }
+        billow(level, at, ax, az, half, force, rng);
         if (now % 10 == 0 && kelvin > 0) {
-            mist(level, BlockPos.containing(x, surface, z), surface, kelvin, .18, rng);
+            mist(level, BlockPos.containing(at), at.y, kelvin, .18, rng);
         }
     }
 
@@ -195,23 +219,20 @@ public final class ChannelEffects {
         long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
         double surface = stream.bottom();
         double fall = stream.lip() - surface;
-        double span = stream.side() == net.minecraft.core.Direction.DOWN || stream.side() == net.minecraft.core.Direction.UP && stream.drowned() ? 0
-            : .5 + NozzleEntity.reach(Math.min(PipeStream.BROADEST, stream.flow()), fall);
-        double x = pos.getX() + .5 + stream.runs().getStepX() * span;
-        double z = pos.getZ() + .5 + stream.runs().getStepZ() * span;
-        if (stream.drowned()) {
-            if (stream.side() == net.minecraft.core.Direction.UP && surface - stream.lip() < 2) {
-                splash(level, now, x, surface, z, stream.flow() / 2, stream.kelvin());
-            }
+        if (stream.drowned() && !stream.heaves()) {
             return;
         }
-        splash(level, now, x, surface, z, stream.flow(), stream.kelvin());
+        var at = stream.strike();
+        splash(level, now, at, stream.runs().getStepX(), stream.runs().getStepZ(), PipeStream.HALF_WIDTH, stream.force(), stream.flow(), stream.kelvin());
+        if (stream.drowned()) {
+            return;
+        }
         if (now % 4 == 0) {
             float rate = stream.flow() / (float) PipeStream.INTERVAL;
             audio.emit(level, new Vec3(pos.getX() + .5 + stream.runs().getStepX() * .5, stream.lip(), pos.getZ() + .5 + stream.runs().getStepZ() * .5),
                 WaterSound.OUTLET, rate, 0);
             if (fall > .09) {
-                audio.emit(level, new Vec3(x, surface + .04, z), WaterSound.SPILL_IMPACT, rate, (float) fall);
+                audio.emit(level, at.add(0, .04, 0), WaterSound.SPILL_IMPACT, rate, (float) fall);
             }
         }
     }
@@ -241,7 +262,8 @@ public final class ChannelEffects {
         }
         double cx = pos.getX() + .5 + ax * span;
         double cz = pos.getZ() + .5 + az * span;
-        splash(level, now, cx, surface, cz, nozzle.flow(), nozzle.kelvin());
+        splash(level, now, new Vec3(cx, surface, cz), ax, az, nozzle.kind().streamHalf(),
+            jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), nozzle.kind().streamHalf()), nozzle.flow(), nozzle.kelvin());
         if (now % 4 == 0) {
             float rate = nozzle.flow() / (float) NozzleEntity.INTERVAL;
             double lipY = pos.getY() + nozzle.kind().waterY();
@@ -345,6 +367,12 @@ public final class ChannelEffects {
                 if (level.getBlockEntity(hit) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
                     surface = bath.shape().surface(bath.water().amount());
                 }
+                if (!Float.isNaN(channel.surface(i))) {
+                    surface = channel.surface(i);
+                }
+                double lip = pos.getY() + .4 + channel.outletOffset();
+                double reach = ChannelEntity.fallReach(channel.flow(), (float) (lip - surface), channel.inletOffset() - channel.outletOffset());
+                var strike = new Vec3(pos.getX() + .5 + dir.getStepX() * (.5 + reach), surface, pos.getZ() + .5 + dir.getStepZ() * (.5 + reach));
                 var rng = level.random;
                 if (now % 4 == 0 && range <= 256) {
                     audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
@@ -358,16 +386,16 @@ public final class ChannelEffects {
                     double radius = .05 + rng.nextDouble() * .23;
                     double speed = (.06 + .16 * rng.nextDouble()) * (.55 + .55 * energy);
                     double lift = .055 + (.16 + .26 * energy) * Math.pow(rng.nextDouble(), 1.6);
-                    level.addParticle(SPRAY.get(), hit.getX() + .5 + dx * radius, surface + .04,
-                        hit.getZ() + .5 + dz * radius, dx * speed, lift, dz * speed);
+                    level.addParticle(SPRAY.get(), strike.x + dx * radius, surface + .04,
+                        strike.z + dz * radius, dx * speed, lift, dz * speed);
                 }
                 if (!channel.covered()) {
-                    // Atomised water drifts away even when the falling water is cold.
-                    for (int n = 0; n < spray / 13; n++) {
-                        level.addParticle(STEAM.get(), hit.getX() + .5, surface + .1, hit.getZ() + .5,
-                            rng.nextGaussian() * .06, .015 + .023 * rng.nextDouble(), rng.nextGaussian() * .06);
-                    }
                     mist(level, hit, surface, channel.kelvin(), .23, level.random);
+                    // Atomised water drifts away even when the falling water is cold.
+                    float force = jetForce((float) (lip - surface), channel.flow(), .3125f);
+                    for (int n = 0; n < 2; n++) {
+                        billow(level, strike, dir.getStepX(), dir.getStepZ(), .3, force, rng);
+                    }
                 }
             }
         }

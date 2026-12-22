@@ -10,3 +10,5 @@ ID `create_hot_springs:shower_spout`（トウヒ材）。ほかの10種の木材
 `shower_spout.model.json` はゲーム用の親モデル `shower_spout_base.json` の写し。木材ごとのモデル・状態・アイテム・レシピ・ドロップ・採掘タグは `generate.py` で再生成する。
 
 進捗: 11種の木材の仮モデル（組込み済み）。
+
+着水点の盛り上がりと泡は[温泉の川の滝つぼ](../hot_stream/README.md)と同じ `stream_foam` を使う。筋が細い（幅約4.5ピクセル）ぶん、湯どいの滝より小さい。

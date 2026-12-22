@@ -11,6 +11,7 @@ import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.PipeStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,8 +32,6 @@ final class PipeStreams {
     private static final double FAR = 96;
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     private static final ResourceLocation CASCADE = CreateHotSprings.id("block/thermal_cascade");
-    private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
-    private static final float HALF_WIDTH = .2f;
 
     private record End(BlockPos pipe, Direction side) { }
 
@@ -86,8 +85,8 @@ final class PipeStreams {
         var buffers = mc.renderBuffers().bufferSource();
         var out = buffers.getBuffer(RenderType.translucent());
         float time = (mc.level.getGameTime() % 2000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
-        for (var seen : ENDS.values()) {
-            var stream = seen.stream;
+        for (var entry : ENDS.entrySet()) {
+            var stream = entry.getValue().stream;
             var pos = stream.pipe();
             var box = new AABB(pos.getX() - 1.5, Math.min(pos.getY(), stream.bottom()) - .5, pos.getZ() - 1.5,
                 pos.getX() + 2.5, pos.getY() + 1.5, pos.getZ() + 2.5);
@@ -96,52 +95,46 @@ final class PipeStreams {
             }
             pose.pushPose();
             pose.translate(pos.getX() - eye.x, pos.getY() - eye.y, pos.getZ() - eye.z);
-            draw(stream, pose, out, LevelRenderer.getLightColor(mc.level, pos.relative(stream.side())), time);
+            draw(stream, mc.level, entry.getKey(), pose, buffers, out, LevelRenderer.getLightColor(mc.level, pos.relative(stream.side())), time);
             pose.popPose();
         }
         buffers.endBatch(RenderType.translucent());
     }
 
     /** Draws a stream with the corner of the pipe's block at the origin. */
-    static void draw(PipeStream stream, PoseStack pose, VertexConsumer out, int light, float time) {
-        if (stream.flow() <= 0) {
+    static void draw(PipeStream stream, Level level, Object key, PoseStack pose, MultiBufferSource buffers, VertexConsumer out, int light, float time) {
+        if (stream.flow() <= 0 || stream.drowned() && !stream.heaves()) {
             return;
         }
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         var water = atlas.apply(CASCADE);
-        var foam = atlas.apply(FOAM);
         int color = stream.waterColor();
-        int strength = Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3);
         float lip = stream.lip() - stream.pipe().getY();
         float bottom = stream.bottom() - stream.pipe().getY();
-        pose.pushPose();
-        pose.translate(.5, 0, .5);
-        if (stream.side() == Direction.UP && stream.drowned()) {
-            // Water pushed up through the floor of a bath heaves the surface over the mouth.
-            if (bottom - lip < 2) {
-                ChannelRenderer.impact(pose.last(), out, foam, light, ChannelRenderer.aerated(color, 9, 9), bottom + .01f, 0, time, strength / 2, .1f);
-            }
-        } else if (stream.side() == Direction.DOWN) {
-            if (!stream.drowned()) {
-                float height = Math.max(.05f, lip - bottom);
-                ChannelRenderer.impact(pose.last(), out, foam, light, ChannelRenderer.aerated(color, 9, 9), bottom, 0, time, strength, height);
+        if (!stream.drowned()) {
+            pose.pushPose();
+            pose.translate(.5, 0, .5);
+            if (stream.side() == Direction.DOWN) {
                 // Two crossed sheets make a round column.
                 for (int turn = 0; turn < 2; turn++) {
                     pose.pushPose();
                     pose.mulPose(Axis.YP.rotationDegrees(45 + 90 * turn));
                     pose.translate(0, 0, .5 + .06);
-                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, height, .02f, 0, HALF_WIDTH, time);
+                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, Math.max(.05f, lip - bottom), .02f, 0, PipeStream.HALF_WIDTH);
                     pose.popPose();
                 }
+            } else {
+                pose.mulPose(Axis.YP.rotationDegrees(180 - stream.runs().toYRot()));
+                if (stream.side() == Direction.UP) {
+                    well(pose.last(), out, atlas.apply(FLOW), light, color, lip, time);
+                }
+                ChannelRenderer.cascade(pose.last(), out, water, light, color, lip, bottom, 0, PipeStream.HALF_WIDTH,
+                    Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3));
             }
-        } else if (!stream.drowned()) {
-            pose.mulPose(Axis.YP.rotationDegrees(180 - stream.runs().toYRot()));
-            if (stream.side() == Direction.UP) {
-                well(pose.last(), out, atlas.apply(FLOW), light, color, lip, time);
-            }
-            ChannelRenderer.cascade(pose.last(), out, water, foam, light, color, lip, bottom, 0, HALF_WIDTH, time, strength);
+            pose.popPose();
         }
-        pose.popPose();
+        JetFoot.land(level, stream.pipe(), key, 0, stream.strike(), stream.runs().getStepX(), stream.runs().getStepZ(), PipeStream.HALF_WIDTH,
+            stream.force(), pose, buffers);
     }
 
     /** The water standing over the mouth of an upright pipe and running to the edge it spills over, toward local -Z. */
@@ -149,7 +142,7 @@ final class PipeStreams {
         float y, float time) {
         float scroll = -time * .5f % 1;
         float back = .25f;
-        float w = HALF_WIDTH + .03f;
+        float w = PipeStream.HALF_WIDTH + .03f;
         float base = 1.001f;
         float swell = y + .05f;
         quad(p, out, water, light, color, scroll, new float[] {-w, swell, back, w, swell, back, w, y, -.5f, -w, y, -.5f}, 0, 1, 0);

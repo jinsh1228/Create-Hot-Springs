@@ -12,6 +12,8 @@ ID `create_hot_springs:bath_outlet`（磨かれた安山岩）、`granite_bath_o
 
 ID `corner_bath_outlet`（安山岩）、`granite_corner_bath_outlet`、`diorite_corner_bath_outlet`。16×16×16の石で、北東の角を45度に切り落とし、切り口に幅5・高さ7のアーチ形の口と暗い奥を付ける（回転した箱で組む）。`facing` は北向きのとき北東へ注ぐ。後ろの2面（南と西）と下面がパイプの接続面。斜めの注ぎ先は、斜め前のマス。
 
+着水点の盛り上がりと泡は[温泉の川の滝つぼ](../hot_stream/README.md)と同じ `stream_foam` を使う。落差が1ブロック未満では弱め、湯面が白くなりすぎないようにする。
+
 ## 岩の湯口
 
 ID `rock_bath_outlet`。露天風呂の縁に置く岩の湯口。Createがなくても使える。テクスチャは[和の建材](../japanese_materials/README.md)の `boulder_side`・`boulder_top`（16×16）で、割れ目の奥だけバニラの磨かれた深層岩。

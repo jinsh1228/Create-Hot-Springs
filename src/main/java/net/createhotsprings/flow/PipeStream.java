@@ -12,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
@@ -42,6 +43,8 @@ public final class PipeStream {
     public static final float LIP = .42f;
     /** Height of the water welling over the mouth of a pipe that points up, above the bottom of the pipe's block. */
     public static final float CREST = 1.12f;
+    /** Half the width of the falling water. */
+    public static final float HALF_WIDTH = .2f;
     /** The clients hear of a steady stream this often, since a pipe forgets its ends whenever the network is laid out anew. */
     private static final int REMINDER = 8;
 
@@ -120,6 +123,23 @@ public final class PipeStream {
     /** Whether the mouth lies under the surface of the water it runs into, so that nothing falls. */
     public boolean drowned() {
         return bottom >= lip() - .02f;
+    }
+
+    /** Where the water lands, or where it stirs the surface over a drowned mouth. */
+    public Vec3 strike() {
+        double span = side == Direction.DOWN || side == Direction.UP && drowned() ? 0
+            : .5 + ChannelEntity.fallReach(Math.max(2, Math.min(BROADEST, flow) / 3), lip() - bottom, 0);
+        return new Vec3(pipe.getX() + .5 + runs.getStepX() * span, bottom, pipe.getZ() + .5 + runs.getStepZ() * span);
+    }
+
+    /** How hard the water lands, as for the falls of the flumes. */
+    public float force() {
+        return ChannelEffects.jetForce(drowned() ? .1f : lip() - bottom, Math.min(BROADEST, flow), HALF_WIDTH);
+    }
+
+    /** Whether the water pushed up through the floor of a bath still heaves its surface. */
+    public boolean heaves() {
+        return side == Direction.UP && drowned() && bottom - lip() < 2;
     }
 
     /** Whether a client has heard of this stream from the server, or only found the open end by itself. */

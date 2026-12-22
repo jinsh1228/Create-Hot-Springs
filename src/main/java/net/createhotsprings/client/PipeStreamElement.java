@@ -26,7 +26,7 @@ public final class PipeStreamElement extends AnimatedSceneElementBase {
         var pos = stream.pipe();
         pose.pushPose();
         pose.translate(pos.getX(), pos.getY(), pos.getZ());
-        PipeStreams.draw(stream, pose, buffer.getBuffer(type), LightTexture.FULL_BRIGHT, (AnimationTickHolder.getTicks() + pt) / 20f);
+        PipeStreams.draw(stream, level, stream, pose, buffer, BathSpoutRenderer.translucent(buffer), LightTexture.FULL_BRIGHT, (AnimationTickHolder.getTicks() + pt) / 20f);
         pose.popPose();
     }
 }

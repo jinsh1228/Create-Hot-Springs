@@ -29,7 +29,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 final class RiverWaterRenderer {
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
     /** Just over the surface of a still water block, which stands 8/9 of a block high. */
-    private static final float SURFACE = 0.892f;
+    static final float SURFACE = 0.892f;
     private static final RenderType TINT = RenderType.create("hot_spring_river_tint", DefaultVertexFormat.BLOCK,
         VertexFormat.Mode.QUADS, 65536, false, true, RenderType.CompositeState.builder()
             .setShaderState(RenderType.RENDERTYPE_TRANSLUCENT_MOVING_BLOCK_SHADER)

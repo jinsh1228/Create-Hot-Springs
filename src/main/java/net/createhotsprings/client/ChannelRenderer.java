@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Local -Z is downstream. A vanilla flowing-water sprite spans two metres in each direction. */
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
@@ -51,7 +53,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             return;
         }
         var water = atlas.apply(FLOW);
-        var out = buffers.getBuffer(RenderType.translucent());
+        var out = channel.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent())
+            : BathSpoutRenderer.translucent(buffers);
         var facing = channel.facing();
         float time = (channel.getLevel().getGameTime() % 2000 + partial) / 20f;
         float width = width(channel);
@@ -109,8 +112,16 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 }
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
-                cascade(pose.last(), out, atlas.apply(CASCADE), atlas.apply(FOAM), light, channel.outgoingColor(), y, bottom,
-                    channel.inletOffset() - channel.outletOffset(), width, time, channel.flow());
+                cascade(pose.last(), out, atlas.apply(CASCADE), light, channel.outgoingColor(), y, bottom,
+                    channel.inletOffset() - channel.outletOffset(), width, channel.flow());
+                pose.popPose();
+                float away = .5f + ChannelEntity.fallReach(channel.flow(), y - bottom, channel.inletOffset() - channel.outletOffset());
+                var at = channel.getBlockPos();
+                pose.pushPose();
+                pose.translate(-.5, 0, -.5);
+                JetFoot.land(channel, i, new Vec3(at.getX() + .5 + side.getStepX() * away, at.getY() + bottom + .03,
+                    at.getZ() + .5 + side.getStepZ() * away), side.getStepX(), side.getStepZ(), width,
+                    ChannelEffects.jetForce(y - bottom, channel.flow(), width), pose, buffers);
                 pose.popPose();
             }
         }
@@ -496,11 +507,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         strip(pose, out, foam, light, glint, a, b, -.9f, .08f, -.4f + .25f * pulse, .08f, v, to);
     }
 
-    private static float width(ChannelEntity part) {
+    static float width(ChannelEntity part) {
         return part.flow() > 0 ? .3125f : .25f;
     }
 
-    private static float depth(ChannelEntity part) {
+    static float depth(ChannelEntity part) {
         if (part.spillRate() > 0) {
             return .56f;
         }
@@ -610,18 +621,16 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return new Section(0, y - grade * reach * t - bend * t * t, -.5f - reach * t, width * (1 + .04f * t), thickness, -tangent * thickness);
     }
 
-    static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
-        int light, int color, float y, float bottom, float grade, float width, float time, int flow) {
+    /** The falling water itself; what it does where it lands is drawn by {@link JetFoot}. */
+    static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water,
+        int light, int color, float y, float bottom, float grade, float width, int flow) {
         float height = Math.max(.05f, y - bottom);
-        float reach = Math.min(.88f, (.27f + .042f * Mth.sqrt(flow)) * Mth.sqrt(height)) / (1 + .48f * grade);
-        reach = Math.min(reach, height / (grade + .1f));
-        impact(p, out, foam, light, aerated(color, 9, 9), bottom, -.5f - reach, time, flow, height);
-        ribbon(p, out, water, light, color, y, height, reach, grade, width, time);
+        ribbon(p, out, water, light, color, y, height, ChannelEntity.fallReach(flow, height, grade), grade, width);
     }
 
-    /** The falling water of {@link #cascade} without the splash at its foot; it lands {@code reach} beyond the lip. */
+    /** The falling water of {@link #cascade}, landing {@code reach} beyond the lip. */
     static void ribbon(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height, float reach,
-        float grade, float width, float time) {
+        float grade, float width) {
         float bend = height - grade * reach;
         // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
         // tiles covers the stream, so no tile is cut short and no seam shows between them.
