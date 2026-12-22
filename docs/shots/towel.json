@@ -1,0 +1,30 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "fill -2 -63 -2 8 -62 8 minecraft:dirt",
+    "fill -2 -61 -2 8 -61 8 minecraft:grass_block",
+    "effect give @p create_hot_springs:wet 120 0 true",
+    "effect give @p create_hot_springs:chill 300 0 true",
+    "item replace entity @p hotbar.0 with create_hot_springs:towel 3",
+    "item replace entity @p hotbar.1 with create_hot_springs:wet_towel",
+    "execute as @p run item replace entity @s weapon.mainhand with create_hot_springs:towel 3"
+  ],
+  "setupWait": 40,
+  "shots": [
+    {
+      "name": "towel",
+      "camera": [
+        3,
+        -60.4,
+        3,
+        180,
+        20
+      ],
+      "wait": 10,
+      "output": "docs/images/towel.png",
+      "width": 960,
+      "hud": true
+    }
+  ]
+}

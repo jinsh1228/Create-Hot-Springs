@@ -701,6 +701,92 @@ def effect_totonou():
     return image
 
 
+WET_EFFECT = {".": None, "k": (40, 30, 28), "c": (96, 170, 224), "C": (190, 226, 248), "b": (50, 110, 170)}
+CHILL_EFFECT = {".": None, "k": (40, 30, 28), "c": (150, 200, 235), "C": (232, 246, 255), "b": (70, 120, 180), "r": (222, 96, 96)}
+
+
+def effect_wet():
+    """Wet: three beads of water."""
+    return draw([
+        "..................",
+        "........kk........",
+        ".......kCck.......",
+        ".......kCck.......",
+        "......kCccck......",
+        "......kccccbk.....",
+        ".....kkccbbkkk....",
+        "....kCckkkkkCck...",
+        "...kCcccbkkCcccck.",
+        "...kcccccbkcccccbk",
+        "...kccccbbkccccbbk",
+        "....kcbbbk.kcbbbk.",
+        ".....kkkk...kkkk..",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+    ], WET_EFFECT)
+
+
+def effect_chill():
+    """Chill: a snowflake over a red nose."""
+    return draw([
+        "..................",
+        "........kk........",
+        ".......kCCk.......",
+        "....k..kkCCkk..k..",
+        "...kCk.kcCCck.kCk.",
+        "....kCkkcCCckkCk..",
+        ".....kCcckckcCk...",
+        "......kkCCCCkk....",
+        ".kkkkkcCCCCCCckkkk",
+        ".kCCCCCCCCCCCCCCCk",
+        ".kkkkkcCCCCCCckkkk",
+        "......kkCCCCkk....",
+        ".....kCcckckcCk...",
+        "....kCkkcCCckkCk..",
+        "...kCk.kcCCck.kCk.",
+        "....k..kkCCkk..k..",
+        ".......kCCk.......",
+        "........kk........",
+    ], CHILL_EFFECT)
+
+
+TOWEL = {".": None, "k": (60, 56, 70), "w": (246, 246, 250), "g": (206, 210, 222), "s": (92, 150, 214), "d": (150, 154, 170)}
+WET_TOWEL = {".": None, "k": (44, 52, 76), "w": (150, 178, 214), "g": (118, 146, 188), "s": (56, 100, 170), "d": (90, 112, 150), "c": (170, 214, 250)}
+TOWEL_ROWS = [
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    ".kwwwwwwwwwwwwk.",
+    ".kwwwwwwwwwwwgk.",
+    ".kssssssssssssk.",
+    ".kwwwwwwwwwwwgk.",
+    ".kwwwwwwwwwwwgk.",
+    ".kssssssssssssk.",
+    ".kwwwwwwwwwwwgk.",
+    ".kgggggggggggdk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+    "................",
+]
+WET_ROWS = [row for row in TOWEL_ROWS]
+WET_ROWS[12] = "....c.....c....."
+WET_ROWS[13] = "....c....cc....."
+WET_ROWS[14] = ".........c......"
+
+
+def towel():
+    return draw(TOWEL_ROWS, TOWEL)
+
+
+def wet_towel():
+    return draw(WET_ROWS, WET_TOWEL)
+
+
 SINTER = {"k": (150, 138, 112), "d": (196, 186, 160), "m": (226, 220, 200), "l": (240, 236, 222), "h": (250, 248, 240),
           "o": (196, 120, 60), "O": (220, 156, 84), "y": (226, 206, 96), "Y": (244, 230, 140)}
 
@@ -860,6 +946,10 @@ TEXTURES = {
     "block/sauna_stones": ("sauna_stove", lambda: sauna_stones(False)),
     "block/sauna_stones_hot": ("sauna_stove", lambda: sauna_stones(True)),
     "mob_effect/totonou": ("bath_effects", effect_totonou),
+    "mob_effect/wet": ("bath_effects", effect_wet),
+    "mob_effect/chill": ("bath_effects", effect_chill),
+    "item/towel": ("towel", towel),
+    "item/wet_towel": ("towel", wet_towel),
 }
 
 for path, (art, make) in TEXTURES.items():

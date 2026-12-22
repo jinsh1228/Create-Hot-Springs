@@ -290,6 +290,9 @@ public final class Bathing {
         }
         if (state.soakTicks == 0) {
             getIn(player, conditions, foot);
+            if (!foot) {
+                Chill.bathed(player);
+            }
             net.createhotsprings.registry.HSAdvancements.grant(player, net.createhotsprings.registry.HSAdvancements.SOAK);
             for (var type : conditions.types()) {
                 net.createhotsprings.registry.HSAdvancements.grant(player, net.createhotsprings.registry.HSAdvancements.ALL_BATHED, "soak_" + type.id());
@@ -345,6 +348,7 @@ public final class Bathing {
             for (var effect : List.copyOf(player.getActiveEffects())) {
                 var type = effect.getEffect();
                 if (type.value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL && !type.equals(HSMobEffects.OVERHEATED)
+                        && !type.equals(HSMobEffects.CHILL)
                         && !isSoakDebuff(player, type)) {
                     player.removeEffect(effect.getEffect());
                 }
@@ -436,7 +440,10 @@ public final class Bathing {
         int soaked = state.soakTicks;
         boolean foot = !state.full;
         state.reset();
-        if (!conditions.healing() || soaked < MIN_SOAK) {
+        if (!foot && soaked >= MIN_SOAK) {
+            Chill.wet(player);
+        }
+        if (!conditions.healing() || soaked < MIN_SOAK || Chill.hasCold(player)) {
             return;
         }
         var band = conditions.band();

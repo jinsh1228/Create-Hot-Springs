@@ -55,6 +55,14 @@ public final class HSMobEffects {
         () -> new net.createhotsprings.effect.TotonouEffect().addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.totonou"), 0.1,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    /** The body wet from a bath; a towel wipes it away, and if it dries on its own the bather may catch a cold. */
+    public static final DeferredHolder<MobEffect, MobEffect> WET = EFFECTS.register("wet",
+        () -> new MobEffect(MobEffectCategory.NEUTRAL, 0x60AAE0) { });
+    /** A cold from cooling down wet; bathing with it only makes it worse. */
+    public static final DeferredHolder<MobEffect, MobEffect> CHILL = EFFECTS.register("chill",
+        () -> new net.createhotsprings.effect.ChillEffect().addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.chill"), -0.1,
+            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     private HSMobEffects() { }
 
     public static void register(IEventBus bus) {

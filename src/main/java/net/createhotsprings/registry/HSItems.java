@@ -85,6 +85,10 @@ public final class HSItems {
         ITEMS.registerItem("yunohana_paste", net.createhotsprings.item.YunohanaPasteItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<net.createhotsprings.item.BottledMilkItem> BOTTLED_MILK =
         ITEMS.registerItem("bottled_milk", net.createhotsprings.item.BottledMilkItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<net.createhotsprings.item.TowelItem> TOWEL =
+        ITEMS.registerItem("towel", properties -> new net.createhotsprings.item.TowelItem(properties, false), new Item.Properties().stacksTo(16));
+    public static final DeferredItem<net.createhotsprings.item.TowelItem> WET_TOWEL =
+        ITEMS.registerItem("wet_towel", properties -> new net.createhotsprings.item.TowelItem(properties, true), new Item.Properties().stacksTo(1));
     public static final DeferredItem<YunohanaItem> YUNOHANA = ITEMS.registerItem("yunohana", YunohanaItem::new, new Item.Properties());
     /** An egg whose yolk set in 65 to 70 °C water while the white stayed soft. */
     public static final DeferredItem<Item> ONSEN_EGG = ITEMS.registerSimpleItem("onsen_egg",

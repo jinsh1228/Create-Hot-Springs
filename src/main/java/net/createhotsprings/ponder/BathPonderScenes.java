@@ -191,6 +191,37 @@ public final class BathPonderScenes {
         scene.markAsFinished();
     }
 
+    public static void towel(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("towel", "Drying off after a bath");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 3, 6), Direction.DOWN);
+        pour(scene, 9000);
+        scene.idle(20);
+        scene.overlay().showText(100)
+            .text("Leaving a bath leaves you Wet for two minutes. Left to dry on its own, you cool down and catch a cold with a 10 % chance.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.TOWEL.get()));
+        scene.overlay().showText(110)
+            .text("Use a Towel to wipe yourself dry and the Wet effect ends at once. Three white carpets in a row make one.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.WET_TOWEL.get()));
+        scene.overlay().showText(130)
+            .text("The towel is wet afterwards. Carry it outdoors in the daytime, or beside a campfire, furnace or sauna stove, and it dries in a minute (half that by a fire).")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(130)
+            .text("A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit.")
+            .independent(20).attachKeyFrame();
+        scene.idle(140);
+        scene.markAsFinished();
+    }
+
     public static void bathing(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("bathing", "Soaking in a hot spring");
@@ -200,7 +231,7 @@ public final class BathPonderScenes {
         pour(scene, 9000);
         scene.idle(20);
         scene.overlay().showText(90)
-            .text("Stand in the water, with at least half a block of it over your feet, to soak. Getting in clears harmful effects, except overheating and the nausea and weakness it leaves. Jump to swim up in deep water.")
+            .text("Stand in the water, with at least half a block of it over your feet, to soak. Getting in clears harmful effects, except a cold, overheating and the nausea and weakness it leaves. Jump to swim up in deep water.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(130)
