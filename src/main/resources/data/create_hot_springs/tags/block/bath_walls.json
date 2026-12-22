@@ -63,6 +63,10 @@
     "create_hot_springs:river_stones",
     "create_hot_springs:natural_stone_bath_rim",
     "create_hot_springs:mikage_bath_rim",
-    "create_hot_springs:bath_boulder"
+    "create_hot_springs:bath_boulder",
+    {
+      "id": "create_hot_springs:embedded_pipe",
+      "required": false
+    }
   ]
 }

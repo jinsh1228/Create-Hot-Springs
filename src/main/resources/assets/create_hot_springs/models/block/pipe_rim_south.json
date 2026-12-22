@@ -1,0 +1,70 @@
+{
+  "credit": "Japanese Hot Springs",
+  "textures": {
+    "pipe": "create:block/pipes",
+    "particle": "create:block/pipes"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        3,
+        15
+      ],
+      "to": [
+        13,
+        13,
+        17.5
+      ],
+      "faces": {
+        "west": {
+          "texture": "#pipe",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#pipe",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#pipe",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#pipe",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#pipe",
+          "uv": [
+            11,
+            11,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

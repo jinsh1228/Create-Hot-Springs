@@ -81,6 +81,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |
 | `docs/shots/shower.json` ・ `docs/shots/shower-ponder.json` | 湯どいの端に付けた3つの打たせ湯の注ぎ口と湯の筋、その横からの弧、Ponder（Createあり） |
 | `docs/shots/outlet.json` ・ `docs/shots/outlet-ponder.json` | 湯船の縁に置いた3種の吐水口と湯面への注ぎ、吐水口のPonder（Createあり） |
+| `docs/shots/pipe-falls.json` | 岩の湯口のある露天風呂、パイプの先から落ちる湯の4種（横・壁の中・下・上）。`nozzles` の `side` で開いた端へ湯を送る（Createあり） |
+| `docs/shots/pipe-ponder.json` | 岩の湯口・埋め込み配管・パイプの先の湯・下から配管した吐水口のPonder（Createあり） |
 | `docs/shots/supports.json` | 1～4段の支持台と湯どいの比較（単体） |
 | `docs/shots/slopes.json` | 分岐の先で1段と半段の坂を比較。平らな湯どいと坂の保温ぶた、同じ継ぎ目を切断・再接続した状態とPonderも撮影（Createあり） |
 | `docs/shots/lowland.json` | 通常ワールド（シード1）でチャンク（19, 22）の平野（`lowland`）の野湯を探し、`docs/images/lowland-pool.png` に出力 |

@@ -28,8 +28,8 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
     public static final MapCodec<NozzleBlock> CODEC = simpleCodec(NozzleBlock::new);
 
     /**
-     * The two spouts. The shower spout is a thin wooden channel; the bath outlet (吐水口) is a stone block that pours a broad sheet of water
-     * into a bath, and works only where Create's pipes can feed it.
+     * The spouts. The shower spout is a thin wooden channel; the bath outlets (吐水口) are stone blocks that pour a broad sheet of water
+     * into a bath, and work only where Create's pipes can feed them; the rock outlet (岩の湯口) also takes a flume.
      */
     public enum Kind {
         /** Boxes in pixels for a spout running north: an open-topped channel (floor and two walls) cut off square at the front. */
@@ -48,7 +48,15 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
          * An outlet for the corner of a bath (湯口B): a block with its front corner cut off, and an arched mouth in the cut. The water leaves along
          * the diagonal, between {@code FACING} and the direction to its clockwise side, so the block's two back faces are the opposite two.
          */
-        CORNER(new int[][] {{0, 0, 0, 10, 16, 16}, {10, 0, 6, 16, 16, 16}, {10, 0, 3, 13, 16, 6}}, 500, 16, .2f, .15f, 0f, true);
+        CORNER(new int[][] {{0, 0, 0, 10, 16, 16}, {10, 0, 6, 16, 16, 16}, {10, 0, 3, 13, 16, 6}}, 500, 16, .2f, .15f, 0f, true),
+        /**
+         * A heap of natural rock for an open-air bath: the water wells out of a cleft between the stones and runs over a flat lip. A flume feeds
+         * it from behind with or without Create. Keep in step with art/bath_outlet/generate.py.
+         */
+        ROCK(new int[][] {
+            {0, 0, 3, 5, 10, 16}, {11, 0, 1, 16, 12, 16}, {5, 0, 9, 11, 14, 16}, {2, 8, 5, 14, 13, 16}, {4, 13, 8, 12, 16, 15},
+            {4, 0, 0, 12, 4, 9}},
+            500, 16, .32f, .19f, .19f, false);
 
         final int[][] boxes;
         /** Millibuckets held, and let out a tick. */
@@ -73,6 +81,11 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
 
         public boolean diagonal() {
             return diagonal;
+        }
+
+        /** Whether only a Create pipe can feed it. */
+        public boolean needsCreate() {
+            return this == OUTLET || this == CORNER;
         }
 
         public int capacity() {

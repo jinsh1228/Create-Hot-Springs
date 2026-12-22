@@ -21,9 +21,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
- * The tank and the stream of a {@link NozzleBlock}. It takes water by its back only, holds up to {@link #CAPACITY} mB and lets
- * {@link #RATE} mB a tick arc out of its open front into whatever lies below: a bath, a flume or the ground. A flume's end or a Create pipe is
- * therefore the only way to feed it, and the stream is always much thinner than a flume's own.
+ * The tank and the stream of a {@link NozzleBlock}. A shower spout takes water by its back only, holds up to {@link #CAPACITY} mB and lets
+ * {@link #RATE} mB a tick arc out of its open front into whatever lies below: a bath, a flume or the ground. The stone outlets take a pipe from
+ * behind or from below, and hold and pour as much as their {@link NozzleBlock.Kind} says.
  */
 public class NozzleEntity extends BlockEntity {
     private final MineralDeposit minerals = new MineralDeposit();
@@ -58,16 +58,22 @@ public class NozzleEntity extends BlockEntity {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.NOZZLE.get(), (nozzle, side) ->
-            nozzle.kind() != NozzleBlock.Kind.SHOWER && !net.createhotsprings.CreateHotSprings.hasCreate() ? null
-            : side == null || nozzle.isBack(side) ? nozzle.inlet : null);
+            nozzle.kind().needsCreate() && !net.createhotsprings.CreateHotSprings.hasCreate() ? null
+            : side == null || nozzle.isInlet(side) ? nozzle.inlet : null);
     }
 
     public NozzleBlock.Kind kind() {
         return getBlockState().getBlock() instanceof NozzleBlock block ? block.kind() : NozzleBlock.Kind.SHOWER;
     }
 
-    /** Whether {@code side} is a face the pipe may join: the one behind the front, or for a corner outlet either of the two behind its diagonal. */
-    public boolean isBack(Direction side) {
+    /**
+     * Whether {@code side} is a face that takes water: the one behind the front, or for a corner outlet either of the two behind its diagonal.
+     * A pipe may also come up from below into a stone outlet, hidden in the rim of the bath.
+     */
+    public boolean isInlet(Direction side) {
+        if (side == Direction.DOWN) {
+            return kind() != NozzleBlock.Kind.SHOWER && net.createhotsprings.CreateHotSprings.hasCreate();
+        }
         return side == facing().getOpposite() || kind().diagonal() && side == facing().getClockWise().getOpposite();
     }
 

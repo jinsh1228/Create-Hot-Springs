@@ -166,4 +166,21 @@ public class ShowerSpoutGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty", batch = "shower_spout", timeoutTicks = 300)
+    public static void aFlumeFeedsTheRockOutletWithoutCreate(GameTestHelper h) {
+        var feed = flume(h, new BlockPos(2, 3, 2), Direction.EAST);
+        var pos = new BlockPos(3, 3, 2);
+        h.setBlock(pos, HSBlocks.ROCK_OUTLET.get().defaultBlockState().setValue(NozzleBlock.FACING, Direction.EAST));
+        var rock = (NozzleEntity) h.getBlockEntity(pos);
+        var trough = flume(h, new BlockPos(4, 1, 2), Direction.EAST);
+        h.setBlock(new BlockPos(5, 1, 2), Blocks.STONE);
+        var below = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(pos), Direction.DOWN);
+        h.assertTrue((below != null) == CreateHotSprings.hasCreate(), "Only a Create pipe comes from below");
+        h.runAfterDelay(5, () -> feed.fill(BathGameTests.water(300, 330), 0, false));
+        h.succeedWhen(() -> {
+            h.assertTrue(feed.amount() == 0 && rock.amount() == 0, "The flume and the rock empty: " + feed.amount() + " " + rock.amount());
+            h.assertTrue(trough.amount() == 300, "All of the water runs out of the rock into the flume below: " + trough.amount());
+        });
+    }
 }

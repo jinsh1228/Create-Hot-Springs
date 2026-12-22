@@ -39,6 +39,12 @@ public class HotSpringsClient {
             var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
         };
+        if (CreateHotSprings.hasCreate()) {
+            EmbeddedPipeModel.register(modEventBus);
+        }
+        net.createhotsprings.flow.PipeStream.viewer = PipeStreams::see;
+        NeoForge.EVENT_BUS.addListener(PipeStreams::tick);
+        NeoForge.EVENT_BUS.addListener(PipeStreams::render);
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);

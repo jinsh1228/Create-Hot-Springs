@@ -128,7 +128,8 @@ public final class HSDecor {
         family("mikage_stone", "mikage_stone", stone(MapColor.QUARTZ, SoundType.STONE));
         family("polished_mikage_stone", "polished_mikage_stone", stone(MapColor.QUARTZ, SoundType.STONE));
         family("river_stones", "river_stone", stone(MapColor.STONE, SoundType.STONE));
-        decor("bath_boulder", stone(MapColor.STONE, SoundType.STONE), Shapes.block());
+        // Not a full cube: the sides of its upper stones would take the light of the blocks around it and turn black beside the ground.
+        decor("bath_boulder", stone(MapColor.STONE, SoundType.STONE), Shapes.or(Block.box(0, 0, 0, 16, 13, 16), Block.box(1, 13, 2, 15, 16, 15)));
 
         group = Group.WASHROOM;
         decor("wash_mirror", Properties.of().mapColor(MapColor.METAL).strength(.5f).sound(SoundType.GLASS),

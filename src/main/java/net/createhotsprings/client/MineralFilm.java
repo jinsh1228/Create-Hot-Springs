@@ -114,6 +114,12 @@ final class MineralFilm {
         pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
     }
 
+    /** Whether a wall of the bath gives the film a flat face to lie on. */
+    private static boolean flat(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return state.isCollisionShapeFullBlock(level, pos) || state.is(net.createhotsprings.registry.HSDecor.get("bath_boulder"));
+    }
+
     static void bath(BathSpoutBlockEntity bath, PoseStack pose, MultiBufferSource buffers, int light) {
         if (bath.deposit().stage() == 0 || bath.getLevel() == null || !bath.shape().whole()) {
             return;
@@ -123,7 +129,7 @@ final class MineralFilm {
         for (var edge : bath.rim()) {
             var wall = edge.wall();
             if (!bath.getLevel().hasChunkAt(wall)
-                    || !bath.getLevel().getBlockState(wall).isCollisionShapeFullBlock(bath.getLevel(), wall)) {
+                    || !flat(bath.getLevel(), wall)) {
                 continue;
             }
             pose.pushPose();
@@ -145,7 +151,7 @@ final class MineralFilm {
             for (int down = 0; down < depth; down++) {
                 float head = 1 - (1 - .3f * film.spread) * down / depth;
                 float foot = 1 - (1 - .3f * film.spread) * (down + 1) / depth;
-                if (bath.getLevel().getBlockState(wall.below(down)).isCollisionShapeFullBlock(bath.getLevel(), wall.below(down))) {
+                if (flat(bath.getLevel(), wall.below(down))) {
                     film.wall(pose.last(), 8, -8, 16 - 16 * down, 16 - 16 * down, -16 * down, -16 * down, head, foot, one, two);
                 }
             }
@@ -198,8 +204,9 @@ final class MineralFilm {
             film.band(pose.last(), 2.5f, -8.52f, 3, 3, 4, 3);
         } else {
             boolean shower = nozzle.kind() == NozzleBlock.Kind.SHOWER;
-            film.band(pose.last(), shower ? 3 : 5, -8, 2, 2, 6, 2);
-            for (int side = -1; side <= 1; side += 2) {
+            boolean rock = nozzle.kind() == NozzleBlock.Kind.ROCK;
+            film.band(pose.last(), shower ? 3 : rock ? 4 : 5, -8, rock ? 4 : 2, rock ? 4 : 2, 6, rock ? 4 : 2);
+            for (int side = -1; side <= 1 && !rock; side += 2) {
                 pose.pushPose();
                 pose.translate(side * (shower ? 4 : 6.5) / 16, 0, 0);
                 float h = shower ? 9 : 3;

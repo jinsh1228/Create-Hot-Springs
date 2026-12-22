@@ -614,7 +614,7 @@ public final class DocShots {
         });
     }
 
-    /** "nozzles": [{"pos": [x, y, z], "celsius": 55}] keeps a shower spout or bath outlet there topped up with the spring water of its chunk. */
+    /** "nozzles": [{"pos": [x, y, z], "celsius": 55}] keeps a shower spout or bath outlet there topped up with the spring water of its chunk; with a "side", the open end of a Create pipe there. */
     private static void nozzles(Minecraft mc) {
         if (!spec.has("nozzles") || ticks % 5 != 0 || mc.level == null || mc.getSingleplayerServer() == null) {
             return;
@@ -627,7 +627,17 @@ public final class DocShots {
                 var entry = element.getAsJsonObject();
                 var pos = position(entry.getAsJsonArray("pos"));
                 var source = SpringSources.get(level).source(new ChunkPos(pos));
-                if (source.isEmpty() || !(level.getBlockEntity(pos) instanceof net.createhotsprings.flow.NozzleEntity nozzle)) {
+                if (source.isEmpty()) {
+                    continue;
+                }
+                if (entry.has("side")) {
+                    var falling = new FluidStack(source.get().fluid().source().get(), 80);
+                    falling.set(HSComponents.SPRING.get(), source.get().data());
+                    PipeFlow.keep(level, pos, net.minecraft.core.Direction.byName(entry.get("side").getAsString()),
+                        WaterTemperature.with(falling, entry.get("celsius").getAsDouble() + 273.15));
+                    continue;
+                }
+                if (!(level.getBlockEntity(pos) instanceof net.createhotsprings.flow.NozzleEntity nozzle)) {
                     continue;
                 }
                 var water = new FluidStack(source.get().fluid().source().get(), nozzle.kind().capacity());

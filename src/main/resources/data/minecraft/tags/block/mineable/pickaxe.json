@@ -75,6 +75,11 @@
     "create_hot_springs:clothes_locker",
     "create_hot_springs:sulfur_crystal",
     "create_hot_springs:dripping_sinter",
-    "create_hot_springs:steam_vent"
+    "create_hot_springs:steam_vent",
+    "create_hot_springs:rock_bath_outlet",
+    {
+      "id": "create_hot_springs:embedded_pipe",
+      "required": false
+    }
   ]
 }

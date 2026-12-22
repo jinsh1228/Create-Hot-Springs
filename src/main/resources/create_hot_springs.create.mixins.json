@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "net.createhotsprings.mixin.create",
+  "plugin": "net.createhotsprings.compat.CreateMixins",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "OpenEndedPipeMixin",
+    "OpenEndFluidHandlerMixin",
+    "PipeConnectionAccessor"
+  ],
+  "client": [
+    "PipeConnectionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

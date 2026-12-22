@@ -56,11 +56,13 @@ public class CreateHotSprings {
         net.createhotsprings.registry.HSEntities.register(modEventBus);
         HSAttachments.register(modEventBus);
         if (hasCreate()) {
+            net.createhotsprings.pipe.EmbeddedPipes.register(modEventBus);
             HSDisplaySources.register(modEventBus);
             net.createhotsprings.compat.CreateHeat.register();
             modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) -> {
                 event.register(net.createhotsprings.gametest.WellheadGameTests.class);
                 event.register(net.createhotsprings.gametest.CreatePumpGameTests.class);
+                event.register(net.createhotsprings.gametest.PipeGameTests.class);
             });
         }
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);

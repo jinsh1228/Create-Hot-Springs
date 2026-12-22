@@ -167,6 +167,55 @@ public final class ChannelEffects {
         }
     }
 
+    /** The spray and the mist where a stream of {@code flow} millibuckets an interval lands. */
+    private static void splash(Level level, long now, double x, double surface, double z, int flow, double kelvin) {
+        var rng = level.random;
+        if (now % 2 == 0) {
+            int spray = 2 + Math.min(4, flow / 12);
+            for (int n = 0; n < spray; n++) {
+                double angle = rng.nextDouble() * Math.PI * 2;
+                double dx = Mth.cos((float) angle), dz = Mth.sin((float) angle);
+                double radius = .02 + rng.nextDouble() * .1;
+                double speed = .03 + .07 * rng.nextDouble();
+                level.addParticle(SPRAY.get(), x + dx * radius, surface + .04, z + dz * radius,
+                    dx * speed, .05 + .1 * rng.nextDouble(), dz * speed);
+            }
+        }
+        if (now % 10 == 0 && kelvin > 0) {
+            mist(level, BlockPos.containing(x, surface, z), surface, kelvin, .18, rng);
+        }
+    }
+
+    /** The spray, mist and sound of the water that falls from the open end of a pipe. A drowned end only stirs the surface above it. */
+    public static void pipe(PipeStream stream, Level level) {
+        var pos = stream.pipe();
+        if (stream.flow() <= 0 || distanceSquared.applyAsDouble(pos) > 34 * 34) {
+            return;
+        }
+        long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
+        double surface = stream.bottom();
+        double fall = stream.lip() - surface;
+        double span = stream.side() == net.minecraft.core.Direction.DOWN || stream.side() == net.minecraft.core.Direction.UP && stream.drowned() ? 0
+            : .5 + NozzleEntity.reach(Math.min(PipeStream.BROADEST, stream.flow()), fall);
+        double x = pos.getX() + .5 + stream.runs().getStepX() * span;
+        double z = pos.getZ() + .5 + stream.runs().getStepZ() * span;
+        if (stream.drowned()) {
+            if (stream.side() == net.minecraft.core.Direction.UP && surface - stream.lip() < 2) {
+                splash(level, now, x, surface, z, stream.flow() / 2, stream.kelvin());
+            }
+            return;
+        }
+        splash(level, now, x, surface, z, stream.flow(), stream.kelvin());
+        if (now % 4 == 0) {
+            float rate = stream.flow() / (float) PipeStream.INTERVAL;
+            audio.emit(level, new Vec3(pos.getX() + .5 + stream.runs().getStepX() * .5, stream.lip(), pos.getZ() + .5 + stream.runs().getStepZ() * .5),
+                WaterSound.OUTLET, rate, 0);
+            if (fall > .09) {
+                audio.emit(level, new Vec3(x, surface + .04, z), WaterSound.SPILL_IMPACT, rate, (float) fall);
+            }
+        }
+    }
+
     /** The spray where a shower spout's stream lands, a little mist when it is warm, and the sound of the stream. */
     public static void nozzle(NozzleEntity nozzle, Level level) {
         if (nozzle.flow() <= 0 || nozzle.fall() < 0) {
@@ -192,21 +241,7 @@ public final class ChannelEffects {
         }
         double cx = pos.getX() + .5 + ax * span;
         double cz = pos.getZ() + .5 + az * span;
-        var rng = level.random;
-        if (now % 2 == 0) {
-            int spray = 2 + Math.min(4, nozzle.flow() / 12);
-            for (int n = 0; n < spray; n++) {
-                double angle = rng.nextDouble() * Math.PI * 2;
-                double dx = Mth.cos((float) angle), dz = Mth.sin((float) angle);
-                double radius = .02 + rng.nextDouble() * .1;
-                double speed = .03 + .07 * rng.nextDouble();
-                level.addParticle(SPRAY.get(), cx + dx * radius, surface + .04, cz + dz * radius,
-                    dx * speed, .05 + .1 * rng.nextDouble(), dz * speed);
-            }
-        }
-        if (now % 10 == 0 && nozzle.kelvin() > 0) {
-            mist(level, BlockPos.containing(cx, surface, cz), surface, nozzle.kelvin(), .18, rng);
-        }
+        splash(level, now, cx, surface, cz, nozzle.flow(), nozzle.kelvin());
         if (now % 4 == 0) {
             float rate = nozzle.flow() / (float) NozzleEntity.INTERVAL;
             double lipY = pos.getY() + nozzle.kind().waterY();

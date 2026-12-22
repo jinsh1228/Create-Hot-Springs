@@ -612,8 +612,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float height = Math.max(.05f, y - bottom);
         float reach = Math.min(.88f, (.27f + .042f * Mth.sqrt(flow)) * Mth.sqrt(height)) / (1 + .48f * grade);
         reach = Math.min(reach, height / (grade + .1f));
-        float bend = height - grade * reach;
         impact(p, out, foam, light, aerated(color, 9, 9), bottom, -.5f - reach, time, flow, height);
+        ribbon(p, out, water, light, color, y, height, reach, grade, width, time);
+    }
+
+    /** The falling water of {@link #cascade} without the splash at its foot; it lands {@code reach} beyond the lip. */
+    static void ribbon(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height, float reach,
+        float grade, float width, float time) {
+        float bend = height - grade * reach;
         // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
         // tiles covers the stream, so no tile is cut short and no seam shows between them.
         float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;

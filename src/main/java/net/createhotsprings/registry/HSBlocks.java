@@ -117,6 +117,13 @@ public final class HSBlocks {
             }
         }
     }
+    /** The rock outlet (岩の湯口) of an open-air bath. It takes a flume as well as a pipe, so it works without Create too. */
+    public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> ROCK_OUTLET = BLOCKS.register("rock_bath_outlet",
+        () -> new net.createhotsprings.flow.NozzleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE)
+            .requiresCorrectToolForDrops().noOcclusion(), FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.ROCK));
+    static {
+        OUTLET_BLOCKS.put("rock_bath_outlet", ROCK_OUTLET);
+    }
     public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> BATH_OUTLET = BATH_OUTLETS.get("andesite");
 
     /** {@code bath_outlet} for polished andesite, {@code granite_bath_outlet} and {@code diorite_bath_outlet} for the others. */

@@ -32,3 +32,6 @@ side = "BOTH"
 
 [[mixins]]
 config = "create_hot_springs.mixins.json"
+
+[[mixins]]
+config = "create_hot_springs.create.mixins.json"

@@ -567,25 +567,39 @@ shaped('natural_stone_bath_rim', 6, ['SCS', 'CSC'], S='stone', C='cobblestone')
 shaped('mikage_bath_rim', 6, ['PPP', 'MMM'], P=f'{NS}:polished_mikage_stone', M=f'{NS}:mikage_stone')
 
 
-def rock(top):
-    """One weathered boulder: broad planes of light, a few cracks, and moss where rain lies."""
-    t = Tile(w=16)
-    c = pal(('3d4242', '525857', '676d6a', '7c817c', '939790', 'abada4'))
+def swell(seed, cells):
+    """Broad, soft swellings from 0 to 1 that meet at the edges of the tile."""
+    import math
     import random
-    rng = random.Random(9 if top else 4)
+    rng = random.Random(seed)
+    grid = [[rng.random() for _ in range(cells)] for _ in range(cells)]
+
+    def at(x, y):
+        u, v = (x + .5) * cells / 16, (y + .5) * cells / 16
+        i, j = int(u), int(v)
+        fu, fv = ((1 - math.cos(math.pi * f)) / 2 for f in (u - i, v - j))
+        g = lambda m, n: grid[n % cells][m % cells]
+        return (g(i, j) * (1 - fu) + g(i + 1, j) * fu) * (1 - fv) + (g(i, j + 1) * (1 - fu) + g(i + 1, j + 1) * fu) * fv
+    return at
+
+
+def rock(top):
+    """One boulder worn smooth by water: broad, close shades that run into each other, without a dark line, and soft moss where rain lies."""
+    t = Tile(w=16)
+    c = pal(('747a77', '7d8380', '868c88', '8f9490', '989d98'))
+    broad, fine = swell(21 if top else 5, 3), swell(8 if top else 14, 6)
+    low = 1 if top else 0
     for y in range(16):
         for x in range(16):
-            plane = 4 if top else (4 if (x + y) % 23 < 7 else 3 if (x * 2 + y) % 19 < 11 else 2)
-            t[x, y] = c[max(1, plane - (1 if rng.random() < .22 else 0) - (1 if not top and y > 11 else 0))]
-    for x, y, n, dx in ((3, 2, 5, 1), (11, 6, 6, -1), (5, 10, 4, 1)):
-        for i in range(n):
-            t[x + i * dx, y + i // 2 + (i % 2 if not top else 0)] = c[0]
-    moss = pal(('3f4f2e', '55683b', '6f8349', '8c9c5c'))
-    for x, y, w, h in ((1, 1, 4, 3), (9, 9, 5, 3), (12, 2, 3, 2)) if top else ((0, 0, 5, 2), (9, 0, 4, 1), (13, 0, 3, 3)):
-        for j in range(h):
-            for i in range(w):
-                if rng.random() < .85:
-                    t[x + i, y + j] = moss[rng.choice((1, 2, 2, 3)) if j < h - 1 else 0]
+            height = broad(x, y) * .75 + fine(x, y) * .25
+            t[x, y] = c[max(low, min(4, low + int((height - .2) * 6.5)))]
+    moss = pal(('6f7a5b', '6b7a4a', '788a52', '87985f'))
+    lie = swell(33 if top else 12, 4)
+    for y in range(16):
+        for x in range(16):
+            cover = lie(x, y) - (.74 if top else .4 + y * .16)
+            if cover > 0:
+                t[x, y] = moss[0 if cover < .05 else 1 if cover < .11 else 2 if cover < .22 else 3]
     return t
 
 

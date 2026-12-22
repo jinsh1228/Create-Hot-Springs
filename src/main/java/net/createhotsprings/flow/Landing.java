@@ -18,7 +18,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
-/** A bounded vertical ray. A blocked outlet retains its water, an open cliff spills it. */
+/** A bounded vertical ray. A blocked outlet retains its water, an open cliff spills it. Water from the open end of an upright pipe has a vertical {@code direction}. */
 record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
     static final int MAX_FALL = 256;
 
@@ -40,7 +40,7 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
             if (difference < 0 || difference % 2 != 0) {
                 return null;
             }
-            if ((channel.slope() && channel.facing() != direction)
+            if ((channel.slope() && direction.getAxis().isHorizontal() && channel.facing() != direction)
                 || (slope && channel.facing() == direction.getOpposite())) {
                 return null;
             }
@@ -81,6 +81,9 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
             return pool == null ? stack.getAmount() : pool.pour(stack, FluidAction.EXECUTE);
         }
         if (level.getBlockEntity(pos) instanceof ChannelEntity channel) {
+            if (direction.getAxis().isVertical()) {
+                return channel.fillFrom(stack, 0, direction.getOpposite(), false);
+            }
             if (drop == 0 && (direction == channel.facing().getOpposite() || channel.isDisconnected(direction.getOpposite()))) {
                 return 0;
             }

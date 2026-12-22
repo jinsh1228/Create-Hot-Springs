@@ -14,14 +14,21 @@ public final class HSCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
         .title(Component.translatable("itemGroup." + CreateHotSprings.MOD_ID))
         .icon(() -> HSItems.WELLHEAD.get().getDefaultInstance())
-        .displayItems((parameters, output) -> HSItems.registry().getEntries().forEach(item -> {
-            if (material(item)) {
-                return;
+        .displayItems((parameters, output) -> {
+            HSItems.registry().getEntries().forEach(item -> {
+                if (material(item)) {
+                    return;
+                }
+                boolean needsCreate = item == HSItems.BATH_FILTER
+                    || HSItems.BATH_OUTLETS.containsValue(item) && item != HSItems.BATH_OUTLETS.get("rock_bath_outlet");
+                if (!needsCreate || CreateHotSprings.hasCreate()) {
+                    output.accept(item.get());
+                }
+            });
+            if (CreateHotSprings.hasCreate()) {
+                output.accept(net.createhotsprings.pipe.EmbeddedPipes.FRAME.get());
             }
-            if ((item != HSItems.BATH_FILTER && !HSItems.BATH_OUTLETS.containsValue(item)) || CreateHotSprings.hasCreate()) {
-                output.accept(item.get());
-            }
-        }))
+        })
         .build());
 
     /** The furnishings and the Japanese materials have a tab of their own. */

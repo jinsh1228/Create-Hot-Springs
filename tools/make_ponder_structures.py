@@ -610,6 +610,53 @@ def bath_outlet():
     return s
 
 
+def pipe_falls():
+    """A 3x3 bath one block deep with a wall along its south side. A Create pipe comes through the wall and ends open over the water."""
+    s = Structure(7, 6, 7)
+    for x in range(7):
+        for z in range(7):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            s.block(x, 1, z, "minecraft:smooth_stone")
+            if (x, z) == (1, 3):
+                s.block(x, 2, z, HS + "bath_spout", facing="east")
+            elif x in (1, 5) or z in (1, 5):
+                s.block(x, 2, z, "minecraft:stone_bricks")
+        for y in range(3, 6):
+            if (x, y) != (3, 4):
+                s.block(x, y, 5, "minecraft:stone_bricks")
+    pipe(s, 3, 4, 5, "north", "south")
+    pipe(s, 3, 4, 6, "north", "south")
+    return s
+
+
+def rock_outlet():
+    """An open-air bath of boulders. A rock outlet on its rim takes the water of a flume from behind."""
+    s = Structure(8, 5, 8)
+    for x in range(8):
+        for z in range(8):
+            s.block(x, 0, z, "minecraft:moss_block")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            s.block(x, 1, z, "minecraft:mossy_cobblestone")
+            if (x, z) == (1, 3):
+                s.block(x, 2, z, HS + "bath_spout", facing="east")
+            elif z == 5:
+                s.block(x, 2, z, "minecraft:mossy_cobblestone")
+            elif x in (1, 5) or z == 1:
+                s.block(x, 2, z, HS + "bath_boulder", facing="west" if x == 1 else "east" if x == 5 else "north")
+    for x in (1, 2, 4, 5):
+        s.block(x, 3, 5, HS + "bath_boulder", facing="north" if x % 2 else "south")
+    s.block(3, 3, 5, HS + "rock_bath_outlet", facing="north")
+    for z in (6, 7):
+        s.block(3, 1, z, "minecraft:mossy_cobblestone")
+        s.block(3, 2, z, "minecraft:mossy_cobblestone")
+        s.block(3, 3, z, HS + "flume", facing="north", open_front="true", open_back="true", incoming_left="false",
+                incoming_right="false", branch="1")
+    return s
+
+
 def mirrored(s):
     """The same structure seen from the other side (z reversed, north and south swapped), so that the wall does not hide the bath."""
     flip = {"north": "south", "south": "north"}
@@ -731,7 +778,7 @@ def mineral_deposits():
     return s
 
 
-STORYBOARDS = {"sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

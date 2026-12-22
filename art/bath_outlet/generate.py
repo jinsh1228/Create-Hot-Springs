@@ -1,6 +1,7 @@
-"""Rebuild the bath outlet (吐水口): the block model, blockstate, item model, recipe (needs Create), drop and mining tag.
+"""Rebuild the bath outlets (吐水口) and the rock outlet (岩の湯口): block model, blockstate, item model, recipe, drop and mining tag.
 
-The texture is vanilla polished andesite (grey granite-like speckle), so no PNG is made here.
+The stone outlets use vanilla polished stones and need Create; the rock outlet uses the boulder textures of art/japanese_materials and does not.
+No PNG is made here.
 """
 import json
 from pathlib import Path
@@ -92,5 +93,50 @@ for corner in (False, True):
         (loot / f'{name}.json').write_text((loot / 'bath_drain.json').read_text(encoding='utf-8').replace('bath_drain', name), encoding='utf-8')
         if f'{MOD}:{name}' not in tags['values']:
             tags['values'].append(f'{MOD}:{name}')
+
+
+def rock(a, b, name, turn=None, faces=('north', 'east', 'south', 'west', 'up', 'down')):
+    """A weathered stone, mossy on top. A turned stone leans a little, so that the heap does not read as masonry."""
+    e = {'name': name, 'from': a, 'to': b, 'faces': {f: {'texture': '#top' if f == 'up' else '#side'} for f in faces}}
+    if turn:
+        axis, angle = turn
+        e['rotation'] = {'angle': angle, 'axis': axis, 'origin': [(p + q) / 2 for p, q in zip(a, b)]}
+        for f, face in e['faces'].items():
+            w, h = {'x': (2, 1), 'y': (0, 2), 'z': (0, 1)}[{'north': 'z', 'south': 'z', 'east': 'x', 'west': 'x', 'up': 'y', 'down': 'y'}[f]]
+            face['uv'] = [0, 0, min(16, b[w] - a[w]), min(16, b[h] - a[h])]
+    return e
+
+
+# The rock outlet, running north: two boulders with a cleft between them, a capstone over it and a flat lip that the water runs out over.
+# Keep in step with NozzleBlock.Kind.ROCK.
+ROCK_ELEMENTS = [
+    rock([5, 0, 9], [11, 14, 16], 'back'),
+    rock([0, 0, 3], [5, 10, 16], 'left'),
+    rock([11, 0, 1], [16, 12, 16], 'right'),
+    rock([2, 8, 5], [14, 13, 16], 'cap'),
+    rock([4, 13, 8], [12, 16, 15], 'top', ('y', 22.5)),
+    rock([4, 0, 0], [12, 4, 9], 'lip'),
+    rock([-.5, 0, .5], [4, 5, 5], 'foot_left', ('y', -22.5)),
+    rock([0, 9, 7], [5, 12, 14], 'shoulder_left', ('z', 22.5)),
+    rock([12, 11, 4], [16, 14, 11], 'shoulder_right', ('y', -22.5)),
+    rock([12, 0, -.5], [15.5, 3.5, 3], 'foot_right', ('y', 45)),
+    {'name': 'cleft', 'from': [5, 4, 8.9], 'to': [11, 8, 9], 'faces': {'north': {'texture': '#dark', 'uv': [2, 2, 8, 6]}}},
+]
+textures = {'side': f'{MOD}:block/boulder_side', 'top': f'{MOD}:block/boulder_top', 'dark': 'minecraft:block/polished_blackstone',
+            'particle': f'{MOD}:block/boulder_side'}
+name = 'rock_bath_outlet'
+write(assets / f'models/block/{name}.json', {'credit': 'Japanese Hot Springs', 'textures': textures, 'elements': ROCK_ELEMENTS})
+write(assets / f'blockstates/{name}.json', {'variants': {
+    'facing=' + k: ({'model': f'{MOD}:block/{name}', 'y': y} if y else {'model': f'{MOD}:block/{name}'})
+    for k, y in {'north': 0, 'east': 90, 'south': 180, 'west': 270}.items()}})
+write(assets / f'models/item/{name}.json', {'parent': f'{MOD}:block/{name}', 'display': {'gui': {'rotation': [30, 225, 0], 'scale': [.62, .62, .62]}}})
+write(data / f'recipe/{name}.json', {
+    'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['RC', 'RR'],
+    'key': {'R': {'item': f'{MOD}:bath_boulder'}, 'C': {'item': 'minecraft:copper_ingot'}},
+    'result': {'id': f'{MOD}:{name}', 'count': 1}})
+(loot / f'{name}.json').write_text((loot / 'bath_drain.json').read_text(encoding='utf-8').replace('bath_drain', name), encoding='utf-8')
+if f'{MOD}:{name}' not in tags['values']:
+    tags['values'].append(f'{MOD}:{name}')
+write(here / 'rock_bath_outlet.model.json', {'credit': 'Japanese Hot Springs', 'textures': textures, 'elements': ROCK_ELEMENTS})
 write(tag, tags)
 write(here / 'bath_outlet.model.json', {'credit': 'Japanese Hot Springs', 'elements': ELEMENTS})
