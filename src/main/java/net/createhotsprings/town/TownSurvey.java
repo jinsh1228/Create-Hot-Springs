@@ -9,8 +9,13 @@ import net.createhotsprings.flow.ChannelEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.AABB;
 
 /** Reads a town that already stands in a world, for the documentation's pictures and the tests. */
 public final class TownSurvey {
@@ -61,6 +66,16 @@ public final class TownSurvey {
                             + " K " + channel.kelvin() : "is " + level.getBlockState(at)));
                 }
             }
+            if (placed.building().house()) {
+                var dark = new ArrayList<String>();
+                for (var cell : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) {
+                    var at = placed.at(cell.getX(), cell.getY(), cell.getZ());
+                    if (level.hasChunkAt(at) && dark(level, at, cell.getY() <= 3)) {
+                        dark.add(cell.toShortString());
+                    }
+                }
+                out.add(placed.building() + " dark " + dark.size() + " " + dark.subList(0, Math.min(6, dark.size())));
+            }
             if (placed.building().inlets.isEmpty() && placed.building() != TownBuilding.SPRING_TOWER) {
                 continue;
             }
@@ -74,5 +89,19 @@ public final class TownSurvey {
             }
         }
         return out;
+    }
+
+    /** Whether the light and the room there let a monster appear at night, under a roof or, when asked for, on open ground. */
+    public static boolean dark(ServerLevel level, BlockPos pos, boolean ground) {
+        var below = pos.below();
+        return level.getBrightness(LightLayer.BLOCK, pos) == 0 && level.getBlockState(below).isValidSpawn(level, below, EntityType.ZOMBIE)
+            && empty(level, pos) && empty(level, pos.above())
+            && (ground || level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY() + 1)
+            && level.noCollision(new AABB(pos).deflate(.24, 0, .24).setMaxY(pos.getY() + .52));
+    }
+
+    private static boolean empty(ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return NaturalSpawner.isValidEmptySpawnBlock(level, pos, state, state.getFluidState(), EntityType.ZOMBIE);
     }
 }

@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Draws the bath's water surface over its inside, in the colour of the water. No fluid block is placed in the world. */
 public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEntity> {
@@ -63,6 +64,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         return buffers.getBuffer(RenderType.translucent());
     }
 
+    /** Blocks within which a bath is drawn with all that belongs to it. */
+    private static final int NEAR = 144;
     private static final org.joml.Vector3f UP = new org.joml.Vector3f();
     private final VibraFoam froth = new VibraFoam();
 
@@ -71,13 +74,20 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
 
     @Override
     public void render(BathSpoutBlockEntity spout, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        MineralFilm.bath(spout, poseStack, buffers, light);
+        var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        // From afar only the surface shows.
+        boolean far = spout.getLevel() == Minecraft.getInstance().level && !Vec3.atCenterOf(spout.getBlockPos()).closerThan(eye, NEAR);
+        if (!far) {
+            MineralFilm.bath(spout, poseStack, buffers, light);
+        }
         var shape = spout.shape();
         var water = spout.water();
         if (!shape.whole() || water.isEmpty() || spout.getLevel() == null) {
             return;
         }
-        YuzuRenderer.draw(spout, partialTick, poseStack, buffers, light);
+        if (!far) {
+            YuzuRenderer.draw(spout, partialTick, poseStack, buffers, light);
+        }
         if (spout.riverbed()) {
             RiverWaterRenderer.draw(spout, poseStack, buffers);
             LakeSteam.draw(spout, shape.surface(water.amount()), partialTick, poseStack);
@@ -85,7 +95,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             return;
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
-        var foam = spout.foamCells.isEmpty() ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
+        var foam = far || spout.foamCells.isEmpty() ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         int base = shape.muddy() ? 0xED967E69 : BathWaterColor.of(water);
         if (spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE) {
             base = BathWaterColor.grotto(base);
@@ -97,9 +107,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         // Ponder draws its scene into a target of its own, which SURFACE's output target is not: use the plain translucent type there.
         var consumer = spout.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(SURFACE) : translucent(buffers);
         var pose = poseStack.last();
-        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        var eye = camera.getPosition();
-        var look = camera.getLookVector();
+        var look = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
         boolean large = shape.columns().size() > 256 && spout.getLevel() == Minecraft.getInstance().level;
         var view = BathView.of(spout);
         view.begin(shape);
@@ -111,6 +119,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         float v0 = sprite.getV0();
         float v1 = sprite.getV1();
         var matrix = pose.pose();
+        var mouth = view.mouth(spout);
+        float bottom = (float) (Math.ceil(surface - 1e-3) - 1 - origin.getY());
         for (int i = 0, count = columns.size(); i < count; i++) {
             var column = columns.get(i);
             // Include a margin for the water extending into an adjacent gate.
@@ -142,10 +152,15 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                     GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, color);
                 }
             }
-            Mesh.vertex(matrix, consumer, x0, y, z0, color, u0, v0, packed, UP);
-            Mesh.vertex(matrix, consumer, x0, y, z1, color, u0, v1, packed, UP);
-            Mesh.vertex(matrix, consumer, x1, y, z1, color, u1, v1, packed, UP);
-            Mesh.vertex(matrix, consumer, x1, y, z0, color, u1, v0, packed, UP);
+            boolean running = mouth.near(i);
+            if (running) {
+                mouth.draw(spout.getLevel(), i, pose, consumer, sprite, x0, y, z0, bottom, color, packed);
+            } else {
+                Mesh.vertex(matrix, consumer, x0, y, z0, color, u0, v0, packed, UP);
+                Mesh.vertex(matrix, consumer, x0, y, z1, color, u0, v1, packed, UP);
+                Mesh.vertex(matrix, consumer, x1, y, z1, color, u1, v1, packed, UP);
+                Mesh.vertex(matrix, consumer, x1, y, z0, color, u1, v0, packed, UP);
+            }
             if (foam != null && spout.foamCells.containsKey(column)) {
                 froth.draw(consumer, pose, foam, packed, column, spout.foamCells, spout.foamJets, column.getX() - origin.getX(), y,
                     column.getZ() - origin.getZ(), (spout.getLevel().getGameTime() % 24000) + partialTick,
@@ -153,7 +168,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             }
             // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
             // and reads as submerged instead of pasted on top of the surface.
-            if (!large && shape.columns().size() <= 256) {
+            if (!far && !large && shape.columns().size() <= 256) {
                 int opacity = color >>> 24;
                 // Suspended minerals also scatter light below the surface in dense, fresh baths.
                 int layerAlpha = Math.max(16, opacity / 2);
@@ -163,12 +178,19 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 int layerColor = layerAlpha << 24 | (color & 0xFFFFFF);
                 for (int k = 1; k <= 4 && k * .4 < depth - .05; k++) {
                     float ly = y - k * .4f;
-                    Mesh.vertex(matrix, consumer, x0, ly, z0, layerColor, u0, v0, packed, UP);
-                    Mesh.vertex(matrix, consumer, x0, ly, z1, layerColor, u0, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x1, ly, z1, layerColor, u1, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x1, ly, z0, layerColor, u1, v0, packed, UP);
+                    int c00 = running ? FallLip.faded(layerColor, mouth.still(i, 0, 0)) : layerColor;
+                    int c01 = running ? FallLip.faded(layerColor, mouth.still(i, 0, 1)) : layerColor;
+                    int c11 = running ? FallLip.faded(layerColor, mouth.still(i, 1, 1)) : layerColor;
+                    int c10 = running ? FallLip.faded(layerColor, mouth.still(i, 1, 0)) : layerColor;
+                    Mesh.vertex(matrix, consumer, x0, ly, z0, c00, u0, v0, packed, UP);
+                    Mesh.vertex(matrix, consumer, x0, ly, z1, c01, u0, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x1, ly, z1, c11, u1, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x1, ly, z0, c10, u1, v0, packed, UP);
                 }
             }
+        }
+        if (far) {
+            return;
         }
         Overflow.bath(spout, poseStack, buffers);
         JetFoot.bath(spout, poseStack, buffers);
@@ -187,7 +209,14 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
 
     @Override
     public int getViewDistance() {
-        return 144; // Keep the far-shore vent visible across an alpine lake.
+        return NEAR; // Keep the far-shore vent visible across an alpine lake.
+    }
+
+    /** The water of a natural pool is seen as far as the ground it lies in: a lake must not look empty beside its river. */
+    @Override
+    public boolean shouldRender(BathSpoutBlockEntity spout, Vec3 eye) {
+        int reach = spout.vent() ? Math.max(NEAR, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 + 16) : NEAR;
+        return Vec3.atCenterOf(spout.getBlockPos()).closerThan(eye, reach);
     }
 
     @Override

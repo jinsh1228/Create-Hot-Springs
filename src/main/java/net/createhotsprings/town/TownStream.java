@@ -21,10 +21,14 @@ public final class TownStream {
     /** The rim that holds the water. */
     static final byte LIP = 1;
     static final byte WATER = 2;
+    /** A lake, or the pool a river rises in: nothing may stand on it or lead over it. */
     static final byte LAKE = 3;
 
     /** The deposits round a lake reach this far beyond its shore. */
     private static final int SHORE = 13;
+
+    /** The pool a river rises in, with its rim. */
+    private static final int HEAD = 6;
 
     static final TownStream NONE = new TownStream();
 
@@ -86,6 +90,9 @@ public final class TownStream {
                 }
             }
             for (var river : plan.rivers()) {
+                if (river.head().lake().isEmpty()) {
+                    stream.head(river.head().centre(), minX, minZ, size);
+                }
                 var part = new ArrayList<BlockPos>();
                 for (var point : river.course()) {
                     if (point.getX() >= minX + 16 && point.getZ() >= minZ + 16 && point.getX() < minX + size - 16 && point.getZ() < minZ + size - 16) {
@@ -113,6 +120,19 @@ public final class TownStream {
             }
         }
         return stream;
+    }
+
+    /** The pool a river rises in, with its vent and room round them, over which nothing may lead. */
+    private void head(BlockPos middle, int minX, int minZ, int size) {
+        for (int dx = -HEAD; dx <= HEAD; dx++) {
+            for (int dz = -HEAD; dz <= HEAD; dz++) {
+                int x = middle.getX() + dx;
+                int z = middle.getZ() + dz;
+                if (dx * dx + dz * dz <= HEAD * HEAD && x >= minX && z >= minZ && x <= minX + size && z <= minZ + size) {
+                    beds.put(ChunkPos.asLong(x, z), middle.getY() << 2 | LAKE);
+                }
+            }
+        }
     }
 
     boolean isEmpty() {

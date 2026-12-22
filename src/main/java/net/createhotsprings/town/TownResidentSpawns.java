@@ -21,6 +21,8 @@ final class TownResidentSpawns {
             case INN_PALACE -> 80;
             case INN_GRAND_A -> 42;
             case INN_GRAND_B -> 48;
+            case INN_SPA_A -> 42;
+            case INN_SPA_B -> 28;
             case INN_STREET_A, INN_STREET_B -> 20;
             case INN_GARDEN_A, INN_GARDEN_B -> 18;
             default -> 0;

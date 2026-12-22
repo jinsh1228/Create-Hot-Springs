@@ -24,6 +24,7 @@ import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.ChatFormatting;
+import net.createhotsprings.worldgen.PlannedBasins;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -713,6 +714,42 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         setChanged();
     }
 
+    /** How often a vent whose pool was never whole has tried to mend it. */
+    private int mends;
+    private static final int MOST_MENDS = 3;
+    /** Ticks somebody has to have been near for what stands in a basin to be their work. */
+    private static final int NEW_GROUND = 6000;
+
+    /**
+     * A vent that has never filled its pool digs it again where something broke or filled it after it was dug: after the plan it was given, or that of
+     * the world for the greater pools. So no vent stands beside a dry hollow. Where somebody has built in one meanwhile, that stays.
+     */
+    private boolean mendPlanned(ServerLevel server) {
+        if (!vent() || townIntake != 0 || ventFilled || mends >= MOST_MENDS) {
+            return false;
+        }
+        var basin = plan;
+        if (shape.whole()) {
+            mends = MOST_MENDS;
+        } else {
+            if (basin == null) {
+                basin = PlannedBasins.at(server, worldPosition).orElse(null);
+            }
+            if (basin == null || mends == 0 && basin.settled(server) && server.getChunkAt(worldPosition).getInhabitedTime() > NEW_GROUND) {
+                mends = MOST_MENDS;
+            } else if (basin.mend(server)) {
+                mends++;
+            } else {
+                return false;
+            }
+        }
+        if (plan != null && mends >= MOST_MENDS) {
+            plan = null;
+            setChanged();
+        }
+        return !shape.whole() && basin != null && mends > 0;
+    }
+
     void serverTick() {
         if (!(level instanceof ServerLevel server)) {
             return;
@@ -729,22 +766,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             checkRequested = true;
         }
         if (checkRequested || now >= nextCheck) {
-            checkRequested = false;
-            nextCheck = now + CHECK_INTERVAL;
-            if (riverbed()) {
-                checkRiver(server);
-            } else {
-                if (plan != null && plan.mend(server)) {
-                    plan = null;
-                    setChanged();
-                }
-                meltSnow(server);
-                reshape(BathShape.find(server, worldPosition, facing(), shape));
-                if (quenchLava(server)) {
-                    reshape(BathShape.find(server, worldPosition, facing(), shape));
-                }
-            }
-            lookAtSky();
+            lookRound(server, now);
         }
         if (now % 100 == Math.floorMod(worldPosition.asLong(), 100) && shape.whole() && !vent()
                 && !water.isEmpty() && shape.surface(water.amount()) > rimY() - .25) {
@@ -781,10 +803,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return;
         }
         if ((vent() || townIntake > 0 || townFlume && (!ventFilled || guestBath)) && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
-            well(server);
-            if (vent() && townIntake == 0 && !townFlume && !minerals.ancient() && minerals.settle(ventSource(server).map(SpringSource::data).orElse(null))) {
-                changed();
-            }
+            wellUp(server);
         }
         if (riverbed() && shape.whole() && now % VENT_INTERVAL == Math.floorMod(worldPosition.asLong() + 3, VENT_INTERVAL)) {
             mixWithRiver(server);
@@ -799,6 +818,56 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             dirty = false;
             sync();
         }
+    }
+
+    /** Finds the walls of the bath, after what broke them was mended. */
+    private void lookRound(ServerLevel server, long now) {
+        checkRequested = false;
+        nextCheck = now + CHECK_INTERVAL;
+        if (riverbed()) {
+            checkRiver(server);
+        } else {
+            if (plan != null && plan.cave() && plan.mend(server)) {
+                plan = null;
+                setChanged();
+            }
+            meltSnow(server);
+            reshape(BathShape.find(server, worldPosition, facing(), shape));
+            if (quenchLava(server) || mendPlanned(server)) {
+                reshape(BathShape.find(server, worldPosition, facing(), shape));
+            }
+        }
+        lookAtSky();
+    }
+
+    private void wellUp(ServerLevel server) {
+        well(server);
+        if (vent() && townIntake == 0 && !townFlume && !minerals.ancient() && minerals.settle(ventSource(server).map(SpringSource::data).orElse(null))) {
+            changed();
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server && awaitsWater()) {
+            FarVents.await(server, worldPosition);
+        }
+    }
+
+    /** Whether this natural pool or bath of a town still waits for its first water. */
+    boolean awaitsWater() {
+        return !ventFilled && (vent() || townIntake > 0 || townFlume);
+    }
+
+    /** Fills the pool as its first ticks would, for one that is seen from too far away to tick. */
+    public void fillFromAfar(ServerLevel server) {
+        lookRound(server, server.getGameTime());
+        if (shape.whole()) {
+            wellUp(server);
+        }
+        dirty = false;
+        sync();
     }
 
     /** Whether this is a natural pool's spring vent, which pours its chunk's spring by itself. */
@@ -1108,7 +1177,24 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             var center = new ChunkPos(worldPosition.offset(townOffset));
             supplyChunk = net.createhotsprings.town.TownSprings.select(sources, center, Math.abs(townIntake) - 1);
         }
-        return sources.source(supplyChunk);
+        var source = sources.source(supplyChunk);
+        return source.isPresent() || !vent() || townIntake != 0 ? source : Optional.of(nearest(server, sources));
+    }
+
+    /** The spring of a vent whose own chunk has none, as where the configuration of the springs was changed after the vent was made. */
+    private SpringSource nearest(ServerLevel server, SpringSources sources) {
+        for (int radius = 1; radius <= 2; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    var source = sources.source(new ChunkPos(supplyChunk.x + dx, supplyChunk.z + dz));
+                    if (source.isPresent()) {
+                        return source.get();
+                    }
+                }
+            }
+        }
+        return net.createhotsprings.spring.SpringGenerator.caveSource(server.getSeed(), server.dimension(), supplyChunk,
+            net.createhotsprings.spring.SpringRegion.CAVE, net.createhotsprings.config.HSConfig.settings());
     }
 
     private void feedTownBath(ServerLevel server) {

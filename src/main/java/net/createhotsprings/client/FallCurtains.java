@@ -224,6 +224,7 @@ final class FallCurtains {
         var seen = CURTAINS.values().stream()
             .filter(curtain -> event.getFrustum().isVisible(curtain.box) && curtain.box.distanceToSqr(eye) <= range * range).toList();
         if (!seen.isEmpty()) {
+            StreamFall.keepMoving();
             draw(event, seen, LAYER, eye);
             draw(event, seen, DEPTH, eye);
             VertexBuffer.unbind();

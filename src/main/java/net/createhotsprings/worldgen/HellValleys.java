@@ -258,7 +258,7 @@ public final class HellValleys {
             var vent = pond.vent();
             if (new ChunkPos(vent).equals(chunk) && !dry.test(pond) && !built(buildings, vent.getX(), vent.getZ(), vent.getY(), vent.getY())) {
                 set(level, vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, Direction.SOUTH));
-                SpringColumn.bottom(level, vent).ifPresent(bottom -> SpringColumn.fill(level, vent, bottom));
+                SpringColumn.fill(level, vent, SpringColumn.reach(level, vent));
             }
         }
         return changed;

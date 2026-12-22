@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -569,6 +570,25 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         changed();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         return true;
+    }
+
+    private static final int STRUCK_TICKS = 40;
+    private long struckUntil;
+
+    /** Water that falls in from above knocks the lid off. Returns the amount. */
+    int struck(int amount) {
+        if (amount > 0 && level != null) {
+            struckUntil = level.getGameTime() + STRUCK_TICKS;
+            if (setCovered(false)) {
+                Block.popResource(level, worldPosition, new ItemStack(HSItems.FLUME_LID.get()));
+            }
+        }
+        return amount;
+    }
+
+    /** Whether water has fallen in from above within the last moments, so that no lid can lie on it. */
+    public boolean underFall() {
+        return level != null && level.getGameTime() < struckUntil;
     }
 
     public boolean isDisconnected(Direction side) {

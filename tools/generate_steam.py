@@ -25,32 +25,35 @@ for i in range(4):
     img.save(root / f'textures/particle/{name}.png')
 (root / 'particles/steam.json').write_text(json.dumps({'textures': textures}, indent=2) + '\n')
 
-# One block of falling, aerated water: fine vertical streaks plus ragged white froth patches. Everything is periodic in y (every column
-# loops a whole number of times), so it tiles top to bottom; four frames scrolled four pixels apiece make a fast, steady fall.
-tile = Image.new('RGBA', (16, 16))
+# Three blocks of falling, aerated water: streaks of every length and torn patches of white froth, each with a tail above it. It is periodic from
+# top to bottom and sinks three pixels a frame. Nothing in it repeats within less than twelve, or its fall would look like a standstill or a rise.
+TALL = 48
 rng = random.Random(951)
-cycles = [1, 1, 2, 1, 1, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1]
-phase = [rng.random() for _ in range(16)]
-blobs = [(rng.uniform(0, 16), rng.uniform(0, 16), rng.uniform(.8, 1.5)) for _ in range(6)]
+streaks = [[(rng.choice((1, 2, 3, 4)), rng.random(), rng.uniform(.4, 1)) for _ in range(3)] for _ in range(16)]
+patches = [(rng.uniform(0, 16), rng.uniform(0, TALL), rng.uniform(.8, 1.7), rng.uniform(6, 17), rng.uniform(.5, 1)) for _ in range(17)]
+tile = Image.new('RGBA', (16, TALL))
 for x in range(16):
-    for y in range(16):
-        streak = .5 + .5 * math.sin(2 * math.pi * (cycles[x] * y / 16 + phase[x]))
+    weights = sum(weight for _, _, weight in streaks[x])
+    for y in range(TALL):
+        streak = .5 + .5 * sum(weight * math.sin(2 * math.pi * (turns * y / TALL + phase)) for turns, phase, weight in streaks[x]) / weights
         patch = 0
-        for bx, by, r in blobs:
-            dx = min(abs(x - bx), 16 - abs(x - bx))
-            dy = min(abs(y - by), 16 - abs(y - by)) / 5
-            patch = max(patch, math.exp(-(dx * dx + dy * dy) / (r * r)))
-        froth = min(1, .06 * rng.random() + .6 * streak ** 1.5 + .4 * patch)
+        for px, py, wide, tail, strength in patches:
+            across = min(abs(x - px), 16 - abs(x - px)) / wide
+            above = (py - y) % TALL
+            below = (y - py) % TALL
+            along = above / tail if above < below else below / 1.6
+            patch = max(patch, strength * math.exp(-across * across - along * along))
+        froth = min(1, .06 * rng.random() + .45 * streak ** 1.5 + .6 * patch)
         # Neutral luminance only; the colour (and the milky whitening with the fall) comes from the renderer.
         value = int(196 + 59 * froth)
         tile.putpixel((x, y), (value, value, value, int(215 + 40 * froth)))
-strip = Image.new('RGBA', (16, 64))
+strip = Image.new('RGBA', (16, TALL * 16))
 from PIL import ImageChops
-for i in range(4):
-    strip.paste(ImageChops.offset(tile, 0, 4 * i), (0, 16 * i))
+for i in range(16):
+    strip.paste(ImageChops.offset(tile, 0, 3 * i), (0, TALL * i))
 path = root / 'textures/block/thermal_cascade.png'
 strip.save(path)
-path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"interpolate":true}}\n')
+path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"width":16,"height":48}}\n')
 
 # The churned surface under a fall of a hot river: a web of white foam, closed in some places and torn open in others. The bubbles drift on
 # closed paths, so the sixteen frames loop. One tile covers two blocks each way and repeats in both directions.

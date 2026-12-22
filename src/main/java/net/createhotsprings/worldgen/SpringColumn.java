@@ -31,6 +31,16 @@ public final class SpringColumn {
         return OptionalInt.empty();
     }
 
+    /** As {@link #bottom}, for a vent that has to stand there in any case: a shaft that meets a chest or a spawner ends above it. */
+    public static int reach(LevelAccessor level, BlockPos vent) {
+        int y = vent.getY() - 1;
+        while (y > level.getMinBuildHeight() && !level.getBlockState(vent.atY(y)).is(Blocks.BEDROCK)
+                && !level.getBlockState(vent.atY(y)).hasBlockEntity()) {
+            y--;
+        }
+        return y + 1;
+    }
+
     /**
      * Fills the shaft with still hot water where it runs through rock. Wherever the shaft would meet a cave, the water does not show:
      * the cells that touch open space become mineral deposits instead, and a few stalactites hang from a cave ceiling at the spot.

@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import net.createhotsprings.bath.BasinPlan;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringRegion;
@@ -147,6 +148,8 @@ public final class MountainPool {
         }
         level.setBlock(best.vent(), HSBlocks.SPRING_VENT.get().defaultBlockState()
             .setValue(BathSpoutBlock.FACING, best.downhill()), Block.UPDATE_CLIENTS);
+        BasinPlan.of(best.footprint().stream().filter(Ground::water).map(Ground::pos).toList(), best.vent().getY(), rocks.floor())
+            .keep(level, best.vent());
     }
 
     private static int height(LevelAccessor level, BlockPos pos) {

@@ -83,6 +83,19 @@
       "wait": 75,
       "width": 1080,
       "output": "docs/images/alpine-mist.png"
+    },
+    {
+      "name": "alpine-far",
+      "poolCamera": [
+        90,
+        65,
+        90,
+        130,
+        25
+      ],
+      "wait": 1200,
+      "width": 1080,
+      "output": "docs/images/alpine-far.png"
     }
   ]
 }

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import net.createhotsprings.bath.BasinPlan;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.registry.HSBlocks;
@@ -256,6 +257,7 @@ public final class YellowstonePools {
         }
         if (vent != null) {
             level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, towards), Block.UPDATE_CLIENTS);
+            BasinPlan.of(pool, top, floor).keep(level, vent);
             SpringColumn.fill(level, vent, bottom);
         }
         scatter(level, pool, top, random, caldera);

@@ -1,5 +1,7 @@
 package net.createhotsprings.gametest;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -30,17 +32,24 @@ import net.createhotsprings.town.BasketEntity;
 import net.createhotsprings.town.BathFurniture;
 import net.createhotsprings.town.TownBuilding;
 import net.createhotsprings.town.TownLine;
+import net.createhotsprings.town.TownPieces;
 import net.createhotsprings.town.TownPlanner;
 import net.createhotsprings.town.TownSprings;
+import net.createhotsprings.town.TownSurvey;
 import net.createhotsprings.town.TownStream;
 import net.createhotsprings.town.TownTerrain;
+import net.createhotsprings.town.TownWatch;
 import net.createhotsprings.town.Yumori;
 import net.createhotsprings.worldgen.TerrainDensity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -55,8 +64,12 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -90,7 +103,7 @@ public class TownGameTests {
                     tubs++;
                 }
             }
-            h.assertTrue(tubs >= (building.bathhouse() ? 6 : 1), building + " has " + tubs + " tubs");
+            h.assertTrue(tubs >= (building == TownBuilding.SPA_PALACE ? 10 : building.bathhouse() ? 4 : 1), building + " has " + tubs + " tubs");
             for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
                 level.removeBlockEntity(cell);
                 level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -99,11 +112,109 @@ public class TownGameTests {
         h.succeed();
     }
 
+    /**
+     * The whole of every building, put up side by side: spring water let in at the inlets comes to every tub, and nowhere under a roof, or on the ground
+     * inside the walls, is a place dark enough for monsters to appear.
+     */
+    @GameTest(template = "empty", batch = "town_houses", timeoutTicks = 1200)
+    public static void townHousesAreFedAndLit(GameTestHelper h) {
+        var level = h.getLevel();
+        var houses = Arrays.stream(TownBuilding.values()).filter(TownBuilding::house).toList();
+        var origins = new HashMap<TownBuilding, BlockPos>();
+        var forced = new HashSet<ChunkPos>();
+        for (int i = 0; i < houses.size(); i++) {
+            var building = houses.get(i);
+            var origin = h.absolutePos(BlockPos.ZERO).offset(i % 5 * 96, 0, 64 + i / 5 * 96).atY(220);
+            origins.put(building, origin);
+            ChunkPos.rangeClosed(new ChunkPos(origin.offset(-1, 0, -1)), new ChunkPos(origin.offset(building.size))).forEach(chunk -> {
+                if (level.setChunkForced(chunk.x, chunk.z, true)) {
+                    forced.add(chunk);
+                }
+                level.getChunk(chunk.x, chunk.z);
+            });
+            level.getStructureManager().get(building.template()).orElseThrow().placeInWorld(level, origin, origin, new StructurePlaceSettings()
+                .addProcessor(new TownLine(List.of(0L, 0L, 0L), List.of(0, 0, 0), 7)), level.random, 2);
+        }
+        h.onEachTick(() -> {
+            if (h.getTick() % 5 != 0) {
+                return;
+            }
+            origins.forEach((building, origin) -> {
+                for (var inlet : building.inlets) {
+                    var at = origin.offset(inlet.x(), inlet.y(), inlet.z());
+                    if (level.getBlockEntity(at) instanceof ChannelEntity channel) {
+                        channel.fill(BathGameTests.water(40, 330), 0, false);
+                    }
+                }
+            });
+        });
+        h.runAfterDelay(1000, () -> {
+            var dry = new ArrayList<String>();
+            var dark = new ArrayList<String>();
+            origins.forEach((building, origin) -> {
+                for (var cell : BlockPos.betweenClosed(origin.above(), origin.offset(building.size).offset(-1, -1, -1))) {
+                    var at = cell.subtract(origin);
+                    if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity bath && !building.inlets.isEmpty() && at.getY() <= 3 && !bath.townFed()) {
+                        dry.add(building + " " + at.toShortString());
+                    }
+                    if (TownSurvey.dark(level, cell, at.getY() <= 3)) {
+                        dark.add(building + " " + at.toShortString());
+                    }
+                }
+            });
+            origins.forEach((building, origin) -> {
+                for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                    level.removeBlockEntity(cell);
+                    level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            });
+            for (var chunk : forced) {
+                level.setChunkForced(chunk.x, chunk.z, false);
+            }
+            h.assertTrue(dry.isEmpty(), "Tubs no water comes to: " + dry);
+            h.assertTrue(dark.isEmpty(), dark.size() + " dark places: " + dark.subList(0, Math.min(8, dark.size())));
+            h.succeed();
+        });
+    }
+
+    /** In a town that already stands, monsters are turned away from the houses at any light, but not from the ground beside them, and animals never. */
+    @GameTest(template = "empty")
+    public static void monstersKeepOutOfTownHouses(GameTestHelper h) {
+        var level = h.getLevel();
+        var springs = List.of(new TownPlanner.Spring(0, 340), new TownPlanner.Spring(1, 325), new TownPlanner.Spring(2, 360));
+        var town = TownPlanner.plan(new Ground((x, z) -> 70), 8, 8, springs, 288, RandomSource.create(1));
+        var pieces = new StructurePiecesBuilder();
+        TownPieces.assemble(town, springs, level.getStructureManager(), pieces::addPiece);
+        var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(CreateHotSprings.id("onsen_town"));
+        var home = new ChunkPos(0, 0);
+        level.getChunk(home.x, home.z).setStartForStructure(structure, new StructureStart(structure, home, 0, pieces.build()));
+        var lot = town.lots().stream().filter(house -> house.building().bathhouse()).findFirst().orElseThrow();
+        var inside = lot.at(lot.building().door, 2, 8);
+        var above = inside.above(lot.building().size.getY() + 8);
+        level.getChunk(inside).addReferenceForStructure(structure, home.toLong());
+        h.assertTrue(TownWatch.guarded(level, inside) && !TownWatch.guarded(level, above), "The house is guarded, the sky over it is not");
+        h.assertTrue(refused(level, EntityType.ZOMBIE, inside, MobSpawnType.NATURAL) && refused(level, EntityType.SLIME, inside, MobSpawnType.NATURAL),
+            "No monster appears in a house");
+        h.assertTrue(!refused(level, EntityType.ZOMBIE, above, MobSpawnType.NATURAL), "Monsters appear elsewhere as ever");
+        h.assertTrue(!refused(level, EntityType.CAT, inside, MobSpawnType.NATURAL) && !refused(level, EntityType.ZOMBIE, inside, MobSpawnType.SPAWN_EGG),
+            "Cats and what a player calls are welcome");
+        level.getChunk(home.x, home.z).setAllStarts(Map.of());
+        level.getChunk(inside).setAllReferences(Map.of());
+        h.succeed();
+    }
+
+    private static boolean refused(ServerLevel level, EntityType<? extends Mob> type, BlockPos pos, MobSpawnType reason) {
+        var mob = type.create(level);
+        mob.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
+        return NeoForge.EVENT_BUS.post(new MobSpawnEvent.PositionCheck(mob, level, reason, null)).getResult() == MobSpawnEvent.PositionCheck.Result.FAIL;
+    }
+
     /** The bathhouses have an electric bath at a moderate strength and jets under water, the great one also sitting baths and a room of warm stones. */
     @GameTest(template = "empty")
     public static void townBathhousesHaveTheirAttractions(GameTestHelper h) {
         var level = h.getLevel();
-        for (var building : List.of(TownBuilding.GRAND_BATH, TownBuilding.PUBLIC_BATH_A, TownBuilding.PUBLIC_BATH_B, TownBuilding.INN_PALACE)) {
+        for (var building : List.of(TownBuilding.GRAND_BATH, TownBuilding.PUBLIC_BATH_A, TownBuilding.PUBLIC_BATH_B, TownBuilding.INN_PALACE,
+                TownBuilding.INN_SPA_A, TownBuilding.INN_SPA_B, TownBuilding.SPA_PALACE)) {
             var origin = h.absolutePos(BlockPos.ZERO).atY(180);
             level.getStructureManager().get(building.template()).orElseThrow().placeInWorld(level, origin, origin, new StructurePlaceSettings()
                 .addProcessor(new TownLine(List.of(0L, 0L, 0L), List.of(0, 0, 0), 7)), level.random, 2);
@@ -137,7 +248,8 @@ public class TownGameTests {
             }
             h.assertTrue(jets == 4 && currents == 2, building + " has " + jets + " jets and " + currents + " electric baths");
             boolean great = building == TownBuilding.GRAND_BATH;
-            h.assertTrue(stones == (great ? 4 : 0) && seats == (great ? 6 : 0), building + " has " + stones + " stones and " + seats + " seats");
+            boolean palace = building == TownBuilding.SPA_PALACE;
+            h.assertTrue(stones == (palace ? 8 : great ? 4 : 0) && seats == (palace ? 8 : great ? 6 : 0), building + " has " + stones + " stones and " + seats + " seats");
             for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
                 level.removeBlockEntity(cell);
                 level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -272,6 +384,10 @@ public class TownGameTests {
         for (var trough : town.troughs()) {
             int up = trough.pos().getY() - town.surface(trough.pos().getX(), trough.pos().getZ());
             h.assertTrue(up >= 0 && up <= 6, "Trough " + up + " above the ground at " + trough.pos() + " on " + where);
+            h.assertTrue(up >= 4 || !town.road(trough.pos().getX(), trough.pos().getZ()), "A trough breaks the street at " + trough.pos() + " on " + where);
+            var source = troughs.get(trough.pos().relative(trough.from()).atY(0));
+            boolean lands = source == null || source.pos().getY() > trough.pos().getY() && !trough.slope();
+            h.assertTrue(!trough.covered() || !lands, "Water falls on a lid at " + trough.pos() + " on " + where);
             // Follow the level run upstream. A ninth trough would hold the water back.
             int run = 1;
             for (var at = trough; ; run++) {
@@ -294,6 +410,33 @@ public class TownGameTests {
                 h.assertTrue(lot.springs()[inlet.spring()] < 3, "Unknown spring on " + where);
             }
         }
+    }
+
+    /** Most towns have several kinds of baths, half of all their houses have one, and every few towns there is one with the greatest bathhouse. */
+    @GameTest(template = "empty")
+    public static void townsAreFullOfBaths(GameTestHelper h) {
+        var springs = List.of(new TownPlanner.Spring(0, 340), new TownPlanner.Spring(1, 325), new TownPlanner.Spring(2, 360));
+        var count = new java.util.EnumMap<TownBuilding, Integer>(TownBuilding.class);
+        int lots = 0;
+        int baths = 0;
+        for (int seed = 0; seed < 12; seed++) {
+            int form = seed;
+            var town = TownPlanner.plan(new Ground((x, z) -> 80 + form * .5 * Math.sin(x * .03) + form * .5 * Math.cos(z * .035)), 8, 8, springs, 288,
+                RandomSource.create(seed));
+            h.assertTrue(town != null, "No town on " + seed);
+            check(h, town, "waves " + seed);
+            for (var lot : town.lots()) {
+                count.merge(lot.building(), 1, Integer::sum);
+                lots++;
+                baths += lot.building().inlets.isEmpty() && !lot.building().name().startsWith("INN_") ? 0 : 1;
+            }
+        }
+        h.assertTrue(baths * 100 >= lots * 42, baths + " of " + lots + " houses have a bath");
+        for (var building : List.of(TownBuilding.SPA_PALACE, TownBuilding.OPEN_AIR_BATH, TownBuilding.INN_SPA_A, TownBuilding.INN_SPA_B, TownBuilding.PRIVATE_BATH,
+                TownBuilding.STEAM_BATH, TownBuilding.FOOT_CAFE)) {
+            h.assertTrue(count.getOrDefault(building, 0) > 0, "No " + building + " in twelve towns: " + count);
+        }
+        h.succeed();
     }
 
     private record Overworld(ChunkGenerator generator, RandomState random) {

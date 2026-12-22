@@ -1,5 +1,6 @@
 package net.createhotsprings.client;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEffects.WaterSound;
@@ -63,13 +64,21 @@ final class WaterAudio {
         float score = gain * near;
         if (score < .003f) return;
         Voice voice = voices.computeIfAbsent(kind, k -> new Voice(k, pos));
-        if (score > voice.best) {
-            voice.best = score;
-            voice.source = pos;
-            voice.gain = gain;
-            voice.tone = pitch;
+        if (score > voice.heard[0].score) {
+            voice.heard[0] = new Heard(score, pos, gain, pitch);
         }
     }
+
+    /** The loudest source of one stretch of four ticks. */
+    private record Heard(float score, Vec3 source, float gain, float tone) {
+        static final Heard NOTHING = new Heard(0, Vec3.ZERO, 0, 1);
+    }
+
+    /**
+     * Sources report every fourth tick of the world, but the clock of the world is set by the server and jumps, so that a stretch of four ticks here
+     * may pass without a report from water that runs on. A voice only falls silent, or turns to a quieter source, after this many of them.
+     */
+    private static final int REMEMBERED = 4;
 
     static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
@@ -82,8 +91,7 @@ final class WaterAudio {
         var manager = mc.getSoundManager();
         voices.values().removeIf(v -> {
             if (v.isStopped() || (v.started && !manager.isActive(v))) return true;
-            v.target = v.best > 0 ? v.gain : 0;
-            v.best = 0;
+            v.listen();
             if (!v.started) {
                 v.started = true;
                 manager.play(v);
@@ -94,11 +102,16 @@ final class WaterAudio {
 
     private static final class Voice extends AbstractTickableSoundInstance {
         Vec3 source;
-        float gain, best, tone, target;
+        float tone = 1;
+        float target;
         boolean started;
+        /** What was heard lately, the present stretch first. */
+        final Heard[] heard = new Heard[REMEMBERED];
 
         Voice(WaterSound kind, Vec3 pos) {
             super(kind.event.get(), SoundSource.BLOCKS, RandomSource.create());
+            Arrays.fill(heard, Heard.NOTHING);
+            source = pos;
             looping = true;
             volume = .005f;
             x = pos.x;
@@ -107,6 +120,23 @@ final class WaterAudio {
         }
 
         void finish() { stop(); }
+
+        /** Turns to the loudest source heard lately and begins a new stretch. */
+        void listen() {
+            var loudest = Heard.NOTHING;
+            for (var one : heard) {
+                if (one.score > loudest.score) {
+                    loudest = one;
+                }
+            }
+            target = loudest.gain;
+            if (loudest.score > 0) {
+                source = loudest.source;
+                tone = loudest.tone;
+            }
+            System.arraycopy(heard, 0, heard, 1, REMEMBERED - 1);
+            heard[0] = Heard.NOTHING;
+        }
 
         @Override
         public void tick() {

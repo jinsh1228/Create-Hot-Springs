@@ -9,8 +9,8 @@ import net.minecraft.core.Direction;
 /**
  * The troughs of a town. Each spring tower heads a tree that follows the streets and ends at the inlets of the baths. Heights are worked out
  * from the baths upstream, so water only ever runs down: level runs of at most eight troughs, slopes between them, and short falls where the ground
- * drops faster. The troughs keep as low as that allows, let into the ground where they can. They cross a street in its paving under lids, or
- * where they arrive higher than that, with room to walk below.
+ * drops faster. The troughs keep as low as that allows, let into the ground where they can. They cross a street high enough to walk below, so
+ * that its paving goes on without a break, and keep clear of the heads of the rivers and of the lakes.
  */
 final class TownFlumes {
     /** A ninth level trough would hold the water back. */
@@ -132,6 +132,16 @@ final class TownFlumes {
             && (level[below.getFirst()] == level[cell] || slope[below.getFirst()]);
     }
 
+    /** The least height of a trough: let into the ground, or over the heads of those who walk below. */
+    private int lowest(int cell) {
+        return grid.surface(cell) + (grid.road(cell) ? HEADROOM : 0);
+    }
+
+    /** Whether water falls into a trough from above, from the tower or from the trough before it. No lid can lie there. */
+    boolean lands(int cell) {
+        return parent[cell] == NONE || level[parent[cell]] > level[cell] && !slope[cell];
+    }
+
     /** Work out every height again. False where some trestle would become too tall. */
     boolean settle() {
         for (int i = cells.size() - 1; i >= 0; i--) {
@@ -144,7 +154,7 @@ final class TownFlumes {
                 at = Math.max(at, level[child] + step);
             }
             int ground = grid.surface(c);
-            at = at <= ground ? ground : grid.road(c) ? Math.max(at, ground + HEADROOM) : at;
+            at = Math.max(at, lowest(c));
             boolean on = ends[c] != null && at == ends[c].inlet();
             level[c] = at;
             run[c] = on ? ends[c].run() + 1 : 1;
@@ -183,7 +193,8 @@ final class TownFlumes {
 
     /** Whether a trough may stand here: not in a building, and not touching a trough it does not belong to. */
     private boolean free(int cell, int join) {
-        if (grid.built[cell] || grid.kind[cell] == TownGrid.LOT || has(cell) || grid.edge(cell)) {
+        if (grid.built[cell] || grid.kind[cell] == TownGrid.LOT || has(cell) || grid.edge(cell)
+                || grid.stream[cell] == TownStream.LAKE) {
             return false;
         }
         for (int step : TownGrid.STEPS) {
@@ -215,7 +226,7 @@ final class TownFlumes {
     private double price(int cell) {
         double price = switch (grid.kind[cell]) {
             case TownGrid.SHOULDER -> 1;
-            case TownGrid.MAIN, TownGrid.LANE -> 5;
+            case TownGrid.MAIN, TownGrid.LANE -> 8;
             case TownGrid.PLAZA, TownGrid.APPROACH -> 7;
             default -> 2.6;
         };
@@ -226,7 +237,7 @@ final class TownFlumes {
                 }
             }
         }
-        return price + (grid.wet(cell) ? .8 : 0) + (grid.stream[cell] == TownStream.LAKE ? 60 : grid.stream(cell) ? 2 : 0);
+        return price + (grid.wet(cell) ? .8 : 0) + (grid.stream(cell) ? 2 : 0);
     }
 
     /** What a survey works out for every state. There is only one survey at a time, so they all use these. */
@@ -294,7 +305,7 @@ final class TownFlumes {
             if (level > 8 * (ground + MAX_TRESTLE) + 7) {
                 return;
             }
-            level = Math.max(level, 8 * ground);
+            level = Math.max(level, 8 * lowest(next));
             // Going upstream the ground should rise with the water.
             int rise = ground - grid.surface(cell);
             price += now + (rise > 0 ? 2 * rise : -15 * rise);

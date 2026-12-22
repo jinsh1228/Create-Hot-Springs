@@ -278,6 +278,8 @@ public final class YellowstoneGameTests {
                     case "getHeight":
                         checkColumn(chunk, (int) args[1], (int) args[2]);
                         return 63;
+                    case "getBlockEntity":
+                        return null;
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
                         checkColumn(chunk, pos.getX(), pos.getZ());

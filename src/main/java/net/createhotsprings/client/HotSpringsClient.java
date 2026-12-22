@@ -8,6 +8,7 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.river.HotStreamBlock;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -137,7 +138,17 @@ public class HotSpringsClient {
                 /** The falls of a river are drawn as strands of water with the chunk, not as blocks of fluid. */
                 @Override
                 public boolean renderFluid(FluidState state, BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState block) {
-                    return block.is(HSBlocks.HOT_STREAM.get()) && block.getValue(HotStreamBlock.FALLING);
+                    if (!block.is(HSBlocks.HOT_STREAM.get())) {
+                        return false;
+                    }
+                    if (block.getValue(HotStreamBlock.FALLING)) {
+                        return true;
+                    }
+                    if (level instanceof RiverMouth.Joined || !RiverMouth.beside(pos)) {
+                        return false;
+                    }
+                    Minecraft.getInstance().getBlockRenderer().renderLiquid(pos, new RiverMouth.Joined(level), out, block, state);
+                    return true;
                 }
 
                 @Override

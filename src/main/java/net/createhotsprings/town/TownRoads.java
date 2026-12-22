@@ -92,7 +92,7 @@ final class TownRoads {
                         price += (grid.stream[cell(next)] == TownStream.LAKE ? 60 : 4) * run;
                     }
                     if (grid.fixed(cell(next)) && next != to) {
-                        price += 4 * run;
+                        price += (grid.kind[cell(next)] == TownGrid.LOT ? 60 : 4) * run;
                     }
                     if (step.cost() + price < cost[next]) {
                         cost[next] = step.cost() + price;
@@ -162,8 +162,23 @@ final class TownRoads {
         return bridge(x, z, level, half) ? new Road(x, z, level, half, kind) : null;
     }
 
+    /** The least distance of a street from a plot. */
+    private static final int PLOT = 4;
+
     /** Lift a street over the rivers it crosses, with a ramp on either side. False where it would stay over the water for too long. */
     private boolean bridge(double[] x, double[] z, double[] level, double half) {
+        // The greatest building has its plot before the lanes are laid.
+        for (int i = 0; i < x.length; i++) {
+            int px = (int) Math.round(x[i]);
+            int pz = (int) Math.round(z[i]);
+            for (int dx = -PLOT; dx <= PLOT; dx += PLOT) {
+                for (int dz = -PLOT; dz <= PLOT; dz += PLOT) {
+                    if (grid.inside(px + dx, pz + dz, 0) && grid.kind[grid.at(px + dx, pz + dz)] == TownGrid.LOT) {
+                        return false;
+                    }
+                }
+            }
+        }
         if (grid.rivers.isEmpty()) {
             return true;
         }

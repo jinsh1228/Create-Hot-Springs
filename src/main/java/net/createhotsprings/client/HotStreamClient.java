@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -85,6 +86,7 @@ final class HotStreamClient {
         CHUNKS.clear();
         FallCurtains.clear();
         JetFoot.clear();
+        RiverMouth.clear();
         feet = new StreamFoot();
         feetCentre = null;
     }
@@ -304,7 +306,10 @@ final class HotStreamClient {
                 continue;
             }
             boolean steams = random.nextInt(24) == 0;
-            boolean sounds = now % 4 == 0 && distance < 256;
+            // A tall fall is heard all the way down.
+            double nearest = Mth.clamp(eye.y, column.surface() + .5, column.top() + .5);
+            boolean sounds = now % 4 == 0
+                && eye.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, nearest, chunk.getMinBlockZ() + column.z() + .5) < 256;
             if (!steams && !sounds) {
                 continue;
             }
@@ -318,7 +323,7 @@ final class HotStreamClient {
                 ChannelEffects.mist(level, pos, surface, reach.kelvin(), 0.7, random, true);
             }
             if (sounds) {
-                var at = Vec3.atCenterOf(pos);
+                var at = new Vec3(pos.getX() + .5, nearest, pos.getZ() + .5);
                 float rate = Math.min(16, reach.flow() * 0.6f);
                 if (drop > 0) {
                     ChannelEffects.audio.emit(level, at, WaterSound.FALL, rate, drop);

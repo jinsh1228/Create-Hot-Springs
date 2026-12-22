@@ -83,7 +83,7 @@ public final class FlowScenes {
             scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, part -> part.setCovered(true));
             scene.idle(8);
         }
-        scene.overlay().showText(130).text("Use a Flume Lid on a flume to cover that section. A covered section keeps its heat and stops its steam and the snow melt around it, so hot water travels farther. Sneak with an empty main hand and right-click to take the lid off.")
+        scene.overlay().showText(130).text("Use a Flume Lid on a flume to cover that section. A covered section keeps its heat and stops its steam and the snow melt around it, so hot water travels farther. Sneak with an empty main hand and right-click to take the lid off. Water that falls in from above knocks the lid off, so leave the trough under a fall open.")
             .pointAt(util.vector().topOf(new BlockPos(5, 4, 4))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();

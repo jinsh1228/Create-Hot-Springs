@@ -122,6 +122,7 @@ public class HotRiverGameTests {
                     }
                     yield y + 1;
                 }
+                case "getBlockEntity" -> null;
                 case "getBlockState" -> state(chunk, writes, (BlockPos) args[0]);
                 case "getFluidState" -> state(chunk, writes, (BlockPos) args[0]).getFluidState();
                 case "setBlock" -> {

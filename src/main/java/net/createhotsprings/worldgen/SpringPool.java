@@ -1,8 +1,10 @@
 package net.createhotsprings.worldgen;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import net.createhotsprings.bath.BasinPlan;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.registry.HSBlocks;
@@ -188,6 +190,7 @@ public final class SpringPool {
 
     private static void build(LevelAccessor level, Site site, SpringRegion region, RandomSource random, int bottom, Materials materials) {
         var centre = site.centre();
+        var water = new ArrayList<BlockPos>();
         for (int dx = -site.radiusX() - 1; dx <= site.radiusX() + 1; dx++) {
             for (int dz = -site.radiusZ() - 1; dz <= site.radiusZ() + 1; dz++) {
                 if (!site.footprint(dx, dz)) {
@@ -202,6 +205,7 @@ public final class SpringPool {
                 var cell = centre.offset(dx, 0, dz);
                 boolean inside = site.inside(dx, dz);
                 if (inside) {
+                    water.add(cell);
                     level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                     level.setBlock(cell.below(), materials.floor().defaultBlockState(), Block.UPDATE_CLIENTS);
                 } else {
@@ -217,6 +221,7 @@ public final class SpringPool {
         var vent = site.vent();
         level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, site.ventSide().getOpposite()),
             Block.UPDATE_CLIENTS);
+        BasinPlan.of(water, centre.getY(), materials.floor()).keep(level, vent);
         SpringColumn.fill(level, vent, bottom);
     }
 }

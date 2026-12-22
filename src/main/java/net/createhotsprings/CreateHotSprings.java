@@ -81,6 +81,8 @@ public class CreateHotSprings {
         NeoForge.EVENT_BUS.addListener(Inspectable::inspect);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.OnsenTown::finishTerrain);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.TownResident::tick);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.TownWatch::onSpawn);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.FarVents::onLevelTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.BathFurniture::seatTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.item.SpringMeterItem::inspect);
         modEventBus.addListener(WellheadBlockEntity::registerCapabilities);

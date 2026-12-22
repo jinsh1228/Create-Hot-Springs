@@ -90,6 +90,8 @@ public class LargePoolGameTests {
                         requireChunk(chunk, new BlockPos(x, 0, z));
                         return 101 + (x - chunk.getMinBlockX()) / 4;
                     }
+                    case "getBlockEntity":
+                        return null;
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
                         // Reading a neighbouring chunk is allowed (the shaft checks for caves beside it). Writes must stay inside.

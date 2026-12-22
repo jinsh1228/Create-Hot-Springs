@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
@@ -399,13 +398,9 @@ public final class HotRivers {
         var pos = new BlockPos(column.x(), column.surface(), column.z());
         clear(level, pos, original, column.surface());
         footing(level, column, original, column.surface());
-        OptionalInt bottom = SpringColumn.bottom(level, pos);
-        if (bottom.isEmpty()) {
-            set(level, pos, Blocks.CALCITE.defaultBlockState());
-            return;
-        }
+        int bottom = SpringColumn.reach(level, pos);
         set(level, pos, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, facing(plan, pos)));
-        SpringColumn.fill(level, pos, bottom.getAsInt());
+        SpringColumn.fill(level, pos, bottom);
     }
 
     private static Direction facing(HotRiverPlan plan, BlockPos vent) {

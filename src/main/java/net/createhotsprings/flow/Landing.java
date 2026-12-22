@@ -82,13 +82,14 @@ public record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade)
         }
         if (level.getBlockEntity(pos) instanceof ChannelEntity channel) {
             if (direction.getAxis().isVertical()) {
-                return channel.fillFrom(stack, 0, direction.getOpposite(), false);
+                return channel.struck(channel.fillFrom(stack, 0, direction.getOpposite(), false));
             }
             if (drop == 0 && (direction == channel.facing().getOpposite() || channel.isDisconnected(direction.getOpposite()))) {
                 return 0;
             }
             boolean levelTransfer = drop == 0 && !resetsGrade;
-            return channel.fillFrom(stack, levelTransfer ? grade + 1 : 0, direction.getOpposite(), levelTransfer);
+            int taken = channel.fillFrom(stack, levelTransfer ? grade + 1 : 0, direction.getOpposite(), levelTransfer);
+            return drop == 0 ? taken : channel.struck(taken);
         }
         if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
             return bath.arrive(stack);

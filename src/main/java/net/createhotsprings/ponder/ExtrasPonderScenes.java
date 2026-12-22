@@ -430,7 +430,7 @@ public final class ExtrasPonderScenes {
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)
-            .text("Past the town changing rooms, try the sauna and cold plunge. Rest outside beside the open-air bath.")
+            .text("The bathhouses of the towns have a sauna, a plunge pool and open-air baths behind the bath halls. The largest also has warm stones to lie on, wide changing rooms and halls to rest in.")
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)

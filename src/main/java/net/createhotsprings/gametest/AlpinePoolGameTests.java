@@ -13,11 +13,16 @@ import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.worldgen.AlpinePool;
+import net.createhotsprings.worldgen.PlannedBasins;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.BathSpoutBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,6 +71,13 @@ public class AlpinePoolGameTests {
             "A broad alpine pool across many chunks");
         h.assertTrue(shape.columns().stream().map(ChunkPos::new).distinct().count() > 12, "Water spans more than twelve chunks");
         h.assertTrue(shape.contains(site.centre().getX(), site.centre().getZ()), "Bathers can stand at the centre");
+        var plan = PlannedBasins.lake(site);
+        var planned = new HashMap<BlockPos, Integer>();
+        for (int i = 0; i < plan.depths().length; i++) {
+            planned.put(plan.columns().get(i), plan.depths()[i]);
+        }
+        h.assertTrue(planned.size() == shape.columns().size() && shape.columns().stream().allMatch(column -> planned.getOrDefault(column, 0) == shape.depthAt(column)),
+            "The plan by which an older lake is mended is the lake that was dug: " + planned.size() + " of " + shape.columns().size());
         var planted = new java.util.HashMap<>(first);
         planted.put(site.centre(), Blocks.SHORT_GRASS.defaultBlockState());
         planted.put(site.centre().below(), Blocks.VINE.defaultBlockState());
@@ -109,6 +121,41 @@ public class AlpinePoolGameTests {
         h.succeed();
     }
 
+    /** Where the view reaches farther than the simulation, a pool nobody has come near still shows its water. */
+    @GameTest(template = "empty", batch = "far_vent", timeoutTicks = 200)
+    public static void aPoolFillsWhereNothingTicks(GameTestHelper h) {
+        var level = h.getLevel();
+        var middle = new ChunkPos(new ChunkPos(h.absolutePos(BlockPos.ZERO)).x + 40, 40);
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                var chunk = new ChunkPos(middle.x + x, middle.z + z);
+                // A ticket of this reach holds the whole chunk, but lets nothing in it tick.
+                level.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 0, chunk);
+                level.getChunk(chunk.x, chunk.z);
+            }
+        }
+        var corner = new BlockPos(middle.getMinBlockX() + 4, 120, middle.getMinBlockZ() + 4);
+        for (var pos : BlockPos.betweenClosed(corner.offset(0, -1, 0), corner.offset(4, 0, 4))) {
+            boolean inside = pos.getY() == corner.getY() && Math.abs(pos.getX() - corner.getX() - 2) < 2 && Math.abs(pos.getZ() - corner.getZ() - 2) < 2;
+            level.setBlock(pos, (inside ? Blocks.AIR : Blocks.CALCITE).defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        var vent = corner.offset(0, 0, 2);
+        level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS);
+        h.runAfterDelay(120, () -> {
+            h.assertTrue(!level.shouldTickBlocksAt(vent), "Nothing ticks there");
+            var pool = (BathSpoutBlockEntity) level.getBlockEntity(vent);
+            h.assertTrue(pool.shape().whole() && pool.shape().columns().size() == 9, "The pool is found");
+            h.assertTrue(pool.water().amount() == pool.capacity(), "The pool is full");
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    var chunk = new ChunkPos(middle.x + x, middle.z + z);
+                    level.getChunkSource().removeRegionTicket(TicketType.FORCED, chunk, 0, chunk);
+                }
+            }
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty")
     public static void alpineLakeStaysAtItsSourceTemperature(GameTestHelper h) {
         var air = new BathHygiene.Surroundings(273.15, 1, false, 3500, 0);
@@ -146,6 +193,8 @@ public class AlpinePoolGameTests {
                         requireChunk(chunk, new BlockPos(x, 0, z));
                         return top(x, z) + 1;
                     }
+                    case "getBlockEntity":
+                        return null;
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
                         requireChunk(chunk, pos);

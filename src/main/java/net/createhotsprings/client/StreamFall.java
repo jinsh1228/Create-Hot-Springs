@@ -52,12 +52,23 @@ final class StreamFall {
     private static final float FOOT = 4;
     /** Speed of the water at the lip and the speed at which the air holds it, in blocks a second. */
     private static final float SLOW = 2.6f;
-    private static final float FAST = 11;
+    private static final float FAST = 9;
     /** Seconds in which the texture of a ribbon runs through once, and the pieces in which one such run is drawn. */
-    private static final float RUN = .8f;
-    private static final int PIECES = 4;
+    private static final float RUN = 1.6f;
+    private static final int PIECES = 8;
 
     private StreamFall() { }
+
+    /**
+     * To be called for every frame in which a finished mesh of falls is drawn. Sodium only moves the sprites that were asked for since the last one,
+     * and nothing else asks for these.
+     */
+    static void keepMoving() {
+        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        for (var sprite : new ResourceLocation[] { MASS, DROPS, MIST, ChannelRenderer.CASCADE, ChannelRenderer.FLOW, ChannelRenderer.FOAM }) {
+            atlas.apply(sprite);
+        }
+    }
 
     static float reach(float height) {
         return Math.min(.86f, .4f * Mth.sqrt(height));
@@ -91,7 +102,7 @@ final class StreamFall {
             }
             var over = over(level, out, x, z, fall, side, lip, color, from, to);
             if (over.torn() == 0) {
-                over.strands(pose, origin, columns);
+                over.strands(pose, origin, columns, true);
             }
         }
     }
@@ -120,10 +131,10 @@ final class StreamFall {
             }
             var over = over(level, out, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE);
             if (over.torn() > 0) {
-                over.strands(pose, origin, falls.columns());
+                over.strands(pose, origin, falls.columns(), true);
                 over.masses(pose.last(), origin, falls.columns(), falls.at(x, z));
                 var inside = over(level, solid, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE);
-                inside.strands(pose, origin, falls.columns());
+                inside.strands(pose, origin, falls.columns(), false);
                 inside.hearts(pose.last(), origin, falls.at(x, z), inside.height - FOOT);
             }
         }
@@ -160,7 +171,7 @@ final class StreamFall {
         int below = LevelRenderer.getLightColor(level, edge);
         int above = LevelRenderer.getLightColor(level, edge.above());
         int light = Math.max(below & 0xffff, above & 0xffff) | Math.max(below >>> 16, above >>> 16) << 16;
-        return new FallLip(atlas.apply(still ? ChannelRenderer.FOAM : ChannelRenderer.FLOW), skin, HotStreamClient.color(level, edge), light);
+        return new FallLip(atlas.apply(still ? ChannelRenderer.FOAM : ChannelRenderer.FLOW), skin, FallLip.broken(HotStreamClient.color(level, edge)), light);
     }
 
     /** A place at the lip and the way its water goes: that is -Z, with X to the right of it. */
@@ -182,7 +193,7 @@ final class StreamFall {
             return lights[i] & ~1;
         }
 
-        void strands(PoseStack pose, BlockPos origin, FallFan.Columns columns) {
+        void strands(PoseStack pose, BlockPos origin, FallFan.Columns columns, boolean approach) {
             pose.pushPose();
             pose.translate(x + side.getStepX() - origin.getX() + .5f, lip - origin.getY(), z + side.getStepZ() - origin.getZ() + .5f);
             pose.mulPose(Axis.YP.rotationDegrees(180 - side.getOpposite().toYRot()));
@@ -199,6 +210,10 @@ final class StreamFall {
                 float b = (lane + 1f) / LANES;
                 var strip = new FallLip.Strip(a - .5f, b - .5f, 0, Mth.lerp(a, leftY, rightY), Mth.lerp(b, leftY, rightY));
                 strand(pose.last(), lane, .5f * centre, -.5f, .5f / LANES, 0, film, outline, strip);
+            }
+            if (approach && lip >= from && lip < to) {
+                film.approach(pose.last(), out, new FallLip.Strip(-.5f, .5f, 0, leftY, rightY), -.5f,
+                    brim(level, edge, side, right.getOpposite()), brim(level, edge, side, right));
             }
             // Where the lip turns a corner the water leaves it in all directions between, or a slit would open down the whole fall.
             var turned = side.getClockWise();
@@ -235,11 +250,12 @@ final class StreamFall {
             var water = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ChannelRenderer.CASCADE);
             float reach = reach(height);
             float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;
-            int perTile = height > 4 ? 2 : 4;
+            int perBlock = height > 4 ? 2 : 4;
+            int perTile = perBlock * ChannelRenderer.CASCADE_BLOCKS;
             float h = random(lane);
-            int shift = (int) (h * 31) % perTile;
+            int shift = (int) (h * 131) % perTile;
             // Tiles of a slightly different length in every strand keep their ends from lining up across a tall fall.
-            int steps = Math.max(1, Math.round(arc * (.85f + .3f * Mth.frac(h * 3.7f)))) * perTile;
+            int steps = Math.max(1, Math.round(arc * (.85f + .3f * Mth.frac(h * 3.7f)))) * perBlock;
             float brim = (strip.leftY() + strip.rightY()) / 2;
             var a = section(0, startX, startZ, reach, width, spread, h, brim, 0, arc);
             float t = 0;
@@ -262,8 +278,8 @@ final class StreamFall {
                     if (y >= from && y < to) {
                         film.draw(p, out, outline, strip, t, way, next, after);
                         int light = light(y);
-                        float v = Mth.lerp((j + (piece - 1f) / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
-                        float w = Mth.lerp((j + (float) piece / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
+                        float v = ChannelRenderer.cascadeV((j + (piece - 1f) / pieces) / perTile);
+                        float w = ChannelRenderer.cascadeV((j + (float) piece / pieces) / perTile);
                         ChannelRenderer.strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, w);
                         ChannelRenderer.strip(p, out, water, light, innerA, innerB, a, b, 1, 0, 1, -2, v, w);
                         ChannelRenderer.strip(p, out, water, light, innerA, innerB, a, b, 1, -2, -1, -2, v, w);

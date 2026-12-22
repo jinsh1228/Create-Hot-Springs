@@ -11,10 +11,10 @@
   ],
   "setupWait": 350,
   "shots": [
-    {"name": "town-bathers", "townCamera": ["INN_GRAND_A", 0, 16.4, 11, 18.5, -55, 30], "wait": 720, "checkResidents": true, "inspectTown": true, "output": "docs/images/town-bathers.png", "width": 1100},
+    {"name": "town-bathers", "townCamera": ["INN_GRAND_A", 0, 16.4, 11, 18.5, -55, 30], "wait": 720, "checkResidents": true, "output": "docs/images/town-bathers.png", "width": 1100},
     {"name": "town-room", "townCamera": ["INN_GRAND_A", 0, 14.3, 10.1, 10.3, 145, 12], "wait": 50, "output": "docs/images/town-room.png", "width": 1152},
-    {"name": "palace-suite", "townCamera": ["INN_PALACE", 0, 14.3, 30.1, 10.3, 120, 12], "wait": 50, "output": "docs/images/palace-suite.png", "width": 1152},
-    {"name": "town-night", "commands": ["time set 15000"], "townCamera": ["INN_GRAND_A", 0, 32.5, 10.1, 6.5, 32, 18], "wait": 520, "checkResidents": true, "output": "docs/images/town-night.png", "width": 1100},
+    {"name": "palace-suite", "townCamera": ["INN_PALACE", 0, 14.3, 30.1, 10.3, 120, 12], "wait": 300, "output": "docs/images/palace-suite.png", "width": 1152},
+    {"name": "town-night", "commands": ["time set 15000"], "townCamera": ["INN_GRAND_A", 0, 32.5, 10.1, 6.5, 32, 18], "wait": 520, "checkResidents": true, "inspectTown": true, "output": "docs/images/town-night.png", "width": 1100},
     {"name": "town-sleep", "sleepCamera": true, "wait": 60, "checkResidents": true, "output": "run/screenshots/resident-check.png", "width": 1100}
   ]
 }

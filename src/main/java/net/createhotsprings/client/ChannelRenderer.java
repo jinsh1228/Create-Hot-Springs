@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.AABB;
@@ -68,7 +69,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         pose.translate(.5, 0, .5);
         if (channel.slope()) {
             if (!channel.covered()) {
-                run(pose, out, atlas.apply(CASCADE), light, color, facing, .5f, y + channel.inletOffset(), -.5f, y + channel.outletOffset(), width);
+                run(channel, pose.last(), out, atlas, light, color, width, y);
             }
             y += channel.outletOffset();
         } else if (!channel.covered()) {
@@ -431,8 +432,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
         if (channel.slope()) {
             // As the slope is drawn in run().
-            float length = Mth.sqrt(1 + Mth.square(channel.inletOffset() - channel.outletOffset()));
-            return new FallLip(atlas.apply(CASCADE), new FallLip.Skin(.5f, .5f - length * .25f, .5f, 0, 0, -.5f), color, light);
+            return new FallLip(atlas.apply(CASCADE), new FallLip.Skin(.5f, runStart(channel) + runLength(channel) * RUN_SCALE, 1, 0, 0, RUN_SCALE),
+                color, light);
         }
         var pos = channel.getBlockPos();
         int u = (pos.getX() & 1) == 0 ? 1 : -1;
@@ -449,23 +450,85 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             .setLight(light).setNormal(p, 0, 1, 0);
     }
 
-    private static void run(PoseStack pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int color,
-        Direction side, float z, float y, float end, float bottom, float width) {
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
-        var p = pose.last();
-        float length = Mth.sqrt(Mth.square(end - z) + Mth.square(y - bottom));
-        float u0 = sprite.getU(.5f - width * .5f);
-        float u1 = sprite.getU(.5f + width * .5f);
-        float v0 = sprite.getV(.5f + length * .25f);
-        float v1 = sprite.getV(.5f - length * .25f);
-        float ny = (z - end) / length;
-        float nz = (bottom - y) / length;
-        out.addVertex(p, -width, y, z).setColor(color).setUv(u0, v0).setLight(light).setNormal(p, 0, ny, nz);
-        out.addVertex(p, width, y, z).setColor(color).setUv(u1, v0).setLight(light).setNormal(p, 0, ny, nz);
-        out.addVertex(p, width, bottom, end).setColor(color).setUv(u1, v1).setLight(light).setNormal(p, 0, ny, nz);
-        out.addVertex(p, -width, bottom, end).setColor(color).setUv(u0, v1).setLight(light).setNormal(p, 0, ny, nz);
-        pose.popPose();
+    /** The part of the sprite of falling water that lies on one block of a slope. Two slopes and the lip below them fit on it once. */
+    private static final float RUN_SCALE = 1 / 3.7f;
+    private static final int RUN_PIECES = 8;
+
+    private static float runLength(ChannelEntity channel) {
+        return Mth.sqrt(1 + Mth.square(channel.inletOffset() - channel.outletOffset()));
+    }
+
+    private static float runStart(ChannelEntity channel) {
+        var pos = channel.getBlockPos();
+        return (pos.getX() + pos.getZ() & 1) * runLength(channel) * RUN_SCALE;
+    }
+
+    /** The flume that goes on from an end of a slope, or null. */
+    @Nullable
+    private static ChannelEntity beyond(ChannelEntity slope, boolean upstream) {
+        var side = upstream ? slope.facing().getOpposite() : slope.facing();
+        var next = slope.getBlockPos().relative(side);
+        if (upstream && slope.inletOffset() == 1) {
+            next = next.above();
+        }
+        var level = slope.getLevel();
+        if (level.getBlockEntity(next) instanceof ChannelEntity other && (upstream || other.inletOffset() == slope.outletOffset())) {
+            return other;
+        }
+        return !upstream && slope.outletOffset() == 0 && level.getBlockEntity(next.below()) instanceof ChannelEntity other && other.inletOffset() == 1
+            ? other : null;
+    }
+
+    /**
+     * The water on a slope. At the ends it is that of the level flumes there, at their height and with their colour, and between them it turns white
+     * and back again, so that no line shows where one flume meets the next.
+     */
+    private static void run(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, Function<ResourceLocation, TextureAtlasSprite> atlas, int light,
+            int color, float width, float y) {
+        var pos = channel.getBlockPos();
+        var facing = channel.facing();
+        var above = beyond(channel, true);
+        var below = beyond(channel, false);
+        boolean calmAbove = above != null && !above.slope() && !above.gate();
+        boolean calmBelow = below != null && !below.slope() && !below.gate();
+        float top = channel.inletOffset() + (calmAbove ? depth(above) : y);
+        float bottom = channel.outletOffset() + (calmBelow ? depth(below) : y);
+        int tintAbove = calmAbove ? above.waterColor() : channel.waterColor();
+        int tintBelow = calmBelow ? below.waterColor() : channel.waterColor();
+        var tile = new Tile(atlas.apply(FOAM), (pos.getX() & 1) == 0 ? 1 : -1, (pos.getZ() & 1) == 0 ? 1 : -1);
+        var white = atlas.apply(CASCADE);
+        float start = runStart(channel);
+        float length = runLength(channel) * RUN_SCALE;
+        int dx = facing.getStepX();
+        int dz = facing.getStepZ();
+        for (int i = 0; i < RUN_PIECES; i++) {
+            float from = (float) i / RUN_PIECES;
+            float to = (i + 1f) / RUN_PIECES;
+            float whiteFrom = whiteness(from, calmAbove, calmBelow);
+            float whiteTo = whiteness(to, calmAbove, calmBelow);
+            float[] at = { from, from, to, to };
+            float[] across = { -width, width, width, -width };
+            float[] whites = { whiteFrom, whiteFrom, whiteTo, whiteTo };
+            // Seen from above, the white water lies over the calm and is sorted as nearer.
+            if (whiteFrom < 1 || whiteTo < 1) {
+                for (int k = 0; k < 4; k++) {
+                    int tint = FallLip.faded(FastColor.ARGB32.lerp(at[k], tintAbove, tintBelow), Math.min(1, 2 - 2 * whites[k]));
+                    vertex(p, out, tile, light, tint, (at[k] - .5f) * dx - across[k] * dz, Mth.lerp(at[k], top, bottom),
+                        (at[k] - .5f) * dz + across[k] * dx);
+                }
+            }
+            for (int k = 0; k < 4; k++) {
+                out.addVertex(p, (at[k] - .5f) * dx - across[k] * dz, Mth.lerp(at[k], top, bottom) + .004f, (at[k] - .5f) * dz + across[k] * dx)
+                    .setColor(FallLip.faded(color, Math.min(1, 2 * whites[k]))).setUv(white.getU(.5f + across[k]), white.getV(start + at[k] * length))
+                    .setLight(light).setNormal(p, 0, 1, 0);
+            }
+        }
+    }
+
+    /** How white the water is at a share of the way down a slope. */
+    private static float whiteness(float at, boolean calmAbove, boolean calmBelow) {
+        float white = Math.min(calmAbove ? at / .5f : 1, calmBelow ? (1 - at) / .5f : 1);
+        return white * white * (3 - 2 * white);
     }
 
     // Sections are perpendicular to the parabolic centre line. The throw stays inside the receiving block.
@@ -504,6 +567,17 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         mesh.draw(p, out, light);
     }
 
+    /** How many blocks of falling water the sprite {@link #CASCADE} shows. */
+    static final int CASCADE_BLOCKS = 3;
+
+    /**
+     * The place in that sprite at a share of the way down it, which is also the way its water runs. Half a texel in from each end, so that the ends
+     * sample the rows that wrap into each other.
+     */
+    static float cascadeV(float share) {
+        return Mth.lerp(share, 1 / 96f, 1 - 1 / 96f);
+    }
+
     private record Ribbon(TextureAtlasSprite water, int color, float y, float height, float reach, float grade, float width,
             @Nullable FallLip lip) { }
 
@@ -513,12 +587,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     private static void weave(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height,
         float reach, float grade, float width, @Nullable FallLip lip) {
         float bend = height - grade * reach;
-        // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
-        // tiles covers the stream, so no tile is cut short and no seam shows between them.
+        // The ribbon's texture is three blocks of falling water that repeat seamlessly top to bottom and scroll down fast.
         float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;
-        int tiles = Mth.clamp(Math.round(arc), 1, 140);
-        int perTile = 4;
-        int steps = tiles * perTile;
+        int perTile = 4 * CASCADE_BLOCKS;
+        int steps = Mth.clamp(Math.round(arc), 1, 140) * 4;
         // Falling water takes in air: it leaves the lip as clear, tinted water and turns milky white within a few blocks of fall.
         // A fall is not one slab: it is several thin strands side by side. Each strand has its own width, thinness and phase in the texture's
         // scroll, so the streaks run out of step and the strands overlap here and leave a gap there.
@@ -530,7 +602,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             float centre = ((lane + .5f) / lanes * 2 - 1) * .9f;
             float fraction = 2f / lanes * (1.35f + .6f * h);
             float thin = .6f + .4f * Mth.frac(h * 7.3f);
-            int shift = (int) (h * 31) % perTile;
+            int shift = (int) (h * 131) % perTile;
             var outline = new FallLip.Outline(-.5f, reach, grade, bend);
             var strip = new FallLip.Strip(width * (2f * lane / lanes - 1), width * (2f * (lane + 1) / lanes - 1), 0, y, y);
             float t = 0;
@@ -556,9 +628,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                         b = laneSection(plain, next, centre, fraction, thin, h, FallLip.inside(after, arc, h), FallLip.shown(after, arc));
                         colorB = FallLip.faded(colorB, FallLip.shown(after, arc));
                     }
-                    // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
-                    float v = Mth.lerp((j + (piece - 1f) / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
-                    float w = Mth.lerp((j + (float) piece / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
+                    float v = cascadeV((j + (piece - 1f) / pieces) / perTile);
+                    float w = cascadeV((j + (float) piece / pieces) / perTile);
                     strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, w);
                     strip(p, out, water, light, colorA, colorB, a, b, 1, 0, 1, -2, v, w);
                     strip(p, out, water, light, colorA, colorB, a, b, 1, -2, -1, -2, v, w);

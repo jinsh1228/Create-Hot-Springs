@@ -353,7 +353,18 @@ public class FlumeAttachmentGameTests {
         source.fill(BathGameTests.water(100, 343), 0, false);
         h.runAfterDelay(30, () -> {
             h.assertTrue(receiver.amount() == 100 && receiver.kelvin() < 342, "Airborne water still cools");
-            h.succeed();
+            h.assertTrue(source.covered() && !receiver.covered(), "A fall knocks the lid off the trough it lands in, and no other");
+            h.assertItemEntityCountIs(HSItems.FLUME_LID.get(), bottom, 2, 1);
+            source.fill(BathGameTests.water(100, 343), 0, false);
+            h.runAfterDelay(8, () -> {
+                var player = h.makeMockPlayer(GameType.SURVIVAL);
+                var lid = new ItemStack(HSItems.FLUME_LID.get());
+                player.setItemInHand(InteractionHand.MAIN_HAND, lid);
+                var at = h.absolutePos(bottom);
+                lid.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(at.getCenter(), Direction.UP, at, false)));
+                h.assertTrue(!receiver.covered() && lid.getCount() == 1, "No lid goes on under a fall");
+                h.succeed();
+            });
         });
     }
 }

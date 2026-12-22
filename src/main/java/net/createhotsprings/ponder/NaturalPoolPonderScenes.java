@@ -74,7 +74,7 @@ public final class NaturalPoolPonderScenes {
             scene.idle(6);
         }
         scene.overlay().showText(130)
-            .text("Even a small natural pool immediately replaces any water drawn.")
+            .text("Even a small natural pool immediately replaces any water drawn. If something has broken a natural basin before it ever filled, the vent closes the holes first.")
             .pointAt(util.vector().blockSurface(VENT, Direction.EAST)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(150)

@@ -105,6 +105,43 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
         vertex(p, out, fall, strip, next, after, arc, true);
     }
 
+    /** How strongly the water breaks at the edge itself. */
+    private static final float BROKEN = .62f;
+    private static final int BROKEN_WATER = 0xF2FAF9;
+    private static final int APPROACH = 4;
+
+    /** The colour of the water at the edge, where it begins to break: that of the river with the white of {@link #approach} laid on it. */
+    static int broken(int color) {
+        float clear = FastColor.ARGB32.alpha(color) / 255f * (1 - BROKEN);
+        float alpha = clear + BROKEN;
+        return FastColor.ARGB32.color(Math.round(255 * alpha), FastColor.ARGB32.lerp(BROKEN / alpha, color, BROKEN_WATER));
+    }
+
+    /**
+     * The last block of the river before the edge. There is rock under the river and none under the film, so that the edge would show as a line if the
+     * water did not turn white before it gets there.
+     *
+     * @param backLeftY the height of the water a block before the edge
+     */
+    void approach(PoseStack.Pose p, VertexConsumer out, Strip strip, float z, float backLeftY, float backRightY) {
+        for (int i = 0; i < APPROACH; i++) {
+            float near = (float) i / APPROACH;
+            float far = (i + 1f) / APPROACH;
+            approach(p, out, strip, z, near, strip.left, Mth.lerp(near, strip.leftY, backLeftY));
+            approach(p, out, strip, z, far, strip.left, Mth.lerp(far, strip.leftY, backLeftY));
+            approach(p, out, strip, z, far, strip.right, Mth.lerp(far, strip.rightY, backRightY));
+            approach(p, out, strip, z, near, strip.right, Mth.lerp(near, strip.rightY, backRightY));
+        }
+    }
+
+    private void approach(PoseStack.Pose p, VertexConsumer out, Strip strip, float z, float before, float x, float y) {
+        float share = (1 - before) * (1 - before);
+        float u = skin.u + skin.acrossU * x - skin.beyondU * before;
+        float v = skin.v + skin.acrossV * x - skin.beyondV * before;
+        out.addVertex(p, x, y + .006f, z + before).setColor(Math.round(255 * BROKEN * share) << 24 | BROKEN_WATER).setUv(sprite.getU(folded(u)),
+            sprite.getV(folded(v))).setLight(light).setNormal(p, 0, 1, 0);
+    }
+
     private void vertex(PoseStack.Pose p, VertexConsumer out, Outline fall, Strip strip, float t, float way, float arc, boolean left) {
         float x = left ? strip.left - strip.spread * t : strip.right + strip.spread * t;
         // Any difference in height at the edge is made up by the bottom.

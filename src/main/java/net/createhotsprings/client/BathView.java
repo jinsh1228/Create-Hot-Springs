@@ -7,6 +7,8 @@ import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity.SpillEdge;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotStreamBlock;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
@@ -28,6 +30,9 @@ final class BathView {
     private int[] heights;
     private byte[] marks;
     private long[] looks;
+    private byte[] rivers;
+    private boolean riversChanged;
+    private final RiverMouth mouth = new RiverMouth();
 
     private List<SpillEdge> edges;
     private Stain[] stains;
@@ -63,6 +68,8 @@ final class BathView {
         heights = new int[size];
         marks = new byte[size];
         looks = new long[size];
+        rivers = new byte[size];
+        riversChanged = true;
     }
 
     /** Looks at column {@code i} again if it is time to; {@code y} is the block its surface lies in. */
@@ -75,16 +82,33 @@ final class BathView {
         heights[i] = y;
         var level = bath.getLevel();
         int found = bath.covered(column) ? COVERED : 0;
+        int river = 0;
         if (found == 0) {
             for (int side = 0; side < SIDES.length; side++) {
                 cursor.setWithOffset(column, SIDES[side]);
-                if (level.getBlockState(cursor).getBlock() instanceof ChannelBlock.Gate) {
+                var state = level.getBlockState(cursor);
+                if (state.getBlock() instanceof ChannelBlock.Gate) {
                     found |= 1 << side;
+                } else if (state.is(HSBlocks.HOT_STREAM.get()) && !state.getValue(HotStreamBlock.FALLING)) {
+                    river |= 1 << side;
                 }
             }
             lights[i] = LevelRenderer.getLightColor(level, cursor.set(column.getX(), y, column.getZ()));
         }
         marks[i] = (byte) found;
+        if (rivers[i] != river) {
+            rivers[i] = (byte) river;
+            riversChanged = true;
+        }
+    }
+
+    /** The places where the bath runs out into a river, as far as its columns were looked at. */
+    RiverMouth mouth(BathSpoutBlockEntity bath) {
+        if (riversChanged) {
+            riversChanged = false;
+            mouth.find(bath.getLevel(), shape, rivers, SIDES);
+        }
+        return mouth;
     }
 
     boolean covered(int i) {

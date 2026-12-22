@@ -70,6 +70,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
 | `docs/shots/residents.json` | 宿の村人の入浴と就寝、客室の布団（単体） |
 | `docs/shots/town.json` | 自然生成した温泉街の全景、広場、門、大浴場、宿、足湯、湯どい |
+| `docs/shots/spa-town.json` | 自然生成した大湯御殿のある町。大湯御殿の内外、大浴場の宿、蒸し湯、貸切風呂、足湯茶屋、5階建ての大旅館 |
+| `docs/shots/open-air.json` | 自然生成した露天の湯 |
 | `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説（Createあり） |
 | `docs/shots/hillside.json` | 自然生成した山麓の温泉街の全景、石段、湯どい、共同浴場 |
 | `docs/shots/river-town.json` | 自然生成した温泉の川の流れる町の全景、滝、橋、温泉御殿の内外、売店 |
@@ -99,7 +101,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/valley.json` | 通常ワールド（シード12345）の地獄谷。湖から落ちる滝、山の上の湖、野湯、間欠泉（`burst` に噴出口の座標を指定すると噴き上がる時刻まで待つ）、地獄谷と間欠泉のPonder（Createあり） |
 | `docs/shots/artesian-well.json` | 通常ワールド（シード12345）の自噴井戸とそのPonder（Createあり） |
 | `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した岩、合流、滝（下・正面）、滝つぼ、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
-| `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中。`findPool.alpine` は12×12チャンクの区画を探索し、`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
+| `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中、約165ブロック離れた遠景。`findPool.alpine` は12×12チャンクの区画を探索し、`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
 | `docs/shots/lake-gate.json` | 温泉湖の岸から取水する水門。閉じた状態と全開の状態を同じ位置から撮影（`-Pstandalone`） |
 | `docs/shots/cross.json` | 湯どいの四方接続、レンチで東側を切断した後、分岐のPonder（Createあり） |
 | `docs/shots/third-person.json` | 三人称の正面と背面から見た浴槽の水面と身体（`thirdPerson` に `front` または `back` を指定） |

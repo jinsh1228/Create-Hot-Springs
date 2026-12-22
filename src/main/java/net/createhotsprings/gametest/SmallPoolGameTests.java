@@ -85,6 +85,8 @@ public class SmallPoolGameTests {
                         requireChunk(chunk, new BlockPos(x, 0, z));
                         return x == chunk.getMaxBlockX() ? 68 : 64;
                     }
+                    case "getBlockEntity":
+                        return null;
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
                         requireChunk(chunk, pos);

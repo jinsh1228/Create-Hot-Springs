@@ -268,6 +268,34 @@ public final class CaveSpringGameTests {
         });
     }
 
+    /** Wherever a spring comes up, its pool fills, whatever the chunks round it did to the basin afterwards. */
+    @GameTest(template = "empty", batch = "open_vent_mended", timeoutTicks = 100)
+    public static void anOpenPoolMendsWhatLaterChunksDidToItsBasin(GameTestHelper h) {
+        SpringPool.build(h.getLevel(), new SpringPool.Site(h.absolutePos(CENTRE), Direction.WEST), SpringRegion.LOWLAND, RandomSource.create(7));
+        var vent = (BathSpoutBlockEntity) h.getBlockEntity(CENTRE.relative(Direction.WEST, 2));
+        int columns = BathShape.find(h.getLevel(), vent.getBlockPos(), Direction.EAST).columns().size();
+        h.assertTrue(columns > 1, "Dug");
+        h.setBlock(CENTRE.below(), Blocks.AIR);
+        h.setBlock(CENTRE.east(2), Blocks.AIR);
+        h.setBlock(CENTRE.north(), Blocks.OAK_LOG);
+        h.succeedWhen(() -> {
+            h.assertTrue(vent.shape().whole() && vent.shape().columns().size() == columns, "Mended: " + vent.shape().problem());
+            h.assertTrue(vent.water().amount() == vent.capacity(), "And filled");
+            h.assertBlockPresent(Blocks.AIR, CENTRE.north());
+        });
+    }
+
+    /** The hollow of an older world that somebody has made a cellar of stays a cellar. */
+    @GameTest(template = "empty")
+    public static void aBasinSomebodyBuiltInIsTold(GameTestHelper h) {
+        var plan = new BasinPlan(java.util.List.of(h.absolutePos(CENTRE), h.absolutePos(CENTRE.east())), new int[] {1, 1}, Blocks.STONE.defaultBlockState());
+        h.setBlock(CENTRE, Blocks.OAK_LOG);
+        h.assertTrue(!plan.settled(h.getLevel()), "A tree is no house");
+        h.setBlock(CENTRE.east(), Blocks.OAK_PLANKS);
+        h.assertTrue(plan.settled(h.getLevel()), "Boards are");
+        h.succeed();
+    }
+
     /** Sculk spreads again whenever something dies near it, and ore may lie in any rock. */
     @GameTest(template = "empty", batch = "cave_vent_sculk")
     public static void sculkAndOreHoldTheWaterOfANaturalPool(GameTestHelper h) {

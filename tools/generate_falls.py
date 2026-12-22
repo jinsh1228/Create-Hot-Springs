@@ -1,7 +1,9 @@
 """The water of a tall fall: torn white masses with trailing tails, the loose drops around them and the mist that drifts off its sides.
 
 Each sprite is a soft-edged ribbon seen from the front, two blocks wide and up to eight blocks long. It is periodic from top to bottom and
-sinks eight pixels a frame, so its sixteen frames loop. The mist does so at a third of the pace. The sides fade out, so that ribbons laid over one another show no edges.
+sinks a little every tick, by much less than the length of what is seen in it: a longer step would look like water that stands still or climbs.
+The mist sinks at a quarter of the pace, in two layers of which one overtakes the other. The sides fade out, so that ribbons laid over one
+another show no edges.
 """
 from pathlib import Path
 import math
@@ -13,7 +15,7 @@ from PIL import Image
 
 WIDTH = 32
 HEIGHT = 128
-FRAMES = 16
+SINKS = 4
 root = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/japanese_hot_springs/textures/block'
 
 
@@ -41,8 +43,8 @@ def middle(x):
     return math.exp(-((x - WIDTH / 2 + .5) / (WIDTH * .27)) ** 2)
 
 
-def write(name, tile, ticks):
-    strip = np.concatenate([np.roll(tile, 8 * frame, 0) for frame in range(FRAMES)])
+def write(name, frames, ticks):
+    strip = np.concatenate(frames)
     path = root / f'{name}.png'
     Image.fromarray(strip, 'RGBA').save(path)
     smooth = ',"interpolate":true' if ticks > 1 else ''
@@ -62,7 +64,7 @@ def save(name, field, grain, low):
     for channel, dark in enumerate(low):
         tile[..., channel] = np.round(dark + (255 - dark) * light)
     tile[..., 3] = np.round(255 * alpha)
-    write(name, tile, 1)
+    write(name, [np.roll(tile, row, 0) for row in range(0, HEIGHT, SINKS)], 1)
 
 
 rng = random.Random(1871)
@@ -93,17 +95,28 @@ for _ in range(95):
 save('fall_drops', field, noise.random((HEIGHT, WIDTH)), (196, 216, 224))
 
 # Mist has no grain and no outline: billows of all sizes that run into one another.
-field = np.zeros((HEIGHT, WIDTH))
 rows, columns = np.mgrid[0:HEIGHT, 0:WIDTH]
-for _ in range(70):
-    size = rng.uniform(2.5, 7)
-    x = rng.gauss(WIDTH / 2 - .5, WIDTH * .16)
-    down = np.abs(rows - rng.uniform(0, HEIGHT))
-    down = np.minimum(down, HEIGHT - down)
-    field += rng.uniform(.15, .5) * np.exp(-((columns - x) / size) ** 2 - (down / (size * rng.uniform(1.2, 2.4))) ** 2)
+
+
+def billows(count):
+    field = np.zeros((HEIGHT, WIDTH))
+    for _ in range(count):
+        size = rng.uniform(2.5, 7)
+        x = rng.gauss(WIDTH / 2 - .5, WIDTH * .16)
+        down = np.abs(rows - rng.uniform(0, HEIGHT))
+        down = np.minimum(down, HEIGHT - down)
+        field += rng.uniform(.15, .5) * np.exp(-((columns - x) / size) ** 2 - (down / (size * rng.uniform(1.2, 2.4))) ** 2)
+    return field
+
+
+slow = billows(38)
+fast = billows(32)
 sides = np.clip(np.minimum(columns, WIDTH - 1 - columns) / 7, 0, 1)
-alpha = (1 - np.exp(-1.1 * field)) * sides ** 1.5
-tile = np.zeros((HEIGHT, WIDTH, 4), np.uint8)
-tile[..., :3] = (244, 249, 251)
-tile[..., 3] = np.round(235 * alpha)
-write('fall_mist', tile, 3)
+frames = []
+for row in range(0, HEIGHT, 2):
+    alpha = (1 - np.exp(-1.1 * (np.roll(slow, row, 0) + np.roll(fast, 2 * row, 0)))) * sides ** 1.5
+    tile = np.zeros((HEIGHT, WIDTH, 4), np.uint8)
+    tile[..., :3] = (244, 249, 251)
+    tile[..., 3] = np.round(235 * alpha)
+    frames.append(tile)
+write('fall_mist', frames, 2)

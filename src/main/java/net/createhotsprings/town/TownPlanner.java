@@ -24,7 +24,8 @@ public final class TownPlanner {
     private static final int SQUARE = 13;
     /** Blocks between a door and the street at most. */
     private static final int MAX_APPROACH = 12;
-    private static final int MAX_TOWERS = 10;
+    private static final int MAX_TOWERS = 16;
+    private static final int MAX_LOTS = 40;
     private static final int ATTEMPTS = 3;
     /** A town has at least this many buildings, one of them a bathhouse. */
     public static final int LEAST_BUILDINGS = 12;
@@ -108,6 +109,11 @@ public final class TownPlanner {
     /** The layer of the finished ground: that of streets and plots, or the natural one. */
     public int surface(int x, int z) {
         return grid.surface(grid.at(x, z));
+    }
+
+    /** Whether people walk on a column: a street, the square or the path to a door. */
+    public boolean road(int x, int z) {
+        return grid.road(grid.at(x, z));
     }
 
     int low(int cell) {
@@ -219,6 +225,7 @@ public final class TownPlanner {
         }
         int banks = streets.size();
         riverside(level);
+        reserve();
         int most = mains + (streets.size() > banks ? 6 : 4);
         // Lanes straight from the square to the other sides come before those that branch off further out.
         double skew = random.nextDouble() * .3 - .15;
@@ -609,6 +616,39 @@ public final class TownPlanner {
         return found;
     }
 
+    /** The plot of the greatest bathhouse, kept free of lanes until the buildings are raised. */
+    private Site reserved;
+
+    /** Set a plot aside while there still is one of that size beside a main street. */
+    private void reserve() {
+        reserved = sites(SPA_PALACE, .35, false).stream().findFirst().orElse(null);
+        if (reserved != null) {
+            plot(reserved.lot(), TownGrid.LOT);
+        }
+    }
+
+    private void plot(Lot lot, byte kind) {
+        for (int u = 0; u < lot.building().size.getX(); u++) {
+            for (int v = 0; v < lot.building().size.getZ(); v++) {
+                var p = lot.at(u, 0, v);
+                grid.set(grid.at(p.getX(), p.getZ()), kind, lot.origin().getY() + 1);
+            }
+        }
+    }
+
+    private void settleReserved() {
+        if (reserved == null) {
+            return;
+        }
+        plot(reserved.lot(), TownGrid.WILD);
+        var before = before();
+        if (!settle(reserved)) {
+            restore(before);
+            // Now that the lanes lie, another plot may do.
+            raise(SPA_PALACE, .5, true);
+        }
+    }
+
     /** Everything the plan can take back after a failed attempt. */
     private record Before(byte[] kind, short[] height, TownFlumes.Mark flumes, int towers) {}
 
@@ -804,6 +844,7 @@ public final class TownPlanner {
 
     /** Gives false where no bathhouse fits, which makes the rest not worth the work. */
     private boolean buildings() {
+        settleReserved();
         // Baths need the best ground and shape the water lines, so the great ones come first.
         boolean great = raise(GRAND_BATH, .12, false);
         boolean bath = raise(great ? PUBLIC_BATH_B : PUBLIC_BATH_A, great ? .7 : .15, false);
@@ -811,17 +852,30 @@ public final class TownPlanner {
         if (!great && !bath && !raise(PUBLIC_BATH_B, .75, false) && !raise(HILLSIDE_BATH, .3, false) && !raise(HILLSIDE_BATH, .5, true)) {
             return false;
         }
-        raise(INN_PALACE, .35, false);
-        // The garden inns are deep, and find no room once the narrower houses line the streets.
-        raise(INN_GARDEN_A, .5, true);
+        // Either the greatest inn has the first choice of a plot, or one whose guests share a great bath.
+        boolean shared = random.nextBoolean();
+        if (!shared) {
+            raise(INN_PALACE, .35, false);
+        }
+        raise(shared ? INN_SPA_A : INN_SPA_B, .3, true);
+        raise(OPEN_AIR_BATH, .45, true);
+        // The inns with baths of their own are deep, and find no room once the narrower houses line the streets. Which comes first differs from town to town.
+        var inns = new ArrayList<>(List.of(INN_GARDEN_A, shared ? INN_PALACE : INN_SPA_A));
+        java.util.Collections.rotate(inns, random.nextInt(inns.size()));
+        for (var inn : inns) {
+            raise(inn, .5, true);
+        }
         raise(INN_GRAND_A, .4, false);
         raise(FOOT_BATH, .12, false);
+        raise(STEAM_BATH, .3, true);
         raise(INN_GRAND_B, .65, false);
         raise(INN_GARDEN_B, .8, true);
         raise(SHRINE, .1, true);
         if (!great && bath) {
             raise(PUBLIC_BATH_B, .75, false);
         }
+        raise(FOOT_CAFE, .25, false);
+        raise(PRIVATE_BATH, .4, true);
         raise(TEA_HOUSE, .2, false);
         raise(SHOP_SWEETS, .25, false);
         raise(KEEPER_HUT, .1, false);
@@ -838,9 +892,10 @@ public final class TownPlanner {
             // Each accepted inn contributes its own beds and baths.
         }
         // Fill the gaps that are left with houses that fit them.
-        TownBuilding[] small = {SHOP_SWEETS, INN_STREET_A, SHOP_GIFTS, TEA_HOUSE, SHOP_NOODLES, INN_STREET_B};
+        // Every other one has a bath of its own.
+        TownBuilding[] small = {SHOP_SWEETS, PRIVATE_BATH, INN_STREET_A, FOOT_CAFE, SHOP_GIFTS, INN_SPA_B, STEAM_BATH, SHOP_NOODLES, FOOT_BATH, INN_STREET_B};
         int misses = 0;
-        for (int i = random.nextInt(small.length); lots.size() < 36 && misses < small.length; i++) {
+        for (int i = random.nextInt(small.length); lots.size() < MAX_LOTS && misses < small.length; i++) {
             misses = raise(small[i % small.length], .15 + random.nextDouble() * .75, random.nextBoolean()) ? 0 : misses + 1;
         }
         return lots.size() >= LEAST_BUILDINGS && residentCapacity() >= 30;
@@ -878,13 +933,12 @@ public final class TownPlanner {
                 outputs |= 1;
             }
             int depth = flumes.depth(cell);
-            boolean flush = flumes.level(cell) == grid.surface(cell);
             // Posts stand on either side of a street or a river, and a beam bears the troughs between them.
             boolean kerb = depth > 0 && spanned(flumes.parent(cell)) || flumes.children(cell).stream().anyMatch(this::spanned);
             boolean post = !spanned(cell) && (depth % 5 == 1 || kerb || flumes.children(cell).size() > 1);
             troughs.add(new Trough(new BlockPos(grid.x(cell), flumes.level(cell), grid.z(cell)), facing, flumes.incoming(cell).getOpposite(),
-                flumes.slope(cell), ports, outputs, depth < lids[flumes.line(cell)] || flush && grid.road(cell), post,
-                grid.road(cell) && !flush || grid.stream(cell) && !grid.fixed(cell), flumes.line(cell)));
+                flumes.slope(cell), ports, outputs, depth < lids[flumes.line(cell)] && !flumes.lands(cell), post,
+                grid.road(cell) || grid.stream(cell) && !grid.fixed(cell), flumes.line(cell)));
         }
         for (int i = 0; i < towers.size(); i++) {
             var tower = towers.get(i);
@@ -924,7 +978,7 @@ public final class TownPlanner {
             rate = 4.0 * flumes.served(c) / all;
             int next = i + 1 < way.size() ? flumes.level(way.get(i + 1)) : tap.inlet();
             int drop = i + 1 < way.size() && flumes.slope(way.get(i + 1)) ? 0 : flumes.level(c) - next;
-            kelvin = ChannelEntity.cooled(kelvin, ambient, rate, drop, i >= covered);
+            kelvin = ChannelEntity.cooled(kelvin, ambient, rate, drop, i >= covered || flumes.lands(c));
         }
         for (int i = 0; i < tap.indoor(); i++) {
             kelvin = ChannelEntity.cooled(kelvin, ambient, rate / 2, 0, true);

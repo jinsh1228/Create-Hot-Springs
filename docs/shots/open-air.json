@@ -1,0 +1,19 @@
+{
+  "language": "ja_jp",
+  "normalWorld": true,
+  "clouds": false,
+  "seed": 12345,
+  "naturalTown": [1576, 68, 40],
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a 1576 148 40",
+    "time set 3000"
+  ],
+  "setupWait": 500,
+  "shots": [
+    {"name": "open-air-front", "townCamera": ["OPEN_AIR_BATH", 0, 31, 9, -20, 12, 10], "wait": 1000, "output": "docs/images/open-air-front.png", "width": 1152},
+    {"name": "open-air-garden", "townCamera": ["OPEN_AIR_BATH", 0, 28.5, 5.2, 31, -38, 16], "wait": 150, "output": "docs/images/open-air-garden.png", "width": 1152},
+    {"name": "open-air-rocks", "townCamera": ["OPEN_AIR_BATH", 0, 46, 5.5, 40, 35, 24], "wait": 150, "output": "docs/images/open-air-rocks.png", "width": 1152},
+    {"name": "open-air-back", "townCamera": ["OPEN_AIR_BATH", 0, 25, 24, 74, 180, 34], "wait": 150, "output": "docs/images/open-air-back.png", "width": 1152, "inspectTown": true}
+  ]
+}

@@ -69,7 +69,7 @@ public final class TownPieces {
     }
 
     /** Hand every piece of a planned town over, ground first, so that buildings and troughs stand on it. */
-    static void assemble(TownPlanner town, List<TownPlanner.Spring> springs, StructureTemplateManager templates, Consumer<StructurePiece> out) {
+    public static void assemble(TownPlanner town, List<TownPlanner.Spring> springs, StructureTemplateManager templates, Consumer<StructurePiece> out) {
         var grid = town.grid;
         int max = TownGrid.SIZE - 1;
         for (int x = grid.minX >> 4; x <= grid.minX + max >> 4; x++) {
