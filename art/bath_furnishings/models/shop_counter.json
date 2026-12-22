@@ -2,14 +2,14 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#aged_boards",
-    "aged_boards": "create_hot_springs:block/aged_boards",
-    "pale_wood": "create_hot_springs:block/pale_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "indigo_zabuton": "create_hot_springs:block/indigo_zabuton",
-    "washi": "create_hot_springs:block/washi",
-    "red_lacquer": "create_hot_springs:block/red_lacquer",
-    "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "brass": "create_hot_springs:block/brass"
+    "aged_boards": "japanese_hot_springs:block/aged_boards",
+    "pale_wood": "japanese_hot_springs:block/pale_wood",
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "indigo_zabuton": "japanese_hot_springs:block/indigo_zabuton",
+    "washi": "japanese_hot_springs:block/washi",
+    "red_lacquer": "japanese_hot_springs:block/red_lacquer",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer",
+    "brass": "japanese_hot_springs:block/brass"
   },
   "elements": [
     {

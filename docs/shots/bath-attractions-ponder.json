@@ -5,7 +5,7 @@
   {
    "name": "ponder-yumomi",
    "ponder": {
-    "id": "create_hot_springs:yumomi_board"
+    "id": "japanese_hot_springs:yumomi_board"
    },
    "openWait": 40,
    "wait": 235,
@@ -15,7 +15,7 @@
   {
    "name": "ponder-jet-bath",
    "ponder": {
-    "id": "create_hot_springs:jet_nozzle"
+    "id": "japanese_hot_springs:jet_nozzle"
    },
    "openWait": 40,
    "wait": 205,
@@ -25,7 +25,7 @@
   {
    "name": "ponder-electric-bath",
    "ponder": {
-    "id": "create_hot_springs:bath_electrode"
+    "id": "japanese_hot_springs:bath_electrode"
    },
    "openWait": 40,
    "wait": 330,
@@ -35,7 +35,7 @@
   {
    "name": "ponder-sitting-bath",
    "ponder": {
-    "id": "create_hot_springs:sitting_bath"
+    "id": "japanese_hot_springs:sitting_bath"
    },
    "openWait": 40,
    "wait": 255,
@@ -45,7 +45,7 @@
   {
    "name": "ponder-stone-bath-floor",
    "ponder": {
-    "id": "create_hot_springs:stone_bath"
+    "id": "japanese_hot_springs:stone_bath"
    },
    "openWait": 40,
    "wait": 90,
@@ -55,7 +55,7 @@
   {
    "name": "ponder-stone-bath",
    "ponder": {
-    "id": "create_hot_springs:stone_bath"
+    "id": "japanese_hot_springs:stone_bath"
    },
    "openWait": 40,
    "wait": 350,

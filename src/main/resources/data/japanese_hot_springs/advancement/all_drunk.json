@@ -1,0 +1,82 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:hot_spring_sample"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.all_drunk.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.all_drunk.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "japanese_hot_springs:drink",
+  "criteria": {
+    "drink_simple": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_chloride": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_hydrogen_carbonate": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_sulfate": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_carbon_dioxide": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_iron": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_acidic": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_iodine": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_sulfur": {
+      "trigger": "minecraft:impossible"
+    },
+    "drink_radioactive": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "drink_simple"
+    ],
+    [
+      "drink_chloride"
+    ],
+    [
+      "drink_hydrogen_carbonate"
+    ],
+    [
+      "drink_sulfate"
+    ],
+    [
+      "drink_carbon_dioxide"
+    ],
+    [
+      "drink_iron"
+    ],
+    [
+      "drink_acidic"
+    ],
+    [
+      "drink_iodine"
+    ],
+    [
+      "drink_sulfur"
+    ],
+    [
+      "drink_radioactive"
+    ]
+  ]
+}

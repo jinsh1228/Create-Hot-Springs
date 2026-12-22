@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "enabled=true": {
+      "model": "japanese_hot_springs:block/vibra"
+    },
+    "enabled=false": {
+      "model": "japanese_hot_springs:block/vibra_off"
+    }
+  }
+}

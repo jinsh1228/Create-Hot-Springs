@@ -3,10 +3,10 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / "src/main/resources"
-assets = root / "assets/create_hot_springs"
+assets = root / "assets/japanese_hot_springs"
 data = root / "data"
-vent = "create_hot_springs:hydrothermal_vent"
-model = "create_hot_springs:block/hydrothermal_vent"
+vent = "japanese_hot_springs:hydrothermal_vent"
+model = "japanese_hot_springs:block/hydrothermal_vent"
 
 
 def write(path, value):
@@ -18,7 +18,7 @@ write(assets / "blockstates/hydrothermal_vent.json", {"variants": {"": {"model":
 write(assets / "models/block/hydrothermal_vent.json", {"parent": "minecraft:block/cube_bottom_top",
     "textures": {"side": model, "top": model + "_top", "bottom": "minecraft:block/basalt_top"}})
 write(assets / "models/item/hydrothermal_vent.json", {"parent": model})
-write(data / "create_hot_springs/loot_table/blocks/hydrothermal_vent.json", {
+write(data / "japanese_hot_springs/loot_table/blocks/hydrothermal_vent.json", {
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item",
     "name": "minecraft:basalt"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 tag = data / "minecraft/tags/block/mineable/pickaxe.json"
@@ -28,7 +28,7 @@ if vent not in contents["values"]:
     write(tag, contents)
 write(assets / "particles/hydrothermal_jet.json", json.loads((assets / "particles/steam.json").read_text()))
 
-mod = data / "create_hot_springs"
+mod = data / "japanese_hot_springs"
 write(mod / "worldgen/configured_feature/hydrothermal_vent.json", {"type": vent, "config": {}})
 write(mod / "worldgen/placed_feature/hydrothermal_vent.json", {
     "feature": vent, "placement": [{"type": "minecraft:rarity_filter", "chance": 128}]})

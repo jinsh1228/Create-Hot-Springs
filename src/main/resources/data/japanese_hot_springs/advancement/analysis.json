@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:analysis_sheet"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.analysis.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.analysis.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "japanese_hot_springs:analysis_sheet"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:sample"
+}

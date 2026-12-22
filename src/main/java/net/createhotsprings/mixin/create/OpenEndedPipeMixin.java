@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = OpenEndedPipe.class, remap = false)
 public abstract class OpenEndedPipeMixin implements PipeStream.Holder {
     @Unique
-    private static final String HOT_SPRINGS$KEY = "create_hot_springs:stream";
+    private static final String HOT_SPRINGS$KEY = "japanese_hot_springs:stream";
     @Unique
     private PipeStream hotSprings$stream;
 

@@ -19,7 +19,7 @@ from scipy.fft import rfft, irfft, rfftfreq
 
 
 RATE = 44100
-ROOT = Path(__file__).resolve().parents[1] / "src/main/resources/assets/create_hot_springs/sounds"
+ROOT = Path(__file__).resolve().parents[1] / "src/main/resources/assets/japanese_hot_springs/sounds"
 PREVIEW = ROOT.parents[5] / "docs/audio/water.mp3"
 TARGET_RMS = 0.12
 

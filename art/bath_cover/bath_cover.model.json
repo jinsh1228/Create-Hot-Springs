@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "create_hot_springs:block/hinoki",
-    "top": "create_hot_springs:block/bath_cover",
-    "side": "create_hot_springs:block/hinoki"
+    "particle": "japanese_hot_springs:block/hinoki",
+    "top": "japanese_hot_springs:block/bath_cover",
+    "side": "japanese_hot_springs:block/hinoki"
   },
   "elements": [
     {

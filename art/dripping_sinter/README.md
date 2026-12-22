@@ -8,7 +8,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:dripping_sinter` |
+| ID | `japanese_hot_springs:dripping_sinter` |
 | 素材の表現 | 鍾乳石ブロックの地に、縦に流れた淡い黄土色の析出 |
 | 形で伝えること | 底面の濡れた析出から湯が落ちることを示す |
 | 硬さ・音 | 1.5（爆発耐性3）、鍾乳石ブロックの音。つるはしで壊す |

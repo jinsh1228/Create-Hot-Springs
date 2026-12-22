@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "WWW",
+    "WWW",
+    "TBT"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:wheat"
+    },
+    "T": {
+      "item": "minecraft:string"
+    },
+    "B": {
+      "item": "minecraft:blue_dye"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:tatami",
+    "count": 4
+  }
+}

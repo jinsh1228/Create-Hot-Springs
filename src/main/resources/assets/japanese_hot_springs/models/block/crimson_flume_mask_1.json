@@ -1,0 +1,10 @@
+{
+  "parent": "japanese_hot_springs:block/flume_mask_1",
+  "textures": {
+    "particle": "minecraft:block/stripped_crimson_stem",
+    "wood": "minecraft:block/stripped_crimson_stem",
+    "end": "minecraft:block/stripped_crimson_stem_top",
+    "planks": "minecraft:block/crimson_planks",
+    "bark": "minecraft:block/crimson_stem"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "japanese_hot_springs:block/yuzu_log_top",
+    "side": "japanese_hot_springs:block/yuzu_log"
+  }
+}

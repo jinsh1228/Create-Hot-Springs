@@ -1,0 +1,10 @@
+{
+  "parent": "japanese_hot_springs:block/half_sloped_flume_upper_mask_1",
+  "textures": {
+    "particle": "minecraft:block/stripped_cherry_log",
+    "wood": "minecraft:block/stripped_cherry_log",
+    "end": "minecraft:block/stripped_cherry_log_top",
+    "planks": "minecraft:block/cherry_planks",
+    "bark": "minecraft:block/cherry_log"
+  }
+}

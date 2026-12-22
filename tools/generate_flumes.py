@@ -7,7 +7,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'src/main/resources'
-MOD = 'create_hot_springs'
+MOD = 'japanese_hot_springs'
 ASSETS = RES / 'assets' / MOD
 DATA = RES / 'data' / MOD
 ART = ROOT / 'art'

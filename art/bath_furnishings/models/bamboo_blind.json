@@ -3,10 +3,10 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "bamboo_reeds": "create_hot_springs:block/bamboo_reeds",
-    "bamboo_culms": "create_hot_springs:block/bamboo_culms",
-    "copper_hoop": "create_hot_springs:block/copper_hoop"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "bamboo_reeds": "japanese_hot_springs:block/bamboo_reeds",
+    "bamboo_culms": "japanese_hot_springs:block/bamboo_culms",
+    "copper_hoop": "japanese_hot_springs:block/copper_hoop"
   },
   "elements": [
     {

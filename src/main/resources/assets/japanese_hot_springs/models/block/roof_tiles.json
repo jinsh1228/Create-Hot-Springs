@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "particle": "japanese_hot_springs:block/kawara_side",
+    "side": "japanese_hot_springs:block/kawara_side",
+    "top": "japanese_hot_springs:block/kawara_top",
+    "bottom": "japanese_hot_springs:block/kawara_side"
+  }
+}

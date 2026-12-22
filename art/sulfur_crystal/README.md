@@ -8,7 +8,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:sulfur_crystal` |
+| ID | `japanese_hot_springs:sulfur_crystal` |
 | 素材の表現 | 鮮やかな黄の結晶。明るい面と濃い山吹色の影 |
 | 形で伝えること | 段階が進むほど本数が増えて高くなり、明るくなる |
 | 向き・水没 | 6方向（`facing`）、水没可（`waterlogged`） |

@@ -13,7 +13,7 @@ from PIL import Image
 from roughness import roughen
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "src/main/resources/assets/create_hot_springs/textures"
+ASSETS = ROOT / "src/main/resources/assets/japanese_hot_springs/textures"
 
 COPPER = {"k": (74, 38, 24), "d": (122, 64, 40), "m": (180, 104, 63), "l": (227, 154, 106), "h": (243, 192, 143)}
 STEEL = {"k": (44, 46, 52), "d": (78, 82, 90), "m": (120, 126, 134), "l": (164, 170, 176), "h": (204, 210, 214)}

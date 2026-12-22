@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC"
+  ],
+  "key": {
+    "C": {"item": "minecraft:white_carpet"}
+  },
+  "result": {"id": "japanese_hot_springs:towel", "count": 1}
+}

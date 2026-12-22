@@ -47,9 +47,9 @@
   "setup": [
     "time set 1200",
     "weather clear",
-    "fill 6 -61 -1 18 -55 -1 create_hot_springs:hinoki_planks",
-    "setblock 9 -59 0 create_hot_springs:notice_board[facing=south,part=left]",
-    "setblock 10 -59 0 create_hot_springs:notice_board[facing=south,part=right]",
+    "fill 6 -61 -1 18 -55 -1 japanese_hot_springs:hinoki_planks",
+    "setblock 9 -59 0 japanese_hot_springs:notice_board[facing=south,part=left]",
+    "setblock 10 -59 0 japanese_hot_springs:notice_board[facing=south,part=right]",
     "item replace entity @p weapon.mainhand with minecraft:air"
   ],
   "setupWait": 80,
@@ -116,7 +116,7 @@
       "output": "docs/images/ponder-spring-report.png",
       "wait": 30,
       "ponder": {
-        "id": "create_hot_springs:spring_analyzer",
+        "id": "japanese_hot_springs:spring_analyzer",
         "time": 620
       },
       "openWait": 40,

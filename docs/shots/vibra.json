@@ -21,8 +21,8 @@
     "fill 9 -61 -1 15 -61 5 minecraft:stripped_birch_wood",
     "fill 10 -62 0 14 -62 4 minecraft:polished_andesite",
     "fill 10 -61 0 14 -61 4 minecraft:air",
-    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
-    "setblock 12 -62 2 create_hot_springs:vibra"
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
+    "setblock 12 -62 2 japanese_hot_springs:vibra"
   ],
   "setupWait": 80,
   "baths": [
@@ -67,7 +67,7 @@
     {
       "name": "ponder-vibra",
       "ponder": {
-        "id": "create_hot_springs:vibra"
+        "id": "japanese_hot_springs:vibra"
       },
       "openWait": 35,
       "wait": 138,

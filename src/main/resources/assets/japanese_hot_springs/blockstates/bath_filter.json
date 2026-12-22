@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/bath_filter"
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/bath_filter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/bath_filter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/bath_filter",
+      "y": 270
+    }
+  }
+}

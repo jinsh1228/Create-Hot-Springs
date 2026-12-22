@@ -20,18 +20,18 @@
     "fill -1 -56 0 6 -56 8 minecraft:tuff",
     "fill 0 -55 1 6 -55 7 minecraft:calcite",
     "fill 1 -55 2 5 -55 6 minecraft:air",
-    "setblock 0 -55 4 create_hot_springs:spring_vent[facing=east]",
-    "setblock 6 -55 4 create_hot_springs:sluice_gate[facing=east,opening=4]",
-    "setblock 7 -55 4 create_hot_springs:flume[facing=east]",
+    "setblock 0 -55 4 japanese_hot_springs:spring_vent[facing=east]",
+    "setblock 6 -55 4 japanese_hot_springs:sluice_gate[facing=east,opening=4]",
+    "setblock 7 -55 4 japanese_hot_springs:flume[facing=east]",
     "fill 11 -61 1 16 -61 7 minecraft:polished_andesite",
     "fill 12 -61 2 15 -61 6 minecraft:air",
     "fill 12 -62 2 15 -62 6 minecraft:stone",
     "fill 6 -59 1 6 -57 7 minecraft:cobblestone",
     "fill 7 -58 1 7 -56 7 minecraft:mossy_cobblestone",
-    "fill 7 -55 3 11 -55 3 create_hot_springs:flume[facing=east]",
+    "fill 7 -55 3 11 -55 3 japanese_hot_springs:flume[facing=east]",
     "fill 10 -60 3 10 -56 3 minecraft:stripped_spruce_log",
     "fill 8 -56 3 11 -56 3 minecraft:spruce_slab[type=top]",
-    "fill 7 -55 5 11 -55 5 create_hot_springs:flume[facing=east]",
+    "fill 7 -55 5 11 -55 5 japanese_hot_springs:flume[facing=east]",
     "fill 10 -60 5 10 -56 5 minecraft:stripped_spruce_log",
     "fill 8 -56 5 11 -56 5 minecraft:spruce_slab[type=top]",
     "setblock 0 -55 0 minecraft:moss_block",
@@ -41,8 +41,8 @@
     "fill 7 -60 9 11 -60 11 minecraft:polished_andesite",
     "fill 9 -59 9 9 -59 11 minecraft:bricks",
     "setblock 9 -59 10 minecraft:furnace[facing=east]",
-    "setblock 8 -58 10 create_hot_springs:flume[facing=east]",
-    "setblock 10 -58 10 create_hot_springs:flume[facing=east]",
+    "setblock 8 -58 10 japanese_hot_springs:flume[facing=east]",
+    "setblock 10 -58 10 japanese_hot_springs:flume[facing=east]",
     "item replace entity @p hotbar.0 with minecraft:coal 4",
     "item replace entity @p hotbar.1 with minecraft:water_bucket",
     "fill 0 -55 8 3 -55 8 minecraft:moss_block",
@@ -71,7 +71,7 @@
     "setblock 1 -54 0 minecraft:fern",
     "setblock 5 -54 8 minecraft:flowering_azalea",
     "data merge block 11 -55 3 {ManualPorts:1}",
-    "item replace entity @p hotbar.7 with create_hot_springs:flume_paddle"
+    "item replace entity @p hotbar.7 with japanese_hot_springs:flume_paddle"
   ],
   "setupWait": 100,
   "baths": [
@@ -242,7 +242,7 @@
       ],
       "commands": [
         "fill 15 -58 5 17 -58 5 minecraft:stone",
-        "setblock 16 -57 5 create_hot_springs:sloped_flume[facing=east]"
+        "setblock 16 -57 5 japanese_hot_springs:sloped_flume[facing=east]"
       ],
       "wait": 20
     },

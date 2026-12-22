@@ -1,0 +1,7 @@
+{
+  "parent": "japanese_hot_springs:block/template_noren_short_front",
+  "textures": {
+    "front": "japanese_hot_springs:block/noren_left",
+    "back": "japanese_hot_springs:block/noren_right"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "structures": [
+    { "structure": "japanese_hot_springs:onsen_town", "weight": 1 },
+    { "structure": "japanese_hot_springs:hillside_town", "weight": 1 }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 124233761,
+    "spacing": 16,
+    "separation": 13,
+    "exclusion_zone": { "other_set": "minecraft:villages", "chunk_count": 8 }
+  }
+}

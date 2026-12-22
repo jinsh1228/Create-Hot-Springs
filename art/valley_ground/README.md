@@ -8,10 +8,10 @@
 
 | ブロック | ID | 色の目安 | 素材の表現 |
 | --- | --- | --- | --- |
-| 噴気地の灰土 | `create_hot_springs:fumarole_ash` | `#b3afa6` | 噴気で白く崩れた細かい土 |
-| 珪化岩 | `create_hot_springs:silica_rock` | `#d2cdc1` | 珪酸で固まった白い岩。細いひび |
-| 変質粘土 | `create_hot_springs:altered_clay` | `#c7b48e` | 岩が変質した黄土色の粘土 |
-| 鉄さび岩 | `create_hot_springs:rusty_rock` | `#a37555` | 鉄分で赤褐色に染まった岩。細いひび |
+| 噴気地の灰土 | `japanese_hot_springs:fumarole_ash` | `#b3afa6` | 噴気で白く崩れた細かい土 |
+| 珪化岩 | `japanese_hot_springs:silica_rock` | `#d2cdc1` | 珪酸で固まった白い岩。細いひび |
+| 変質粘土 | `japanese_hot_springs:altered_clay` | `#c7b48e` | 岩が変質した黄土色の粘土 |
+| 鉄さび岩 | `japanese_hot_springs:rusty_rock` | `#a37555` | 鉄分で赤褐色に染まった岩。細いひび |
 
 いずれも1ブロックの立方体で、当たり判定も1ブロック。接続面・向き・状態はない。
 

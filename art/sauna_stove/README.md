@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:sauna_stove` |
+| ID | `japanese_hot_springs:sauna_stove` |
 | 素材の表現 | 鉄板の胴と、上に積んだ丸い石。火が入ると扉の窓が橙色に光り、石が赤く焼ける |
 | 形で伝えること | 薪ストーブ（胴・石の山・煙突） |
 | 向き | 水平4方向（扉が前面）。`lit` で明暗 |

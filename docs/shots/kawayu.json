@@ -225,18 +225,18 @@
     "setblock -13 -59 -26 minecraft:oxeye_daisy",
     "setblock -16 -59 -8 minecraft:short_grass",
     "setblock 0 -59 -14 minecraft:short_grass",
-    "place feature create_hot_springs:hinoki -8 -59 2",
-    "place feature create_hot_springs:hinoki -12 -59 14",
-    "place feature create_hot_springs:hinoki -5 -59 -9",
-    "place feature create_hot_springs:sugi 39 -59 4",
-    "place feature create_hot_springs:sugi 43 -59 14",
-    "place feature create_hot_springs:hinoki 38 -59 -8",
-    "place feature create_hot_springs:sugi 45 -59 -4",
-    "setblock 10 -61 7 create_hot_springs:hot_spring_gravel",
-    "setblock 12 -61 9 create_hot_springs:hot_spring_gravel",
-    "setblock 11 -61 5 create_hot_springs:hot_spring_gravel",
-    "setblock 13 -61 6 create_hot_springs:hot_spring_gravel",
-    "setblock 9 -61 9 create_hot_springs:hot_spring_gravel"
+    "place feature japanese_hot_springs:hinoki -8 -59 2",
+    "place feature japanese_hot_springs:hinoki -12 -59 14",
+    "place feature japanese_hot_springs:hinoki -5 -59 -9",
+    "place feature japanese_hot_springs:sugi 39 -59 4",
+    "place feature japanese_hot_springs:sugi 43 -59 14",
+    "place feature japanese_hot_springs:hinoki 38 -59 -8",
+    "place feature japanese_hot_springs:sugi 45 -59 -4",
+    "setblock 10 -61 7 japanese_hot_springs:hot_spring_gravel",
+    "setblock 12 -61 9 japanese_hot_springs:hot_spring_gravel",
+    "setblock 11 -61 5 japanese_hot_springs:hot_spring_gravel",
+    "setblock 13 -61 6 japanese_hot_springs:hot_spring_gravel",
+    "setblock 9 -61 9 japanese_hot_springs:hot_spring_gravel"
   ],
   "setupWait": 120,
   "shots": [
@@ -307,7 +307,7 @@
     {
       "name": "kawayu-gate",
       "commands": [
-        "setblock 14 -60 6 create_hot_springs:sluice_gate[facing=west,opening=2]"
+        "setblock 14 -60 6 japanese_hot_springs:sluice_gate[facing=west,opening=2]"
       ],
       "camera": [
         17.0,
@@ -330,7 +330,7 @@
     {
       "name": "kawayu-gate-river",
       "commands": [
-        "setblock 14 -60 6 create_hot_springs:sluice_gate[facing=west,opening=0]"
+        "setblock 14 -60 6 japanese_hot_springs:sluice_gate[facing=west,opening=0]"
       ],
       "camera": [
         12.9,
@@ -363,7 +363,7 @@
     {
       "name": "ponder-kawayu-dig",
       "ponder": {
-        "id": "create_hot_springs:hot_spring_gravel",
+        "id": "japanese_hot_springs:hot_spring_gravel",
         "time": 290
       },
       "openWait": 40,
@@ -372,7 +372,7 @@
     {
       "name": "ponder-kawayu",
       "ponder": {
-        "id": "create_hot_springs:hot_spring_gravel",
+        "id": "japanese_hot_springs:hot_spring_gravel",
         "time": 560
       },
       "openWait": 40,
@@ -383,7 +383,7 @@
     {
       "name": "ponder-kawayu-gate",
       "ponder": {
-        "id": "create_hot_springs:hot_spring_gravel",
+        "id": "japanese_hot_springs:hot_spring_gravel",
         "time": 760
       },
       "openWait": 40,
@@ -392,7 +392,7 @@
     {
       "name": "ponder-kawayu-stain",
       "ponder": {
-        "id": "create_hot_springs:hot_spring_gravel",
+        "id": "japanese_hot_springs:hot_spring_gravel",
         "time": 990
       },
       "openWait": 40,

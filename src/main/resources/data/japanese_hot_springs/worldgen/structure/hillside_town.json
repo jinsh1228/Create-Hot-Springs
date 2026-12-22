@@ -1,0 +1,10 @@
+{
+  "type": "japanese_hot_springs:onsen_town",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "least_relief": 39,
+  "most_relief": 96,
+  "least_springs": 3,
+  "spawn_overrides": {}
+}

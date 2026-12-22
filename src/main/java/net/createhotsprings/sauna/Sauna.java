@@ -66,7 +66,7 @@ public final class Sauna {
         if (before < TOO_MUCH_HEAT && state.heat >= TOO_MUCH_HEAT) {
             player.addEffect(new MobEffectInstance(HSMobEffects.OVERHEATED, OVERHEAT_TICKS, 0));
             player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, OVERHEAT_TICKS / 2, 0));
-            player.displayClientMessage(Component.translatable("create_hot_springs.sauna.too_hot"), true);
+            player.displayClientMessage(Component.translatable("japanese_hot_springs.sauna.too_hot"), true);
         }
     }
 }

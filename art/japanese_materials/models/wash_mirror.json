@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#wash_mirror",
-    "wash_mirror": "create_hot_springs:block/wash_mirror",
-    "old_steel": "create_hot_springs:block/old_steel"
+    "wash_mirror": "japanese_hot_springs:block/wash_mirror",
+    "old_steel": "japanese_hot_springs:block/old_steel"
   },
   "elements": [
     {

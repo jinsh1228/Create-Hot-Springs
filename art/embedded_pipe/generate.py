@@ -7,7 +7,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1] / 'src/main/resources'
-MOD = 'create_hot_springs'
+MOD = 'japanese_hot_springs'
 assets = root / 'assets' / MOD
 data = root / 'data' / MOD
 CREDIT = 'Japanese Hot Springs'

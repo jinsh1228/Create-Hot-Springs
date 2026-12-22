@@ -89,8 +89,8 @@ public class SaunaStoveBlockEntity extends BlockEntity {
     }
 
     public Component status() {
-        return Component.translatable("create_hot_springs.sauna.stove", Math.round(celsius), Math.round(humidity * 100),
-            Component.translatable("create_hot_springs.sauna." + (fuel > 0 ? "burning" : "out")), fuel / 20);
+        return Component.translatable("japanese_hot_springs.sauna.stove", Math.round(celsius), Math.round(humidity * 100),
+            Component.translatable("japanese_hot_springs.sauna." + (fuel > 0 ? "burning" : "out")), fuel / 20);
     }
 
     /** The heater's target temperature for a room: a closed room it can warm, or the draughty air of an open one. */

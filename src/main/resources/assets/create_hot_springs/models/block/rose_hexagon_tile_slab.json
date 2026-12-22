@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab",
-  "textures": {
-    "side": "create_hot_springs:block/rose_hexagon_tile",
-    "top": "create_hot_springs:block/rose_hexagon_tile",
-    "bottom": "create_hot_springs:block/rose_hexagon_tile"
-  }
-}

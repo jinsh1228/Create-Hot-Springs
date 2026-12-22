@@ -18,7 +18,7 @@ python3 tools/make_ponder_structures.py
 | `textures.py` | 図柄（木、紙、瓦、石、タイル、布、温泉マーク）の描き方 |
 | `generate.py` | モデル、ブロック状態、アイテム、レシピ、ドロップ、採掘タグ、日英の名前 |
 | `../../tools/block_art.py` | 共通の色、タイル、モデルとJSONの書き出し |
-| `*.png`、`models/` | 納品物の写し。同じものが `src/main/resources/assets/create_hot_springs/` に入る |
+| `*.png`、`models/` | 納品物の写し。同じものが `src/main/resources/assets/japanese_hot_springs/` に入る |
 | `catalog.json` | IDと日英の名前の一覧 |
 
 ## 見た目の決まり

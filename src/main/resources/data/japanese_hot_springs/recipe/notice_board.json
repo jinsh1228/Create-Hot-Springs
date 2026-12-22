@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "TPT",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:stick"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:notice_board",
+    "count": 1
+  }
+}

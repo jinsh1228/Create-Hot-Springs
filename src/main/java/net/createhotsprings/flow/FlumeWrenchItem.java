@@ -25,7 +25,7 @@ public final class FlumeWrenchItem extends Item {
             var hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
             String result = channel.toggleConnection(FlumePorts.selected(hit, channel.getBlockState()));
             if (context.getPlayer() != null) {
-                context.getPlayer().displayClientMessage(Component.translatable("create_hot_springs.flow.port." + result), true);
+                context.getPlayer().displayClientMessage(Component.translatable("japanese_hot_springs.flow.port." + result), true);
             }
             if (!result.equals("end_only")) {
                 level.playSound(null, pos, result.equals("reconnected") ? SoundEvents.WOODEN_TRAPDOOR_OPEN

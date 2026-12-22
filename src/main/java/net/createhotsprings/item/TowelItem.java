@@ -26,13 +26,13 @@ public class TowelItem extends Item {
         var stack = player.getItemInHand(hand);
         if (wet) {
             if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("create_hot_springs.towel.damp", 100 * Chill.damp(stack) / Chill.DRY_TICKS), true);
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.towel.damp", 100 * Chill.damp(stack) / Chill.DRY_TICKS), true);
             }
             return InteractionResultHolder.fail(stack);
         }
         if (!player.hasEffect(net.createhotsprings.registry.HSMobEffects.WET)) {
             if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("create_hot_springs.towel.not_wet"), true);
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.towel.not_wet"), true);
             }
             return InteractionResultHolder.fail(stack);
         }
@@ -42,7 +42,7 @@ public class TowelItem extends Item {
         Chill.wipe(player);
         net.createhotsprings.registry.HSAdvancements.grant(player, "towel");
         level.playSound(null, player.blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1, 1.1f);
-        player.displayClientMessage(Component.translatable("create_hot_springs.towel.wiped"), true);
+        player.displayClientMessage(Component.translatable("japanese_hot_springs.towel.wiped"), true);
         var used = Chill.wetTowel();
         stack.shrink(1);
         if (stack.isEmpty()) {

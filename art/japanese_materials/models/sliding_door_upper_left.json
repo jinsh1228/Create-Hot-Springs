@@ -3,8 +3,8 @@
   "render_type": "minecraft:translucent",
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "pattern_glass": "create_hot_springs:block/pattern_glass"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "pattern_glass": "japanese_hot_springs:block/pattern_glass"
   },
   "elements": [
     {

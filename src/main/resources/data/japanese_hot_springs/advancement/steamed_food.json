@@ -1,0 +1,40 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:food_steamer"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.steamed_food.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.steamed_food.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "japanese_hot_springs:onsen_manju",
+              "japanese_hot_springs:steamed_egg",
+              "japanese_hot_springs:steamed_vegetables",
+              "japanese_hot_springs:steamed_pudding"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:onsen_egg"
+}

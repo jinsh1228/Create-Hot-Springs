@@ -3,10 +3,10 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "straw_rope": "create_hot_springs:block/straw_rope",
-    "yumomi_board_lower": "create_hot_springs:block/yumomi_board_lower",
-    "yumomi_board_upper": "create_hot_springs:block/yumomi_board_upper"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "straw_rope": "japanese_hot_springs:block/straw_rope",
+    "yumomi_board_lower": "japanese_hot_springs:block/yumomi_board_lower",
+    "yumomi_board_upper": "japanese_hot_springs:block/yumomi_board_upper"
   },
   "elements": [
     {

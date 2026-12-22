@@ -30,7 +30,7 @@ public class BathFurniture extends HorizontalDirectionalBlock {
         WOODEN_TUB, DRESSING_BASKET, FUJI_MURAL, BATH_CLOCK, BATH_COUNTER, SHISHI_ODOSHI, YUMORI_BASKET, SHOP_COUNTER
     }
 
-    private static final String SEAT = "create_hot_springs.stool";
+    private static final String SEAT = "japanese_hot_springs.stool";
     private final Kind kind;
 
     public static BathFurniture create(Kind kind) {

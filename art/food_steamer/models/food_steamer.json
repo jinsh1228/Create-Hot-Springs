@@ -2,11 +2,11 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "steamer_band": "create_hot_springs:block/steamer_band",
-    "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "steamer_slats": "create_hot_springs:block/steamer_slats",
-    "bamboo_culms": "create_hot_springs:block/bamboo_culms"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "steamer_band": "japanese_hot_springs:block/steamer_band",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer",
+    "steamer_slats": "japanese_hot_springs:block/steamer_slats",
+    "bamboo_culms": "japanese_hot_springs:block/bamboo_culms"
   },
   "elements": [
     {

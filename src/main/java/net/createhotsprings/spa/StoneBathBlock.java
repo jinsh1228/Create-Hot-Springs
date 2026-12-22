@@ -135,9 +135,9 @@ public class StoneBathBlock extends HorizontalDirectionalBlock implements Entity
         }
         if (SeatEntity.lie(level, foot, facing, player, TOP + .125)) {
             player.displayClientMessage(stone.celsius() >= StoneBathEntity.WARM_CELSIUS ? stone.status()
-                : Component.translatable("create_hot_springs.stone_bath.cold", Math.round(stone.celsius())), true);
+                : Component.translatable("japanese_hot_springs.stone_bath.cold", Math.round(stone.celsius())), true);
         } else {
-            player.displayClientMessage(Component.translatable("create_hot_springs.stone_bath.taken"), true);
+            player.displayClientMessage(Component.translatable("japanese_hot_springs.stone_bath.taken"), true);
         }
         return InteractionResult.CONSUME;
     }

@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/outer_stairs",
-  "textures": {
-    "bottom": "create_hot_springs:block/sugi_planks",
-    "side": "create_hot_springs:block/sugi_planks",
-    "top": "create_hot_springs:block/sugi_planks"
-  }
-}

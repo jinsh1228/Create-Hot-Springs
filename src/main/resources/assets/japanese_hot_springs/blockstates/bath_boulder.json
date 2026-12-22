@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/bath_boulder"
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/bath_boulder",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/bath_boulder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/bath_boulder",
+      "y": 270
+    }
+  }
+}

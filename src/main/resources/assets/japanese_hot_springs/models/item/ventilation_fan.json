@@ -1,0 +1,17 @@
+{
+  "parent": "japanese_hot_springs:block/ventilation_fan",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
+}

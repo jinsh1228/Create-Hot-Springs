@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#indigo_zabuton",
-    "indigo_zabuton": "create_hot_springs:block/indigo_zabuton",
-    "washi": "create_hot_springs:block/washi"
+    "indigo_zabuton": "japanese_hot_springs:block/indigo_zabuton",
+    "washi": "japanese_hot_springs:block/washi"
   },
   "elements": [
     {

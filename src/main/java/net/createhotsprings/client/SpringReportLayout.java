@@ -52,7 +52,7 @@ final class SpringReportLayout {
     }
 
     private static Component label(String key, Object... args) {
-        return Component.translatable("create_hot_springs.report." + key, args);
+        return Component.translatable("japanese_hot_springs.report." + key, args);
     }
 
     static TextureAtlasSprite sprite(BlockState pattern) {
@@ -96,7 +96,7 @@ final class SpringReportLayout {
         centered(label("title").copy().withStyle(net.minecraft.ChatFormatting.BOLD), 27, 23, 478, 2.85f);
         box(524, 16, 735, 58, RULE);
         fill(626, 16, 627, 58, RULE);
-        summary(16, "sample", Component.translatable("item.create_hot_springs.spring_analyzer"));
+        summary(16, "sample", Component.translatable("item.japanese_hot_springs.spring_analyzer"));
         summary(30, "class", classification.temperature().displayName());
         summary(44, "measured", Component.literal(number(reading.kelvin() - 273.15) + " °C"));
         fill(21, 62, 739, 63, RULE);
@@ -158,7 +158,7 @@ final class SpringReportLayout {
     }
 
     private Component kindName(Constituent.Kind kind) {
-        return Component.translatable("create_hot_springs.analysis.kind." + kind.name().toLowerCase(Locale.ROOT));
+        return Component.translatable("japanese_hot_springs.analysis.kind." + kind.name().toLowerCase(Locale.ROOT));
     }
 
     private void ions(int x, Constituent.Kind kind, String total) {
@@ -257,7 +257,7 @@ final class SpringReportLayout {
     }
 
     private static Component sheet(String key) {
-        return Component.translatable("create_hot_springs.portrait." + key);
+        return Component.translatable("japanese_hot_springs.portrait." + key);
     }
 
     private void entry(int y, String key, Component value) {
@@ -270,7 +270,7 @@ final class SpringReportLayout {
         var spring = reading.spring();
         centered(sheet("title"), 20, 23, 430, 1.96f);
         centered(sheet("subtitle"), 20, 44, 430, 1.23f);
-        entry(62, "instrument", Component.translatable("item.create_hot_springs.spring_analyzer"));
+        entry(62, "instrument", Component.translatable("item.japanese_hot_springs.spring_analyzer"));
         entry(78, "source", classification.name());
         entry(94, "location", Component.literal(spring.dimension().location() + "   [ " + spring.chunkX() + ", " + spring.chunkZ() + " ]"));
         text(sheet("site"), 23, 114, 420, 1.31f);
@@ -345,9 +345,9 @@ final class SpringReportLayout {
             }
             double mg = reading.spring().amount(c);
             double amount = ionic ? c.milliEquivalents(mg) : mg / c.molarMass();
-            var name = Component.translatable("spring.create_hot_springs.constituent." + c.getSerializedName());
+            var name = Component.translatable("spring.japanese_hot_springs.constituent." + c.getSerializedName());
             if (font.width(name) > first - 6) {
-                name = Component.translatable("create_hot_springs.report.mineral." + c.getSerializedName());
+                name = Component.translatable("japanese_hot_springs.report.mineral." + c.getSerializedName());
             }
             text(name, x + 3, y, first - 6, 1.06f);
             cell(x + second, y, mg);

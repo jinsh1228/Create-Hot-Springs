@@ -1,9 +1,9 @@
 {
   "values": [
-    "create_hot_springs:shoji_door",
-    "create_hot_springs:fusuma",
-    "create_hot_springs:pine_fusuma",
-    "create_hot_springs:lattice_door",
-    "create_hot_springs:sliding_door"
+    "japanese_hot_springs:shoji_door",
+    "japanese_hot_springs:fusuma",
+    "japanese_hot_springs:pine_fusuma",
+    "japanese_hot_springs:lattice_door",
+    "japanese_hot_springs:sliding_door"
   ]
 }

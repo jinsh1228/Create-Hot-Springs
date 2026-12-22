@@ -107,7 +107,7 @@ public final class ElectricBath {
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, REST_TICKS, 0));
         player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, REST_TICKS, 0));
         if (before <= LIMIT_TICKS) {
-            player.displayClientMessage(Component.translatable("create_hot_springs.electric.too_long"), true);
+            player.displayClientMessage(Component.translatable("japanese_hot_springs.electric.too_long"), true);
         }
     }
 
@@ -121,7 +121,7 @@ public final class ElectricBath {
         level.playSound(null, body.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .25f, 2);
         level.playSound(null, body.blockPosition(), SoundEvents.BEE_STING, SoundSource.BLOCKS, .7f, .6f);
         if (body instanceof Player player) {
-            player.displayClientMessage(Component.translatable("create_hot_springs.electric.shocked"), true);
+            player.displayClientMessage(Component.translatable("japanese_hot_springs.electric.shocked"), true);
             HSAdvancements.grant(player, HSAdvancements.ELECTRIC_SHOCK);
         }
     }

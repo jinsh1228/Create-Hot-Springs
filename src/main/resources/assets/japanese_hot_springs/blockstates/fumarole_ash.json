@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash"
+      },
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash",
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash_1"
+      },
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash_1",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash_1",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/fumarole_ash_1",
+        "y": 270
+      }
+    ]
+  }
+}

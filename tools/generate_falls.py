@@ -14,7 +14,7 @@ from PIL import Image
 WIDTH = 32
 HEIGHT = 128
 FRAMES = 16
-root = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/create_hot_springs/textures/block'
+root = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/japanese_hot_springs/textures/block'
 
 
 def comet(field, x, y, width, tail, strength):

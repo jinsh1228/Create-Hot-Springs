@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "japanese_hot_springs:mikage_stone"
+  },
+  "result": {
+    "id": "japanese_hot_springs:polished_mikage_stone",
+    "count": 1
+  }
+}

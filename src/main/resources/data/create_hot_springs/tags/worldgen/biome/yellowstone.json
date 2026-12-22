@@ -1,9 +1,0 @@
-{
-  "values": [
-    {
-      "id": "terralith:yellowstone",
-      "required": false
-    },
-    "#create_hot_springs:caldera"
-  ]
-}

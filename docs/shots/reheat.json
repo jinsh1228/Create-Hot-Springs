@@ -5,7 +5,7 @@
     {
       "name": "ponder-bath-reheat",
       "ponder": {
-        "id": "create_hot_springs:bath_filter",
+        "id": "japanese_hot_springs:bath_filter",
         "time": 670
       },
       "openWait": 40,

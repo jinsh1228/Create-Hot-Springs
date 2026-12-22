@@ -4,7 +4,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MODELS = ROOT / "src/main/resources/assets/create_hot_springs/models"
+MODELS = ROOT / "src/main/resources/assets/japanese_hot_springs/models"
 SIDES = ("north", "south", "east", "west", "up", "down")
 
 
@@ -65,16 +65,16 @@ def wellhead():
         elements.append(box(f"stub_{side}", *along((5.5, 4.5, 1.5), (10.5, 9.5, 4.5)), "casing"))
         elements.append(box(f"port_{side}", *along((4, 3, 0), (12, 11, 1.5)), "flange", {side: "port"}, **{side: [4, 4, 12, 12]}))
     return {"parent": "minecraft:block/block", "ambientocclusion": False,
-            "textures": {"particle": "create_hot_springs:block/wellhead_casing", "casing": "create_hot_springs:block/wellhead_casing",
-                         "flange": "create_hot_springs:block/wellhead_flange", "port": "create_hot_springs:block/wellhead_outlet",
-                         "bolt": "create_hot_springs:block/wellhead_bolt"},
+            "textures": {"particle": "japanese_hot_springs:block/wellhead_casing", "casing": "japanese_hot_springs:block/wellhead_casing",
+                         "flange": "japanese_hot_springs:block/wellhead_flange", "port": "japanese_hot_springs:block/wellhead_outlet",
+                         "bolt": "japanese_hot_springs:block/wellhead_bolt"},
             "elements": elements}
 
 
-PUMP = {"particle": "create_hot_springs:block/well_handle_body", "body": "create_hot_springs:block/well_handle_body",
-        "rim": "create_hot_springs:block/well_handle_rim", "iron": "create_hot_springs:block/well_handle_iron",
-        "inside": "create_hot_springs:block/well_handle_inside", "grip": "minecraft:block/stripped_spruce_log",
-        "bolt": "create_hot_springs:block/wellhead_bolt"}
+PUMP = {"particle": "japanese_hot_springs:block/well_handle_body", "body": "japanese_hot_springs:block/well_handle_body",
+        "rim": "japanese_hot_springs:block/well_handle_rim", "iron": "japanese_hot_springs:block/well_handle_iron",
+        "inside": "japanese_hot_springs:block/well_handle_inside", "grip": "minecraft:block/stripped_spruce_log",
+        "bolt": "japanese_hot_springs:block/wellhead_bolt"}
 
 
 def handle_body():

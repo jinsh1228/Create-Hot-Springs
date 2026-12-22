@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "japanese_hot_springs:block/aqua_hexagon_tile_slab"
+    },
+    "type=top": {
+      "model": "japanese_hot_springs:block/aqua_hexagon_tile_slab_top"
+    },
+    "type=double": {
+      "model": "japanese_hot_springs:block/aqua_hexagon_tile"
+    }
+  }
+}

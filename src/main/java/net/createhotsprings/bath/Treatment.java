@@ -7,7 +7,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 /**
- * What water drained from a bath carries back with it (the {@code create_hot_springs:treatment} component): the shares of it that were
+ * What water drained from a bath carries back with it (the {@code japanese_hot_springs:treatment} component): the shares of it that were
  * plain water added to a bath and water warmed above its spring, its dirt, bacteria and residual chlorine, the temperature it left the
  * bath at, and the share of it that held a bath additive (yunohana). Poured into a bath again it counts as circulated water (DESIGN.md 12), and as heated if it comes back warmer than it left.
  * Values are rounded so that water drained a moment apart stacks in a tank.

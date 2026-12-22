@@ -1,0 +1,82 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:bath_spout"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.all_bathed.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.all_bathed.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "japanese_hot_springs:soak",
+  "criteria": {
+    "soak_simple": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_chloride": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_hydrogen_carbonate": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_sulfate": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_carbon_dioxide": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_iron": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_acidic": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_iodine": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_sulfur": {
+      "trigger": "minecraft:impossible"
+    },
+    "soak_radioactive": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "soak_simple"
+    ],
+    [
+      "soak_chloride"
+    ],
+    [
+      "soak_hydrogen_carbonate"
+    ],
+    [
+      "soak_sulfate"
+    ],
+    [
+      "soak_carbon_dioxide"
+    ],
+    [
+      "soak_iron"
+    ],
+    [
+      "soak_acidic"
+    ],
+    [
+      "soak_iodine"
+    ],
+    [
+      "soak_sulfur"
+    ],
+    [
+      "soak_radioactive"
+    ]
+  ]
+}

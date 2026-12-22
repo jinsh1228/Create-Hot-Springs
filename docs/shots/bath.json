@@ -18,8 +18,8 @@
     "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
     "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
     "fill 10 -61 1 14 -61 3 minecraft:air",
-    "setblock 12 -62 2 create_hot_springs:bath_drain",
-    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 12 -62 2 japanese_hot_springs:bath_drain",
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
     "setblock 8 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
     "setblock 7 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
     "item replace entity @p armor.head with create:goggles"
@@ -123,7 +123,7 @@
     {
       "name": "ponder-bath",
       "ponder": {
-        "id": "create_hot_springs:bath_spout",
+        "id": "japanese_hot_springs:bath_spout",
         "time": 360
       },
       "wait": 40,
@@ -134,7 +134,7 @@
     {
       "name": "ponder-bathing",
       "ponder": {
-        "id": "create_hot_springs:bath_spout"
+        "id": "japanese_hot_springs:bath_spout"
       },
       "wait": 170,
       "output": "docs/images/ponder-bathing.png",
@@ -147,7 +147,7 @@
     {
       "name": "ponder-bath-spill",
       "ponder": {
-        "id": "create_hot_springs:bath_spout",
+        "id": "japanese_hot_springs:bath_spout",
         "time": 880
       },
       "wait": 40,

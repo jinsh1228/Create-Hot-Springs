@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/stairs",
-  "textures": {
-    "side": "create_hot_springs:block/river_stones",
-    "top": "create_hot_springs:block/river_stones",
-    "bottom": "create_hot_springs:block/river_stones"
-  }
-}

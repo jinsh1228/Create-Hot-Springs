@@ -44,7 +44,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public static final int INTERVAL = 5;
     public static final int CAPACITY = 2000;
     public static final int MAX_GRADE = 7;
-    private static final String KEY = "create_hot_springs.flow.";
+    private static final String KEY = "japanese_hot_springs.flow.";
     private final IFluidHandler inlet = new Inlet();
     private FluidStack held = FluidStack.EMPTY;
     private int grade;

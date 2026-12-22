@@ -1,0 +1,65 @@
+{
+  "running_water": {
+    "subtitle": "subtitles.japanese_hot_springs.running_water",
+    "sounds": [
+      "japanese_hot_springs:running_water"
+    ]
+  },
+  "trickle": {
+    "subtitle": "subtitles.japanese_hot_springs.trickle",
+    "sounds": [
+      "japanese_hot_springs:trickle"
+    ]
+  },
+  "torrent": {
+    "subtitle": "subtitles.japanese_hot_springs.torrent",
+    "sounds": [
+      "japanese_hot_springs:torrent"
+    ]
+  },
+  "falling_water": {
+    "subtitle": "subtitles.japanese_hot_springs.falling_water",
+    "sounds": [
+      "japanese_hot_springs:falling_water"
+    ]
+  },
+  "shower_jet": {
+    "subtitle": "subtitles.japanese_hot_springs.shower_jet",
+    "sounds": [
+      "japanese_hot_springs:shower_jet"
+    ]
+  },
+  "water_drip": {
+    "subtitle": "subtitles.japanese_hot_springs.water_drip",
+    "sounds": [
+      "japanese_hot_springs:drip_1",
+      "japanese_hot_springs:drip_2",
+      "japanese_hot_springs:drip_3",
+      "japanese_hot_springs:drip_4"
+    ]
+  },
+  "vibra": {
+    "subtitle": "subtitles.japanese_hot_springs.vibra",
+    "sounds": [
+      "japanese_hot_springs:vibra"
+    ]
+  },
+  "overflow": {
+    "subtitle": "subtitles.japanese_hot_springs.overflow",
+    "sounds": [
+      "japanese_hot_springs:overflow"
+    ]
+  },
+  "spill_impact": {
+    "subtitle": "subtitles.japanese_hot_springs.spill_impact",
+    "sounds": [
+      "japanese_hot_springs:spill_impact"
+    ]
+  },
+  "outlet": {
+    "subtitle": "subtitles.japanese_hot_springs.outlet",
+    "sounds": [
+      "japanese_hot_springs:outlet"
+    ]
+  }
+}

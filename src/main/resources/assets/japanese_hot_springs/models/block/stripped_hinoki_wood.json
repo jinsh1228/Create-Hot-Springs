@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "japanese_hot_springs:block/stripped_hinoki_log",
+    "side": "japanese_hot_springs:block/stripped_hinoki_log"
+  }
+}

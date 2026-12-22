@@ -1,0 +1,158 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#wash_mirror",
+    "wash_mirror": "japanese_hot_springs:block/wash_mirror",
+    "old_steel": "japanese_hot_springs:block/old_steel"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        15
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wash_mirror",
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#wash_mirror",
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#wash_mirror",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wash_mirror",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#wash_mirror",
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#wash_mirror",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ],
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        12
+      ],
+      "to": [
+        16,
+        1,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#old_steel",
+          "uv": [
+            1,
+            0,
+            4,
+            16
+          ],
+          "rotation": 90,
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#old_steel",
+          "uv": [
+            12,
+            0,
+            15,
+            16
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#old_steel",
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#old_steel",
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#old_steel",
+          "uv": [
+            12,
+            15,
+            15,
+            16
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#old_steel",
+          "uv": [
+            1,
+            15,
+            4,
+            16
+          ],
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:towel`、`create_hot_springs:wet_towel` |
+| ID | `japanese_hot_springs:towel`、`japanese_hot_springs:wet_towel` |
 | 素材の表現 | 白い布に青い縞を入れた、たたんだタオル。濡れたものは青みを帯び、しずくが垂れる |
 | 形で伝えること | 縞のあるたたんだ布 |
 | 寸法 | 16×16（`item/generated`） |

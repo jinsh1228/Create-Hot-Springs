@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_ocean",
+  "features": "japanese_hot_springs:hydrothermal_vent",
+  "step": "local_modifications"
+}

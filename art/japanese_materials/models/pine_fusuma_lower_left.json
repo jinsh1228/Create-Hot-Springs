@@ -3,10 +3,10 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "pine_fusuma_bottom": "create_hot_springs:block/pine_fusuma_bottom",
-    "brass": "create_hot_springs:block/brass"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer",
+    "pine_fusuma_bottom": "japanese_hot_springs:block/pine_fusuma_bottom",
+    "brass": "japanese_hot_springs:block/brass"
   },
   "elements": [
     {

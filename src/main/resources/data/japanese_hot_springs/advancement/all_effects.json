@@ -1,0 +1,143 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:thermometer"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.all_effects.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.all_effects.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "japanese_hot_springs:afterglow",
+  "criteria": {
+    "afterglow": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:afterglow": {}
+        }
+      }
+    },
+    "warmth": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:warmth": {}
+        }
+      }
+    },
+    "refreshed": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:refreshed": {}
+        }
+      }
+    },
+    "overheated": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:overheated": {}
+        }
+      }
+    },
+    "lightness": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:lightness": {}
+        }
+      }
+    },
+    "body_odor": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:body_odor": {}
+        }
+      }
+    },
+    "fragrance": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:fragrance": {}
+        }
+      }
+    },
+    "beauty": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:beauty": {}
+        }
+      }
+    },
+    "happiness": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:happiness": {}
+        }
+      }
+    },
+    "totonou": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:totonou": {}
+        }
+      }
+    },
+    "loosened": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:loosened": {}
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "afterglow"
+    ],
+    [
+      "warmth"
+    ],
+    [
+      "refreshed"
+    ],
+    [
+      "overheated"
+    ],
+    [
+      "lightness"
+    ],
+    [
+      "body_odor"
+    ],
+    [
+      "fragrance"
+    ],
+    [
+      "beauty"
+    ],
+    [
+      "happiness"
+    ],
+    [
+      "totonou"
+    ],
+    [
+      "loosened"
+    ]
+  ]
+}

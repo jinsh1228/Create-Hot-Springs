@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/chabudai"
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/chabudai",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/chabudai",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/chabudai",
+      "y": 270
+    }
+  }
+}

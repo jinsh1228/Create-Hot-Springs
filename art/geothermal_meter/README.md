@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:geothermal_meter` |
+| ID | `japanese_hot_springs:geothermal_meter` |
 | 見た目 | 真鍮の枠のダイヤル計。上に電子管の端子、赤い針で反応を示す |
 | モデル | `minecraft:item/generated`（`textures/item/geothermal_meter.png` 1枚） |
 

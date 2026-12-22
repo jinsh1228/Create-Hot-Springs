@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "S ",
+    "SC",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "japanese_hot_springs:polished_mikage_stone"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:sitting_bath",
+    "count": 1
+  }
+}

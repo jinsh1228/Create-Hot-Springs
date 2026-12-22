@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /** Only residents assigned to an inn by the town generator follow the bathing schedule. */
 public final class TownResident {
-    private static final String KEY = "create_hot_springs:lodging";
+    private static final String KEY = "japanese_hot_springs:lodging";
     private static final Map<Villager, Long> TEST_CLOCK = new WeakHashMap<>();
 
     private TownResident() {}

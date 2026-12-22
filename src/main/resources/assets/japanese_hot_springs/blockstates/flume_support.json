@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "axis=x,part=single": {
+      "model": "japanese_hot_springs:block/flume_support",
+      "y": 90
+    },
+    "axis=z,part=single": {
+      "model": "japanese_hot_springs:block/flume_support"
+    },
+    "axis=x,part=base": {
+      "model": "japanese_hot_springs:block/flume_support_base",
+      "y": 90
+    },
+    "axis=z,part=base": {
+      "model": "japanese_hot_springs:block/flume_support_base"
+    },
+    "axis=x,part=middle": {
+      "model": "japanese_hot_springs:block/flume_support_middle",
+      "y": 90
+    },
+    "axis=z,part=middle": {
+      "model": "japanese_hot_springs:block/flume_support_middle"
+    },
+    "axis=x,part=top": {
+      "model": "japanese_hot_springs:block/flume_support_top",
+      "y": 90
+    },
+    "axis=z,part=top": {
+      "model": "japanese_hot_springs:block/flume_support_top"
+    }
+  }
+}

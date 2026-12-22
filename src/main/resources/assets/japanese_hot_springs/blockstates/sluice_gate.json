@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,opening=0": {
+      "model": "japanese_hot_springs:block/sluice_gate"
+    },
+    "facing=north,opening=1": {
+      "model": "japanese_hot_springs:block/sluice_gate_1"
+    },
+    "facing=north,opening=2": {
+      "model": "japanese_hot_springs:block/sluice_gate_2"
+    },
+    "facing=north,opening=3": {
+      "model": "japanese_hot_springs:block/sluice_gate_3"
+    },
+    "facing=north,opening=4": {
+      "model": "japanese_hot_springs:block/sluice_gate_4"
+    },
+    "facing=east,opening=0": {
+      "model": "japanese_hot_springs:block/sluice_gate",
+      "y": 90
+    },
+    "facing=east,opening=1": {
+      "model": "japanese_hot_springs:block/sluice_gate_1",
+      "y": 90
+    },
+    "facing=east,opening=2": {
+      "model": "japanese_hot_springs:block/sluice_gate_2",
+      "y": 90
+    },
+    "facing=east,opening=3": {
+      "model": "japanese_hot_springs:block/sluice_gate_3",
+      "y": 90
+    },
+    "facing=east,opening=4": {
+      "model": "japanese_hot_springs:block/sluice_gate_4",
+      "y": 90
+    },
+    "facing=south,opening=0": {
+      "model": "japanese_hot_springs:block/sluice_gate",
+      "y": 180
+    },
+    "facing=south,opening=1": {
+      "model": "japanese_hot_springs:block/sluice_gate_1",
+      "y": 180
+    },
+    "facing=south,opening=2": {
+      "model": "japanese_hot_springs:block/sluice_gate_2",
+      "y": 180
+    },
+    "facing=south,opening=3": {
+      "model": "japanese_hot_springs:block/sluice_gate_3",
+      "y": 180
+    },
+    "facing=south,opening=4": {
+      "model": "japanese_hot_springs:block/sluice_gate_4",
+      "y": 180
+    },
+    "facing=west,opening=0": {
+      "model": "japanese_hot_springs:block/sluice_gate",
+      "y": 270
+    },
+    "facing=west,opening=1": {
+      "model": "japanese_hot_springs:block/sluice_gate_1",
+      "y": 270
+    },
+    "facing=west,opening=2": {
+      "model": "japanese_hot_springs:block/sluice_gate_2",
+      "y": 270
+    },
+    "facing=west,opening=3": {
+      "model": "japanese_hot_springs:block/sluice_gate_3",
+      "y": 270
+    },
+    "facing=west,opening=4": {
+      "model": "japanese_hot_springs:block/sluice_gate_4",
+      "y": 270
+    }
+  }
+}

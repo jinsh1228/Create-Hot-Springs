@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/rest_chair"
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/rest_chair",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/rest_chair",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/rest_chair",
+      "y": 270
+    }
+  }
+}

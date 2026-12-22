@@ -1,0 +1,22 @@
+{
+  "parent": "japanese_hot_springs:block/sauna_stove",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        45,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "translation": [
+        0,
+        -1,
+        0
+      ]
+    }
+  }
+}

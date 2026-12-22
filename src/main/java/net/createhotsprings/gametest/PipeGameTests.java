@@ -44,7 +44,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /** Create's pipes with hot spring water in them: the heat it keeps, the falls at open ends, the outlets fed from below and the filled-in pipes. */
 @PrefixGameTestTemplate(false)
 public class PipeGameTests {
-    private static final String NS = "create_hot_springs";
+    private static final String NS = "japanese_hot_springs";
     private static final BlockPos SOURCE = new BlockPos(1, 3, 2);
 
     private static BlockState pipe(Direction... sides) {

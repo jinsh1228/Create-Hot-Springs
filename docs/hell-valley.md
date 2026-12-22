@@ -3,7 +3,7 @@
 地獄谷は、周囲を山に囲まれた谷にだけ現れるオーバーワールドのバイオームです。草木の途切れた灰白色の谷底に野湯・噴気孔・間欠泉が並び、山の上の温泉湖から滝が落ちています。コマンドが使える場合は次のコマンドで探せます。
 
 ```mcfunction
-/locate biome create_hot_springs:hell_valley
+/locate biome japanese_hot_springs:hell_valley
 ```
 
 ![山の上の温泉湖から、縁を越えて地獄谷へ落ちる滝](images/hell-valley.png)
@@ -40,10 +40,10 @@
 
 | ブロック | ID | ある場所 | 道具 |
 | --- | --- | --- | --- |
-| 噴気地の灰土 | `create_hot_springs:fumarole_ash` | 谷底 | シャベル |
-| 珪化岩 | `create_hot_springs:silica_rock` | 壁の白い層、野湯の縁と底 | ツルハシ |
-| 変質粘土 | `create_hot_springs:altered_clay` | 壁の黄土色の層、噴気孔のまわり | シャベル |
-| 鉄さび岩 | `create_hot_springs:rusty_rock` | 壁の溝、含鉄泉の野湯の縁と底 | ツルハシ |
+| 噴気地の灰土 | `japanese_hot_springs:fumarole_ash` | 谷底 | シャベル |
+| 珪化岩 | `japanese_hot_springs:silica_rock` | 壁の白い層、野湯の縁と底 | ツルハシ |
+| 変質粘土 | `japanese_hot_springs:altered_clay` | 壁の黄土色の層、噴気孔のまわり | シャベル |
+| 鉄さび岩 | `japanese_hot_springs:rusty_rock` | 壁の溝、含鉄泉の野湯の縁と底 | ツルハシ |
 
 4種とも壊すと自分が落ち、[湯船](bath.md)の縁と床にも使えます。レシピはありません。噴気孔のまわりには[湯の花](springs.md)のブロックと塊が付きます。
 

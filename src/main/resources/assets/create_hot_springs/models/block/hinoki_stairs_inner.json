@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/inner_stairs",
-  "textures": {
-    "bottom": "create_hot_springs:block/hinoki_planks",
-    "side": "create_hot_springs:block/hinoki_planks",
-    "top": "create_hot_springs:block/hinoki_planks"
-  }
-}

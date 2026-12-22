@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/orientable",
   "textures": {
-    "front": "create_hot_springs:block/ventilation_fan",
+    "front": "japanese_hot_springs:block/ventilation_fan",
     "side": "minecraft:block/cut_copper",
     "top": "minecraft:block/cut_copper"
   }

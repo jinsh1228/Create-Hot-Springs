@@ -46,7 +46,7 @@
     {
       "name": "ponder-hydrothermal-vent",
       "ponder": {
-        "id": "create_hot_springs:hydrothermal_vent",
+        "id": "japanese_hot_springs:hydrothermal_vent",
         "time": 320
       },
       "openWait": 40,

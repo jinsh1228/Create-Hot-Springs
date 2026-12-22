@@ -48,7 +48,7 @@
   "setup": [
     "time set 1200",
     "weather clear",
-    "fill 6 -61 -1 18 -55 -1 create_hot_springs:hinoki_planks",
+    "fill 6 -61 -1 18 -55 -1 japanese_hot_springs:hinoki_planks",
     "item replace entity @p weapon.mainhand with minecraft:air"
   ],
   "setupWait": 80,
@@ -113,7 +113,7 @@
     {
       "name": "ponder-portrait",
       "ponder": {
-        "id": "create_hot_springs:spring_analyzer",
+        "id": "japanese_hot_springs:spring_analyzer",
         "time": 1060
       },
       "wait": 30,

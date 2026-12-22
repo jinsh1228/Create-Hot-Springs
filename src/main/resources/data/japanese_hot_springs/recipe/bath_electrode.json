@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SQS",
+    "CRC",
+    "SQS"
+  ],
+  "key": {
+    "S": {
+      "item": "japanese_hot_springs:polished_mikage_stone"
+    },
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:bath_electrode",
+    "count": 2
+  }
+}

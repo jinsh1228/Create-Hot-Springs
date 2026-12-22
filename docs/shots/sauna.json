@@ -9,9 +9,9 @@
     "setblock 6 -60 2 minecraft:air",
     "setblock 6 -59 2 minecraft:air",
     "fill 3 -60 4 5 -59 4 minecraft:air",
-    "setblock 3 -59 2 create_hot_springs:sauna_thermometer[facing=east,level=7]",
-    "setblock 9 -60 2 create_hot_springs:rest_chair[facing=west]",
-    "setblock 4 -60 3 create_hot_springs:sauna_stove[facing=south,lit=true]{fuel:12000,celsius:90.0d,humidity:0.5f}"
+    "setblock 3 -59 2 japanese_hot_springs:sauna_thermometer[facing=east,level=7]",
+    "setblock 9 -60 2 japanese_hot_springs:rest_chair[facing=west]",
+    "setblock 4 -60 3 japanese_hot_springs:sauna_stove[facing=south,lit=true]{fuel:12000,celsius:90.0d,humidity:0.5f}"
   ],
   "setupWait": 80,
   "shots": [

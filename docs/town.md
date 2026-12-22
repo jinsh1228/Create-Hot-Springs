@@ -4,7 +4,7 @@
 
 ## 温泉街の探し方
 
-オーバーワールドで、板ぶた付きの木の湯どいと桜、瓦屋根の並ぶ町を探しましょう。Createなしで、取水から入浴まで動きます。構造物を有効にしたワールドの、新しく生成される地域が対象です。コマンドで探す場合は `/locate structure create_hot_springs:onsen_town` を使えます。
+オーバーワールドで、板ぶた付きの木の湯どいと桜、瓦屋根の並ぶ町を探しましょう。Createなしで、取水から入浴まで動きます。構造物を有効にしたワールドの、新しく生成される地域が対象です。コマンドで探す場合は `/locate structure japanese_hot_springs:onsen_town` を使えます。
 
 ![広場から道が延びる温泉街](images/town.png)
 
@@ -33,7 +33,7 @@ Minecraft 1.21.1、標準のワールドタイプ、構造物あり、シード 
 
 ## 温泉の川が流れる町
 
-[温泉湖](springs.md#温泉湖)から流れ出す[温泉の川](hot-rivers.md)が山を下る途中には、川を中心にした町ができることがあります。`/locate structure create_hot_springs:river_town` で探せます。
+[温泉湖](springs.md#温泉湖)から流れ出す[温泉の川](hot-rivers.md)が山を下る途中には、川を中心にした町ができることがあります。`/locate structure japanese_hot_springs:river_town` で探せます。
 
 ![温泉湖から滝を重ねて町を流れ下る湯の川](images/river-town.png)
 

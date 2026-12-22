@@ -3,7 +3,7 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood"
+    "aged_wood": "japanese_hot_springs:block/aged_wood"
   },
   "elements": [
     {

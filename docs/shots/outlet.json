@@ -17,14 +17,14 @@
     "fill 9 -62 6 15 -62 10 minecraft:spruce_planks",
     "fill 9 -61 6 15 -61 10 minecraft:stripped_oak_log",
     "fill 10 -61 7 14 -61 9 minecraft:air",
-    "setblock 12 -62 8 create_hot_springs:bath_drain",
+    "setblock 12 -62 8 japanese_hot_springs:bath_drain",
     "setblock 12 -63 8 minecraft:air",
-    "setblock 9 -61 8 create_hot_springs:bath_spout[facing=east]",
-    "setblock 10 -60 6 create_hot_springs:bath_outlet[facing=south]",
-    "setblock 12 -60 6 create_hot_springs:granite_bath_outlet[facing=south]",
-    "setblock 14 -60 6 create_hot_springs:diorite_bath_outlet[facing=south]",
-    "setblock 9 -60 6 create_hot_springs:corner_bath_outlet[facing=east]",
-    "setblock 15 -60 6 create_hot_springs:diorite_corner_bath_outlet[facing=south]"
+    "setblock 9 -61 8 japanese_hot_springs:bath_spout[facing=east]",
+    "setblock 10 -60 6 japanese_hot_springs:bath_outlet[facing=south]",
+    "setblock 12 -60 6 japanese_hot_springs:granite_bath_outlet[facing=south]",
+    "setblock 14 -60 6 japanese_hot_springs:diorite_bath_outlet[facing=south]",
+    "setblock 9 -60 6 japanese_hot_springs:corner_bath_outlet[facing=east]",
+    "setblock 15 -60 6 japanese_hot_springs:diorite_corner_bath_outlet[facing=south]"
   ],
   "setupWait": 60,
   "baths": [

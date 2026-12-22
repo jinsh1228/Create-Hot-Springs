@@ -102,8 +102,8 @@ public class SaunaThermometerBlock extends HorizontalDirectionalBlock {
                 break;
             }
         }
-        player.displayClientMessage(stove == null ? Component.translatable("create_hot_springs.sauna.no_stove")
-            : Component.translatable("create_hot_springs.sauna.reading", Math.round(stove.celsius()), Math.round(stove.humidity() * 100)), true);
+        player.displayClientMessage(stove == null ? Component.translatable("japanese_hot_springs.sauna.no_stove")
+            : Component.translatable("japanese_hot_springs.sauna.reading", Math.round(stove.celsius()), Math.round(stove.humidity() * 100)), true);
         return InteractionResult.CONSUME;
     }
 

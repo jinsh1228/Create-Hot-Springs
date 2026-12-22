@@ -1,0 +1,9 @@
+{
+  "values": [
+    {
+      "id": "terralith:yellowstone",
+      "required": false
+    },
+    "#japanese_hot_springs:caldera"
+  ]
+}

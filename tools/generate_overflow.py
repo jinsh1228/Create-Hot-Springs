@@ -9,7 +9,7 @@ import random
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/create_hot_springs/textures/block'
+OUT = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/japanese_hot_springs/textures/block'
 SIZE = 32
 FRAMES = 32
 Y, X = np.mgrid[0:SIZE, 0:SIZE] * 2 * math.pi / SIZE

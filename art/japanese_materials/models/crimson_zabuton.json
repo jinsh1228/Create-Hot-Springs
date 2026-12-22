@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#crimson_zabuton",
-    "crimson_zabuton": "create_hot_springs:block/crimson_zabuton",
-    "washi": "create_hot_springs:block/washi"
+    "crimson_zabuton": "japanese_hot_springs:block/crimson_zabuton",
+    "washi": "japanese_hot_springs:block/washi"
   },
   "elements": [
     {

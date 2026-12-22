@@ -73,7 +73,7 @@ public class StoneBathEntity extends BlockEntity {
     }
 
     public Component status() {
-        return Component.translatable("create_hot_springs.stone_bath.status" + (closed ? "" : "_open"), Math.round(celsius), Math.round(roomCelsius()));
+        return Component.translatable("japanese_hot_springs.stone_bath.status" + (closed ? "" : "_open"), Math.round(celsius), Math.round(roomCelsius()));
     }
 
     /** For scenes and pictures, whose worlds do not wait for the stone to warm. */
@@ -136,14 +136,14 @@ public class StoneBathEntity extends BlockEntity {
         player.addEffect(new MobEffectInstance(HSMobEffects.WARMTH, Math.max(left, (int) Math.min(WARMTH_TICKS, left + ticks + gained * WARMTH_PER_TICK)), 0));
         if (before < ENOUGH && state.sweat >= ENOUGH) {
             player.addEffect(new MobEffectInstance(HSMobEffects.LIGHTNESS, LIGHTNESS_TICKS, 0));
-            player.displayClientMessage(Component.translatable("create_hot_springs.stone_bath.sweating"), true);
+            player.displayClientMessage(Component.translatable("japanese_hot_springs.stone_bath.sweating"), true);
             HSAdvancements.grant(player, HSAdvancements.STONE_BATH);
         }
         if (state.sweat >= TOO_MUCH) {
             player.addEffect(new MobEffectInstance(HSMobEffects.OVERHEATED, 600, 0));
             if (before < TOO_MUCH) {
                 player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
-                player.displayClientMessage(Component.translatable("create_hot_springs.stone_bath.too_long"), true);
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.stone_bath.too_long"), true);
             }
         }
     }

@@ -3,7 +3,7 @@ from pathlib import Path
 from random import Random
 from PIL import Image
 
-out = Path("src/main/resources/assets/create_hot_springs/textures/block")
+out = Path("src/main/resources/assets/japanese_hot_springs/textures/block")
 for stage in (1, 2, 3):
     rng = Random(127)
     image = Image.new("RGBA", (16, 16))

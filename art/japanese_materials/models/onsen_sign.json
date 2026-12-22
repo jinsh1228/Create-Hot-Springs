@@ -4,9 +4,9 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "onsen_sign_panel": "create_hot_springs:block/onsen_sign_panel",
-    "onsen_sign_mark": "create_hot_springs:block/onsen_sign_mark"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "onsen_sign_panel": "japanese_hot_springs:block/onsen_sign_panel",
+    "onsen_sign_mark": "japanese_hot_springs:block/onsen_sign_mark"
   },
   "elements": [
     {

@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "top": "create_hot_springs:block/locker_enamel",
-    "side": "create_hot_springs:block/locker_enamel",
-    "front": "create_hot_springs:block/clothes_locker_front"
-  }
-}

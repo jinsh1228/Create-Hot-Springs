@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "create_hot_springs:item/geothermal_meter"
-  }
-}

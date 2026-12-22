@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/corner_bath_outlet"
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/corner_bath_outlet",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/corner_bath_outlet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/corner_bath_outlet",
+      "y": 270
+    }
+  }
+}

@@ -117,7 +117,7 @@
     {
       "name": "ponder-hot-river",
       "ponder": {
-        "id": "create_hot_springs:spring_vent",
+        "id": "japanese_hot_springs:spring_vent",
         "scene": 1,
         "time": 830
       },

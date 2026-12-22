@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Writes the models and blockstates of the sauna stove and the sauna thermometer (src/main/resources/assets/create_hot_springs)."""
+"""Writes the models and blockstates of the sauna stove and the sauna thermometer (src/main/resources/assets/japanese_hot_springs)."""
 import json
 import os
 
-ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "create_hot_springs")
+ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "japanese_hot_springs")
 FACES = ["north", "south", "east", "west", "up", "down"]
 ROTATION = {"north": 0, "east": 90, "south": 180, "west": 270}
 
@@ -28,12 +28,12 @@ def stove(lit):
     stones = "#stones_hot" if lit else "#stones"
     return {
         "textures": {
-            "particle": "create_hot_springs:block/sauna_stove_side",
-            "side": "create_hot_springs:block/sauna_stove_side",
-            "door": "create_hot_springs:block/sauna_stove_door",
-            "door_lit": "create_hot_springs:block/sauna_stove_door_lit",
-            "stones": "create_hot_springs:block/sauna_stones",
-            "stones_hot": "create_hot_springs:block/sauna_stones_hot",
+            "particle": "japanese_hot_springs:block/sauna_stove_side",
+            "side": "japanese_hot_springs:block/sauna_stove_side",
+            "door": "japanese_hot_springs:block/sauna_stove_door",
+            "door_lit": "japanese_hot_springs:block/sauna_stove_door_lit",
+            "stones": "japanese_hot_springs:block/sauna_stones",
+            "stones_hot": "japanese_hot_springs:block/sauna_stones_hot",
         },
         "elements": [
             box("body", [2, 0, 3], [14, 9, 13], "#side", north=door),
@@ -98,8 +98,8 @@ def chair():
                 element["faces"][face]["uv"] = [2, 0, 14, 2.4]
             for face in ("east", "west"):
                 element["faces"][face]["uv"] = [0, 0, 2.4, 1]
-    return {"textures": {"particle": "create_hot_springs:block/pale_wood", "plank": "create_hot_springs:block/pale_wood",
-                         "frame": "create_hot_springs:block/aged_wood", "cotton": "create_hot_springs:block/futon_cotton"},
+    return {"textures": {"particle": "japanese_hot_springs:block/pale_wood", "plank": "japanese_hot_springs:block/pale_wood",
+                         "frame": "japanese_hot_springs:block/aged_wood", "cotton": "japanese_hot_springs:block/futon_cotton"},
             "elements": elements}
 
 
@@ -107,36 +107,36 @@ def main():
     write("models/block/rest_chair.json", chair())
     blockstate = {"variants": {}}
     for facing, y in ROTATION.items():
-        entry = {"model": "create_hot_springs:block/rest_chair"}
+        entry = {"model": "japanese_hot_springs:block/rest_chair"}
         if y:
             entry["y"] = y
         blockstate["variants"]["facing=" + facing] = entry
     write("blockstates/rest_chair.json", blockstate)
-    write("models/item/rest_chair.json", {"parent": "create_hot_springs:block/rest_chair",
+    write("models/item/rest_chair.json", {"parent": "japanese_hot_springs:block/rest_chair",
         "display": {"gui": {"rotation": [30, 225, 0], "scale": [0.6, 0.6, 0.6], "translation": [0, -1, 0]}}})
     for lit in (False, True):
         write("models/block/sauna_stove%s.json" % ("_lit" if lit else ""), stove(lit))
     blockstate = {"variants": {}}
     for facing, y in ROTATION.items():
         for lit in (False, True):
-            entry = {"model": "create_hot_springs:block/sauna_stove%s" % ("_lit" if lit else "")}
+            entry = {"model": "japanese_hot_springs:block/sauna_stove%s" % ("_lit" if lit else "")}
             if y:
                 entry["y"] = y
             blockstate["variants"]["facing=%s,lit=%s" % (facing, str(lit).lower())] = entry
     write("blockstates/sauna_stove.json", blockstate)
-    write("models/item/sauna_stove.json", {"parent": "create_hot_springs:block/sauna_stove",
+    write("models/item/sauna_stove.json", {"parent": "japanese_hot_springs:block/sauna_stove",
         "display": {"gui": {"rotation": [30, 45, 0], "scale": [0.7, 0.7, 0.7], "translation": [0, -1, 0]}}})
 
     blockstate = {"variants": {}}
     for level in range(9):
         write("models/block/sauna_thermometer_%d.json" % level, thermometer(level))
         for facing, y in ROTATION.items():
-            entry = {"model": "create_hot_springs:block/sauna_thermometer_%d" % level}
+            entry = {"model": "japanese_hot_springs:block/sauna_thermometer_%d" % level}
             if y:
                 entry["y"] = y
             blockstate["variants"]["facing=%s,level=%d" % (facing, level)] = entry
     write("blockstates/sauna_thermometer.json", blockstate)
-    write("models/item/sauna_thermometer.json", {"parent": "create_hot_springs:block/sauna_thermometer_4",
+    write("models/item/sauna_thermometer.json", {"parent": "japanese_hot_springs:block/sauna_thermometer_4",
         "display": {"gui": {"rotation": [0, 180, 0], "scale": [1.2, 1.2, 1.2], "translation": [0, 0, 0]}}})
 
 

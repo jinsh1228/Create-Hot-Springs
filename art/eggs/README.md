@@ -4,8 +4,8 @@
 
 | ファイル | ID | 表すもの |
 | --- | --- | --- |
-| `onsen_egg.png` | `create_hot_springs:onsen_egg` | 器に割った温泉卵。固まりかけの白身と、とろりとした黄身 |
-| `boiled_egg.png` | `create_hot_springs:boiled_egg` | 殻をむいたゆで卵を半分に切ったもの |
+| `onsen_egg.png` | `japanese_hot_springs:onsen_egg` | 器に割った温泉卵。固まりかけの白身と、とろりとした黄身 |
+| `boiled_egg.png` | `japanese_hot_springs:boiled_egg` | 殻をむいたゆで卵を半分に切ったもの |
 
 16×16の透過PNGで、`textures/item/` に置きます。
 

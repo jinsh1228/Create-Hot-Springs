@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_mirrored_all",
+  "textures": {
+    "all": "japanese_hot_springs:block/altered_clay_1"
+  }
+}

@@ -1,6 +1,6 @@
 # 進捗
 
-進捗画面に、タブ「日本の温泉」が加わります。源泉を探すところから、井戸・湯どい・浴槽・飲泉・湯の花・独自の効果・泉質めぐりまでを案内する全71個（課題・目標・挑戦）の木構造です。進捗は `data/create_hot_springs/advancement/*.json` が正本で、タイトルと説明は言語ファイル（`advancements.create_hot_springs.<ID>.title` / `.description`）にあります。
+進捗画面に、タブ「日本の温泉」が加わります。源泉を探すところから、井戸・湯どい・浴槽・飲泉・湯の花・独自の効果・泉質めぐりまでを案内する全71個（課題・目標・挑戦）の木構造です。進捗は `data/japanese_hot_springs/advancement/*.json` が正本で、タイトルと説明は言語ファイル（`advancements.japanese_hot_springs.<ID>.title` / `.description`）にあります。
 
 進捗には3つの種類があり、このMODでは次のように使い分けます。
 

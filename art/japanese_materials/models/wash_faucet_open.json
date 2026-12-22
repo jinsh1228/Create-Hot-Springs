@@ -3,11 +3,11 @@
   "render_type": "minecraft:translucent",
   "textures": {
     "particle": "#old_steel",
-    "old_steel": "create_hot_springs:block/old_steel",
-    "brass": "create_hot_springs:block/brass",
-    "hot_mark": "create_hot_springs:block/hot_mark",
-    "cold_mark": "create_hot_springs:block/cold_mark",
-    "faucet_stream": "create_hot_springs:block/faucet_stream"
+    "old_steel": "japanese_hot_springs:block/old_steel",
+    "brass": "japanese_hot_springs:block/brass",
+    "hot_mark": "japanese_hot_springs:block/hot_mark",
+    "cold_mark": "japanese_hot_springs:block/cold_mark",
+    "faucet_stream": "japanese_hot_springs:block/faucet_stream"
   },
   "elements": [
     {

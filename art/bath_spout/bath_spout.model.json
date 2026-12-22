@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "create_hot_springs:block/bath_spout_side",
-    "side": "create_hot_springs:block/bath_spout_side",
-    "front": "create_hot_springs:block/bath_spout_front",
-    "top": "create_hot_springs:block/bath_spout_top",
-    "lip": "create_hot_springs:block/bath_spout_lip"
+    "particle": "japanese_hot_springs:block/bath_spout_side",
+    "side": "japanese_hot_springs:block/bath_spout_side",
+    "front": "japanese_hot_springs:block/bath_spout_front",
+    "top": "japanese_hot_springs:block/bath_spout_top",
+    "lip": "japanese_hot_springs:block/bath_spout_lip"
   },
   "elements": [
     {

@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:bath_electrode"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.electric_shock.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.electric_shock.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:electric_bath"
+}

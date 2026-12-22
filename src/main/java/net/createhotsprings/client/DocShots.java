@@ -1129,13 +1129,13 @@ public final class DocShots {
                         var camera = server.getPlayerList().getPlayers().getFirst().position();
                         var nearby = world.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,
                             new net.minecraft.world.phys.AABB(camera, camera).inflate(160));
-                        var assigned = nearby.stream().filter(v -> v.getPersistentData().contains("create_hot_springs:lodging")).toList();
+                        var assigned = nearby.stream().filter(v -> v.getPersistentData().contains("japanese_hot_springs:lodging")).toList();
                         long sleeping = assigned.stream().filter(v -> v.isSleeping()).count();
                         LOG.info("DOC SHOTS: time {} villagers {} residents {} sleeping {}", world.getDayTime(), nearby.size(), assigned.size(), sleeping);
                         for (var villager : nearby) {
                             if (villager.distanceToSqr(camera) < 24 * 24) {
                                 LOG.info("DOC SHOTS: resident {} at {} sleeping {} health {} plan {}",
-                                    villager.getId(), villager.blockPosition(), villager.isSleeping(), villager.getHealth(), villager.getPersistentData().get("create_hot_springs:lodging"));
+                                    villager.getId(), villager.blockPosition(), villager.isSleeping(), villager.getHealth(), villager.getPersistentData().get("japanese_hot_springs:lodging"));
                             }
                         }
                     });

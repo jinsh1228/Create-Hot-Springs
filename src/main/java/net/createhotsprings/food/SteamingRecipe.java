@@ -8,7 +8,7 @@ import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
-/** What becomes of an item in the steam of a hot spring: the recipe type create_hot_springs:steaming, written like one for the smoker. */
+/** What becomes of an item in the steam of a hot spring: the recipe type japanese_hot_springs:steaming, written like one for the smoker. */
 public final class SteamingRecipe extends AbstractCookingRecipe {
     public SteamingRecipe(String group, CookingBookCategory category, Ingredient ingredient, ItemStack result, float experience, int time) {
         super(HSRecipes.STEAMING.get(), group, category, ingredient, result, experience, time);

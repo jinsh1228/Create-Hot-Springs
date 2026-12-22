@@ -2,10 +2,10 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#wicker",
-    "wicker": "create_hot_springs:block/wicker",
-    "copper_hoop": "create_hot_springs:block/copper_hoop",
-    "futon_cotton": "create_hot_springs:block/futon_cotton",
-    "indigo_zabuton": "create_hot_springs:block/indigo_zabuton"
+    "wicker": "japanese_hot_springs:block/wicker",
+    "copper_hoop": "japanese_hot_springs:block/copper_hoop",
+    "futon_cotton": "japanese_hot_springs:block/futon_cotton",
+    "indigo_zabuton": "japanese_hot_springs:block/indigo_zabuton"
   },
   "elements": [
     {

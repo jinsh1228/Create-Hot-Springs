@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:rest_chair"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.totonou.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.totonou.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:effects_changed",
+      "conditions": {
+        "effects": {
+          "japanese_hot_springs:totonou": {}
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:cold_plunge"
+}

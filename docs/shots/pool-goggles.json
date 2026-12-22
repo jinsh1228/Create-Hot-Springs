@@ -18,7 +18,7 @@
     "fill 5 -61 8 11 -61 13 minecraft:andesite",
     "fill 5 -60 8 11 -60 13 minecraft:stone",
     "fill 6 -60 9 10 -60 12 minecraft:air",
-    "setblock 8 -60 8 create_hot_springs:spring_vent[facing=south]"
+    "setblock 8 -60 8 japanese_hot_springs:spring_vent[facing=south]"
   ],
   "setupWait": 90,
   "shots": [

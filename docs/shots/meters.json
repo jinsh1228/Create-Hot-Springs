@@ -18,15 +18,15 @@
     "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
     "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
     "fill 10 -61 1 14 -61 3 minecraft:air",
-    "setblock 12 -62 2 create_hot_springs:bath_drain",
-    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 12 -62 2 japanese_hot_springs:bath_drain",
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
     "setblock 8 -63 2 minecraft:bedrock",
     "setblock 8 -62 2 minecraft:lightning_rod[facing=up]",
-    "setblock 8 -61 2 create_hot_springs:wellhead",
+    "setblock 8 -61 2 japanese_hot_springs:wellhead",
     "setblock 9 -62 2 minecraft:smooth_stone",
     "setblock 9 -63 2 minecraft:campfire[lit=false]",
-    "item replace entity @p hotbar.0 with create_hot_springs:thermometer",
-    "item replace entity @p hotbar.1 with create_hot_springs:spring_analyzer"
+    "item replace entity @p hotbar.0 with japanese_hot_springs:thermometer",
+    "item replace entity @p hotbar.1 with japanese_hot_springs:spring_analyzer"
   ],
   "setupWait": 100,
   "baths": [
@@ -78,7 +78,7 @@
     {
       "name": "ponder-thermometer",
       "ponder": {
-        "id": "create_hot_springs:thermometer",
+        "id": "japanese_hot_springs:thermometer",
         "time": 90
       },
       "openWait": 40,
@@ -89,7 +89,7 @@
     {
       "name": "ponder-spring-analyzer",
       "ponder": {
-        "id": "create_hot_springs:spring_analyzer",
+        "id": "japanese_hot_springs:spring_analyzer",
         "time": 220
       },
       "openWait": 40,

@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#kawara_side",
-    "kawara_side": "create_hot_springs:block/kawara_side",
-    "kawara_top": "create_hot_springs:block/kawara_top",
-    "kawara_demon": "create_hot_springs:block/kawara_demon"
+    "kawara_side": "japanese_hot_springs:block/kawara_side",
+    "kawara_top": "japanese_hot_springs:block/kawara_top",
+    "kawara_demon": "japanese_hot_springs:block/kawara_demon"
   },
   "elements": [
     {

@@ -1,18 +1,18 @@
 {
   "values": [
-    "create_hot_springs:roof_tile_stairs",
-    "create_hot_springs:red_roof_tile_stairs",
-    "create_hot_springs:green_roof_tile_stairs",
-    "create_hot_springs:shikkui_stairs",
-    "create_hot_springs:yakisugi_stairs",
-    "create_hot_springs:hexagon_tile_stairs",
-    "create_hot_springs:aqua_hexagon_tile_stairs",
-    "create_hot_springs:rose_hexagon_tile_stairs",
-    "create_hot_springs:mosaic_tile_stairs",
-    "create_hot_springs:green_mosaic_tile_stairs",
-    "create_hot_springs:rose_mosaic_tile_stairs",
-    "create_hot_springs:mikage_stone_stairs",
-    "create_hot_springs:polished_mikage_stone_stairs",
-    "create_hot_springs:river_stone_stairs"
+    "japanese_hot_springs:roof_tile_stairs",
+    "japanese_hot_springs:red_roof_tile_stairs",
+    "japanese_hot_springs:green_roof_tile_stairs",
+    "japanese_hot_springs:shikkui_stairs",
+    "japanese_hot_springs:yakisugi_stairs",
+    "japanese_hot_springs:hexagon_tile_stairs",
+    "japanese_hot_springs:aqua_hexagon_tile_stairs",
+    "japanese_hot_springs:rose_hexagon_tile_stairs",
+    "japanese_hot_springs:mosaic_tile_stairs",
+    "japanese_hot_springs:green_mosaic_tile_stairs",
+    "japanese_hot_springs:rose_mosaic_tile_stairs",
+    "japanese_hot_springs:mikage_stone_stairs",
+    "japanese_hot_springs:polished_mikage_stone_stairs",
+    "japanese_hot_springs:river_stone_stairs"
   ]
 }

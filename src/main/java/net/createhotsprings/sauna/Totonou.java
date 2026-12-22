@@ -42,7 +42,7 @@ public final class Totonou {
         if (state.cooledAt == NEVER && state.coolTicks >= PLUNGE_TICKS) {
             state.cooledAt = now;
             state.restTicks = 0;
-            player.displayClientMessage(Component.translatable("create_hot_springs.totonou.cooled"), true);
+            player.displayClientMessage(Component.translatable("japanese_hot_springs.totonou.cooled"), true);
             HSAdvancements.grant(player, "cold_plunge");
         }
     }
@@ -67,7 +67,7 @@ public final class Totonou {
                 state.reset();
                 state.lastHeat = NEVER;
                 player.addEffect(new MobEffectInstance(HSMobEffects.TOTONOU, EFFECT_TICKS, 0));
-                player.displayClientMessage(Component.translatable("create_hot_springs.totonou.done"), true);
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.totonou.done"), true);
                 if (countRound(HSAdvancements.saved(player)) >= MASTER_ROUNDS) {
                     HSAdvancements.grant(player, "totonou_master");
                 }

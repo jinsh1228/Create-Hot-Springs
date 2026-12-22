@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "create_hot_springs:block/sulfur_crystal_2"
+    "cross": "japanese_hot_springs:block/sulfur_crystal_2"
   }
 }

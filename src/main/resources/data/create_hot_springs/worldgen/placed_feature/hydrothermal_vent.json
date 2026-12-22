@@ -1,9 +1,0 @@
-{
-  "feature": "create_hot_springs:hydrothermal_vent",
-  "placement": [
-    {
-      "type": "minecraft:rarity_filter",
-      "chance": 128
-    }
-  ]
-}

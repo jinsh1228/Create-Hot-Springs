@@ -5,7 +5,7 @@ from random import Random
 from PIL import Image
 
 root = Path('src/main/resources')
-mod = 'create_hot_springs'
+mod = 'japanese_hot_springs'
 ns = mod + ':'
 assets = root / 'assets' / mod
 data = root / 'data' / mod

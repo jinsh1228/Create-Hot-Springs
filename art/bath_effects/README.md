@@ -4,14 +4,14 @@
 
 | ファイル | 効果 | 表すもの | 効果の色 |
 | --- | --- | --- | --- |
-| `afterglow.png` | 湯上がり（`create_hot_springs:afterglow`） | 温かいタオル | `#F2B06B` |
-| `warmth.png` | 保温（`create_hot_springs:warmth`） | 炎 | `#E86A3A` |
-| `refreshed.png` | 清涼（`create_hot_springs:refreshed`） | しずく | `#7CD6E0` |
-| `overheated.png` | のぼせ（`create_hot_springs:overheated`） | 温度計 | `#D84A6A` |
-| `lightness.png` | 軽快（`create_hot_springs:lightness`。飲泉で付く。[飲泉](../../docs/extras.md#飲泉)） | 羽 | `#B8E07A` |
-| `totonou.png` | ととのい（`create_hot_springs:totonou`。[サウナ](../../docs/sauna.md#ととのい効果)） | 静かな水の輪 | `#96E2EC` |
-| `wet.png` | 濡れ（`create_hot_springs:wet`。[濡れと風邪](../../docs/bathing.md#湯上がりの濡れと風邪)） | 水のしずく | `#60AAE0` |
-| `chill.png` | 風邪（`create_hot_springs:chill`） | 雪の結晶 | `#96C8EB` |
+| `afterglow.png` | 湯上がり（`japanese_hot_springs:afterglow`） | 温かいタオル | `#F2B06B` |
+| `warmth.png` | 保温（`japanese_hot_springs:warmth`） | 炎 | `#E86A3A` |
+| `refreshed.png` | 清涼（`japanese_hot_springs:refreshed`） | しずく | `#7CD6E0` |
+| `overheated.png` | のぼせ（`japanese_hot_springs:overheated`） | 温度計 | `#D84A6A` |
+| `lightness.png` | 軽快（`japanese_hot_springs:lightness`。飲泉で付く。[飲泉](../../docs/extras.md#飲泉)） | 羽 | `#B8E07A` |
+| `totonou.png` | ととのい（`japanese_hot_springs:totonou`。[サウナ](../../docs/sauna.md#ととのい効果)） | 静かな水の輪 | `#96E2EC` |
+| `wet.png` | 濡れ（`japanese_hot_springs:wet`。[濡れと風邪](../../docs/bathing.md#湯上がりの濡れと風邪)） | 水のしずく | `#60AAE0` |
+| `chill.png` | 風邪（`japanese_hot_springs:chill`） | 雪の結晶 | `#96C8EB` |
 
 ## 進捗
 

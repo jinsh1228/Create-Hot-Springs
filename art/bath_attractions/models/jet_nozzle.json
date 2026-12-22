@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#polished_mikage_stone",
-    "polished_mikage_stone": "create_hot_springs:block/polished_mikage_stone",
-    "jet_nozzle": "create_hot_springs:block/jet_nozzle",
-    "bath_electrode_rim": "create_hot_springs:block/bath_electrode_rim"
+    "polished_mikage_stone": "japanese_hot_springs:block/polished_mikage_stone",
+    "jet_nozzle": "japanese_hot_springs:block/jet_nozzle",
+    "bath_electrode_rim": "japanese_hot_springs:block/bath_electrode_rim"
   },
   "elements": [
     {

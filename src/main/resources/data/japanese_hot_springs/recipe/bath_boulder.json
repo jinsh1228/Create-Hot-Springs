@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "japanese_hot_springs:river_stones"
+    },
+    {
+      "item": "japanese_hot_springs:river_stones"
+    },
+    {
+      "item": "minecraft:mossy_cobblestone"
+    }
+  ],
+  "result": {
+    "id": "japanese_hot_springs:bath_boulder",
+    "count": 2
+  }
+}

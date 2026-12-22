@@ -1,0 +1,251 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#yumomi_board_lower",
+    "yumomi_board_lower": "japanese_hot_springs:block/yumomi_board_lower",
+    "yumomi_board_upper": "japanese_hot_springs:block/yumomi_board_upper"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "ground": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        -45
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "head": {
+      "translation": [
+        0,
+        14,
+        0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -60,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        -4,
+        -10
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -60,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        -4,
+        -10
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -62,
+        14,
+        8
+      ],
+      "translation": [
+        -2,
+        -1,
+        -9
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -62,
+        14,
+        8
+      ],
+      "translation": [
+        -2,
+        -1,
+        -9
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        -7,
+        7.6
+      ],
+      "to": [
+        10.5,
+        9,
+        8.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#yumomi_board_lower",
+          "uv": [
+            5.5,
+            7.6,
+            10.5,
+            8.4
+          ]
+        },
+        "north": {
+          "texture": "#yumomi_board_lower",
+          "uv": [
+            3,
+            0,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#yumomi_board_lower",
+          "uv": [
+            3,
+            0,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#yumomi_board_lower",
+          "uv": [
+            3,
+            0,
+            4,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#yumomi_board_lower",
+          "uv": [
+            7,
+            0,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        9,
+        7.6
+      ],
+      "to": [
+        10.5,
+        22,
+        8.4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#yumomi_board_upper",
+          "uv": [
+            5.5,
+            7.6,
+            10.5,
+            8.4
+          ]
+        },
+        "north": {
+          "texture": "#yumomi_board_upper",
+          "uv": [
+            3,
+            0,
+            8,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#yumomi_board_upper",
+          "uv": [
+            3,
+            0,
+            8,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#yumomi_board_upper",
+          "uv": [
+            3,
+            0,
+            4,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#yumomi_board_upper",
+          "uv": [
+            7,
+            0,
+            8,
+            13
+          ]
+        }
+      }
+    }
+  ]
+}

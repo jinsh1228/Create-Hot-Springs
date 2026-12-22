@@ -7,7 +7,7 @@
     {
       "name": "ponder-paddle",
       "ponder": {
-        "id": "create_hot_springs:flume_paddle",
+        "id": "japanese_hot_springs:flume_paddle",
         "time": 440
       },
       "openWait": 25,
@@ -18,7 +18,7 @@
     {
       "name": "ponder-flume-fittings",
       "ponder": {
-        "id": "create_hot_springs:flume_support",
+        "id": "japanese_hot_springs:flume_support",
         "time": 300
       },
       "openWait": 25,
@@ -29,7 +29,7 @@
     {
       "name": "ponder-herbs",
       "ponder": {
-        "id": "create_hot_springs:herb_bag",
+        "id": "japanese_hot_springs:herb_bag",
         "time": 330
       },
       "openWait": 25,
@@ -40,7 +40,7 @@
     {
       "name": "ponder-well-handle",
       "ponder": {
-        "id": "create_hot_springs:well_handle",
+        "id": "japanese_hot_springs:well_handle",
         "time": 640
       },
       "openWait": 25,

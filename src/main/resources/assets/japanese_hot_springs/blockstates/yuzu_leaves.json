@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ripe=true": {
+      "model": "japanese_hot_springs:block/yuzu_leaves_ripe"
+    },
+    "ripe=false": {
+      "model": "japanese_hot_springs:block/yuzu_leaves"
+    }
+  }
+}

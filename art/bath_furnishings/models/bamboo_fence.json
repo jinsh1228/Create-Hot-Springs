@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#bamboo_culms",
-    "bamboo_culms": "create_hot_springs:block/bamboo_culms",
-    "green_culms": "create_hot_springs:block/green_culms",
-    "straw_rope": "create_hot_springs:block/straw_rope"
+    "bamboo_culms": "japanese_hot_springs:block/bamboo_culms",
+    "green_culms": "japanese_hot_springs:block/green_culms",
+    "straw_rope": "japanese_hot_springs:block/straw_rope"
   },
   "elements": [
     {

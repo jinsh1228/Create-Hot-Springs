@@ -21,11 +21,11 @@
     "fill 9 -61 -1 15 -61 5 minecraft:stripped_birch_wood",
     "fill 10 -62 0 14 -62 4 minecraft:polished_andesite",
     "fill 10 -61 0 14 -61 4 minecraft:air",
-    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
     "fill 10 -62 0 14 -62 4 minecraft:mud",
     "fill 17 -61 0 21 -61 5 minecraft:polished_diorite",
     "fill 17 -60 0 21 -56 0 minecraft:dark_prismarine",
-    "setblock 19 -58 1 create_hot_springs:shower[facing=south,open=true]"
+    "setblock 19 -58 1 japanese_hot_springs:shower[facing=south,open=true]"
   ],
   "setupWait": 80,
   "baths": [
@@ -70,7 +70,7 @@
     {
       "name": "ponder-mud",
       "ponder": {
-        "id": "create_hot_springs:shower"
+        "id": "japanese_hot_springs:shower"
       },
       "openWait": 35,
       "wait": 138,

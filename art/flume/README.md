@@ -1,6 +1,6 @@
 # 湯どい
 
-ID `create_hot_springs:flume`（トウヒ材）。ほかの10種の木材は `<木材>_flume`。底板は板材、柱と壁は皮をはいだ原木。底板の木目はワールド座標に合わせて全方位で同じ向きにする。金属は使わない。長さ16、幅16、底板2、縁の高さ9ピクセル。分岐口はブロック端まで伸び、内幅は10ピクセル。
+ID `japanese_hot_springs:flume`（トウヒ材）。ほかの10種の木材は `<木材>_flume`。底板は板材、柱と壁は皮をはいだ原木。底板の木目はワールド座標に合わせて全方位で同じ向きにする。金属は使わない。長さ16、幅16、底板2、縁の高さ9ピクセル。分岐口はブロック端まで伸び、内幅は10ピクセル。
 
 | `branch` | 接続候補（北向き、南が入口） |
 | --- | --- |
@@ -21,7 +21,7 @@ ID `create_hot_springs:flume`（トウヒ材）。ほかの10種の木材は `<�
 | トウヒ | `flume` | `flume.png` |
 | オーク・シラカバ・ジャングル・アカシア・ダークオーク・マングローブ・サクラ・竹・真紅・歪んだ | `<木材>_flume` | `<木材>_flume.png`（その木材の概略色） |
 
-木材違いのモデルは、トウヒのモデルを親にして、板・皮をはいだ原木・その木口・皮付きの原木の4つのバニラテクスチャだけを差し替えます。ゲーム用の写しはトウヒだけをこのフォルダーに置き、ほかは `src/main/resources/assets/create_hot_springs/models/block/<木材>_flume*.json` を `python3 tools/generate_flumes.py` で再生成します。
+木材違いのモデルは、トウヒのモデルを親にして、板・皮をはいだ原木・その木口・皮付きの原木の4つのバニラテクスチャだけを差し替えます。ゲーム用の写しはトウヒだけをこのフォルダーに置き、ほかは `src/main/resources/assets/japanese_hot_springs/models/block/<木材>_flume*.json` を `python3 tools/generate_flumes.py` で再生成します。
 
 水面は先端で曲がり、[温泉の川の滝の縁](../hot_stream/README.md)と同じ膜（`client/FallLip.java`）で筋につながる。
 

@@ -1,0 +1,45 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:noren"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.onsen_town.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.onsen_town.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": [
+                  "japanese_hot_springs:onsen_town",
+                  "japanese_hot_springs:hillside_town",
+                  "japanese_hot_springs:river_town"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:root"
+}

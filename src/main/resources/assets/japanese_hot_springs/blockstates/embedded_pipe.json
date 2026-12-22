@@ -1,0 +1,65 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "fill": "frame"
+      },
+      "apply": {
+        "model": "japanese_hot_springs:block/pipe_frame"
+      }
+    },
+    {
+      "apply": {
+        "model": "create:block/fluid_pipe/casing"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/north"
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/south"
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/west"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/east"
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/down"
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/up"
+      }
+    }
+  ]
+}

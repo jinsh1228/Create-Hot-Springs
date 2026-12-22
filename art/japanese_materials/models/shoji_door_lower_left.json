@@ -3,10 +3,10 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "aged_boards": "create_hot_springs:block/aged_boards",
-    "washi": "create_hot_springs:block/washi",
-    "black_lacquer": "create_hot_springs:block/black_lacquer"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "aged_boards": "japanese_hot_springs:block/aged_boards",
+    "washi": "japanese_hot_springs:block/washi",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer"
   },
   "elements": [
     {

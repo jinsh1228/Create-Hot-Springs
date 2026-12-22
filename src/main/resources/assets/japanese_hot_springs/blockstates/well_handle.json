@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/well_handle"
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/well_handle",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/well_handle",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/well_handle",
+      "y": 270
+    }
+  }
+}

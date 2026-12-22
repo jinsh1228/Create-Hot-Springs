@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:yunohana` |
+| ID | `japanese_hot_springs:yunohana` |
 | 素材の表現 | 黄白色の細かい結晶の塊 |
 | 大きさ | 16×16の透過PNG（`textures/item/yunohana.png`） |
 

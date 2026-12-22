@@ -73,10 +73,10 @@ public class YumomiBoardItem extends Item {
         String now = String.format(java.util.Locale.ROOT, "%.1f", bath.water().kelvin() - 273.15);
         player.getCooldowns().addCooldown(this, STROKE_TICKS);
         player.swing(player.getUsedItemHand() == null ? InteractionHand.MAIN_HAND : player.getMainHandItem().is(this) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, true);
-        player.displayClientMessage(cooled > 0 ? Component.translatable("create_hot_springs.yumomi.stirred", now)
-            : bath.vent() ? Component.translatable("create_hot_springs.yumomi.source", now)
-            : before > ENOUGH_KELVIN ? Component.translatable("create_hot_springs.yumomi.stirred", now)
-            : Component.translatable("create_hot_springs.yumomi.enough", now), true);
+        player.displayClientMessage(cooled > 0 ? Component.translatable("japanese_hot_springs.yumomi.stirred", now)
+            : bath.vent() ? Component.translatable("japanese_hot_springs.yumomi.source", now)
+            : before > ENOUGH_KELVIN ? Component.translatable("japanese_hot_springs.yumomi.stirred", now)
+            : Component.translatable("japanese_hot_springs.yumomi.enough", now), true);
         splash(level, player, target.point());
         var state = player.getData(HSAttachments.SPA);
         // The song goes with it: a note on every fourth stroke.
@@ -102,6 +102,6 @@ public class YumomiBoardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("create_hot_springs.yumomi.tooltip").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("japanese_hot_springs.yumomi.tooltip").withStyle(ChatFormatting.GRAY));
     }
 }

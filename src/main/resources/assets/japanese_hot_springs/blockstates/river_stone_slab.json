@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "japanese_hot_springs:block/river_stone_slab"
+    },
+    "type=top": {
+      "model": "japanese_hot_springs:block/river_stone_slab_top"
+    },
+    "type=double": {
+      "model": "japanese_hot_springs:block/river_stones"
+    }
+  }
+}

@@ -29,7 +29,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
       "slot": 2,
       "hud": true,
       "use": [6, -61, 7, "up"],
-      "ponder": {"id": "create_hot_springs:wellhead", "time": 420},
+      "ponder": {"id": "japanese_hot_springs:wellhead", "time": 420},
       "wait": 60,
       "output": "docs/images/wellhead-goggles.png",
       "crop": [320, 120, 640, 480],

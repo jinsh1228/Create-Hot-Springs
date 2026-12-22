@@ -3,11 +3,11 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / "src/main/resources"
-assets = root / "assets/create_hot_springs"
+assets = root / "assets/japanese_hot_springs"
 data = root / "data"
-mod = data / "create_hot_springs"
-gravel = "create_hot_springs:hot_spring_gravel"
-model = "create_hot_springs:block/hot_spring_gravel"
+mod = data / "japanese_hot_springs"
+gravel = "japanese_hot_springs:hot_spring_gravel"
+model = "japanese_hot_springs:block/hot_spring_gravel"
 
 
 def write(path, value):
@@ -27,7 +27,7 @@ write(mod / "loot_table/blocks/hot_spring_gravel.json", {
     "name": "minecraft:gravel"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(data / "minecraft/tags/block/mineable/shovel.json", {"values": [gravel]})
 
-feature = "create_hot_springs:river_spring"
+feature = "japanese_hot_springs:river_spring"
 write(mod / "worldgen/configured_feature/river_spring.json", {"type": feature, "config": {}})
 write(mod / "worldgen/placed_feature/river_spring.json", {"feature": feature, "placement": []})
 write(mod / "neoforge/biome_modifier/river_spring.json", {
@@ -35,7 +35,7 @@ write(mod / "neoforge/biome_modifier/river_spring.json", {
 
 for name, parent, icon in (("river_spring", "root", "minecraft:iron_shovel"), ("river_bath", "river_spring", gravel)):
     write(mod / f"advancement/{name}.json", {
-        "display": {"icon": {"id": icon}, "title": {"translate": f"advancements.create_hot_springs.{name}.title"},
-                    "description": {"translate": f"advancements.create_hot_springs.{name}.description"},
+        "display": {"icon": {"id": icon}, "title": {"translate": f"advancements.japanese_hot_springs.{name}.title"},
+                    "description": {"translate": f"advancements.japanese_hot_springs.{name}.description"},
                     "frame": "goal" if name == "river_bath" else "task", "show_toast": True, "announce_to_chat": True, "hidden": False},
-        "criteria": {"c": {"trigger": "minecraft:impossible"}}, "requirements": [["c"]], "parent": f"create_hot_springs:{parent}"})
+        "criteria": {"c": {"trigger": "minecraft:impossible"}}, "requirements": [["c"]], "parent": f"japanese_hot_springs:{parent}"})

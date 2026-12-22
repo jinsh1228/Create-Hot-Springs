@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,mount=ceiling": {
+      "model": "japanese_hot_springs:block/red_chochin_ceiling"
+    },
+    "facing=north,mount=floor": {
+      "model": "japanese_hot_springs:block/red_chochin_floor"
+    },
+    "facing=north,mount=wall": {
+      "model": "japanese_hot_springs:block/red_chochin_wall"
+    },
+    "facing=east,mount=ceiling": {
+      "model": "japanese_hot_springs:block/red_chochin_ceiling",
+      "y": 90
+    },
+    "facing=east,mount=floor": {
+      "model": "japanese_hot_springs:block/red_chochin_floor",
+      "y": 90
+    },
+    "facing=east,mount=wall": {
+      "model": "japanese_hot_springs:block/red_chochin_wall",
+      "y": 90
+    },
+    "facing=south,mount=ceiling": {
+      "model": "japanese_hot_springs:block/red_chochin_ceiling",
+      "y": 180
+    },
+    "facing=south,mount=floor": {
+      "model": "japanese_hot_springs:block/red_chochin_floor",
+      "y": 180
+    },
+    "facing=south,mount=wall": {
+      "model": "japanese_hot_springs:block/red_chochin_wall",
+      "y": 180
+    },
+    "facing=west,mount=ceiling": {
+      "model": "japanese_hot_springs:block/red_chochin_ceiling",
+      "y": 270
+    },
+    "facing=west,mount=floor": {
+      "model": "japanese_hot_springs:block/red_chochin_floor",
+      "y": 270
+    },
+    "facing=west,mount=wall": {
+      "model": "japanese_hot_springs:block/red_chochin_wall",
+      "y": 270
+    }
+  }
+}

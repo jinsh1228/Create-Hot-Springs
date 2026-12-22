@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parents[1]
-mod = 'create_hot_springs'
+mod = 'japanese_hot_springs'
 assets = root / 'src/main/resources/assets' / mod
 data = root / 'src/main/resources/data' / mod
 

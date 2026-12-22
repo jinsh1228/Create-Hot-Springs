@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S"
+  ],
+  "key": {
+    "S": {
+      "item": "japanese_hot_springs:oak_sloped_flume"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:oak_half_sloped_flume",
+    "count": 2
+  }
+}

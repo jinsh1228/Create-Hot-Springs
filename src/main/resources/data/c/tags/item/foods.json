@@ -1,8 +1,8 @@
 {
   "values": [
-    "create_hot_springs:onsen_manju",
-    "create_hot_springs:steamed_egg",
-    "create_hot_springs:steamed_vegetables",
-    "create_hot_springs:steamed_pudding"
+    "japanese_hot_springs:onsen_manju",
+    "japanese_hot_springs:steamed_egg",
+    "japanese_hot_springs:steamed_vegetables",
+    "japanese_hot_springs:steamed_pudding"
   ]
 }

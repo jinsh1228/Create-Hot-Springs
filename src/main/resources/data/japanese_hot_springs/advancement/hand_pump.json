@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:well_handle"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.hand_pump.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.hand_pump.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "japanese_hot_springs:well_handle"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:well"
+}

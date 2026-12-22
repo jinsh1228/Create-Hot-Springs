@@ -56,13 +56,13 @@
 
 ### 滴る珪華
 
-ID `create_hot_springs:dripping_sinter`。天井に染み出た温泉がしずくになって落ちます。下に鍾乳石があれば、最大12個先までたどって先端から落ちます。落ちるのは見た目のしずくだけで、大釜にはたまりません。つるはしで回収し、好きな天井に置けます。
+ID `japanese_hot_springs:dripping_sinter`。天井に染み出た温泉がしずくになって落ちます。下に鍾乳石があれば、最大12個先までたどって先端から落ちます。落ちるのは見た目のしずくだけで、大釜にはたまりません。つるはしで回収し、好きな天井に置けます。
 
 ![滴る珪華のPonder](images/ponder-cave-spring-drip.png)
 
 ### 硫黄結晶
 
-ID `create_hot_springs:sulfur_crystal`。床・壁・天井に生え、4段階の大きさがあります。置いた後は成長しません。
+ID `japanese_hot_springs:sulfur_crystal`。床・壁・天井に生え、4段階の大きさがあります。置いた後は成長しません。
 
 | 段階（`age`） | 明るさ | つるはしで壊したとき |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ ID `create_hot_springs:sulfur_crystal`。床・壁・天井に生え、4段階�
 
 ### 蒸気噴出孔
 
-ID `create_hot_springs:steam_vent`。地底から高温の蒸気を噴き出します。温泉湖には最大4か所、小さな野湯と海食洞には最大1か所できます。
+ID `japanese_hot_springs:steam_vent`。地底から高温の蒸気を噴き出します。温泉湖には最大4か所、小さな野湯と海食洞には最大1か所できます。
 
 ![蒸気噴出孔のPonder](images/ponder-cave-spring.png)
 
@@ -105,7 +105,7 @@ ID `create_hot_springs:steam_vent`。地底から高温の蒸気を噴き出し�
 
 ## サーバー設定
 
-`serverconfig/create_hot_springs-server.toml`：
+`serverconfig/japanese_hot_springs-server.toml`：
 
 | 設定 | 既定値 | 内容 |
 | --- | --- | --- |

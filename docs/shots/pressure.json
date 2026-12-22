@@ -33,8 +33,8 @@
     "fill 1 -56 1 5 -56 7 minecraft:stone_bricks",
     "setblock 3 -62 4 minecraft:bedrock",
     "fill 3 -61 4 3 -56 4 minecraft:lightning_rod[facing=up]",
-    "setblock 3 -55 4 create_hot_springs:wellhead",
-    "fill 4 -55 4 7 -55 4 create_hot_springs:flume[facing=east]",
+    "setblock 3 -55 4 japanese_hot_springs:wellhead",
+    "fill 4 -55 4 7 -55 4 japanese_hot_springs:flume[facing=east]",
     "fill 6 -60 4 6 -56 4 minecraft:stripped_spruce_log",
     "setblock 7 -56 4 minecraft:stripped_spruce_log",
     "fill 7 -61 2 11 -61 6 minecraft:polished_andesite",
@@ -46,8 +46,8 @@
     "fill 1 -56 -4 5 -56 0 minecraft:stone_bricks",
     "setblock 3 -62 -2 minecraft:bedrock",
     "fill 3 -61 -2 3 -56 -2 minecraft:lightning_rod[facing=up]",
-    "setblock 3 -55 -2 create_hot_springs:wellhead",
-    "fill 4 -55 -2 7 -55 -2 create_hot_springs:flume[facing=east]",
+    "setblock 3 -55 -2 japanese_hot_springs:wellhead",
+    "fill 4 -55 -2 7 -55 -2 japanese_hot_springs:flume[facing=east]",
     "fill 6 -60 -2 6 -56 -2 minecraft:stripped_spruce_log",
     "setblock 7 -56 -2 minecraft:stripped_spruce_log",
     "fill 7 -61 -4 11 -61 0 minecraft:polished_andesite",
@@ -76,7 +76,7 @@
     {
       "name": "ponder-flumes",
       "ponder": {
-        "id": "create_hot_springs:sluice_gate",
+        "id": "japanese_hot_springs:sluice_gate",
         "time": 354
       },
       "openWait": 25,
@@ -87,7 +87,7 @@
     {
       "name": "ponder-spring-lake",
       "ponder": {
-        "id": "create_hot_springs:spring_vent",
+        "id": "japanese_hot_springs:spring_vent",
         "time": 66
       },
       "openWait": 25,

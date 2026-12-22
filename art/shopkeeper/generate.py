@@ -47,7 +47,7 @@ for x in (44, 48, 52, 56):
     draw.rectangle((x, 26, x + 3, 31), fill=crimson if x in (48, 56) else shade)
     draw.line((x, 31, x + 3, 31), fill=cream)
 
-out = root / "src/main/resources/assets/create_hot_springs/textures/entity/villager/profession/shopkeeper.png"
+out = root / "src/main/resources/assets/japanese_hot_springs/textures/entity/villager/profession/shopkeeper.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 image.save(out)
 image.save(Path(__file__).with_name("shopkeeper.png"))

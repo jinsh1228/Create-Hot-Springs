@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:towel"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.towel.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.towel.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:soak"
+}

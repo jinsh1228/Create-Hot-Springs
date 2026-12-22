@@ -5,7 +5,7 @@
     {
       "name": "ponder-ventilation",
       "ponder": {
-        "id": "create_hot_springs:ventilation_fan"
+        "id": "japanese_hot_springs:ventilation_fan"
       },
       "openWait": 40,
       "wait": 265,

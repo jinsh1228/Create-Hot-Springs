@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#cloth",
-    "cloth": "create_hot_springs:block/herb_bag",
+    "cloth": "japanese_hot_springs:block/herb_bag",
     "tie": "minecraft:block/spruce_planks",
     "green": "minecraft:block/lime_wool"
   },

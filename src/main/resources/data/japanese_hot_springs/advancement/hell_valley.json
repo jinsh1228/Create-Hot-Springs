@@ -1,0 +1,41 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:silica_rock"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.hell_valley.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.hell_valley.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "japanese_hot_springs:hell_valley"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:root"
+}

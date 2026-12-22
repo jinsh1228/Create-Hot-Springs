@@ -47,8 +47,8 @@ public final class SpringMeterItem extends Item {
         if (!meter.analyze && state.getBlock() instanceof HydrothermalVentBlock) {
             if (!event.getLevel().isClientSide) {
                 var message = HydrothermalVentBlock.open(event.getLevel(), event.getPos().above())
-                    ? Component.translatable("create_hot_springs.vent.temperature", HydrothermalVentBlock.celsius(state))
-                    : Component.translatable("create_hot_springs.vent.inactive");
+                    ? Component.translatable("japanese_hot_springs.vent.temperature", HydrothermalVentBlock.celsius(state))
+                    : Component.translatable("japanese_hot_springs.vent.inactive");
                 event.getEntity().displayClientMessage(message, true);
             }
         } else {

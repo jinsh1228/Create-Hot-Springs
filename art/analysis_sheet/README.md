@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:analysis_sheet` |
+| ID | `japanese_hot_springs:analysis_sheet` |
 | 見た目 | 罫線の入った白い紙に赤い印（分析機関の印を表す） |
 | モデル | `minecraft:item/generated`（`textures/item/analysis_sheet.png` 1枚） |
 

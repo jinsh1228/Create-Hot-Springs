@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "create_hot_springs:block/hydrothermal_vent",
-    "top": "create_hot_springs:block/hydrothermal_vent_top",
-    "bottom": "minecraft:block/basalt_top"
-  }
-}

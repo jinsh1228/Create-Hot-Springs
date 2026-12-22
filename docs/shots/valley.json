@@ -69,7 +69,7 @@
     {
       "name": "ponder-hell-valley",
       "ponder": {
-        "id": "create_hot_springs:silica_rock",
+        "id": "japanese_hot_springs:silica_rock",
         "time": 330
       },
       "openWait": 40,
@@ -80,7 +80,7 @@
     {
       "name": "ponder-geyser",
       "ponder": {
-        "id": "create_hot_springs:geyser",
+        "id": "japanese_hot_springs:geyser",
         "scene": 1,
         "time": 150
       },

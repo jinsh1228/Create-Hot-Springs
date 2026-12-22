@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "top": "create_hot_springs:block/bath_drain_top",
-    "bottom": "create_hot_springs:block/bath_drain_side",
-    "side": "create_hot_springs:block/bath_drain_side"
+    "top": "japanese_hot_springs:block/bath_drain_top",
+    "bottom": "japanese_hot_springs:block/bath_drain_side",
+    "side": "japanese_hot_springs:block/bath_drain_side"
   }
 }

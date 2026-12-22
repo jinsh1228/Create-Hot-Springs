@@ -1,8 +1,0 @@
-{
-  "parent": "create_hot_springs:block/shower_spout_base",
-  "textures": {
-    "particle": "minecraft:block/stripped_acacia_log",
-    "wood": "minecraft:block/stripped_acacia_log",
-    "planks": "minecraft:block/acacia_planks"
-  }
-}

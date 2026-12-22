@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:notice_board` |
+| ID | `japanese_hot_springs:notice_board` |
 | 素材の表現 | 檜の木枠に貼った紙。上端に赤い留め具 |
 | 形で伝えること | 壁から2ピクセル浮いた板。文字は紙の面に描く（`NoticeBoardRenderer`、1ブロックを96ピクセルとする大きさ、幅76ピクセルで折り返し、8行まで） |
 | 向き | `facing`（水平4方向）。正面が手前。背面の壁が固い面でないと落ちる |

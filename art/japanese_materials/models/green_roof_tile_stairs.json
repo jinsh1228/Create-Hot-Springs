@@ -2,10 +2,10 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#green_kawara_side",
-    "green_kawara_side": "create_hot_springs:block/green_kawara_side",
-    "green_kawara_top": "create_hot_springs:block/green_kawara_top",
-    "green_kawara_edge": "create_hot_springs:block/green_kawara_edge",
-    "green_kawara_round": "create_hot_springs:block/green_kawara_round"
+    "green_kawara_side": "japanese_hot_springs:block/green_kawara_side",
+    "green_kawara_top": "japanese_hot_springs:block/green_kawara_top",
+    "green_kawara_edge": "japanese_hot_springs:block/green_kawara_edge",
+    "green_kawara_round": "japanese_hot_springs:block/green_kawara_round"
   },
   "elements": [
     {

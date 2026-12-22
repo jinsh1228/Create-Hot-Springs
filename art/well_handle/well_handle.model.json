@@ -1,13 +1,13 @@
 {
   "ambientocclusion": false,
   "textures": {
-    "particle": "create_hot_springs:block/well_handle_body",
-    "body": "create_hot_springs:block/well_handle_body",
-    "rim": "create_hot_springs:block/well_handle_rim",
-    "iron": "create_hot_springs:block/well_handle_iron",
-    "inside": "create_hot_springs:block/well_handle_inside",
+    "particle": "japanese_hot_springs:block/well_handle_body",
+    "body": "japanese_hot_springs:block/well_handle_body",
+    "rim": "japanese_hot_springs:block/well_handle_rim",
+    "iron": "japanese_hot_springs:block/well_handle_iron",
+    "inside": "japanese_hot_springs:block/well_handle_inside",
     "grip": "minecraft:block/stripped_spruce_log",
-    "bolt": "create_hot_springs:block/wellhead_bolt"
+    "bolt": "japanese_hot_springs:block/wellhead_bolt"
   },
   "elements": [
     {

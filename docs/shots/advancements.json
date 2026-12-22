@@ -2,7 +2,7 @@
   "language": "ja_jp",
   "guiScale": 3,
   "setup": [
-    "advancement grant @p from create_hot_springs:root"
+    "advancement grant @p from japanese_hot_springs:root"
   ],
   "shots": [
     {

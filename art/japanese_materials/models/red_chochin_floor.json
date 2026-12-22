@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#red_chochin",
-    "red_chochin": "create_hot_springs:block/red_chochin",
-    "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "brass": "create_hot_springs:block/brass"
+    "red_chochin": "japanese_hot_springs:block/red_chochin",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer",
+    "brass": "japanese_hot_springs:block/brass"
   },
   "elements": [
     {

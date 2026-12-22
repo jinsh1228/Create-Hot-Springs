@@ -11,7 +11,7 @@ from roughness import roughen  # noqa: E402
 
 here = Path(__file__).resolve().parent
 root = here.parents[1] / 'src/main/resources'
-mod = 'create_hot_springs'
+mod = 'japanese_hot_springs'
 jar = zipfile.ZipFile(sys.argv[1])
 
 

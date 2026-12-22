@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#mossy_garden_stone",
-    "mossy_garden_stone": "create_hot_springs:block/mossy_garden_stone",
-    "garden_stone": "create_hot_springs:block/garden_stone",
-    "fire_window": "create_hot_springs:block/fire_window"
+    "mossy_garden_stone": "japanese_hot_springs:block/mossy_garden_stone",
+    "garden_stone": "japanese_hot_springs:block/garden_stone",
+    "fire_window": "japanese_hot_springs:block/fire_window"
   },
   "elements": [
     {

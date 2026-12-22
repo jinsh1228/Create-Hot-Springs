@@ -6,7 +6,7 @@
     {
       "name": "ponder-milk",
       "ponder": {
-        "id": "create_hot_springs:bottled_milk"
+        "id": "japanese_hot_springs:bottled_milk"
       },
       "openWait": 25,
       "wait": 55,

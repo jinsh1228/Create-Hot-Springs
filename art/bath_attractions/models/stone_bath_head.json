@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#stone_bath_head",
-    "stone_bath_head": "create_hot_springs:block/stone_bath_head",
-    "pale_wood": "create_hot_springs:block/pale_wood",
-    "tub_staves": "create_hot_springs:block/tub_staves"
+    "stone_bath_head": "japanese_hot_springs:block/stone_bath_head",
+    "pale_wood": "japanese_hot_springs:block/pale_wood",
+    "tub_staves": "japanese_hot_springs:block/tub_staves"
   },
   "elements": [
     {

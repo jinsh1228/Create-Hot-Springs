@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#stone_bath_foot",
-    "stone_bath_foot": "create_hot_springs:block/stone_bath_foot",
-    "pale_wood": "create_hot_springs:block/pale_wood"
+    "stone_bath_foot": "japanese_hot_springs:block/stone_bath_foot",
+    "pale_wood": "japanese_hot_springs:block/pale_wood"
   },
   "elements": [
     {

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "MMM"
+  ],
+  "key": {
+    "P": {
+      "item": "japanese_hot_springs:polished_mikage_stone"
+    },
+    "M": {
+      "item": "japanese_hot_springs:mikage_stone"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:mikage_bath_rim",
+    "count": 6
+  }
+}

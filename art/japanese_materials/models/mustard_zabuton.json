@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#mustard_zabuton",
-    "mustard_zabuton": "create_hot_springs:block/mustard_zabuton",
-    "washi": "create_hot_springs:block/washi"
+    "mustard_zabuton": "japanese_hot_springs:block/mustard_zabuton",
+    "washi": "japanese_hot_springs:block/washi"
   },
   "elements": [
     {

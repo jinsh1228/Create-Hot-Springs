@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/outer_stairs",
-  "textures": {
-    "side": "create_hot_springs:block/rose_mosaic_tile",
-    "top": "create_hot_springs:block/rose_mosaic_tile",
-    "bottom": "create_hot_springs:block/rose_mosaic_tile"
-  }
-}

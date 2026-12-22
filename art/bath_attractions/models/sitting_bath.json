@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#polished_mikage_stone",
-    "polished_mikage_stone": "create_hot_springs:block/polished_mikage_stone",
-    "mikage_rim_top": "create_hot_springs:block/mikage_rim_top",
-    "mikage_rim_side": "create_hot_springs:block/mikage_rim_side"
+    "polished_mikage_stone": "japanese_hot_springs:block/polished_mikage_stone",
+    "mikage_rim_top": "japanese_hot_springs:block/mikage_rim_top",
+    "mikage_rim_side": "japanese_hot_springs:block/mikage_rim_side"
   },
   "elements": [
     {

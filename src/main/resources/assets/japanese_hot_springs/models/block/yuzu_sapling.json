@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "japanese_hot_springs:block/yuzu_sapling"
+  },
+  "render_type": "minecraft:cutout"
+}

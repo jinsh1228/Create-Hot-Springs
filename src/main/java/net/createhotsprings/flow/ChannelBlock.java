@@ -315,7 +315,7 @@ public class ChannelBlock extends BaseEntityBlock {
             }
             // A flume connects itself to its neighbours; the yunohana on its boards are gathered with the rake.
             if (entity.yunohana() > 0) {
-                player.displayClientMessage(Component.translatable("create_hot_springs.flow.need_rake"), true);
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.flow.need_rake"), true);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
@@ -349,7 +349,7 @@ public class ChannelBlock extends BaseEntityBlock {
             if (!level.isClientSide) {
                 var yunohana = entity.takeYunohana();
                 if (yunohana.isEmpty()) {
-                    player.displayClientMessage(Component.translatable("create_hot_springs.flow.no_yunohana"), true);
+                    player.displayClientMessage(Component.translatable("japanese_hot_springs.flow.no_yunohana"), true);
                 } else {
                     if (!player.getInventory().add(yunohana)) {
                         player.drop(yunohana, false);
@@ -365,7 +365,7 @@ public class ChannelBlock extends BaseEntityBlock {
             if (!level.isClientSide) {
                 var side = FlumePorts.selected(hit, state);
                 String result = entity.togglePort(side);
-                player.displayClientMessage(Component.translatable("create_hot_springs.flow.port." + result), true);
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.flow.port." + result), true);
                 if (result.equals("opened") || result.equals("closed")) {
                     level.playSound(null, pos, result.equals("opened") ? SoundEvents.WOODEN_TRAPDOOR_OPEN
                         : SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, .65f, .86f);

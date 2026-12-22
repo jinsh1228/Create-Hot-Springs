@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#futon_cotton",
-    "futon_cotton": "create_hot_springs:block/futon_cotton",
-    "futon_quilt": "create_hot_springs:block/futon_quilt",
-    "indigo_zabuton": "create_hot_springs:block/indigo_zabuton"
+    "futon_cotton": "japanese_hot_springs:block/futon_cotton",
+    "futon_quilt": "japanese_hot_springs:block/futon_quilt",
+    "indigo_zabuton": "japanese_hot_springs:block/indigo_zabuton"
   },
   "elements": [
     {

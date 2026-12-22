@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "japanese_hot_springs:block/rusty_rock"
+      },
+      {
+        "model": "japanese_hot_springs:block/rusty_rock",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/rusty_rock",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/rusty_rock",
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/rusty_rock_1"
+      },
+      {
+        "model": "japanese_hot_springs:block/rusty_rock_1",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/rusty_rock_1",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/rusty_rock_1",
+        "y": 270
+      }
+    ]
+  }
+}

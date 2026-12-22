@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "F"
+  ],
+  "key": {
+    "F": {
+      "item": "japanese_hot_springs:jungle_flume"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:jungle_sloped_flume",
+    "count": 1
+  }
+}

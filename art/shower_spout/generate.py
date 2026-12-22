@@ -8,12 +8,12 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1] / 'src/main/resources'
-assets = root / 'assets/create_hot_springs'
-data = root / 'data/create_hot_springs'
+assets = root / 'assets/japanese_hot_springs'
+data = root / 'data/japanese_hot_springs'
 sys.path.insert(0, str(here.parents[1] / 'tools'))
 from generate_flumes import WOODS, block_name  # noqa: E402
 
-MOD = 'create_hot_springs'
+MOD = 'japanese_hot_springs'
 
 
 def write(path, value):

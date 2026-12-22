@@ -1,4 +1,4 @@
-"""Writes the Ponder storyboards (assets/create_hot_springs/ponder/*.nbt) in Minecraft's gzipped structure NBT.
+"""Writes the Ponder storyboards (assets/japanese_hot_springs/ponder/*.nbt) in Minecraft's gzipped structure NBT.
 
 Each storyboard is listed here block by block, so a scene's world can be changed and written again.
 Usage: python3 tools/make_ponder_structures.py
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from make_test_structure import DATA_VERSION, TAG_INT, TAG_LIST, TAG_STRING, compound, compound_list, int_list, named, string
 
-OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/create_hot_springs/ponder"
+OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/japanese_hot_springs/ponder"
 TAG_COMPOUND = 10
 
 
@@ -58,22 +58,22 @@ def furnishings():
     s = Structure(9, 6, 9)
     for x in range(9):
         for z in range(9):
-            s.block(x, 0, z, "minecraft:water" if (x,z)==(7,2) else "create_hot_springs:hinoki_planks")
+            s.block(x, 0, z, "minecraft:water" if (x,z)==(7,2) else "japanese_hot_springs:hinoki_planks")
         for y in range(1,5):
-            s.block(x, y, 7, "create_hot_springs:sugi_planks" if x%4 else "minecraft:spruce_log")
+            s.block(x, y, 7, "japanese_hot_springs:sugi_planks" if x%4 else "minecraft:spruce_log")
     for name,x,y,z in [
         ("bamboo_blind",3,3,2), ("fuji_mural",5,3,2), ("bath_clock",6,3,2),
         ("bath_counter",2,1,5), ("bath_stool",5,1,5), ("dressing_basket",4,1,4), ("yumori_basket",3,1,6),
         ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
         ("shishi_odoshi",7,1,7), ("bamboo_fence",7,1,3)]:
-        s.block(x, y, 8-z, "create_hot_springs:"+name, facing="north", open="false")
-    s.block(2, 3, 6, "create_hot_springs:noren", facing="north", part="whole", swing="none")
-    s.block(1, 1, 5, "create_hot_springs:sauna_stove", facing="north", lit="false")
-    s.block(6, 1, 1, "create_hot_springs:rest_chair", facing="west")
+        s.block(x, y, 8-z, "japanese_hot_springs:"+name, facing="north", open="false")
+    s.block(2, 3, 6, "japanese_hot_springs:noren", facing="north", part="whole", swing="none")
+    s.block(1, 1, 5, "japanese_hot_springs:sauna_stove", facing="north", lit="false")
+    s.block(6, 1, 1, "japanese_hot_springs:rest_chair", facing="west")
     return s
 
 
-HS = "create_hot_springs:"
+HS = "japanese_hot_springs:"
 
 
 def plate(size_y, floor=HS + "hinoki_planks"):
@@ -213,11 +213,11 @@ def wellhead():
             s.block(x, 0, z, "minecraft:bedrock")
     for y in range(1, 4):
         pipe(s, 2, y, 2, "up", "down")
-    s.block(2, 4, 2, "create_hot_springs:wellhead")
+    s.block(2, 4, 2, "japanese_hot_springs:wellhead")
     s.block(1, 4, 2, "create:mechanical_pump", facing="west", waterlogged="false")
     s.block(1, 4, 1, "create:cogwheel", axis="x", waterlogged="false")
     s.block(0, 4, 2, "create:fluid_tank", bottom="true", top="true", shape="window")
-    s.block(2, 5, 2, "create_hot_springs:well_handle", facing="south")
+    s.block(2, 5, 2, "japanese_hot_springs:well_handle", facing="south")
     return s
 
 
@@ -236,12 +236,12 @@ def bath(height=4):
     for x in range(1, 6):
         for z in range(1, 6):
             if (x, z) == (3, 3):
-                s.block(x, 1, z, "create_hot_springs:bath_drain")
+                s.block(x, 1, z, "japanese_hot_springs:bath_drain")
             else:
                 s.block(x, 1, z, "minecraft:smooth_stone")
             if x in (1, 5) or z in (1, 5):
                 if (x, z) == (1, 3):
-                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                    s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
                 else:
                     s.block(x, 2, z, "minecraft:stone_bricks")
     s.block(0, 2, 3, "create:mechanical_pump", facing="east", waterlogged="false")
@@ -257,11 +257,11 @@ def vibra():
             if x == 0 or z == 7:
                 continue
             if (x, z) == (4, 3):
-                s.block(x, 1, z, "create_hot_springs:vibra", enabled="true")
+                s.block(x, 1, z, "japanese_hot_springs:vibra", enabled="true")
             else:
                 s.block(x, 1, z, "minecraft:smooth_stone")
             if (x, z) == (1, 3):
-                s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
             elif x in (1, 7) or z in (0, 6):
                 s.block(x, 2, z, "minecraft:stone_bricks")
     return s
@@ -279,12 +279,12 @@ def bath_extras():
     for x in range(3, 8):
         for z in range(1, 6):
             if (x, z) == (5, 3):
-                s.block(x, 1, z, "create_hot_springs:bath_drain")
+                s.block(x, 1, z, "japanese_hot_springs:bath_drain")
             elif (x, z) != (3, 3):
                 s.block(x, 1, z, "minecraft:smooth_stone")
             if x in (3, 7) or z in (1, 5):
                 if (x, z) == (3, 3):
-                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                    s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
                 else:
                     s.block(x, 2, z, "minecraft:stone_bricks")
     s.block(3, 1, 3, "minecraft:stone_bricks")
@@ -295,7 +295,7 @@ def bath_extras():
     s.block(3, 0, 2, "create:cogwheel", axis="x", waterlogged="false")
     pipe(s, 2, 0, 3, "east", "up")
     pipe(s, 2, 1, 3, "down", "west")
-    s.block(1, 1, 3, "create_hot_springs:bath_filter", facing="west")
+    s.block(1, 1, 3, "japanese_hot_springs:bath_filter", facing="west")
     # Out of the front of the filter, up and back east to the spout through a second pump.
     pipe(s, 0, 1, 3, "east", "up")
     pipe(s, 0, 2, 3, "down", "east")
@@ -312,7 +312,7 @@ def yunohana():
         for z in range(5):
             s.block(x, 0, z, "minecraft:smooth_stone")
     for x in range(6):
-        s.block(x, 1, 2, "create_hot_springs:flume", open_front=str(x != 5).lower(), open_back=str(x != 0).lower(), facing="east", branch="1" if x != 5 else "0",
+        s.block(x, 1, 2, "japanese_hot_springs:flume", open_front=str(x != 5).lower(), open_back=str(x != 0).lower(), facing="east", branch="1" if x != 5 else "0",
                 incoming_left="false", incoming_right="false")
     return s
 
@@ -323,8 +323,8 @@ def yunohana_cluster():
     for x in range(7):
         for z in range(5):
             s.block(x, 0, z, "minecraft:smooth_stone")
-    s.block(3, 1, 2, "create_hot_springs:yunohana_block")
-    s.block(3, 2, 2, "create_hot_springs:yunohana_cluster", age="0", facing="up", waterlogged="false")
+    s.block(3, 1, 2, "japanese_hot_springs:yunohana_block")
+    s.block(3, 2, 2, "japanese_hot_springs:yunohana_cluster", age="0", facing="up", waterlogged="false")
     for z in range(1, 4):
         s.block(4, 1, z, "minecraft:water", level="0")
         s.block(5, 1, z, "minecraft:water", level="0")
@@ -344,7 +344,7 @@ def natural_pool():
             if 2 <= x <= 4 and 2 <= z <= 4:
                 continue
             if (x, z) == (1, 3):
-                s.block(x, 1, z, "create_hot_springs:spring_vent", facing="east")
+                s.block(x, 1, z, "japanese_hot_springs:spring_vent", facing="east")
             else:
                 s.block(x, 1, z, rim[(x * 3 + z * 5) % 3])
     return s
@@ -364,7 +364,7 @@ def cave_spring():
             if 2 <= x <= 5 and 4 <= z <= 6:
                 continue
             if (x, z) == (6, 5):
-                s.block(x, 1, z, "create_hot_springs:spring_vent", facing="west", origin="cave")
+                s.block(x, 1, z, "japanese_hot_springs:spring_vent", facing="west", origin="cave")
             else:
                 s.block(x, 1, z, rim[(x + 2 * z) % 3])
     for x in range(1, 7):
@@ -372,22 +372,22 @@ def cave_spring():
             s.block(x, y, 8, rock[(x * 5 + y * 3) % 4])
         for z in range(6, 8):
             seeps = (x, z) in ((2, 6), (4, 6))
-            s.block(x, 5, z, "create_hot_springs:dripping_sinter" if seeps else "minecraft:dripstone_block")
+            s.block(x, 5, z, "japanese_hot_springs:dripping_sinter" if seeps else "minecraft:dripstone_block")
     for x, z, length in ((2, 6, 1), (4, 6, 2), (5, 6, 1)):
         for i in range(length):
             s.block(x, 4 - i, z, "minecraft:pointed_dripstone", vertical_direction="down", waterlogged="false",
                     thickness="tip" if i == length - 1 else "frustum")
     for x, z in ((5, 1), (6, 1), (7, 1), (6, 0), (6, 2)):
-        s.block(x, 1, z, "create_hot_springs:steam_vent" if (x, z) == (6, 1) else "minecraft:smooth_basalt")
+        s.block(x, 1, z, "japanese_hot_springs:steam_vent" if (x, z) == (6, 1) else "minecraft:smooth_basalt")
     for x, y, z, age in ((5, 2, 1, 2), (7, 2, 1, 1), (6, 2, 2, 3), (1, 2, 4, 3), (4, 2, 7, 1)):
-        s.block(x, y, z, "create_hot_springs:sulfur_crystal", age=str(age), facing="up", waterlogged="false")
+        s.block(x, y, z, "japanese_hot_springs:sulfur_crystal", age=str(age), facing="up", waterlogged="false")
     return s
 
 
 def hot_river():
     """A hot river: a spring fills an upper reach, falls into a lower one, and a second stream runs in from the side. Snow lies on the banks."""
     s = Structure(9, 7, 9)
-    stream = "create_hot_springs:hot_stream"
+    stream = "japanese_hot_springs:hot_stream"
 
     def water(x, y, z, direction, falling=False, amount=8):
         s.block(x, y, z, stream, amount=str(amount), direction=str(direction), falling="true" if falling else "false")
@@ -407,7 +407,7 @@ def hot_river():
                     if x == 4:
                         for y in range(4):
                             s.block(x, y, z, "minecraft:calcite")
-                        s.block(x, 4, z, "create_hot_springs:spring_vent", facing="north")
+                        s.block(x, 4, z, "japanese_hot_springs:spring_vent", facing="north")
                     else:
                         column(x, z, 4, "minecraft:calcite")
                     continue
@@ -445,7 +445,7 @@ def kawayu():
     for x in range(9):
         for z in range(9):
             s.block(x, 0, z, "minecraft:stone")
-            s.block(x, 1, z, "create_hot_springs:hot_spring_gravel" if (x, z) in hot else "minecraft:gravel",
+            s.block(x, 1, z, "japanese_hot_springs:hot_spring_gravel" if (x, z) in hot else "minecraft:gravel",
                     **({"facing": "north"} if (x, z) in hot else {}))
             if x <= 5:
                 s.block(x, 2, z, "minecraft:water", level="0")
@@ -459,7 +459,7 @@ def kawayu():
 def artesian_well():
     """A natural artesian well: a head on a stone foot in the middle of a round basin, water falling from it on all sides, and a rill to the south."""
     s = Structure(7, 4, 7)
-    stream = "create_hot_springs:hot_stream"
+    stream = "japanese_hot_springs:hot_stream"
     around = {(1, 0): 0, (1, 1): 1, (0, 1): 2, (-1, 1): 3, (-1, 0): 4, (-1, -1): 5, (0, -1): 6, (1, -1): 7}
     masonry = ["minecraft:mossy_stone_bricks", "minecraft:stone_bricks", "minecraft:cobblestone", "minecraft:cracked_stone_bricks", "minecraft:mossy_cobblestone"]
     for x in range(7):
@@ -470,7 +470,7 @@ def artesian_well():
                 s.block(x, 0, z, "minecraft:stone_bricks")
                 s.block(x, 1, z, "minecraft:mossy_cobblestone")
                 s.block(x, 2, z, "minecraft:mossy_cobblestone")
-                s.block(x, 3, z, "create_hot_springs:artesian_well", flowing="true")
+                s.block(x, 3, z, "japanese_hot_springs:artesian_well", flowing="true")
             elif far < 2.6 or dx == 0 and dz == -3:
                 s.block(x, 0, z, masonry[(x * 3 + z * 5) % 5] if far < 2.6 else "minecraft:gravel")
                 direction = around[(max(-1, min(1, dx)) if abs(dx) * 2 >= abs(dz) else 0, max(-1, min(1, dz)) if abs(dz) * 2 >= abs(dx) else 0)]
@@ -490,7 +490,7 @@ def artesian_well():
 def hell_valley():
     """A corner of a hell valley: a lake on the mountain behind, its water falling over the edge of the valley, a pond, a geyser and fumaroles."""
     s = Structure(9, 8, 9)
-    own = "create_hot_springs:"
+    own = "japanese_hot_springs:"
     ground = [own + "fumarole_ash", own + "fumarole_ash", own + "silica_rock", own + "fumarole_ash", own + "altered_clay"]
     beds = [own + "silica_rock", own + "silica_rock", own + "altered_clay", own + "fumarole_ash", own + "silica_rock", own + "altered_clay"]
 
@@ -542,7 +542,7 @@ def hydrothermal_vent():
         (3, 1, 3): "minecraft:blackstone",
         (2, 2, 3): "minecraft:basalt",
         (2, 2, 2): "minecraft:blackstone",
-        (2, 3, 3): "create_hot_springs:hydrothermal_vent",
+        (2, 3, 3): "japanese_hot_springs:hydrothermal_vent",
     }
     for x in range(7):
         for z in range(7):
@@ -551,7 +551,7 @@ def hydrothermal_vent():
         for z in range(1, 6):
             for y in range(1, 5):
                 rock = rocks.get((x, y, z))
-                if rock == "create_hot_springs:hydrothermal_vent":
+                if rock == "japanese_hot_springs:hydrothermal_vent":
                     s.block(x, y, z, rock, heat="1")
                 elif rock:
                     s.block(x, y, z, rock)
@@ -570,16 +570,16 @@ def flumes():
             for y in range(1, 4):
                 s.block(x, y, z, "minecraft:tuff" if y < 3 else "minecraft:calcite")
             if (x, z) == (0, 5):
-                s.block(x, 4, z, "create_hot_springs:spring_vent", facing="east")
+                s.block(x, 4, z, "japanese_hot_springs:spring_vent", facing="east")
             elif (x, z) == (3, 5):
-                s.block(x, 4, z, "create_hot_springs:sluice_gate", facing="east", opening="0")
+                s.block(x, 4, z, "japanese_hot_springs:sluice_gate", facing="east", opening="0")
             elif x in (0, 3) or z in (3, 7):
                 s.block(x, 4, z, "minecraft:calcite")
-    s.block(4, 4, 5, "create_hot_springs:flume", open_front="false", open_back="true", facing="east", branch="6", incoming_left="true", incoming_right="true")
+    s.block(4, 4, 5, "japanese_hot_springs:flume", open_front="false", open_back="true", facing="east", branch="6", incoming_left="true", incoming_right="true")
     for z in (4, 6):
         for x in (5, 6):
-            s.block(x, 4, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
-        s.block(4, 4, z, "create_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="1",
+            s.block(x, 4, z, "japanese_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
+        s.block(4, 4, z, "japanese_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="1",
                 incoming_left=str(z == 6).lower(), incoming_right=str(z == 4).lower())
     for x in range(6, 11):
         for z in range(3, 8):
@@ -599,11 +599,11 @@ def slopes():
             if x == 1:
                 s.block(x, 2, z, "minecraft:stripped_spruce_log", axis="y")
             if z == 2 and x == 2:
-                s.block(x, 2, z, "create_hot_springs:sloped_flume", open_front="true", open_back="true", facing="east")
+                s.block(x, 2, z, "japanese_hot_springs:sloped_flume", open_front="true", open_back="true", facing="east")
             elif z == 4 and x in (2, 3):
-                s.block(x, 2, z, "create_hot_springs:half_sloped_flume", open_front="true", open_back="true", facing="east", upper=str(x == 2).lower())
+                s.block(x, 2, z, "japanese_hot_springs:half_sloped_flume", open_front="true", open_back="true", facing="east", upper=str(x == 2).lower())
             else:
-                s.block(x, 3 if x == 1 else 2, z, "create_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
+                s.block(x, 3 if x == 1 else 2, z, "japanese_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
     return s
 
 
@@ -622,12 +622,12 @@ def bath_boiler():
                     continue
                 s.block(x, y, z, "minecraft:stone_bricks")
             if (x, z) == (3, 3):
-                s.block(x, 3, z, "create_hot_springs:bath_drain")
+                s.block(x, 3, z, "japanese_hot_springs:bath_drain")
             else:
                 s.block(x, 3, z, "minecraft:smooth_stone")
             if x in (1, 5) or z in (1, 5):
                 if (x, z) == (1, 3):
-                    s.block(x, 4, z, "create_hot_springs:bath_spout", facing="east")
+                    s.block(x, 4, z, "japanese_hot_springs:bath_spout", facing="east")
                 else:
                     s.block(x, 4, z, "minecraft:stone_bricks")
     s.block(1, 1, 3, "create:blaze_burner", blaze="kindled")
@@ -643,7 +643,7 @@ def ventilation():
         for z in range(1, 6):
             if (x, z) != (3, 3):
                 s.block(x, 6, z, "minecraft:birch_planks")
-    s.block(3, 6, 3, "create_hot_springs:ventilation_fan", facing="down")
+    s.block(3, 6, 3, "japanese_hot_springs:ventilation_fan", facing="down")
     return s
 
 
@@ -657,27 +657,27 @@ def shower_spout():
     for x in range(1, 6):
         for z in range(1, 6):
             if (x, z) == (3, 3):
-                s.block(x, 1, z, "create_hot_springs:bath_drain")
+                s.block(x, 1, z, "japanese_hot_springs:bath_drain")
             else:
                 s.block(x, 1, z, "minecraft:smooth_stone")
             if x in (1, 5) or z in (1, 5):
                 if (x, z) == (1, 3):
-                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                    s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
                 else:
                     s.block(x, 2, z, "minecraft:stone_bricks")
     for x in range(1, 6):
         for y in range(3, 6):
             if (x, y) == (3, 4):
-                s.block(x, y, 1, "create_hot_springs:flume", facing="south", open_front="true", open_back="true", incoming_left="false",
+                s.block(x, y, 1, "japanese_hot_springs:flume", facing="south", open_front="true", open_back="true", incoming_left="false",
                         incoming_right="false", branch="1")
             else:
                 s.block(x, y, 1, "minecraft:stone_bricks")
-    s.block(3, 4, 0, "create_hot_springs:flume", facing="south", open_front="true", open_back="true", incoming_left="false",
+    s.block(3, 4, 0, "japanese_hot_springs:flume", facing="south", open_front="true", open_back="true", incoming_left="false",
             incoming_right="false", branch="1")
-    s.block(3, 4, 2, "create_hot_springs:shower_spout", facing="south")
+    s.block(3, 4, 2, "japanese_hot_springs:shower_spout", facing="south")
     pipe(s, 3, 4, 6, "north", "south")
     pipe(s, 3, 4, 7, "north", "south")
-    s.block(3, 4, 5, "create_hot_springs:shower_spout", facing="north")
+    s.block(3, 4, 5, "japanese_hot_springs:shower_spout", facing="north")
     return mirrored(s)
 
 
@@ -689,16 +689,16 @@ def bath_outlet():
             s.block(x, 0, z, "minecraft:smooth_stone")
     for x in range(1, 6):
         for z in range(1, 6):
-            s.block(x, 1, z, "create_hot_springs:bath_drain" if (x, z) == (3, 3) else "minecraft:smooth_stone")
+            s.block(x, 1, z, "japanese_hot_springs:bath_drain" if (x, z) == (3, 3) else "minecraft:smooth_stone")
             if x in (1, 5) or z in (1, 5):
                 if (x, z) == (1, 3):
-                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                    s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
                 else:
                     s.block(x, 2, z, "minecraft:stone_bricks")
-    s.block(3, 3, 1, "create_hot_springs:bath_outlet", facing="south")
+    s.block(3, 3, 1, "japanese_hot_springs:bath_outlet", facing="south")
     pipe(s, 3, 3, 0, "north", "south")
     # The outlet for a corner: it pours to the south-east, so its back faces are the west and north ones.
-    s.block(1, 3, 1, "create_hot_springs:corner_bath_outlet", facing="east")
+    s.block(1, 3, 1, "japanese_hot_springs:corner_bath_outlet", facing="east")
     pipe(s, 0, 3, 1, "east", "west")
     return s
 
@@ -775,7 +775,7 @@ def timber():
         for z in range(11):
             s.block(x, 0, z, "minecraft:grass_block")
     for left, wood in [(1, "sugi"), (6, "hinoki")]:
-        prefix = "create_hot_springs:"
+        prefix = "japanese_hot_springs:"
         for x in range(left, left + 4):
             for z in range(1, 5):
                 s.block(x, 1, z, prefix + ("bath_drain" if (x, z) == (left + 1, 2) else wood + "_planks"))
@@ -815,9 +815,9 @@ def sauna():
                 if edge and not (x == 5 and z == 3):
                     s.block(x, y, z, "minecraft:spruce_planks")
             s.block(x, 3, z, "minecraft:spruce_planks")
-    s.block(3, 1, 4, "create_hot_springs:sauna_stove", facing="north", lit="false")
-    s.block(2, 2, 3, "create_hot_springs:sauna_thermometer", facing="east", level="0")
-    s.block(8, 1, 3, "create_hot_springs:rest_chair", facing="west")
+    s.block(3, 1, 4, "japanese_hot_springs:sauna_stove", facing="north", lit="false")
+    s.block(2, 2, 3, "japanese_hot_springs:sauna_thermometer", facing="east", level="0")
+    s.block(8, 1, 3, "japanese_hot_springs:rest_chair", facing="west")
     return s
 
 
@@ -825,10 +825,10 @@ def geyser():
     s = Structure(7, 6, 7)
     for x in range(7):
         for z in range(7):
-            s.block(x, 0, z, 'create_hot_springs:altered_clay' if abs(x - 2) + abs(z - 3) < 2 else 'create_hot_springs:silica_rock' if (x * 2 + z) % 5 == 0 else 'create_hot_springs:fumarole_ash')
-    s.block(2, 1, 3, 'create_hot_springs:geyser', fumarole='false')
+            s.block(x, 0, z, 'japanese_hot_springs:altered_clay' if abs(x - 2) + abs(z - 3) < 2 else 'japanese_hot_springs:silica_rock' if (x * 2 + z) % 5 == 0 else 'japanese_hot_springs:fumarole_ash')
+    s.block(2, 1, 3, 'japanese_hot_springs:geyser', fumarole='false')
     for x in range(3,7):
-        s.block(x, 1, 3, 'create_hot_springs:flume', facing='east', open_front='true', open_back='true')
+        s.block(x, 1, 3, 'japanese_hot_springs:flume', facing='east', open_front='true', open_back='true')
     return s
 
 
@@ -839,12 +839,12 @@ def mud_bath():
             inside = 1 <= x <= 3 and 2 <= z <= 4
             s.block(x, 0, z, 'minecraft:mud' if inside else 'minecraft:polished_andesite')
             if x == 0 and z == 3:
-                s.block(x, 1, z, 'create_hot_springs:bath_spout', facing='east')
+                s.block(x, 1, z, 'japanese_hot_springs:bath_spout', facing='east')
             elif x <= 4 and 1 <= z <= 5 and not inside:
                 s.block(x, 1, z, 'minecraft:birch_planks')
     for y in range(1,5):
         s.block(5, y, 4, 'minecraft:dark_prismarine')
-    s.block(5, 3, 3, 'create_hot_springs:shower', facing='north', open='true')
+    s.block(5, 3, 3, 'japanese_hot_springs:shower', facing='north', open='true')
     return s
 
 
@@ -856,18 +856,18 @@ def yuzu_bath():
             if 1 <= x <= 5 and 1 <= z <= 5:
                 s.block(x, 1, z, "minecraft:smooth_stone")
                 if (x, z) == (1, 3):
-                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                    s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
                 elif x in (1, 5) or z in (1, 5):
                     s.block(x, 2, z, "minecraft:stone_bricks")
     for y in range(1, 4):
-        s.block(7, y, 6, "create_hot_springs:yuzu_log", axis="y")
+        s.block(7, y, 6, "japanese_hot_springs:yuzu_log", axis="y")
     for x in range(6, 9):
         for z in range(5, 8):
             for y in range(3, 6):
                 d = abs(x - 7) + abs(z - 6)
                 if (y == 3 and not d) or (y == 5 and d == 2):
                     continue
-                s.block(x, y, z, "create_hot_springs:yuzu_leaves", persistent="true",
+                s.block(x, y, z, "japanese_hot_springs:yuzu_leaves", persistent="true",
                         ripe="true" if (x + y + z) % 2 else "false")
     return s
 
@@ -883,13 +883,13 @@ def mineral_deposits():
             s.block(x, 1, z, "minecraft:smooth_stone")
             if x in (1, 5) or z in (1, 5):
                 if (x, z) == (1, 3):
-                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                    s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
                 else:
                     s.block(x, 2, z, "minecraft:stone_bricks")
-    s.block(3, 3, 1, "create_hot_springs:bath_outlet", facing="south")
+    s.block(3, 3, 1, "japanese_hot_springs:bath_outlet", facing="south")
     for z in range(1, 6):
         s.block(6, 1, z, "minecraft:smooth_stone")
-        s.block(6, 2, z, "create_hot_springs:flume", facing="south",
+        s.block(6, 2, z, "japanese_hot_springs:flume", facing="south",
                 open_front=str(z != 5).lower(), open_back=str(z != 1).lower(),
                 branch="1" if z != 5 else "0", incoming_left="false", incoming_right="false")
     return s
@@ -901,11 +901,11 @@ def steaming():
     for x in range(7):
         for z in range(7):
             s.block(x, 0, z, "minecraft:polished_andesite" if (x + z) % 2 else "minecraft:smooth_stone")
-    s.block(2, 1, 3, "create_hot_springs:steam_vent")
-    s.block(2, 2, 3, "create_hot_springs:food_steamer", facing="north", steaming="true")
+    s.block(2, 1, 3, "japanese_hot_springs:steam_vent")
+    s.block(2, 2, 3, "japanese_hot_springs:food_steamer", facing="north", steaming="true")
     s.block(4, 1, 3, "minecraft:campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
-    s.block(4, 2, 3, "create_hot_springs:food_steamer", facing="north", steaming="true")
-    s.block(3, 1, 1, "create_hot_springs:shop_counter", facing="north")
+    s.block(4, 2, 3, "japanese_hot_springs:food_steamer", facing="north", steaming="true")
+    s.block(3, 1, 1, "japanese_hot_springs:shop_counter", facing="north")
     return s
 
 

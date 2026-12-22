@@ -2,12 +2,12 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#mossy_garden_stone",
-    "mossy_garden_stone": "create_hot_springs:block/mossy_garden_stone",
-    "garden_stone": "create_hot_springs:block/garden_stone",
-    "green_culms": "create_hot_springs:block/green_culms",
-    "bamboo_culms": "create_hot_springs:block/bamboo_culms",
-    "straw_rope": "create_hot_springs:block/straw_rope",
-    "black_lacquer": "create_hot_springs:block/black_lacquer"
+    "mossy_garden_stone": "japanese_hot_springs:block/mossy_garden_stone",
+    "garden_stone": "japanese_hot_springs:block/garden_stone",
+    "green_culms": "japanese_hot_springs:block/green_culms",
+    "bamboo_culms": "japanese_hot_springs:block/bamboo_culms",
+    "straw_rope": "japanese_hot_springs:block/straw_rope",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer"
   },
   "elements": [
     {

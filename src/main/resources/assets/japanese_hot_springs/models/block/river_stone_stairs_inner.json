@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "side": "japanese_hot_springs:block/river_stones",
+    "top": "japanese_hot_springs:block/river_stones",
+    "bottom": "japanese_hot_springs:block/river_stones"
+  }
+}

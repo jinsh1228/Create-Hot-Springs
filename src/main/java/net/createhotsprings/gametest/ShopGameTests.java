@@ -154,7 +154,7 @@ public class ShopGameTests {
         // The shopkeepers of the towns come with these offers, written into the templates.
         int keepers = 0;
         for (var building : TownBuilding.values()) {
-            var file = "/data/create_hot_springs/structure/" + building.template().getPath() + ".nbt";
+            var file = "/data/japanese_hot_springs/structure/" + building.template().getPath() + ".nbt";
             CompoundTag tag;
             try (var in = ShopGameTests.class.getResourceAsStream(file)) {
                 tag = net.minecraft.nbt.NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());

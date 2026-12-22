@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "facing=north,part=none,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_none",
+      "y": 0
+    },
+    "facing=east,part=none,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_none",
+      "y": 90
+    },
+    "facing=south,part=none,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_none",
+      "y": 180
+    },
+    "facing=west,part=none,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_none",
+      "y": 270
+    },
+    "facing=north,part=none,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_none_front",
+      "y": 0
+    },
+    "facing=east,part=none,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_none_front",
+      "y": 90
+    },
+    "facing=south,part=none,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_none_front",
+      "y": 180
+    },
+    "facing=west,part=none,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_none_front",
+      "y": 270
+    },
+    "facing=north,part=none,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_none_back",
+      "y": 0
+    },
+    "facing=east,part=none,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_none_back",
+      "y": 90
+    },
+    "facing=south,part=none,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_none_back",
+      "y": 180
+    },
+    "facing=west,part=none,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_none_back",
+      "y": 270
+    },
+    "facing=north,part=whole,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_whole",
+      "y": 0
+    },
+    "facing=east,part=whole,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_whole",
+      "y": 90
+    },
+    "facing=south,part=whole,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_whole",
+      "y": 180
+    },
+    "facing=west,part=whole,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_whole",
+      "y": 270
+    },
+    "facing=north,part=whole,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_whole_front",
+      "y": 0
+    },
+    "facing=east,part=whole,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_whole_front",
+      "y": 90
+    },
+    "facing=south,part=whole,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_whole_front",
+      "y": 180
+    },
+    "facing=west,part=whole,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_whole_front",
+      "y": 270
+    },
+    "facing=north,part=whole,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_whole_back",
+      "y": 0
+    },
+    "facing=east,part=whole,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_whole_back",
+      "y": 90
+    },
+    "facing=south,part=whole,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_whole_back",
+      "y": 180
+    },
+    "facing=west,part=whole,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_whole_back",
+      "y": 270
+    },
+    "facing=north,part=left,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_left",
+      "y": 0
+    },
+    "facing=east,part=left,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_left",
+      "y": 90
+    },
+    "facing=south,part=left,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_left",
+      "y": 180
+    },
+    "facing=west,part=left,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_left",
+      "y": 270
+    },
+    "facing=north,part=left,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_left_front",
+      "y": 0
+    },
+    "facing=east,part=left,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_left_front",
+      "y": 90
+    },
+    "facing=south,part=left,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_left_front",
+      "y": 180
+    },
+    "facing=west,part=left,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_left_front",
+      "y": 270
+    },
+    "facing=north,part=left,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_left_back",
+      "y": 0
+    },
+    "facing=east,part=left,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_left_back",
+      "y": 90
+    },
+    "facing=south,part=left,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_left_back",
+      "y": 180
+    },
+    "facing=west,part=left,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_left_back",
+      "y": 270
+    },
+    "facing=north,part=right,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_right",
+      "y": 0
+    },
+    "facing=east,part=right,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_right",
+      "y": 90
+    },
+    "facing=south,part=right,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_right",
+      "y": 180
+    },
+    "facing=west,part=right,swing=none": {
+      "model": "japanese_hot_springs:block/red_noren_right",
+      "y": 270
+    },
+    "facing=north,part=right,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_right_front",
+      "y": 0
+    },
+    "facing=east,part=right,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_right_front",
+      "y": 90
+    },
+    "facing=south,part=right,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_right_front",
+      "y": 180
+    },
+    "facing=west,part=right,swing=front": {
+      "model": "japanese_hot_springs:block/red_noren_right_front",
+      "y": 270
+    },
+    "facing=north,part=right,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_right_back",
+      "y": 0
+    },
+    "facing=east,part=right,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_right_back",
+      "y": 90
+    },
+    "facing=south,part=right,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_right_back",
+      "y": 180
+    },
+    "facing=west,part=right,swing=back": {
+      "model": "japanese_hot_springs:block/red_noren_right_back",
+      "y": 270
+    }
+  }
+}

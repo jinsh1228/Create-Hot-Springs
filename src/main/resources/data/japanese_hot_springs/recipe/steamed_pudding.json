@@ -1,0 +1,13 @@
+{
+  "type": "japanese_hot_springs:steaming",
+  "category": "food",
+  "ingredient": {
+    "item": "japanese_hot_springs:custard_mix"
+  },
+  "result": {
+    "id": "japanese_hot_springs:steamed_pudding",
+    "count": 1
+  },
+  "experience": 0.2,
+  "cookingtime": 300
+}

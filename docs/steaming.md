@@ -28,7 +28,7 @@
 - 蒸気が止まると、進んだ時間を残したまま待ちます。蒸気が戻れば続きから蒸します。蒸し上がった後に置いたままでも焦げません。
 - 蒸籠を壊すと、中身が落ちます。
 - ホッパーは食材だけを入れ、蒸し上がったものだけを取り出します。
-- ほかのMODの野菜は、共通タグ `c:crops/` のキャベツ、タマネギ、トマト、ナス、トウモロコシなどに対応します。対象はアイテムタグ `create_hot_springs:steamable_vegetables`、蒸気の出るブロックはブロックタグ `create_hot_springs:steam_sources`、レシピの種類は `create_hot_springs:steaming`（書き方は燻製器と同じ）で変えられます。
+- ほかのMODの野菜は、共通タグ `c:crops/` のキャベツ、タマネギ、トマト、ナス、トウモロコシなどに対応します。対象はアイテムタグ `japanese_hot_springs:steamable_vegetables`、蒸気の出るブロックはブロックタグ `japanese_hot_springs:steam_sources`、レシピの種類は `japanese_hot_springs:steaming`（書き方は燻製器と同じ）で変えられます。
 
 ## 作り方
 

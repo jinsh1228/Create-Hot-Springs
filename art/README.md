@@ -41,7 +41,7 @@
 
 ## 仮テクスチャの作り直し
 
-仮テクスチャは `tools/generate_textures.py` が画素を書き出して作ります。スクリプトを直して実行すると、`src/main/resources/assets/create_hot_springs/textures/` と各フォルダーのPNGが同時に更新されます。
+仮テクスチャは `tools/generate_textures.py` が画素を書き出して作ります。スクリプトを直して実行すると、`src/main/resources/assets/japanese_hot_springs/textures/` と各フォルダーのPNGが同時に更新されます。
 
 ```bash
 python3 tools/generate_textures.py

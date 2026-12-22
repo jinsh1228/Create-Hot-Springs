@@ -1,0 +1,10 @@
+{
+  "parent": "japanese_hot_springs:block/flume_mask_11",
+  "textures": {
+    "particle": "minecraft:block/stripped_mangrove_log",
+    "wood": "minecraft:block/stripped_mangrove_log",
+    "end": "minecraft:block/stripped_mangrove_log_top",
+    "planks": "minecraft:block/mangrove_planks",
+    "bark": "minecraft:block/mangrove_log"
+  }
+}

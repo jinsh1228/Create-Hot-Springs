@@ -111,9 +111,9 @@ public class ElectrodeBlock extends HorizontalDirectionalBlock {
             set(level, pos, strength);
             level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, .45f, .5f + strength * .08f);
             boolean paired = partner(level, pos, state) != null;
-            player.displayClientMessage(!paired ? Component.translatable("create_hot_springs.electric.no_partner", MAX_GAP).withStyle(ChatFormatting.GOLD)
-                : strength == 0 ? Component.translatable("create_hot_springs.electric.off")
-                : Component.translatable("create_hot_springs.electric.set", Component.translatable("create_hot_springs.electric.strength." + strength),
+            player.displayClientMessage(!paired ? Component.translatable("japanese_hot_springs.electric.no_partner", MAX_GAP).withStyle(ChatFormatting.GOLD)
+                : strength == 0 ? Component.translatable("japanese_hot_springs.electric.off")
+                : Component.translatable("japanese_hot_springs.electric.set", Component.translatable("japanese_hot_springs.electric.strength." + strength),
                     VOLTS[strength]).withStyle(strength == 4 ? ChatFormatting.RED : ChatFormatting.WHITE), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -121,7 +121,7 @@ public class ElectrodeBlock extends HorizontalDirectionalBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, java.util.List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("create_hot_springs.electric.tooltip").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("create_hot_springs.electric.warning").withStyle(ChatFormatting.GOLD));
+        lines.add(Component.translatable("japanese_hot_springs.electric.tooltip").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("japanese_hot_springs.electric.warning").withStyle(ChatFormatting.GOLD));
     }
 }

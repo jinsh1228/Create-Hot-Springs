@@ -1,6 +1,6 @@
 {
   "values": [
-    "create_hot_springs:tatami",
-    "create_hot_springs:ryukyu_tatami"
+    "japanese_hot_springs:tatami",
+    "japanese_hot_springs:ryukyu_tatami"
   ]
 }

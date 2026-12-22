@@ -2,11 +2,11 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#wicker",
-    "wicker": "create_hot_springs:block/wicker",
-    "copper_hoop": "create_hot_springs:block/copper_hoop",
-    "yunohana_block": "create_hot_springs:block/yunohana_block",
-    "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "aged_wood": "create_hot_springs:block/aged_wood"
+    "wicker": "japanese_hot_springs:block/wicker",
+    "copper_hoop": "japanese_hot_springs:block/copper_hoop",
+    "yunohana_block": "japanese_hot_springs:block/yunohana_block",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer",
+    "aged_wood": "japanese_hot_springs:block/aged_wood"
   },
   "elements": [
     {

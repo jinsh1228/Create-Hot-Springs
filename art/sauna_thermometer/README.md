@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:sauna_thermometer` |
+| ID | `japanese_hot_springs:sauna_thermometer` |
 | 素材の表現 | トウヒの板、ガラスの管、赤い水銀、黒い目盛り |
 | 形で伝えること | 壁掛けの棒温度計。水銀の高さが部屋の温度 |
 | 向き | 水平4方向（部屋に向く面）。`level` 0〜8が水銀の高さ（20 ℃以下〜100 ℃以上） |

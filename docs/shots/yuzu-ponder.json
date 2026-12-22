@@ -5,7 +5,7 @@
     {
       "name": "ponder-yuzu",
       "ponder": {
-        "id": "create_hot_springs:yuzu",
+        "id": "japanese_hot_springs:yuzu",
         "scene": 0,
         "time": 150
       },

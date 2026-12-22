@@ -29,7 +29,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 @Mod(CreateHotSprings.MOD_ID)
 public class CreateHotSprings {
-    public static final String MOD_ID = "create_hot_springs";
+    public static final String MOD_ID = "japanese_hot_springs";
 
     public static boolean hasCreate() {
         return net.neoforged.fml.ModList.get().isLoaded("create");

@@ -5,7 +5,7 @@
     {
       "name": "ponder-rock-outlet",
       "ponder": {
-        "id": "create_hot_springs:rock_bath_outlet",
+        "id": "japanese_hot_springs:rock_bath_outlet",
         "time": 300
       },
       "openWait": 40,
@@ -16,7 +16,7 @@
     {
       "name": "ponder-embedded-pipe",
       "ponder": {
-        "id": "create_hot_springs:pipe_frame",
+        "id": "japanese_hot_springs:pipe_frame",
         "time": 390
       },
       "openWait": 40,
@@ -27,7 +27,7 @@
     {
       "name": "ponder-pipe-falls",
       "ponder": {
-        "id": "create_hot_springs:pipe_frame",
+        "id": "japanese_hot_springs:pipe_frame",
         "time": 150,
         "scene": 1
       },
@@ -39,7 +39,7 @@
     {
       "name": "ponder-outlet-below",
       "ponder": {
-        "id": "create_hot_springs:bath_outlet",
+        "id": "japanese_hot_springs:bath_outlet",
         "time": 520
       },
       "openWait": 40,
@@ -50,7 +50,7 @@
     {
       "name": "ponder-embedded-solid",
       "ponder": {
-        "id": "create_hot_springs:pipe_frame",
+        "id": "japanese_hot_springs:pipe_frame",
         "time": 270
       },
       "openWait": 40,

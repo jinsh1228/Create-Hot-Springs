@@ -1,7 +1,0 @@
-{
-  "parent": "create_hot_springs:block/template_noren_upper_back",
-  "textures": {
-    "front": "create_hot_springs:block/long_men_noren_whole_upper",
-    "back": "create_hot_springs:block/long_men_noren_whole_upper"
-  }
-}

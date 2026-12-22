@@ -3,8 +3,8 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "#aged_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "straw_rope": "create_hot_springs:block/straw_rope"
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "straw_rope": "japanese_hot_springs:block/straw_rope"
   },
   "elements": [
     {

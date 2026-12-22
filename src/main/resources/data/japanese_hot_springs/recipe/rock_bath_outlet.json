@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RC",
+    "RR"
+  ],
+  "key": {
+    "R": {
+      "item": "japanese_hot_springs:bath_boulder"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:rock_bath_outlet",
+    "count": 1
+  }
+}

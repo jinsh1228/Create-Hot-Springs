@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#pale_wood",
-    "pale_wood": "create_hot_springs:block/pale_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood"
+    "pale_wood": "japanese_hot_springs:block/pale_wood",
+    "aged_wood": "japanese_hot_springs:block/aged_wood"
   },
   "elements": [
     {

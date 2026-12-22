@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-MOD = 'create_hot_springs'
+MOD = 'japanese_hot_springs'
 ASSETS = ROOT / 'src/main/resources/assets' / MOD
 DATA = ROOT / 'src/main/resources/data' / MOD
 COLORS = dict(zip('kiscbgwlt', ['332527','60636b','b3c3cb','efffff','814628','bb7038','e0a85f','ffdb92','574337']))

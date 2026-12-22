@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "B  ",
+    "BB ",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "japanese_hot_springs:mosaic_tile"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:mosaic_tile_stairs",
+    "count": 4
+  }
+}

@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#minecraft:is_overworld",
-  "features": "create_hot_springs:river_spring",
-  "step": "top_layer_modification"
-}

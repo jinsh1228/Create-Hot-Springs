@@ -4,7 +4,7 @@ from PIL import Image
 import random
 
 here = Path(__file__).parent
-out = here.parents[1]/'src/main/resources/assets/create_hot_springs/textures/block'
+out = here.parents[1]/'src/main/resources/assets/japanese_hot_springs/textures/block'
 rng = random.Random(692)
 for top in (True, False):
     img = Image.new('RGB', (16,16))

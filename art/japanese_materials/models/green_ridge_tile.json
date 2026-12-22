@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#green_kawara_side",
-    "green_kawara_side": "create_hot_springs:block/green_kawara_side",
-    "green_kawara_top": "create_hot_springs:block/green_kawara_top"
+    "green_kawara_side": "japanese_hot_springs:block/green_kawara_side",
+    "green_kawara_top": "japanese_hot_springs:block/green_kawara_top"
   },
   "elements": [
     {

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "japanese_hot_springs:mosaic_tile"
+  },
+  "result": {
+    "id": "japanese_hot_springs:mosaic_tile_stairs",
+    "count": 1
+  }
+}

@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "create_hot_springs:block/spring_vent_side",
-    "side": "create_hot_springs:block/spring_vent_side",
-    "front": "create_hot_springs:block/spring_vent_front",
-    "top": "create_hot_springs:block/spring_vent_top"
+    "particle": "japanese_hot_springs:block/spring_vent_side",
+    "side": "japanese_hot_springs:block/spring_vent_side",
+    "front": "japanese_hot_springs:block/spring_vent_front",
+    "top": "japanese_hot_springs:block/spring_vent_top"
   },
   "elements": [
     {

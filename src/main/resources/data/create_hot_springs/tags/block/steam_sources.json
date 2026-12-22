@@ -1,8 +1,0 @@
-{
-  "values": [
-    "create_hot_springs:steam_vent",
-    "create_hot_springs:geyser",
-    "minecraft:magma_block",
-    "#minecraft:campfires"
-  ]
-}

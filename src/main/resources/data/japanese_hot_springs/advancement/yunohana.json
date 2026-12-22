@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:yunohana"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.yunohana.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.yunohana.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "japanese_hot_springs:yunohana"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:flume"
+}

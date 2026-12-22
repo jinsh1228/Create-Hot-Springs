@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#tub_staves",
-    "tub_staves": "create_hot_springs:block/tub_staves",
-    "copper_hoop": "create_hot_springs:block/copper_hoop"
+    "tub_staves": "japanese_hot_springs:block/tub_staves",
+    "copper_hoop": "japanese_hot_springs:block/copper_hoop"
   },
   "elements": [
     {

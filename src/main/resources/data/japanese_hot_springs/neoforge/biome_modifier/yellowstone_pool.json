@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#japanese_hot_springs:yellowstone",
+  "features": "japanese_hot_springs:yellowstone_pool",
+  "step": "top_layer_modification"
+}

@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#hinoki_planks",
-    "hinoki_planks": "create_hot_springs:block/hinoki_planks",
-    "pale_wood": "create_hot_springs:block/pale_wood",
-    "aged_wood": "create_hot_springs:block/aged_wood"
+    "hinoki_planks": "japanese_hot_springs:block/hinoki_planks",
+    "pale_wood": "japanese_hot_springs:block/pale_wood",
+    "aged_wood": "japanese_hot_springs:block/aged_wood"
   },
   "elements": [
     {

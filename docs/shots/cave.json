@@ -62,7 +62,7 @@
     {
       "name": "ponder-cave-spring",
       "ponder": {
-        "id": "create_hot_springs:steam_vent",
+        "id": "japanese_hot_springs:steam_vent",
         "time": 665
       },
       "openWait": 25,
@@ -73,7 +73,7 @@
     {
       "name": "ponder-cave-spring-drip",
       "ponder": {
-        "id": "create_hot_springs:dripping_sinter",
+        "id": "japanese_hot_springs:dripping_sinter",
         "time": 300
       },
       "openWait": 25,

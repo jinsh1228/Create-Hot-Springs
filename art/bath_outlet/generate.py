@@ -8,9 +8,9 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[1] / 'src/main/resources'
-assets = root / 'assets/create_hot_springs'
-data = root / 'data/create_hot_springs'
-MOD = 'create_hot_springs'
+assets = root / 'assets/japanese_hot_springs'
+data = root / 'data/japanese_hot_springs'
+MOD = 'japanese_hot_springs'
 model = f'{MOD}:block/bath_outlet'
 
 

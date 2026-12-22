@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:bath_cover` |
+| ID | `japanese_hot_springs:bath_cover` |
 | 素材の表現 | 檜の板を並べたふた。上面に板の継ぎ目と取っ手の溝 |
 | 形で伝えること | 水面のすぐ上に置く、厚さ2ピクセルの板 |
 | 向き | なし |

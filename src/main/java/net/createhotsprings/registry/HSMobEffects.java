@@ -34,7 +34,7 @@ public final class HSMobEffects {
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.lightness"), 0.1,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
-    /** Water at 44 °C and more (data/create_hot_springs/damage_type/scald.json). */
+    /** Water at 44 °C and more (data/japanese_hot_springs/damage_type/scald.json). */
     public static final ResourceKey<DamageType> SCALD = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("scald"));
 
     public static final DeferredHolder<MobEffect, MobEffect> BODY_ODOR = EFFECTS.register("body_odor",
@@ -69,7 +69,7 @@ public final class HSMobEffects {
             .addAttributeModifier(Attributes.BLOCK_BREAK_SPEED, CreateHotSprings.id("effect.loosened"), 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(Attributes.ATTACK_SPEED, CreateHotSprings.id("effect.loosened"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
-    /** The current of an electric bath set too strong (data/create_hot_springs/damage_type/electric_shock.json). */
+    /** The current of an electric bath set too strong (data/japanese_hot_springs/damage_type/electric_shock.json). */
     public static final ResourceKey<DamageType> ELECTRIC_SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("electric_shock"));
 
     private HSMobEffects() { }

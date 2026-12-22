@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " T ",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "japanese_hot_springs:red_roof_tiles"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:red_ridge_tile",
+    "count": 4
+  }
+}

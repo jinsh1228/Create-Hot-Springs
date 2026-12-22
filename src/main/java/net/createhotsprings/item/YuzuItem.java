@@ -32,13 +32,13 @@ public final class YuzuItem extends Item {
             }
             var surface = hit.get();
             if (!surface.bath().floatYuzu(surface.point())) {
-                player.displayClientMessage(Component.translatable("create_hot_springs.yuzu.temperature"), true);
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.yuzu.temperature"), true);
                 return InteractionResultHolder.fail(fruit);
             }
             fruit.consume(1, player);
             var p = surface.point();
             server.playSound(null, p.x, p.y, p.z, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.BLOCKS, .25f, 1.45f);
-            player.displayClientMessage(Component.translatable("create_hot_springs.yuzu.count", surface.bath().yuzu().size()), true);
+            player.displayClientMessage(Component.translatable("japanese_hot_springs.yuzu.count", surface.bath().yuzu().size()), true);
         }
         // Wait for release instead of placing another fruit every four ticks.
         player.startUsingItem(hand);

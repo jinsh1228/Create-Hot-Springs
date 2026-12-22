@@ -5,7 +5,7 @@
     {
       "name": "ponder-minerals",
       "ponder": {
-        "id": "create_hot_springs:bath_outlet",
+        "id": "japanese_hot_springs:bath_outlet",
         "scene": 1,
         "time": 205
       },

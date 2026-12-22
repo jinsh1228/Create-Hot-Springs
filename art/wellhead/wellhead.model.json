@@ -2,11 +2,11 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "particle": "create_hot_springs:block/wellhead_casing",
-    "casing": "create_hot_springs:block/wellhead_casing",
-    "flange": "create_hot_springs:block/wellhead_flange",
-    "port": "create_hot_springs:block/wellhead_outlet",
-    "bolt": "create_hot_springs:block/wellhead_bolt"
+    "particle": "japanese_hot_springs:block/wellhead_casing",
+    "casing": "japanese_hot_springs:block/wellhead_casing",
+    "flange": "japanese_hot_springs:block/wellhead_flange",
+    "port": "japanese_hot_springs:block/wellhead_outlet",
+    "bolt": "japanese_hot_springs:block/wellhead_bolt"
   },
   "elements": [
     {

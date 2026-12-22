@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "japanese_hot_springs:shikkui"
+  },
+  "result": {
+    "id": "japanese_hot_springs:shikkui_stairs",
+    "count": 1
+  }
+}

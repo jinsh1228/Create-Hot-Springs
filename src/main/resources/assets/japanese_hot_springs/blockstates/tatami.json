@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/tatami",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/tatami",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/tatami"
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/tatami",
+      "y": 90
+    }
+  }
+}

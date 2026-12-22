@@ -1,10 +1,10 @@
 {
   "credit": "Japanese Hot Springs",
   "textures": {
-    "side": "create_hot_springs:block/boulder_side",
-    "top": "create_hot_springs:block/boulder_top",
+    "side": "japanese_hot_springs:block/boulder_side",
+    "top": "japanese_hot_springs:block/boulder_top",
     "dark": "minecraft:block/polished_deepslate",
-    "particle": "create_hot_springs:block/boulder_side"
+    "particle": "japanese_hot_springs:block/boulder_side"
   },
   "elements": [
     {

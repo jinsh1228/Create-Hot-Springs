@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "create_hot_springs:block/silica_rock"
+    "all": "japanese_hot_springs:block/silica_rock"
   }
 }

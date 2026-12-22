@@ -17,9 +17,9 @@ from make_ponder_structures import TAG_COMPOUND, Structure
 from make_test_structure import TAG_INT, TAG_LIST, TAG_STRING, compound, int_list, named, string
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "src/main/resources/data/create_hot_springs/structure/town"
+OUT = ROOT / "src/main/resources/data/japanese_hot_springs/structure/town"
 TAG_BYTE, TAG_LONG, TAG_FLOAT = 1, 4, 5
-MOD = "create_hot_springs:"
+MOD = "japanese_hot_springs:"
 AIR = "minecraft:air"
 SIDES = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 OPPOSITE = {"north": "south", "south": "north", "west": "east", "east": "west"}
@@ -50,7 +50,7 @@ HALL, STOREY = 6, 4
 SIDE_NAMES = {"men": "男湯", "women": "女湯"}
 
 PLACED = {}
-WALL_TAG = json.loads((ROOT / "src/main/resources/data/create_hot_springs/tags/block/bath_walls.json").read_text())["values"]
+WALL_TAG = json.loads((ROOT / "src/main/resources/data/japanese_hot_springs/tags/block/bath_walls.json").read_text())["values"]
 
 
 def holds_water(name):

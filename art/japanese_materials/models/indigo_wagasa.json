@@ -3,9 +3,9 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "#pale_wood",
-    "pale_wood": "create_hot_springs:block/pale_wood",
-    "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "indigo_wagasa": "create_hot_springs:block/indigo_wagasa"
+    "pale_wood": "japanese_hot_springs:block/pale_wood",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer",
+    "indigo_wagasa": "japanese_hot_springs:block/indigo_wagasa"
   },
   "elements": [
     {

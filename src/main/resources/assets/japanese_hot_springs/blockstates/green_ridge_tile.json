@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "japanese_hot_springs:block/green_ridge_tile"
+    },
+    "axis=x": {
+      "model": "japanese_hot_springs:block/green_ridge_tile",
+      "y": 90
+    }
+  }
+}

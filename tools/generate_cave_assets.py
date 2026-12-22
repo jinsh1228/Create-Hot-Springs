@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-assets = root / "src/main/resources/assets/create_hot_springs"
+assets = root / "src/main/resources/assets/japanese_hot_springs"
 data = root / "src/main/resources/data"
-ID = "create_hot_springs:"
+ID = "japanese_hot_springs:"
 
 
 def write(path, value):
@@ -36,7 +36,7 @@ model("steam_vent", {"parent": "minecraft:block/cube_bottom_top", "textures": {
     "side": f"{ID}block/steam_vent", "top": f"{ID}block/steam_vent_top", "bottom": "minecraft:block/smooth_basalt"}})
 for name in ("dripping_sinter", "steam_vent"):
     write(assets / f"models/item/{name}.json", {"parent": f"{ID}block/{name}"})
-    write(data / f"create_hot_springs/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1,
+    write(data / f"japanese_hot_springs/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1,
         "entries": [{"type": "minecraft:item", "name": ID + name}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
         "random_sequence": f"{ID}blocks/{name}"})
 
@@ -52,7 +52,7 @@ def yield_of(age, low, high):
 silk = {"type": "minecraft:item", "name": ID + "sulfur_crystal", "conditions": [{"condition": "minecraft:match_tool", "predicate": {"predicates": {
     "minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}],
     "functions": [{"function": "minecraft:copy_state", "block": ID + "sulfur_crystal", "properties": ["age"]}]}
-write(data / "create_hot_springs/loot_table/blocks/sulfur_crystal.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [
+write(data / "japanese_hot_springs/loot_table/blocks/sulfur_crystal.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [
     {"type": "minecraft:alternatives", "children": [silk, yield_of(3, 2, 4), yield_of(2, 1, 2)]}]}],
     "random_sequence": ID + "blocks/sulfur_crystal"})
 

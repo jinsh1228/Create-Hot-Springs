@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,open=false": {
+      "model": "japanese_hot_springs:block/shower",
+      "y": 0
+    },
+    "facing=east,open=false": {
+      "model": "japanese_hot_springs:block/shower",
+      "y": 90
+    },
+    "facing=south,open=false": {
+      "model": "japanese_hot_springs:block/shower",
+      "y": 180
+    },
+    "facing=west,open=false": {
+      "model": "japanese_hot_springs:block/shower",
+      "y": 270
+    },
+    "facing=north,open=true": {
+      "model": "japanese_hot_springs:block/shower_on",
+      "y": 0
+    },
+    "facing=east,open=true": {
+      "model": "japanese_hot_springs:block/shower_on",
+      "y": 90
+    },
+    "facing=south,open=true": {
+      "model": "japanese_hot_springs:block/shower_on",
+      "y": 180
+    },
+    "facing=west,open=true": {
+      "model": "japanese_hot_springs:block/shower_on",
+      "y": 270
+    }
+  }
+}

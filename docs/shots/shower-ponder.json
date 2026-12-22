@@ -5,7 +5,7 @@
     {
       "name": "ponder-shower-spout",
       "ponder": {
-        "id": "create_hot_springs:shower_spout",
+        "id": "japanese_hot_springs:shower_spout",
         "time": 420
       },
       "openWait": 40,

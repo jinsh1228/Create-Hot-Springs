@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "japanese_hot_springs:green_roof_tiles"
+  },
+  "result": {
+    "id": "japanese_hot_springs:green_onigawara",
+    "count": 1
+  }
+}

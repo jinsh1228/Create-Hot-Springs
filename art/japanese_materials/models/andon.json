@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#black_lacquer",
-    "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "andon_paper": "create_hot_springs:block/andon_paper",
-    "aged_wood": "create_hot_springs:block/aged_wood"
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer",
+    "andon_paper": "japanese_hot_springs:block/andon_paper",
+    "aged_wood": "japanese_hot_springs:block/aged_wood"
   },
   "elements": [
     {

@@ -5,13 +5,13 @@ import math
 import random
 from PIL import Image
 
-root = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/create_hot_springs'
+root = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/japanese_hot_springs'
 (root / 'textures/particle').mkdir(parents=True, exist_ok=True)
 (root / 'particles').mkdir(exist_ok=True)
 textures = []
 for i in range(4):
     name = f'steam_{i}'
-    textures.append('create_hot_springs:' + name)
+    textures.append('japanese_hot_springs:' + name)
     rng = random.Random(914 + i)
     lobes = [(rng.uniform(-3, 3), rng.uniform(-3, 3), rng.uniform(2, 4)) for _ in range(7)]
     img = Image.new('RGBA', (16, 16))
@@ -88,4 +88,4 @@ for x in range(16):
         if r < 1:
             drop.putpixel((x, y), (255, 255, 255, 250) if x + y < 13 else (193, 232, 255, 185))
 drop.save(root / 'textures/particle/spray.png')
-(root / 'particles/spray.json').write_text(json.dumps({'textures': ['create_hot_springs:spray']}) + '\n')
+(root / 'particles/spray.json').write_text(json.dumps({'textures': ['japanese_hot_springs:spray']}) + '\n')

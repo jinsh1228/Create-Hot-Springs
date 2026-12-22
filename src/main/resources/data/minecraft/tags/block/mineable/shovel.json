@@ -1,7 +1,7 @@
 {
   "values": [
-    "create_hot_springs:altered_clay",
-    "create_hot_springs:fumarole_ash",
-    "create_hot_springs:hot_spring_gravel"
+    "japanese_hot_springs:altered_clay",
+    "japanese_hot_springs:fumarole_ash",
+    "japanese_hot_springs:hot_spring_gravel"
   ]
 }

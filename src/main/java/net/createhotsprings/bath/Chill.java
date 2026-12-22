@@ -53,7 +53,7 @@ public final class Chill {
             return false;
         }
         player.addEffect(new MobEffectInstance(HSMobEffects.CHILL, CHILL_TICKS, 0));
-        player.displayClientMessage(Component.translatable("create_hot_springs.chill.caught"), true);
+        player.displayClientMessage(Component.translatable("japanese_hot_springs.chill.caught"), true);
         return true;
     }
 
@@ -69,7 +69,7 @@ public final class Chill {
         }
         player.addEffect(new MobEffectInstance(HSMobEffects.CHILL, Math.min(MAX_CHILL_TICKS, cold.getDuration() + BATH_EXTRA_TICKS), 0));
         player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 0));
-        player.displayClientMessage(Component.translatable("create_hot_springs.chill.worse"), true);
+        player.displayClientMessage(Component.translatable("japanese_hot_springs.chill.worse"), true);
     }
 
     /** Wipes {@code player} with the towel: the wet effect ends and no cold follows. */

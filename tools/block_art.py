@@ -11,7 +11,7 @@ from PIL import Image
 
 from roughness import roughen
 
-NS = 'create_hot_springs'
+NS = 'japanese_hot_springs'
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / 'src/main/resources'
 ASSETS = ROOT / 'assets' / NS

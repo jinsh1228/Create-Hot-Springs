@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "japanese_hot_springs:half_sloped_flume"
+    },
+    {
+      "item": "japanese_hot_springs:half_sloped_flume"
+    }
+  ],
+  "result": {
+    "id": "japanese_hot_springs:flume",
+    "count": 1
+  }
+}

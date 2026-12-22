@@ -22,7 +22,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @PrefixGameTestTemplate(false)
 public class CreatePumpGameTests {
-    @GameTest(templateNamespace = "create_hot_springs", template = "empty", batch = "bath_create_pump", timeoutTicks = 400)
+    @GameTest(templateNamespace = "japanese_hot_springs", template = "empty", batch = "bath_create_pump", timeoutTicks = 400)
     public static void aCreatePumpFillsTheBathThroughTheSpout(GameTestHelper h) {
         buildBath(h);
         var spring = chloride(h, 68);
@@ -48,7 +48,7 @@ public class CreatePumpGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "create_hot_springs", template = "empty", batch = "create_heat")
+    @GameTest(templateNamespace = "japanese_hot_springs", template = "empty", batch = "create_heat")
     public static void blazeBurnerReheatsBath(GameTestHelper h) {
         buildBath(h);
         h.runAfterDelay(3, () -> {
@@ -65,7 +65,7 @@ public class CreatePumpGameTests {
     }
 
     /** A tank over a kindled burner is a boiler: with water in it, the boiler under the bath heats like the burner; dry, it gives nothing. */
-    @GameTest(templateNamespace = "create_hot_springs", template = "empty", batch = "create_heat")
+    @GameTest(templateNamespace = "japanese_hot_springs", template = "empty", batch = "create_heat")
     public static void aCreateBoilerHeatsTheBathOnlyWithWater(GameTestHelper h) {
         buildBath(h);
         h.runAfterDelay(3, () -> {
@@ -87,7 +87,7 @@ public class CreatePumpGameTests {
         });
     }
 
-    @GameTest(templateNamespace = "create_hot_springs", template = "empty", batch = "create_reuse")
+    @GameTest(templateNamespace = "japanese_hot_springs", template = "empty", batch = "create_reuse")
     public static void filteredWaterCanBeReheatedAndReturned(GameTestHelper h) {
         buildBath(h);
         var filter = new BlockPos(8, 2, 2);

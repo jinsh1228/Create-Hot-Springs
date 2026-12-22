@@ -5,7 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
-/** Advancements that code awards; the rest of the tree is given by the vanilla triggers in {@code data/create_hot_springs/advancement}. */
+/** Advancements that code awards; the rest of the tree is given by the vanilla triggers in {@code data/japanese_hot_springs/advancement}. */
 public final class HSAdvancements {
     public static final String SOAK = "soak";
     public static final String DRINK = "drink";

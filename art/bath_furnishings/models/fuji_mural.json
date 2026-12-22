@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#fuji_mural",
-    "fuji_mural": "create_hot_springs:block/fuji_mural",
-    "black_lacquer": "create_hot_springs:block/black_lacquer"
+    "fuji_mural": "japanese_hot_springs:block/fuji_mural",
+    "black_lacquer": "japanese_hot_springs:block/black_lacquer"
   },
   "elements": [
     {

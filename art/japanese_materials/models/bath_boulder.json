@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#boulder_side",
-    "boulder_side": "create_hot_springs:block/boulder_side",
-    "boulder_top": "create_hot_springs:block/boulder_top"
+    "boulder_side": "japanese_hot_springs:block/boulder_side",
+    "boulder_top": "japanese_hot_springs:block/boulder_top"
   },
   "elements": [
     {

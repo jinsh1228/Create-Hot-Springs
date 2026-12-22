@@ -18,9 +18,9 @@
     "fill -2 -63 -2 8 -62 8 minecraft:dirt",
     "setblock 2 -63 2 minecraft:bedrock",
     "fill 2 -62 2 2 -61 2 minecraft:lightning_rod[facing=up]",
-    "setblock 2 -60 2 create_hot_springs:wellhead",
-    "setblock 2 -59 2 create_hot_springs:well_handle[facing=south]",
-    "fill 3 -60 2 5 -60 2 create_hot_springs:flume[facing=east]",
+    "setblock 2 -60 2 japanese_hot_springs:wellhead",
+    "setblock 2 -59 2 japanese_hot_springs:well_handle[facing=south]",
+    "fill 3 -60 2 5 -60 2 japanese_hot_springs:flume[facing=east]",
     "setblock 6 -60 2 minecraft:stone",
     "execute store result block 2 -59 2 stroke long 1 run time query gametime"
   ],

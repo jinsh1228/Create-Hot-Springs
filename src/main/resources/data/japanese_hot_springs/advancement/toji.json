@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:wooden_tub"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.toji.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.toji.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:afterglow"
+}

@@ -5,7 +5,7 @@
     {
       "name": "ponder-bathing",
       "ponder": {
-        "id": "create_hot_springs:bath_spout"
+        "id": "japanese_hot_springs:bath_spout"
       },
       "wait": 170,
       "output": "docs/images/ponder-bathing.png",
@@ -18,7 +18,7 @@
     {
       "name": "ponder-animal-bath",
       "ponder": {
-        "id": "create_hot_springs:onsen_egg"
+        "id": "japanese_hot_springs:onsen_egg"
       },
       "wait": 376,
       "openWait": 40,

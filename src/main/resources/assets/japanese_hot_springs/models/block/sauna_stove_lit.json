@@ -1,0 +1,145 @@
+{
+  "textures": {
+    "particle": "japanese_hot_springs:block/sauna_stove_side",
+    "side": "japanese_hot_springs:block/sauna_stove_side",
+    "door": "japanese_hot_springs:block/sauna_stove_door",
+    "door_lit": "japanese_hot_springs:block/sauna_stove_door_lit",
+    "stones": "japanese_hot_springs:block/sauna_stones",
+    "stones_hot": "japanese_hot_springs:block/sauna_stones_hot"
+  },
+  "elements": [
+    {
+      "name": "body",
+      "from": [
+        2,
+        0,
+        3
+      ],
+      "to": [
+        14,
+        9,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#door_lit"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "stone_basin",
+      "from": [
+        2,
+        9,
+        3
+      ],
+      "to": [
+        14,
+        10,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "stones",
+      "from": [
+        3,
+        10,
+        4
+      ],
+      "to": [
+        13,
+        13,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stones_hot"
+        },
+        "south": {
+          "texture": "#stones_hot"
+        },
+        "east": {
+          "texture": "#stones_hot"
+        },
+        "west": {
+          "texture": "#stones_hot"
+        },
+        "up": {
+          "texture": "#stones_hot"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "pipe",
+      "from": [
+        10,
+        13,
+        9
+      ],
+      "to": [
+        12,
+        16,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

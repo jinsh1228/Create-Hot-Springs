@@ -3,10 +3,10 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / 'src/main/resources'
-assets = root / 'assets/create_hot_springs'
-data = root / 'data/create_hot_springs'
-model = 'create_hot_springs:block/vibra'
-item = 'create_hot_springs:vibra'
+assets = root / 'assets/japanese_hot_springs'
+data = root / 'data/japanese_hot_springs'
+model = 'japanese_hot_springs:block/vibra'
+item = 'japanese_hot_springs:vibra'
 
 
 def write(file, value):

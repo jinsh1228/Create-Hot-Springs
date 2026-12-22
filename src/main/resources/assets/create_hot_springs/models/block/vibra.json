@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "create_hot_springs:block/vibra_side",
-    "top": "create_hot_springs:block/vibra",
-    "bottom": "create_hot_springs:block/vibra_side"
-  }
-}

@@ -1,7 +1,7 @@
 {
   "values": [
-    "create_hot_springs:sugi_sapling",
-    "create_hot_springs:hinoki_sapling",
-    "create_hot_springs:yuzu_sapling"
+    "japanese_hot_springs:sugi_sapling",
+    "japanese_hot_springs:hinoki_sapling",
+    "japanese_hot_springs:yuzu_sapling"
   ]
 }

@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#bath_clock",
-    "bath_clock": "create_hot_springs:block/bath_clock",
-    "aged_wood": "create_hot_springs:block/aged_wood",
-    "brass": "create_hot_springs:block/brass"
+    "bath_clock": "japanese_hot_springs:block/bath_clock",
+    "aged_wood": "japanese_hot_springs:block/aged_wood",
+    "brass": "japanese_hot_springs:block/brass"
   },
   "elements": [
     {

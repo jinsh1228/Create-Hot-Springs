@@ -49,14 +49,14 @@
     "setblock 2 -63 2 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]",
     "setblock 2 -62 2 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]",
     "setblock 2 -61 2 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]",
-    "setblock 2 -60 2 create_hot_springs:wellhead",
+    "setblock 2 -60 2 japanese_hot_springs:wellhead",
     "setblock 3 -60 2 create:mechanical_pump[facing=east]",
     "setblock 3 -60 1 create:cogwheel[axis=x]",
     "setblock 4 -60 1 create:creative_motor[facing=west]",
     "setblock 4 -60 2 create:fluid_tank",
     "setblock 4 -59 2 create:fluid_tank",
     "item replace entity @p armor.head with create:goggles",
-    "give @p create_hot_springs:geothermal_meter"
+    "give @p japanese_hot_springs:geothermal_meter"
   ],
   "setupWait": 100,
   "analyzed": [
@@ -192,7 +192,7 @@
     {
       "name": "ponder-wellhead",
       "ponder": {
-        "id": "create_hot_springs:wellhead",
+        "id": "japanese_hot_springs:wellhead",
         "time": 420
       },
       "openWait": 40,

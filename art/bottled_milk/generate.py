@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 
 here = Path(__file__).resolve().parent
-assets = here.parents[1] / 'src/main/resources/assets/create_hot_springs/textures'
+assets = here.parents[1] / 'src/main/resources/assets/japanese_hot_springs/textures'
 palette = dict(k='493333', r='bf3730', c='f96847', p='ffc187', g='537986', b='92c2c6',
                h='d5f3f1', w='fffef4', m='fff3ce', s='dfd7b8', o='d27a18', y='ffbf28',
                a='ffe360', f='fff6aa', t='954325')

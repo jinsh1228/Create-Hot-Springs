@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:rest_chair`（座席 `create_hot_springs:seat` は見えないエンティティ） |
+| ID | `japanese_hot_springs:rest_chair`（座席 `japanese_hot_springs:seat` は見えないエンティティ） |
 | 素材の表現 | 淡い檜のすのこ、飴色の枠と脚、木綿の枕 |
 | 形で伝えること | 足置きのある休憩用の椅子（アディロンダックチェア風） |
 | 向き | 水平4方向（座る人の視線の向き。背もたれは後ろ） |

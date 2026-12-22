@@ -6,9 +6,9 @@ from PIL import Image
 
 here = Path(__file__).resolve().parent
 root = here.parents[1] / 'src/main/resources'
-assets = root / 'assets/create_hot_springs'
-data = root / 'data/create_hot_springs'
-model = 'create_hot_springs:block/ventilation_fan'
+assets = root / 'assets/japanese_hot_springs'
+data = root / 'data/japanese_hot_springs'
+model = 'japanese_hot_springs:block/ventilation_fan'
 
 
 def write(path, value):
@@ -54,6 +54,6 @@ write(assets / 'models/item/ventilation_fan.json', dict(parent=model, display=di
 for path, keys, rows in [('recipe', ['iron_ingot', 'copper_ingot', 'redstone'], [' I ', 'ICI', ' R '])]:
     write(data / path / 'ventilation_fan.json', dict(type='minecraft:crafting_shaped', pattern=rows,
           key={k: dict(item='minecraft:' + v) for k, v in zip('ICR', keys)},
-          result=dict(id='create_hot_springs:ventilation_fan', count=1)))
+          result=dict(id='japanese_hot_springs:ventilation_fan', count=1)))
 loot = data / 'loot_table/blocks'
 write(loot / 'ventilation_fan.json', json.loads((loot / 'bath_drain.json').read_text().replace('bath_drain', 'ventilation_fan')))

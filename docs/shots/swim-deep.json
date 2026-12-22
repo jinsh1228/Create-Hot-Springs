@@ -18,8 +18,8 @@
     "fill 9 -63 0 15 -61 4 minecraft:polished_granite",
     "fill 10 -63 1 14 -63 3 minecraft:smooth_stone",
     "fill 10 -62 1 14 -61 3 minecraft:air",
-    "setblock 12 -63 2 create_hot_springs:bath_drain",
-    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "setblock 12 -63 2 japanese_hot_springs:bath_drain",
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
     "setblock 9 -62 2 minecraft:smooth_stone"
   ],
   "setupWait": 100,

@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ID | `create_hot_springs:hot_spring_sample` |
+| ID | `japanese_hot_springs:hot_spring_sample` |
 | 見た目 | コルク栓のガラス瓶に、薄く青い温泉水 |
 | モデル | `minecraft:item/generated`（`textures/item/hot_spring_sample.png` 1枚） |
 

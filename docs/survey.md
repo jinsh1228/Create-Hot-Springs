@@ -30,8 +30,8 @@ Createやゴーグルは不要です。温度計をメインハンドに持ち�
 ・銅・    ・鉄・
 ```
 
-- 温度計（`create_hot_springs:thermometer`）1個に板ガラス2枚、レッドストーンダスト1個、銅インゴット1個。
-- 泉質調査器（`create_hot_springs:spring_analyzer`）1個に板ガラス1枚、レッドストーンダスト1個、銅インゴット2個、鉄インゴット1個。
+- 温度計（`japanese_hot_springs:thermometer`）1個に板ガラス2枚、レッドストーンダスト1個、銅インゴット1個。
+- 泉質調査器（`japanese_hot_springs:spring_analyzer`）1個に板ガラス1枚、レッドストーンダスト1個、銅インゴット2個、鉄インゴット1個。
 
 どちらも測定間隔は1秒（20 tick）です。湯も道具も消費せず、電源や回転は不要です。Create導入時はどちらの道具からもPonderを開けます。
 

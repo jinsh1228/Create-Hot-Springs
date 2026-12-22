@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#moss_zabuton",
-    "moss_zabuton": "create_hot_springs:block/moss_zabuton",
-    "washi": "create_hot_springs:block/washi"
+    "moss_zabuton": "japanese_hot_springs:block/moss_zabuton",
+    "washi": "japanese_hot_springs:block/washi"
   },
   "elements": [
     {

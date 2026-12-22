@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 import json
 
 here = Path(__file__).resolve().parent
-assets = here.parents[1] / 'src/main/resources/assets/create_hot_springs'
+assets = here.parents[1] / 'src/main/resources/assets/japanese_hot_springs'
 
 def save(im, folder, name):
     im.save(here / (name+'.png'))
@@ -47,8 +47,8 @@ for opened in (False,True):
     box([3,9,3],[13,11,13],'metal',True)
     box([6,1,11],[10,5,15])
     box([7,0,10],[9,6,11],'copper') if opened else box([5,2,10],[11,4,11],'copper')
-    model('models/block/'+name,{'parent':'minecraft:block/block','textures':{'particle':'#metal','metal':'create_hot_springs:block/shower','face':'create_hot_springs:block/shower_face','copper':'minecraft:block/copper_block'},'elements':parts})
+    model('models/block/'+name,{'parent':'minecraft:block/block','textures':{'particle':'#metal','metal':'japanese_hot_springs:block/shower','face':'japanese_hot_springs:block/shower_face','copper':'minecraft:block/copper_block'},'elements':parts})
     for i,side in enumerate(['north','east','south','west']):
-        variants[f'facing={side},open={str(opened).lower()}']={'model':'create_hot_springs:block/'+name,'y':90*i}
+        variants[f'facing={side},open={str(opened).lower()}']={'model':'japanese_hot_springs:block/'+name,'y':90*i}
 model('blockstates/shower',{'variants':variants})
-model('models/item/shower',{'parent':'create_hot_springs:block/shower'})
+model('models/item/shower',{'parent':'japanese_hot_springs:block/shower'})

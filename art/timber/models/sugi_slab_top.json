@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/slab_top",
   "textures": {
-    "bottom": "create_hot_springs:block/sugi_planks",
-    "side": "create_hot_springs:block/sugi_planks",
-    "top": "create_hot_springs:block/sugi_planks"
+    "bottom": "japanese_hot_springs:block/sugi_planks",
+    "side": "japanese_hot_springs:block/sugi_planks",
+    "top": "japanese_hot_springs:block/sugi_planks"
   }
 }
