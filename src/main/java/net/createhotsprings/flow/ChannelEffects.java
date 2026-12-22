@@ -70,8 +70,11 @@ public final class ChannelEffects {
             var along = toward.getClockWise();
             var wall = edge.wall();
             float drop = ChannelEntity.spillDrop(level, edge.lookFrom(), toward, rim);
-            double reach = ChannelEntity.spillReach((float) Math.sqrt(Math.min(1, spill / 50f)), drop);
-            for (int i = 0; i < (2 + Math.min(4, spill / 8)) * (drop < .6f ? .3f : 1); i++) {
+            float volume = (float) Math.sqrt(Math.min(1, spill / 50f));
+            // Over a deep drop it clings to the wall: the splash lies at the foot of it, and little is thrown off the lip.
+            float cling = Math.min(1, Math.max(0, (drop - .5f) / .5f));
+            double reach = cling * (.18 + .35 * volume) + (1 - cling) * ChannelEntity.spillReach(volume, drop);
+            for (int i = 0; i < (2 + Math.min(4, spill / 8)) * (drop < .6f ? .3f : drop >= 1 ? .4f : 1); i++) {
                 double offset = (rng.nextDouble() - .5) * .7;
                 double speed = .02 + rng.nextDouble() * .04;
                 level.addParticle(SPRAY.get(), wall.getX() + .5 + along.getStepX() * offset + toward.getStepX() * .5, rim,

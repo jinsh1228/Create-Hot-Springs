@@ -410,6 +410,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float volume = Mth.sqrt(Math.min(1, rate / 50f));
         float reach = spillReach(volume, drop);
         float film = 1 - Mth.clamp(drop / 1.5f, 0, 1);
+        // A deep fall does not leave the wall: the water clings to its outer face and runs down it, bulging a little, and spreads out only where it lands.
+        float cling = Mth.clamp((drop - .5f) / .5f, 0, 1);
+        float landing = .15f + .35f * volume;
         var sprite = film > .5f ? still : flow;
         int columns = 8;
         int steps = Math.max(film > 0 ? 18 : 0, Math.min(40, 10 + Mth.ceil(drop * 3)));
@@ -424,14 +427,16 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             // Over the top of the wall (rows 0 to 2), then out and down.
             float s = r < 3 ? 0 : (float) (r - 2) / steps;
             // Lifted above the wall and the floor by more than the ripples are high, so that they never poke through it.
-            float base = y + .03f - (r < 3 ? 0 : drop * s * s);
+            float base = y + .03f - (r < 3 ? 0 : drop * Mth.lerp(cling, s * s, s));
             for (int c = 0; c <= columns; c++) {
                 float x = -.5f + (float) c / columns;
                 float world = anchor + x;
                 float raw = Mth.clamp((runoff(world, time) - .02f) / .2f, 0, 1);
                 // A film on the floor never breaks up: it only reaches farther where more runs and less where less does.
                 float strength = Mth.lerp(film, raw, .7f + .3f * raw);
-                float z = r < 3 ? .5f - r * .5f : -.5f - reach * s * Mth.lerp(film, 1, .85f + .15f * raw);
+                float away = reach * s * Mth.lerp(film, 1, .85f + .15f * raw);
+                float along = .03f + .05f * Mth.sin(Mth.PI * s) + landing * Mth.clamp((s - .88f) / .12f, 0, 1);
+                float z = r < 3 ? .5f - r * .5f : -.5f - Mth.lerp(cling, away, along);
                 dist[r][c] = .5f - z;
                 float ripple = (.004f + .012f * film) * Mth.sin(world * 7 + dist[r][c] * 5 - time * 3.2f) * (r < 3 ? .5f : Math.min(1, s * 4));
                 px[r][c] = x;
@@ -463,7 +468,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
         // Where a fall lands.
         if (film < .5f) {
-            reach = spillReach(volume, drop);
+            reach = Mth.lerp(cling, spillReach(volume, drop), .03f + landing);
             for (int k = -1; k <= 1; k++) {
                 if (runoff(anchor + k * .33f, time) < .3f) {
                     continue;
