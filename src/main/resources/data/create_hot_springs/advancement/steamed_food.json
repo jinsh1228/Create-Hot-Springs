@@ -1,0 +1,40 @@
+{
+  "display": {
+    "icon": {
+      "id": "create_hot_springs:food_steamer"
+    },
+    "title": {
+      "translate": "advancements.create_hot_springs.steamed_food.title"
+    },
+    "description": {
+      "translate": "advancements.create_hot_springs.steamed_food.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "create_hot_springs:onsen_manju",
+              "create_hot_springs:steamed_egg",
+              "create_hot_springs:steamed_vegetables",
+              "create_hot_springs:steamed_pudding"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "create_hot_springs:onsen_egg"
+}

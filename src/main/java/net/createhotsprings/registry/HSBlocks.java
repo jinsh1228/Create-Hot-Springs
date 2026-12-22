@@ -229,6 +229,11 @@ public final class HSBlocks {
         () -> new net.createhotsprings.worldgen.SteamVentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
             .strength(3, 6).sound(SoundType.BASALT).requiresCorrectToolForDrops()));
 
+    /** The steaming basket that cooks over a hot spring. */
+    public static final DeferredBlock<net.createhotsprings.food.FoodSteamerBlock> FOOD_STEAMER = BLOCKS.register("food_steamer",
+        () -> new net.createhotsprings.food.FoodSteamerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND)
+            .strength(.8f).sound(SoundType.BAMBOO_WOOD).noOcclusion()));
+
     private HSBlocks() { }
 
     public static void register(IEventBus bus) {

@@ -16,7 +16,7 @@ from make_test_structure import TAG_INT, TAG_LIST, TAG_STRING, compound, int_lis
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/main/resources/data/create_hot_springs/structure/town"
-TAG_BYTE, TAG_LONG = 1, 4
+TAG_BYTE, TAG_LONG, TAG_FLOAT = 1, 4, 5
 MOD = "create_hot_springs:"
 AIR = "minecraft:air"
 SIDES = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
@@ -66,10 +66,27 @@ def text_tag(text, color="black", glowing=False):
     return compound([named(TAG_COMPOUND, "front_text", face), named(TAG_COMPOUND, "back_text", face), named(TAG_BYTE, "is_waxed", b"\1")])
 
 
+# What a shopkeeper of a town offers from the start: the trades of the first three levels in BantoTrades, as cost, goods, uses and experience.
+SHOP_OFFERS = ((("minecraft:emerald", 1), (MOD + "bottled_milk", 1), 16, 2), (("minecraft:emerald", 1), (MOD + "onsen_manju", 3), 16, 2),
+               (("minecraft:emerald", 1), (MOD + "steamed_egg", 3), 12, 5), (("minecraft:wheat", 20), ("minecraft:emerald", 1), 16, 10),
+               (("minecraft:emerald", 1), (MOD + "steamed_vegetables", 3), 12, 10), (("minecraft:emerald", 1), (MOD + "steamed_pudding", 1), 12, 10))
+
+
 def villager(x, y, z, job):
+    def stack(item, count):
+        return compound([named(TAG_STRING, "id", string(item)), named(TAG_INT, "count", struct.pack(">i", count))])
+
+    keeper = job == MOD + "shopkeeper"
     data = compound([named(TAG_STRING, "type", string("minecraft:plains")), named(TAG_STRING, "profession", string(full(job))),
-                     named(TAG_INT, "level", struct.pack(">i", 1))])
-    nbt = compound([named(TAG_STRING, "id", string("minecraft:villager")), named(TAG_COMPOUND, "VillagerData", data)])
+                     named(TAG_INT, "level", struct.pack(">i", 3 if keeper else 1))])
+    entries = [named(TAG_STRING, "id", string("minecraft:villager")), named(TAG_COMPOUND, "VillagerData", data)]
+    if keeper:
+        offers = [compound([named(TAG_COMPOUND, "buy", stack(*cost)), named(TAG_COMPOUND, "sell", stack(*goods)),
+                            named(TAG_INT, "maxUses", struct.pack(">i", uses)), named(TAG_INT, "xp", struct.pack(">i", xp)),
+                            named(TAG_FLOAT, "priceMultiplier", struct.pack(">f", .05))]) for cost, goods, uses, xp in SHOP_OFFERS]
+        recipes = named(TAG_LIST, "Recipes", bytes([TAG_COMPOUND]) + struct.pack(">i", len(offers)) + b"".join(offers))
+        entries += [named(TAG_COMPOUND, "Offers", compound([recipes])), named(TAG_INT, "Xp", struct.pack(">i", 70))]
+    nbt = compound(entries)
     return compound([named(TAG_LIST, "pos", bytes([6]) + struct.pack(">iddd", 3, x + 0.5, y, z + 0.5)),
                      named(TAG_LIST, "blockPos", int_list([x, y, z])), named(TAG_COMPOUND, "nbt", nbt)])
 
@@ -81,6 +98,7 @@ class Build:
         self.name, self.w, self.h, self.d = name, w, h, d
         self.cells, self.tags, self.people = {}, {}, []
         self.pools, self.targets = [], []
+        self.rooms = 0
         self.door, self.ports = None, []
         self.rng = random.Random(seed)
         self.paper = None
@@ -99,6 +117,13 @@ class Build:
             for y in range(min(y0, y1), max(y0, y1) + 1):
                 for z in range(min(z0, z1), max(z0, z1) + 1):
                     self.put(x, y, z, block, **state)
+
+    def floor(self, x0, y, z0, x1, z1):
+        """Boards over a storey, except where a stair hall has already been opened."""
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if (x, y, z) not in self.cells or y < 2 or self.cells[x, y, z][0].endswith("_log"):
+                    self.put(x, y, z, FLOOR)
 
     def mix(self, x0, y0, z0, x1, y1, z1, blocks):
         for x in range(x0, x1 + 1):
@@ -345,10 +370,26 @@ class Build:
                 self.put(x, y, z, MOD + "shoji_window", facing=side)
         elif kind == "koshi":
             self.put(x, y, z, *([panel] if v == 1 else [MOD + "lattice_window"]), **({} if v == 1 else {"facing": side}))
+        elif kind == "glazed":
+            # Clear panes over a low panel, under a latticed transom where the storey is high.
+            if v == 1:
+                self.put(x, y, z, panel)
+            elif v > 3:
+                self.put(x, y, z, MOD + "lattice_window", facing=side)
+            else:
+                self.put(x, y, z, "glass_pane")
+        elif kind == "veranda":
+            # Glazed doors that slide to the posts, under a clear transom.
+            if v < 3:
+                if v == 1:
+                    self.leaf(x, y, z, side, "right" if 2 * u <= width - 1 else "left", "sliding_door")
+            else:
+                self.put(x, y, z, "glass_pane")
         elif kind == "glass":
             self.put(x, y, z, panel if v == 1 else "glass_pane")
         elif kind == "high":
-            self.put(x, y, z, "white_stained_glass_pane" if v == height else panel if v == 1 else plaster)
+            # Above eye level, so that nobody looks in: two rows of panes in a high hall, one in a low one.
+            self.put(x, y, z, "glass_pane" if v > (height - 2 if height > 3 else height - 1) else panel if v == 1 else plaster)
         elif kind == "noren":
             if v == height:
                 self.put(x, y, z, MOD + "noren", facing=side)
@@ -510,6 +551,27 @@ class Build:
                 if i < rise - 1:
                     self.put(px, y + rise, pz, AIR)
 
+    def stairwell(self, x0, z0, y, rise):
+        """A stair hall of five by five cells, open to the corridor on its north side: a flight two wide along the west wall up to a landing at the
+        back, and another along the east wall up to the corridor of the next storey. Storeys on top of each other share the hall."""
+        first = rise // 2 if rise % 2 == 0 else rise // 2 + 1
+        start = z0 + 3 - first
+        landing = y + first
+        # The opening in the floor above, short of the row along the corridor.
+        for x in range(x0, x0 + 5):
+            for z in range(z0 + 1, z0 + 5):
+                self.put(x, y + rise, z, AIR)
+        for w in (0, 1):
+            for i in range(first):
+                self.put(x0 + w, y + 1 + i, start + i, "spruce_stairs", facing="south", half="bottom")
+            for i in range(rise - first):
+                self.put(x0 + 3 + w, landing + 1 + i, z0 + 2 - i, "spruce_stairs", facing="north", half="bottom")
+        self.box(x0, landing, z0 + 3, x0 + 4, landing, z0 + 4, FLOOR)
+        # The spine between the flights, and the space below the landing.
+        self.box(x0 + 2, y + 1, z0 + 1, x0 + 2, y + rise, z0 + 1, POST, axis="y")
+        self.box(x0 + 2, y + 1, z0 + 2, x0 + 2, y + rise, z0 + 2, MOD + "sugi_planks")
+        self.lamp(x0 + 2, landing - 1, z0 + 3)
+
     def garden(self, x0, z0, x1, z1, density=0.3):
         """Moss and raked gravel with clipped azaleas and stones."""
         for x in range(x0, x1 + 1):
@@ -656,14 +718,15 @@ class Build:
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / (self.name + ".nbt")).write_bytes(out.encode(people, self.tags))
         PLACED[self.name] = self
-        print(f"{self.name:18} {self.w:3} x {self.h:3} x {self.d:3}  door {self.door}  inlets {self.ports}  baths {[c for _, c in self.pools]}")
+        print(f"{self.name:18} {self.w:3} x {self.h:3} x {self.d:3}  door {self.door}  inlets {self.ports}  baths {[c for _, c in self.pools]}"
+              f"{f'  rooms {self.rooms}' if self.rooms else ''}")
 
 
 # --- inns ---------------------------------------------------------------------------------------------------------------------------------
 
 def bedroom(b, x0, z0, x1, z1, y, corridor="south", door="east", seed=0):
     """A guest room: tatami, two futons side by side with their heads to the corridor, a low table with cushions, a paper lamp on the floor and
-    a chest with a plant. The cells on the door's side stay free from the corridor to the window."""
+    a chest with a plant. The cells on the door's side stay free from the corridor to the window. A wide room gets a sitting corner at the window."""
     b.tatami(x0, y, z0, x1, y, z1, borderless=seed % 3 == 2)
     w = x1 - x0 + 1
 
@@ -682,34 +745,90 @@ def bedroom(b, x0, z0, x1, z1, y, corridor="south", door="east", seed=0):
     b.table(x, y + 1, z, seed)
     x, z = at(1, 5)
     b.put(x, y + 1, z, MOD + "andon")
+    if w > 8:
+        for u in (3, 4):
+            x, z = at(u, 5)
+            b.put(x, y + 1, z, MOD + "rest_chair", facing=corridor)
+        x, z = at(5, 1)
+        b.put(x, y + 1, z, "decorated_pot", facing=OPPOSITE[corridor])
+        x, z = at(6, 1)
+        b.put(x, y + 1, z, MOD + "andon")
+    b.rooms += 1
 
 
-def guest_floor(b, x0, z0, slots, y, plaster, front, back, seed):
-    """One floor of an inn: rooms on both sides of a corridor. front and back name what each six-block slot holds, from the west:
-    room, stairs, hall (no wall to the corridor) or none (left to the caller)."""
-    x1, z1 = x0 + 6 * slots, z0 + 15
-    for row, kinds, wall, near, far in ((0, front, z0 + 6, z0 + 1, z0 + 5), (1, back, z0 + 9, z0 + 10, z0 + 14)):
+def lounge(b, x0, z0, y, height, seed):
+    """A sitting place at a window of the front, open to the corridor."""
+    b.box(x0, y, z0, x0 + 4, y, z0 + 4, MOD + "sugi_planks")
+    for x in (x0, x0 + 1, x0 + 3, x0 + 4):
+        b.put(x, y + 1, z0 + 1, MOD + "rest_chair", facing="north")
+    b.put(x0 + 2, y + 1, z0 + 1, "barrel", facing="up")
+    b.put(x0 + 2, y + 2, z0 + 1, ("potted_cherry_sapling", "potted_bamboo", "potted_flowering_azalea_bush")[seed % 3])
+    b.box(x0, y + 1, z0 + 4, x0, y + 2, z0 + 4, "bookshelf")
+    b.put(x0 + 4, y + 1, z0 + 4, MOD + "andon")
+    b.lamp(x0 + 2, y + height, z0 + 2)
+
+
+def guest_floor(b, x0, z0, slots, y, plaster, front, back, seed, height=3, rise=0):
+    """One floor of an inn: rooms on both sides of a corridor three wide. front and back name what each six-block slot holds, from the west:
+    room, suite (two slots; the second one is named suite too), stairs, lounge, void (open to the floor below), passage (through to the back),
+    dining or shop (furnished by the caller), hall (no wall to the corridor) or none (left to the caller). rise is that of the stairs from here."""
+    x1 = x0 + 6 * slots
+    single = ("hall", "dining", "void")
+    for row, kinds, wall, near, far in ((0, front, z0 + 6, z0 + 1, z0 + 5), (1, back, z0 + 10, z0 + 11, z0 + 15)):
+        second = False
         for i, kind in enumerate(kinds):
             a = x0 + 6 * i
-            if i and not (kind == kinds[i - 1] == "hall") and "none" not in (kind, kinds[i - 1]):
-                b.box(a, y + 1, near, a, y + 3, far, plaster)
-                b.box(a, y + 1, wall, a, y + 3, wall, POST, axis="y")
-            if kind == "room":
-                b.box(a + 1, y + 1, wall, a + 5, y + 3, wall, plaster)
+            second = kind == "suite" and i > 0 and kinds[i - 1] == "suite" and not second
+            if i and not second and not (kind == kinds[i - 1] and kind in single) and "none" not in (kind, kinds[i - 1]):
+                b.box(a, y + 1, near, a, y + height, far, plaster)
+                b.box(a, y + 1, wall, a, y + height, wall, POST, axis="y")
+            facing = "north" if row else "south"
+            if kind in ("room", "suite", "dining", "shop"):
+                b.box(a + (kind != kinds[i - 1] or not second and kind != "dining" or i == 0), y + 1, wall, a + 5, y + height, wall, plaster)
+            if kind in ("room", "dining") or second:
                 # A pair of painted doors under a latticed transom, sliding apart.
-                facing = "north" if row else "south"
                 for x, hinge in ((a + 4, "west"), (a + 5, "east")):
                     b.leaf(x, y + 1, wall, facing, "left" if (hinge == "west") == (facing == "north") else "right", "pine_fusuma" if (seed + i) % 3 == 0 else "fusuma")
                     b.put(x, y + 3, wall, MOD + "lattice_window", facing=facing)
-                bedroom(b, a + 1, near, a + 5, far, y, "north" if row else "south", "east", seed + i + 3 * row)
+            if kind == "room" or second:
+                bedroom(b, a - 5 if second else a + 1, near, a + 5, far, y, facing, "east", seed + i + 3 * row)
                 b.targets.append((a + 4, y + 1, near + 2))
             elif kind == "stairs":
-                b.lamp(a + 5, y + 3, near + 1)
+                if rise:
+                    b.stairwell(a + 1, near, y, rise)
+                b.targets.append((a + 3, y + 1, near))
+            elif kind == "lounge":
+                lounge(b, a + 1, near, y, height, seed + i)
+                b.targets.append((a + 3, y + 1, near + 3))
+            elif kind == "void":
+                b.clear_box(a + (kinds[i - 1] != "void"), y, near, a + 5, y, far)
+                b.box(a + 1, y + 1, wall, a + 5, y + 1, wall, "dark_oak_fence")
+                b.box(a, y + 1, wall, a, y + height, wall, POST, axis="y")
+            elif kind == "passage":
+                b.lamp(a + 3, y + height, near + 1)
+            elif kind == "shop":
+                b.box(a + 1, y + 1, wall, a + 5, y + 3, wall, AIR)
+                b.box(a + 1, y + 3, wall, a + 5, y + 3, wall, MOD + "noren", facing="north")
     for x in range(x0 + 3, x1, 6):
-        b.lamp(x, y + 3, z0 + 7)
+        b.lamp(x, y + height, z0 + 8)
 
 
-def inn_front(b, x0, z0, slots, y, plaster, height=4):
+def runner(b, x0, x1, y, z, color):
+    """A carpet along the middle of a corridor, with a plant at each end under the window."""
+    for x in range(x0, x1 + 1):
+        if (x, y + 1, z) not in b.cells:
+            b.put(x, y + 1, z, color + "_carpet")
+    for x in (x0, x1):
+        b.put(x, y + 1, z, "potted_bamboo")
+
+
+# What the two bays of a slot look like from outside, by what lies behind them.
+FRONTS = {"room": ("veranda", "shoji"), "suite": ("veranda", "veranda"), "lounge": ("glazed", "glazed"), "void": ("glazed", "glazed")}
+BACKS = {"room": ("glazed", "window"), "suite": ("glazed", "glazed"), "stairs": ("glazed", "glazed"), "dining": ("glazed", "glazed"),
+         "passage": ("open", "open"), "shop": ("plaster", "plaster"), "hall": ("glazed", "glazed")}
+
+
+def inn_front(b, x0, z0, slots, y):
     """An upper front: sliding screens behind a railed gallery whose posts carry the next floor."""
     x1 = x0 + 6 * slots
     b.railing(x0, z0, x1, z0, y, "north", 1)
@@ -760,83 +879,143 @@ def lookout_room(b, cx, cz, ridge, tile, plaster):
     b.roof(cx - 4, cz - 4, cx + 4, cz + 4, base + 5, tile, "x", hip=2, gentle=3, plaster=plaster)
 
 
-def big_inn(name, slots, floors, plaster, tile, lookout, seed):
-    """A great timber inn: a lobby and dining hall below, and storey upon storey of rooms along a corridor, behind galleries hung with lamps."""
-    x0, z0 = 3, 5
-    x1, z1 = x0 + 6 * slots, z0 + 15
-    cx = (x0 + x1) // 2
-    b = Build(name, x1 + 4, 1 + floors * 4 + 21, z1 + 3, seed)
-    b.paper = "white"
+def dining(b, x0, x1, z0, height, y=1):
+    """A dining hall: low tables in two rows on borderless mats, the cushions along the walls."""
+    b.tatami(x0, y, z0, x1, y, z0 + 4, borderless=True)
+    for x in range(x0 + 1, x1 - 1, 2):
+        b.table(x, y + 1, z0 + 1, x, ("north",))
+        b.table(x, y + 1, z0 + 3, x + 1, ("south",))
+    for x in range(x0 + 2, x1, 6):
+        b.lamp(x, y + height, z0 + 2)
+    b.targets.append((x1 - 1, y + 1, z0 + 2))
+
+
+def stall(b, x0, z0, y=1):
+    """A shop of five by five cells: bottled milk and steamed food over the counter, with the steamer and the stores behind it."""
+    b.box(x0, y, z0, x0 + 4, y, z0 + 4, "spruce_planks")
+    b.put(x0 + 2, y + 1, z0 + 1, MOD + "shop_counter", facing="north")
+    b.put(x0 + 1, y + 1, z0 + 1, BEAM)
+    b.put(x0 + 1, y + 2, z0 + 1, MOD + "wooden_tub")
+    b.put(x0 + 3, y + 1, z0 + 1, BEAM)
+    b.put(x0 + 3, y + 2, z0 + 1, "potted_cherry_sapling")
+    b.box(x0 + 1, y + 1, z0 + 4, x0 + 3, y + 2, z0 + 4, "chiseled_bookshelf", facing="north")
+    b.put(x0 + 4, y + 1, z0 + 4, "barrel", facing="north")
+    b.put(x0 + 4, y + 2, z0 + 4, "barrel", facing="north")
+    b.put(x0, y + 1, z0 + 4, "magma_block")
+    b.put(x0, y + 2, z0 + 4, MOD + "food_steamer", facing="north")
+    b.person(x0 + 2, y + 1, z0 + 2, MOD + "shopkeeper")
+    b.targets.append((x0, y + 1, z0))
+
+
+def lobby(b, x0, x1, cx, z0, height):
+    """The entrance hall over the whole front: stone at the door where the shoes stay, tatami to sit on at both ends, seats and plants between."""
+    b.box(cx - 4, 1, z0, cx + 4, 1, z0 + 3, STONE)
+    b.box(cx - 4, 1, z0 + 4, cx + 4, 1, z0 + 9, MOD + "sugi_planks")
+    for z in (z0 + 1, z0 + 2, z0 + 3):
+        b.locker(cx - 4, 2, z, "east", "shoe_locker")
+        b.locker(cx + 4, 2, z, "west", "shoe_locker")
+    for a, c in ((x0 + 1, cx - 5), (cx + 5, x1 - 1)):
+        b.tatami(a, 1, z0 + 1, c, 1, z0 + 5)
+        for x in range(a + 1, c, 4):
+            b.table(x, 2, z0 + 2, x)
+            b.table(x, 2, z0 + 4, x + 1)
+        for x in range(a + 2, c + 1, 6):
+            b.lamp(x, 1 + height, z0 + 3)
+        out = a if a < cx else c
+        b.put(out, 2, z0 + 8, "decorated_pot", facing="north")
+    for x in (cx - 3, cx + 3):
+        b.lamp(x, 1 + height, z0 + 3)
+    b.targets += [(x0 + 4, 2, z0 + 7), (x1 - 4, 2, z0 + 7), (cx, 2, z0 + 3)]
+
+
+def porch(b, cx, z0, tile, plaster, half=4, text="御宿"):
+    """A gabled porch over the door."""
+    b.box(cx - half + 1, 1, 0, cx + half - 1, 1, z0 - 1, STONE)
+    for x in (cx - half, cx + half):
+        b.put(x, 1, 1, STONE)
+        b.box(x, 2, 1, x, 5, 1, POST, axis="y")
+        b.box(x, 6, 1, x, 6, z0 - 1, "stripped_dark_oak_log", axis="z")
+    b.box(cx - half, 6, 1, cx + half, 6, 1, "stripped_dark_oak_log", axis="x")
+    b.lamp(cx, 5, 1, "red")
+    b.roof(cx - half - 2, 0, cx + half + 2, z0 - 2, 7, tile, "z", hip=0, gentle=8, plaster=plaster)
+    for side_x in (-1, 1):
+        b.sign(cx + side_x * (half - 1), 5, 1, "north", text)
+
+
+def inn_body(b, x0, z0, slots, floors, plaster, tile, seed, front, back, carpet):
+    """The walls, floors and rooms of an inn. front(f) and back(f) give what the slots of floor f hold. Returns the layer above the last storey."""
+    x1, z1 = x0 + 6 * slots, z0 + 16
     b.box(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, BASE)
     posts = list(range(0, 6 * slots + 1, 3))
-    bays = len(posts) - 1
-    # Seen from outside, the east wall runs from the back to the front and the west wall the other way.
-    side = ([0, 3, 6, 9, 12, 15], ["plaster", "window", "wood", "window", "plaster"])
-    back = (posts, ["window" if i % 2 else "plaster" for i in range(bays)])
-    middle = {bays // 2 - 1, bays // 2} if bays % 2 == 0 else {bays // 2}
+    # The corridor has a window at each end.
+    side = ([0, 3, 6, 10, 13, 16], ["glazed", "plaster", "glazed", "plaster", "glazed"])
+    y = 1
     for f in range(floors):
-        y = 1 + 4 * f
-        b.box(x0, y, z0, x1, y, z1, FLOOR)
+        height = 4 if f == 0 else 3
+        b.floor(x0, y, z0, x1, z1)
         if f:
-            front = (posts, ["shoji"] * bays)
+            north = [bay for kind in reversed(front(f)) for bay in reversed(FRONTS[kind])]
         else:
-            front = (posts, ["noren" if i in middle else "koshi" if i % 2 else "window" for i in range(bays)])
-        b.storey(x0, z0, x1, z1, y, {"north": front, "south": back, "east": side, "west": side}, plaster=plaster)
-        rear = ["room"] * (slots - 1) + ["stairs"]
+            middle = {slots - 1, slots}
+            north = ["noren" if i in middle else "koshi" if i % 4 == 0 else "glazed" for i in range(2 * slots)]
+        south = [bay for kind in back(f) for bay in BACKS[kind]]
+        b.storey(x0, z0, x1, z1, y, {"north": (posts, north), "south": (posts, south), "east": side, "west": side}, height=height, plaster=plaster)
         if f:
-            inn_front(b, x0, z0, slots, y, plaster)
-            guest_floor(b, x0, z0, slots, y, plaster, ["room"] * slots, rear, seed + f)
-        else:
-            guest_floor(b, x0, z0, slots, y, plaster, ["hall"] * slots, ["hall", "hall"] + rear[2:], seed)
-    for f in range(floors - 1):
-        b.stairs_up(x1 - 5, 1 + 4 * f, z0 + 13, "east")
-    # Lobby: stone at the door, a desk opposite, tatami lounges to the sides.
-    b.box(cx - 3, 1, z0, cx + 3, 1, z0 + 2, STONE)
-    b.box(cx - 1, 2, z0 + 5, cx + 1, 2, z0 + 5, BEAM)
-    b.put(cx, 2, z0 + 5, MOD + "bath_counter", facing="north")
-    b.put(cx - 1, 3, z0 + 5, "potted_flowering_azalea_bush")
-    b.person(cx, 2, z0 + 6, MOD + "banto")
-    for a in (x0 + 1, x1 - 5):
-        b.tatami(a, 1, z0 + 1, a + 4, 1, z0 + 5)
-        for z in (z0 + 2, z0 + 4):
-            b.table(a + 2, 2, z, a + z)
-        b.lamp(a + 2, 4, z0 + 3)
-    b.lamp(cx, 4, z0 + 3)
-    # Dining hall: small tables in two rows, the cushions along the walls.
-    b.tatami(x0 + 1, 1, z0 + 10, x0 + 11, 1, z0 + 14, borderless=True)
-    for x in range(x0 + 2, x0 + 11, 2):
-        b.table(x, 2, z0 + 11, x, ("north",))
-        b.table(x, 2, z0 + 13, x + 1, ("south",))
-    # Shoes stay at the door.
-    for z in (z0 + 1, z0 + 2):
-        b.locker(cx - 3, 2, z, "east", "shoe_locker")
-        b.locker(cx + 3, 2, z, "west", "shoe_locker")
-    for x in (x0 + 3, x0 + 9):
-        b.lamp(x, 4, z0 + 12)
-    b.targets += [(x0 + 6, 2, z0 + 12), (cx, 2, z0 + 3)]
-    # Pent roof along the whole front and a gabled porch over the door.
-    b.skirt(x0, z0, x1, z0, 5, tile, ("north",), 1)
-    b.box(cx - 3, 1, 0, cx + 3, 1, z0 - 1, STONE)
-    for x in (cx - 4, cx + 4):
-        b.put(x, 1, 1, STONE)
-        b.box(x, 2, 1, x, 4, 1, POST, axis="y")
-        b.box(x, 5, 1, x, 5, z0 - 1, "stripped_dark_oak_log", axis="z")
-    b.box(cx - 4, 5, 1, cx + 4, 5, 1, "stripped_dark_oak_log", axis="x")
-    b.lamp(cx, 4, 1, "red")
-    b.roof(cx - 6, 0, cx + 6, z0 - 2, 6, tile, "z", hip=0, gentle=8, plaster=plaster)
-    for side_x in (-1, 1):
-        b.sign(cx + side_x * 3, 4, 1, "north", "御宿")
-    top = 1 + 4 * floors
+            inn_front(b, x0, z0, slots, y)
+            b.skirt(x0, z0, x1, z1, y, tile, ("east", "west", "south"), 1)
+        guest_floor(b, x0, z0, slots, y, plaster, front(f), back(f), seed + f, height, height + 1 if f < floors - 1 else 0)
+        if f:
+            runner(b, x0 + 1, x1 - 1, y, z0 + 8, carpet)
+        y += height + 1
+    return y
+
+
+def inn_roof(b, x0, z0, slots, top, plaster, tile, lookout):
+    x1, z1 = x0 + 6 * slots, z0 + 16
     b.ceiling(x0, z0, x1, z1, top)
     b.rafters(x0, z0 - 1, x1, z1, top, "north")
     b.rafters(x0, z0, x1, z1, top, "south")
-    ridge = b.roof(x0 - 2, z0 - 3, x1 + 2, z1 + 2, top + 1, tile, "x", hip=4, gentle=6, plaster=plaster)
-    for x in (x0 + 6, x1 - 6) if slots > 4 else (cx,):
+    ridge = b.roof(x0 - 2, z0 - 3, x1 + 2, z1 + 3, top + 1, tile, "x", hip=4, gentle=6, plaster=plaster)
+    for x in (x0 + 6, x1 - 6) if slots > 4 else ((x0 + x1) // 2,):
         dormer(b, x, z0 - 2, z0 + 7, top + 2, 4, tile, plaster)
     if lookout:
-        lookout_room(b, cx, (z0 - 3 + z1 + 2) // 2, ridge, tile, plaster)
-    b.garden(0, z0 - 2, cx - 6, z0 - 2, 0.9)
-    b.garden(cx + 6, z0 - 2, b.w - 1, z0 - 2, 0.9)
+        lookout_room(b, (x0 + x1) // 2, z0 + 8, ridge, tile, plaster)
+
+
+def big_inn(name, slots, floors, plaster, tile, lookout, carpet, seed):
+    """A great timber inn: a lobby and dining hall below, and storey upon storey of rooms along a corridor, behind galleries hung with lamps. A stair
+    hall, or two in a long one, joins all storeys, and each has a place to sit."""
+    x0, z0 = 3, 5
+    x1, z1 = x0 + 6 * slots, z0 + 16
+    cx = (x0 + x1) // 2
+    b = Build(name, x1 + 4, 6 + (floors - 1) * 4 + 22, z1 + 4, seed)
+    b.paper = "white"
+    if slots == 4:
+        stairs, ground = (2,), ["dining", "dining", "stairs", "room"]
+    elif slots == 5:
+        stairs, ground = (0, 3), ["stairs", "dining", "dining", "stairs", "shop"]
+    else:
+        stairs, ground = (0, 3), ["stairs", "dining", "dining", "stairs", "shop", "room"]
+    top = inn_body(b, x0, z0, slots, floors, plaster, tile, seed,
+                   lambda f: ["lounge" if i == slots // 2 else "room" for i in range(slots)] if f else ["hall"] * slots,
+                   lambda f: ["stairs" if i in stairs else "room" for i in range(slots)] if f else ground, carpet)
+    lobby(b, x0, x1, cx, z0, 4)
+    # The desk stands before the back wall, with a clock behind it.
+    b.box(cx - 2, 2, z0 + 8, cx + 2, 2, z0 + 8, BEAM)
+    b.put(cx, 2, z0 + 8, MOD + "bath_counter", facing="north")
+    b.put(cx - 2, 3, z0 + 8, "potted_flowering_azalea_bush")
+    b.put(cx + 2, 3, z0 + 8, "potted_cherry_sapling")
+    b.person(cx, 2, z0 + 9, MOD + "banto")
+    first = ground.index("dining")
+    dining(b, x0 + 6 * first + 1, x0 + 6 * first + 11, z0 + 11, 4)
+    if "shop" in ground:
+        stall(b, x0 + 6 * ground.index("shop") + 1, z0 + 11)
+    # Pent roof along the whole front and a gabled porch over the door.
+    b.skirt(x0, z0, x1, z0, 6, tile, ("north",), 1)
+    porch(b, cx, z0, tile, plaster)
+    inn_roof(b, x0, z0, slots, top, plaster, tile, lookout)
+    b.garden(0, z0 - 2, cx - 7, z0 - 2, 0.9)
+    b.garden(cx + 7, z0 - 2, b.w - 1, z0 - 2, 0.9)
     b.garden(0, z0 - 1, 1, z1 + 2, 0.5)
     b.garden(b.w - 2, z0 - 1, b.w - 1, z1 + 2, 0.5)
     for x in (cx - 6, cx + 6):
@@ -850,27 +1029,28 @@ def garden_inn(name, plaster, tile, seed):
     """A two-storey inn wrapped round a garden with open-air baths: the spring among rocks, a hinoki tub of herbs and a cold basin."""
     slots = 5
     x0, z0 = 6, 17
-    x1, z1 = x0 + 6 * slots, z0 + 15
+    x1, z1 = x0 + 6 * slots, z0 + 16
     wx0, wz0 = x1 - 12, 5
     cx = wx0 + 6
-    b = Build(name, x1 + 4, 26, z1 + 3, seed)
+    b = Build(name, x1 + 4, 26, z1 + 4, seed)
     b.paper = "white"
     b.box(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, BASE)
     b.box(wx0 - 1, 1, wz0 - 1, x1 + 1, 1, z0, BASE)
     posts = list(range(0, 31, 3))
-    side = ([0, 3, 6, 9, 12, 15], ["plaster", "window", "wood", "window", "plaster"])
+    side = ([0, 3, 6, 10, 13, 16], ["glazed", "plaster", "glazed", "plaster", "glazed"])
     for f in (0, 1):
         y = 1 + 4 * f
-        b.box(x0, y, z0, x1, y, z1, FLOOR)
+        b.floor(x0, y, z0, x1, z1)
         b.box(wx0, y, wz0, x1, y, z0, FLOOR)
         # The first four bays, from the east, stand behind the wing.
-        b.storey(x0, z0, x1, z1, y, {"north": (posts, ["plaster", "open", "open", "plaster"] + ["shoji"] * 6), "south": (posts, ["plaster", "window"] * 5),
+        b.storey(x0, z0, x1, z1, y, {"north": (posts, ["plaster", "open", "open", "plaster"] + ["veranda", "shoji"] * 3), "south": (posts, ["glazed", "window"] * 4 + ["glazed"] * 2),
                                     "east": side, "west": side}, plaster=plaster)
-        front = ["window", "noren", "noren", "window"] if f == 0 else ["shoji"] * 4
-        b.storey(wx0, wz0, x1, z0, y, {"north": ([0, 3, 6, 9, 12], front), "east": ([0, 3, 6, 9, 12], ["plaster", "window", "window", "plaster"]),
-                                      "west": ([0, 3, 6, 9, 12], ["shoji"] * 4), "south": ([0, 3, 6, 9, 12], ["plaster", "open", "open", "plaster"])}, plaster=plaster)
+        front = ["glazed", "noren", "noren", "glazed"] if f == 0 else ["veranda", "shoji", "shoji", "veranda"]
+        b.storey(wx0, wz0, x1, z0, y, {"north": ([0, 3, 6, 9, 12], front), "east": ([0, 3, 6, 9, 12], ["glazed", "window", "window", "glazed"]),
+                                      "west": ([0, 3, 6, 9, 12], ["veranda", "shoji", "shoji", "veranda"]), "south": ([0, 3, 6, 9, 12], ["plaster", "open", "open", "plaster"])}, plaster=plaster)
         if f:
             guest_floor(b, x0, z0, slots, y, plaster, ["room"] * 3 + ["none"] * 2, ["room"] * 4 + ["stairs"], seed)
+            runner(b, x0 + 1, x1 - 1, y, z0 + 8, "red")
             # Two suites over the lobby, on either side of a passage to the front gallery.
             for a, c, door in ((wx0 + 1, cx - 2, cx - 1), (cx + 2, x1 - 1, cx + 1)):
                 b.box(door, y + 1, wz0 + 1, door, y + 3, z0 + 6, plaster)
@@ -883,8 +1063,7 @@ def garden_inn(name, plaster, tile, seed):
                 b.targets += [((a + c) // 2, y + 1, wz0 + 9), ((a + c) // 2, y + 1, wz0 + 3)]
             b.lamp(cx, y + 3, wz0 + 6)
         else:
-            guest_floor(b, x0, z0, slots, y, plaster, ["hall"] * 3 + ["none"] * 2, ["room"] * 4 + ["stairs"], seed)
-    b.stairs_up(x1 - 5, 1, z0 + 13, "east")
+            guest_floor(b, x0, z0, slots, y, plaster, ["hall"] * 3 + ["none"] * 2, ["room"] * 4 + ["stairs"], seed, 3, 4)
     # Galleries: along the garden, and across the street front of the wing.
     b.railing(x0, z0, wx0 - 1, z0, 5, "north", 1)
     b.railing(wx0, wz0, wx0, z0 - 2, 5, "west", 1)
@@ -931,7 +1110,7 @@ def garden_inn(name, plaster, tile, seed):
     b.ceiling(wx0, wz0, x1, z0, 9)
     b.rafters(wx0, wz0 - 1, x1, z0, 9, "north")
     b.skirt(wx0, wz0 - 1, x1, wz0 - 1, 5, tile, ("north",), 1)
-    b.roof(x0 - 2, z0 - 3, x1 + 2, z1 + 2, 10, tile, "x", hip=4, gentle=6, plaster=plaster)
+    b.roof(x0 - 2, z0 - 3, x1 + 2, z1 + 3, 10, tile, "x", hip=4, gentle=6, plaster=plaster)
     crossing_roof(b, wx0 - 2, wz0 - 3, x1 + 2, z0 + 11, 10, tile, "z", hip=3, gentle=6, plaster=plaster)
     # Open-air baths behind a bamboo screen.
     b.box(4, 1, 13, wx0 - 2, 1, 15, BASE)
@@ -963,6 +1142,155 @@ def garden_inn(name, plaster, tile, seed):
     b.save()
 
 
+def palace_inn():
+    """The greatest inn of a town: six storeys with a stair hall at either end, a lobby open to the storey above, dining halls and a shop, suites at
+    the top, and behind a garden court a bathhouse of its own, reached dry-shod through a glazed passage."""
+    slots, floors = 7, 6
+    x0, z0 = 3, 5
+    x1, z1 = x0 + 6 * slots, z0 + 16
+    cx = (x0 + x1) // 2
+    front, back = z1 + 4, z1 + 24
+    half = 16
+    plaster, tile = SHIKKUI, KAWARA
+    b = Build("inn_palace", x1 + 4, 6 + (floors - 1) * 4 + 22, back + 5, 10)
+    b.paper = "white"
+    ends = ["stairs"] + ["room"] * 5 + ["stairs"]
+
+    def fronts(f):
+        if f == 0:
+            return ["hall"] * 7
+        if f == 1:
+            return ["room"] * 2 + ["void"] * 3 + ["room"] * 2
+        return ["suite", "suite", "room", "lounge", "room", "suite", "suite"] if f == floors - 1 else ["room"] * 3 + ["lounge"] + ["room"] * 3
+
+    def backs(f):
+        if f == 0:
+            return ["stairs", "dining", "dining", "passage", "shop", "room", "stairs"]
+        return ["stairs", "suite", "suite", "room", "suite", "suite", "stairs"] if f == floors - 1 else ends
+
+    top = inn_body(b, x0, z0, slots, floors, plaster, tile, 10, fronts, backs, "red")
+    lobby(b, x0, x1, cx, z0, 4)
+    for x in range(cx - 8, cx + 9):
+        for z in range(z0 + 1, z0 + 6):
+            b.clear(x, 5, z)
+    # Great lamps hang down through the open storey.
+    for x in (cx - 6, cx, cx + 6):
+        for y in (8, 9):
+            b.put(x, y, z0 + 3, "chain", axis="y")
+        b.lamp(x, 7, z0 + 3, "red")
+    # The way from the door through the lobby to the baths stays open; the desk stands to its left.
+    desk = cx - 8
+    b.box(desk - 2, 2, z0 + 8, desk + 2, 2, z0 + 8, BEAM)
+    b.put(desk, 2, z0 + 8, MOD + "bath_counter", facing="north")
+    b.put(desk - 2, 3, z0 + 8, "potted_flowering_azalea_bush")
+    b.put(desk + 2, 3, z0 + 8, "potted_cherry_sapling")
+    b.person(desk, 2, z0 + 9, MOD + "banto")
+    dining(b, x0 + 7, x0 + 17, z0 + 11, 4)
+    stall(b, x0 + 25, z0 + 11)
+    b.skirt(x0, z0, x1, z0, 6, tile, ("north",), 1)
+    porch(b, cx, z0, tile, plaster, 5)
+    inn_roof(b, x0, z0, slots, top, plaster, tile, True)
+    for x in (x0 + 6, x1 - 6):
+        b.mark(x, top - 2, z0 - 2, "north", False)
+    # The passage across the court.
+    b.box(cx, 2, z1, cx, 4, z1, AIR)
+    b.put(cx, 5, z1, BEAM)
+    b.box(cx - 3, 1, z1 + 1, cx + 3, 1, front - 1, FLOOR)
+    for x in (cx - 3, cx + 3):
+        b.box(x, 2, z1 + 1, x, 2, front - 1, YAKISUGI)
+        b.box(x, 3, z1 + 1, x, 4, front - 1, "glass_pane")
+        b.box(x, 5, z1 + 1, x, 5, front - 1, "stripped_dark_oak_log", axis="z")
+    b.box(cx - 2, 5, z1 + 1, cx + 2, 5, front - 1, BEAM)
+    b.lamp(cx, 4, z1 + 2)
+    # The bathhouse.
+    a, c = cx - half, cx + half
+    b.box(a - 1, 1, front - 1, c + 1, 1, back + 1, BASE)
+    b.box(a, 0, front, c, 0, back, "stone_bricks")
+    b.box(a, 1, front, c, 1, back, FLOOR)
+    b.box(cx - 3, 1, front - 1, cx + 3, 1, front - 1, FLOOR)
+    side = ["glazed", "plaster", "high", "high", "high"]
+    b.storey(a, front, c, back, 1, {"north": ([0, 4, 8, 13, 19, 24, 28, 32], ["high", "high", "glazed", "open", "glazed", "high", "high"]),
+                                    "south": (list(range(0, 33, 4)), ["high"] * 8), "west": ([0, 4, 8, 12, 16, 20], side),
+                                    "east": ([0, 4, 8, 12, 16, 20], side[::-1])}, height=4, plaster=plaster, panel=NAMAKO)
+    b.box(cx, 2, front + 4, cx, 5, back - 1, plaster)
+    b.box(a + 1, 2, front + 4, c - 1, 5, front + 4, "dark_oak_planks")
+    b.lamp(cx, 5, front + 2, "red")
+    for x in (a + 3, c - 7):
+        b.tatami(x - 2, 1, front + 1, x + 6, 1, front + 3)
+        for dx in (0, 4):
+            b.table(x + dx, 2, front + 2, x + dx)
+        b.lamp(x + 2, 5, front + 2)
+    for sgn, curtain, tiles, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
+        tiles, mosaic = MOD + tiles, MOD + mosaic
+        inward = "east" if sgn < 0 else "west"
+
+        def X(u):
+            """Cells counted outward from the wall between the two sides."""
+            return cx + sgn * u
+
+        for u in (3, 4):
+            b.box(X(u), 2, front + 4, X(u), 3, front + 4, AIR)
+            b.put(X(u), 4, front + 4, MOD + curtain, facing="north")
+        b.box(X(1), 1, front + 5, X(15), 1, front + 8, MOD + "hinoki_planks")
+        for u in range(7, 15):
+            shelf = u < 10
+            b.put(X(u), 2, front + 5, "barrel", facing="south") if shelf else b.locker(X(u), 2, front + 5, "south")
+            b.put(X(u), 3, front + 5, MOD + "dressing_basket", facing="south") if shelf else b.locker(X(u), 3, front + 5, "south")
+        for u in range(9, 13):
+            b.put(X(u), 2, front + 7, "spruce_slab", type="bottom")
+        for z in (front + 7, front + 8):
+            b.put(X(15), 2, z, MOD + "rest_chair", facing=inward)
+        b.box(X(1), 2, front + 9, X(15), 5, front + 9, MOD + "sugi_planks")
+        b.box(X(1), 2, front + 9, X(15), 3, front + 9, mosaic)
+        for u in (2, 3):
+            b.leaf(X(u), 2, front + 9, "south", "left" if (u == 3) == (sgn > 0) else "right", "sliding_door")
+            b.put(X(u), 4, front + 9, MOD + "noren", facing="north")
+        for u in range(6, 14):
+            b.box(X(u), 4, front + 9, X(u), 5, front + 9, "glass_pane")
+        b.box(X(1), 1, front + 10, X(15), 1, back - 1, tiles)
+        b.box(X(1), 2, back - 1, X(15), 3, back - 1, mosaic)
+        for p, q, spout, material, kind in ((1, 7, 4, MOD + "hinoki_planks", {"floor": MOD + "green_mosaic_tile"}),
+                                            (7, 11, 9, MOD + "mosaic_tile", {"floor": MOD + "aqua_hexagon_tile", "vibra": True})):
+            lo, hi = sorted((X(p), X(q)))
+            b.pool(lo, back - 6, hi, back - 1, 1, (X(spout), back - 1), material, **kind)
+        lo, hi = sorted((X(12), X(15)))
+        b.box(lo, 1, back - 4, hi, 1, back - 1, MOD + "mikage_bath_rim")
+        b.box(lo + 1, 1, back - 3, hi - 1, 1, back - 2, "water")
+        for u, text in ((1, "檜の湯"), (7, "泡の湯"), (12, "水風呂")):
+            b.box(X(u), 2, back - 1, X(u), 5, back - 1, POST, axis="y")
+            b.sign(X(u), 4, back - 2, "north", text, "spruce", wall=True)
+        for u in range(5, 15, 2):
+            washing_place(b, X(u), front + 10, "north", "south")
+        for u in (4, 11):
+            for z in (front + 7, front + 12, back - 3):
+                b.lamp(X(u), 5, z)
+        b.targets += [(X(10), 2, front + 12), (X(4), 2, back - 6), (X(12), 2, back - 5), (X(13), 2, front + 8), (X(12), 2, front + 1)]
+    b.ceiling(a, front, c, back, 6)
+    b.box(cx - 3, 6, z1 + 1, cx + 3, 6, front - 3, tile[0])
+    b.roof(a - 2, front - 2, c + 2, back + 2, 7, tile, "x", hip=4, gentle=12, plaster=plaster)
+    b.box(cx - 3, 6, front - 2, cx + 3, 6, front - 1, BEAM)
+    for x in (cx - 10, cx + 10):
+        steam_vent(b, x - 3, front + 8, x + 3, front + 12, tile, plaster)
+    b.water([[(cx, b.d - 1), (cx, back + 2), (cx + way * u, back + 2), (cx + way * u, back - 1)] for way in (-1, 1) for u in (4, 9)], [2] * 4)
+    # Gardens: the court on both sides of the passage and a strip round the house.
+    b.garden(a - 1, z1 + 2, cx - 4, front - 2, 0.9)
+    b.garden(cx + 4, z1 + 2, c + 1, front - 2, 0.9)
+    for x in (cx - 8, cx + 8):
+        b.put(x, 1, z1 + 2, STONE)
+        b.put(x, 2, z1 + 2, MOD + "stone_lantern")
+    b.garden(0, z0 - 2, cx - 8, z0 - 2, 0.9)
+    b.garden(cx + 8, z0 - 2, b.w - 1, z0 - 2, 0.9)
+    b.garden(0, z0 - 1, 1, z1 + 2, 0.5)
+    b.garden(b.w - 2, z0 - 1, b.w - 1, z1 + 2, 0.5)
+    b.garden(2, z1 + 2, a - 2, back + 2, 0.6)
+    b.garden(c + 2, z1 + 2, b.w - 3, back + 2, 0.6)
+    for x in (cx - 7, cx + 7):
+        b.put(x, 1, 1, STONE)
+        b.put(x, 2, 1, MOD + "stone_lantern")
+    b.door = cx
+    b.save()
+
+
 # --- public baths -----------------------------------------------------------------------------------------------------------------------
 
 def steam_vent(b, x0, z0, x1, z1, tile, plaster):
@@ -988,95 +1316,123 @@ def washing_place(b, x, z, back, inward):
 
 
 def public_bath(name, tile, plaster, seed):
-    """A neighbourhood bathhouse (sotoyu) for two springs: under one great gable, a tub for each spring, a bubbling tub, a tub of herbs and a cold
-    plunge, for men on one side and women on the other."""
-    half = 15
-    cx = 21
-    x0, x1, z0, z1 = cx - half, cx + half, 5, 26
-    b = Build(name, 41, 27, 31, seed)
+    """A neighbourhood bathhouse (sotoyu) for two springs: under one great gable a hall to rest in with a milk stall, and for men on one side and
+    women on the other a tub for each spring, a bubbling tub, a tub of herbs, a cold plunge and two rows of washing places."""
+    half = 19
+    cx = 23
+    x0, x1, z0, z1 = cx - half, cx + half, 5, 35
+    b = Build(name, 47, 30, 40, seed)
     b.box(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, BASE)
     b.box(x0, 0, z0, x1, 0, z1, "stone_bricks")
     b.box(x0, 1, z0, x1, 1, z1, FLOOR)
-    side = ([0, 3, 6, 9, 12, 15, 18, 21], ["high", "high", "plaster", "high", "plaster", "high", "plaster"])
-    b.storey(x0, z0, x1, z1, 1, {"north": ([0, 3, 6, 9, 13, 17, 21, 24, 27, 30], ["koshi", "plaster", "shoji", "plaster", "open", "plaster", "shoji", "plaster", "koshi"]),
-                                "east": side, "west": side, "south": (list(range(0, 31, 5)), ["high"] * 6)}, height=4, plaster=plaster, panel=NAMAKO)
+    # From the front: the hall, the changing room and the bath, whose windows are high.
+    side = ["glazed", "plaster", "high", "high", "plaster", "high", "high", "plaster", "high", "high"]
+    b.storey(x0, z0, x1, z1, 1, {"north": ([0, 3, 6, 9, 12, 17, 21, 26, 29, 32, 35, 38],
+                                          ["glazed", "koshi", "glazed", "plaster", "koshi", "open", "koshi", "plaster", "glazed", "koshi", "glazed"]),
+                                "east": (list(range(0, 31, 3)), side[::-1]), "west": (list(range(0, 31, 3)), side),
+                                "south": ([0, 5, 10, 14, 19, 24, 28, 33, 38], ["high"] * 8)}, height=4, plaster=plaster, panel=NAMAKO)
     for x in range(cx - 1, cx + 2):
         b.put(x, 5, z0, plaster)
         b.put(x, 4, z0, MOD + "noren", facing="north")
-    # Hall with the bath tender's desk; behind it the two sides part.
-    b.box(cx - 6, 1, z0, cx + 6, 1, z0 + 3, STONE)
-    b.box(cx, 2, z0 + 4, cx, 5, z1 - 1, plaster)
-    b.box(x0 + 1, 2, z0 + 4, x1 - 1, 5, z0 + 4, "dark_oak_planks")
-    b.put(cx, 2, z0 + 2, MOD + "bath_counter", facing="north")
-    b.person(cx, 2, z0 + 3, MOD + "banto")
-    b.lamp(cx, 5, z0 + 1, "red")
-    for x in (cx - 10, cx + 10):
-        b.tatami(x - 3, 1, z0 + 1, x + 3, 1, z0 + 3)
-        b.table(x, 2, z0 + 2, x)
-        b.lamp(x, 5, z0 + 2)
-    for x, facing in ((cx - 5, "south"), (cx - 4, "south"), (cx + 4, "south"), (cx + 5, "south")):
-        b.locker(x, 2, z0 + 1, facing, "shoe_locker")
+    # The hall: the bath tender's desk opposite the door, mats to rest on along the windows, and milk to drink after the bath.
+    b.box(cx - 6, 1, z0, cx + 6, 1, z0 + 6, STONE)
+    b.box(cx, 2, z0 + 7, cx, 5, z1 - 1, plaster)
+    b.box(x0 + 1, 2, z0 + 7, x1 - 1, 5, z0 + 7, "dark_oak_planks")
+    b.box(cx - 1, 2, z0 + 5, cx + 1, 2, z0 + 5, BEAM)
+    b.put(cx, 2, z0 + 5, MOD + "bath_counter", facing="north")
+    b.person(cx, 2, z0 + 6, MOD + "banto")
+    b.put(cx, 4, z0 + 6, MOD + "bath_clock", facing="north")
+    b.lamp(cx, 5, z0 + 2, "red")
+    for x in (cx - 13, cx + 13):
+        b.tatami(x - 5, 1, z0 + 1, x + 5, 1, z0 + 4)
+        for dx in (-3, 1):
+            b.table(x + dx, 2, z0 + 2, x + dx, tuple(SIDES))
+        for dx in (-3, 3):
+            b.lamp(x + dx, 5, z0 + 3)
+    for x in range(x0 + 2, x0 + 6):
+        b.put(x, 2, z0 + 6, MOD + "rest_chair", facing="north")
+    for u in (4, 5, 6):
+        b.locker(cx - u, 2, z0 + 1, "south", "shoe_locker")
+        b.locker(cx + u, 2, z0 + 1, "south", "shoe_locker")
+    b.put(x1 - 4, 2, z0 + 5, MOD + "shop_counter", facing="north")
+    b.put(x1 - 5, 2, z0 + 5, BEAM)
+    b.put(x1 - 5, 3, z0 + 5, "potted_bamboo")
+    b.put(x1 - 3, 2, z0 + 5, BEAM)
+    b.put(x1 - 3, 3, z0 + 5, MOD + "wooden_tub")
+    b.box(x1 - 1, 2, z0 + 6, x1 - 1, 3, z0 + 6, "barrel", facing="north")
+    b.person(x1 - 4, 2, z0 + 6, MOD + "shopkeeper")
+    b.targets.append((x0 + 3, 2, z0 + 5))
     for sgn, curtain, floor, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
         floor, mosaic = MOD + floor, MOD + mosaic
+        outward, inward = ("west", "east") if sgn < 0 else ("east", "west")
+
         def X(u):
             """Cells counted outward from the wall between the two sides."""
             return cx + sgn * u
 
         def tub(a, c, spout, material, **kind):
             lo, hi = sorted((X(a), X(c)))
-            b.pool(lo, z1 - 6, hi, z1 - 1, 1, (X(spout), z1 - 1), material, **kind)
+            b.pool(lo, z1 - 8, hi, z1 - 1, 1, (X(spout), z1 - 1), material, **kind)
 
         for u in (4, 5):
-            b.box(X(u), 2, z0 + 4, X(u), 3, z0 + 4, AIR)
-            b.put(X(u), 4, z0 + 4, MOD + curtain, facing="north")
-        # Changing room with lockers, and baskets on shelves.
-        b.box(X(1), 1, z0 + 5, X(14), 1, z0 + 8, MOD + "hinoki_planks")
-        for u in range(11, 15):
-            b.locker(X(u), 2, z0 + 5, "south")
-            b.locker(X(u), 3, z0 + 5, "south")
-        for u in range(8, 11):
-            b.put(X(u), 2, z0 + 5, "barrel", facing="south")
-            b.put(X(u), 3, z0 + 5, MOD + "dressing_basket", facing="south")
-        for u in range(9, 13):
-            b.put(X(u), 2, z0 + 7, "spruce_slab", type="bottom")
-        b.box(X(1), 2, z0 + 9, X(14), 5, z0 + 9, MOD + "sugi_planks")
-        b.box(X(1), 2, z0 + 9, X(5), 3, z0 + 9, mosaic)
+            b.box(X(u), 2, z0 + 7, X(u), 3, z0 + 7, AIR)
+            b.put(X(u), 4, z0 + 7, MOD + curtain, facing="north")
+        # Changing room with lockers, baskets on shelves, benches and a chair or two.
+        b.box(X(1), 1, z0 + 8, X(18), 1, z0 + 12, MOD + "hinoki_planks")
+        for u in range(13, 18):
+            b.locker(X(u), 2, z0 + 8, "south")
+            b.locker(X(u), 3, z0 + 8, "south")
+        for u in range(8, 13):
+            b.put(X(u), 2, z0 + 8, "barrel", facing="south")
+            b.put(X(u), 3, z0 + 8, MOD + "dressing_basket", facing="south")
+        for u in (*range(9, 12), *range(13, 16)):
+            b.put(X(u), 2, z0 + 10, "spruce_slab", type="bottom")
+        for z in (z0 + 10, z0 + 11):
+            b.put(X(18), 2, z, MOD + "rest_chair", facing=inward)
+        b.box(X(1), 2, z0 + 13, X(18), 5, z0 + 13, MOD + "sugi_planks")
+        b.box(X(1), 2, z0 + 13, X(18), 3, z0 + 13, mosaic)
         for u in (6, 7):
             # Glazed doors that slide apart; seen from the changing room the men's side counts from the other hand.
-            b.leaf(X(u), 2, z0 + 9, "south", "left" if (u == 7) == (sgn > 0) else "right", "sliding_door")
-            b.put(X(u), 4, z0 + 9, MOD + "noren", facing="north")
+            b.leaf(X(u), 2, z0 + 13, "south", "left" if (u == 7) == (sgn > 0) else "right", "sliding_door")
+            b.put(X(u), 4, z0 + 13, MOD + "noren", facing="north")
+        for u in range(10, 17):
+            b.box(X(u), 4, z0 + 13, X(u), 5, z0 + 13, "glass_pane")
         # Bath hall: four tubs along the back wall under a tiled frieze.
-        b.box(X(1), 1, z0 + 10, X(14), 1, z1 - 1, floor)
-        b.box(X(1), 2, z1 - 1, X(14), 4, z1 - 1, mosaic)
-        b.box(X(1), 5, z1 - 1, X(14), 5, z1 - 1, plaster)
-        tub(1, 5, 2, MOD + "hinoki_planks", floor=MOD + "green_mosaic_tile", spring=1)
-        tub(5, 8, 7, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra=True)
-        tub(8, 11, 10, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", herbs=True)
-        tub(11, 14, 13, MOD + "mikage_bath_rim", floor=MOD + "mosaic_tile")
-        for u, text in ((1, "二の湯"), (5, "泡の湯"), (8, "薬草湯"), (11, "一の湯")):
+        b.box(X(1), 1, z0 + 14, X(18), 1, z1 - 1, floor)
+        b.box(X(1), 2, z1 - 1, X(18), 3, z1 - 1, mosaic)
+        tub(1, 6, 2, MOD + "hinoki_planks", floor=MOD + "green_mosaic_tile", spring=1)
+        tub(6, 10, 8, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra=True)
+        tub(10, 14, 12, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", herbs=True)
+        tub(14, 18, 16, MOD + "mikage_bath_rim", floor=MOD + "mosaic_tile")
+        for u, text in ((1, "二の湯"), (6, "泡の湯"), (10, "薬草湯"), (14, "一の湯")):
             b.box(X(u), 2, z1 - 1, X(u), 5, z1 - 1, POST, axis="y")
             b.sign(X(u), 4, z1 - 2, "north", text, "spruce", wall=True)
-        # Washing places on the partition, the cold plunge at the outer wall.
-        for u in (1, 3, 5):
-            washing_place(b, X(u), z0 + 10, "north", "south")
-        lo, hi = sorted((X(10), X(13)))
-        b.box(lo, 1, z0 + 11, hi, 1, z0 + 14, MOD + "mikage_bath_rim")
-        b.box(lo + 1, 1, z0 + 12, hi - 1, 1, z0 + 13, "water")
-        b.box(X(9), 2, z0 + 11, X(9), 3, z0 + 11, POST, axis="y")
-        b.box(X(9), 4, z0 + 11, X(9), 5, z0 + 11, POST, axis="y")
-        b.sign(X(10), 3, z0 + 11, "south", "水風呂", "spruce")
-        for u in (4, 11):
-            b.lamp(X(u), 5, z0 + 7)
-            b.lamp(X(u), 5, z0 + 12)
+        # Washing places on the partition and on both sides of a low tiled wall in the middle, the cold plunge at the outer wall.
+        for u in (1, 3, 5, 9, 11):
+            washing_place(b, X(u), z0 + 14, "north", "south")
+        lo, hi = sorted((X(3), X(11)))
+        b.box(lo, 2, z0 + 18, hi, 3, z0 + 18, mosaic)
+        for u in range(3, 12, 2):
+            washing_place(b, X(u), z0 + 17, "south", "north")
+            washing_place(b, X(u), z0 + 19, "north", "south")
+        lo, hi = sorted((X(14), X(18)))
+        b.box(lo, 1, z0 + 16, hi, 1, z0 + 20, MOD + "mikage_bath_rim")
+        b.box(lo, 0, z0 + 16, hi, 0, z0 + 20, "stone_bricks")
+        b.box(lo + 1, 1, z0 + 17, hi - 1, 1, z0 + 19, "water")
+        b.box(X(13), 2, z0 + 16, X(13), 5, z0 + 16, POST, axis="y")
+        b.sign(X(14), 3, z0 + 16, "south", "水風呂", "spruce")
+        for u in (4, 14):
+            b.lamp(X(u), 5, z0 + 10)
+            b.lamp(X(u), 5, z0 + 15)
             b.lamp(X(u), 5, z1 - 4)
-        b.targets += [(X(8), 2, z0 + 13), (X(5), 2, z1 - 6), (X(12), 2, z1 - 6), (X(11), 2, z0 + 8)]
+        b.targets += [(X(12), 2, z0 + 16), (X(5), 2, z1 - 8), (X(16), 2, z1 - 9), (X(14), 2, z0 + 12)]
     b.ceiling(x0, z0, x1, z1, 6)
-    b.box(cx - 2, 6, z1 - 9, cx + 2, 6, z1 - 3, AIR)
-    b.box(cx, 6, z1 - 9, cx, 6, z1 - 3, BEAM)
+    b.box(cx - 2, 6, z1 - 12, cx + 2, 6, z1 - 4, AIR)
+    b.box(cx, 6, z1 - 12, cx, 6, z1 - 4, BEAM)
     b.rafters(x0, z0, x1, z1, 6, "north")
     # The ridge runs back from the street, so the great gable is the face of the bathhouse.
-    ridge = b.roof(x0 - 2, z0 - 3, x1 + 2, z1, 7, tile, "z", hip=5, gentle=13, plaster=plaster)
-    steam_vent(b, cx - 2, 14, cx + 2, 20, tile, plaster)
+    ridge = b.roof(x0 - 2, z0 - 3, x1 + 2, z1, 7, tile, "z", hip=5, gentle=16, plaster=plaster)
+    steam_vent(b, cx - 2, 18, cx + 2, 26, tile, plaster)
     # The hot spring mark on the great gable.
     b.mark(cx, ridge - 5, z0 + 2, "north", True)
     # Porch with a curved gable.
@@ -1096,12 +1452,14 @@ def public_bath(name, tile, plaster, seed):
     b.lamp(cx - 2, 4, 1, "red")
     b.lamp(cx + 2, 4, 1, "red")
     # Water comes in low at the back. The second spring goes straight to the two middle tubs, the first one passes over it to three tubs a side.
-    low = b.water([[(cx, 30), (cx, 27), (cx + side * 2, 27), (cx + side * 2, 25)] for side in (-1, 1)], [2, 2], spring=1)
-    b.water([[(cx + 2, 30), (cx + 2, 29), (cx + side * u, 29), (cx + side * u, 25)] for side in (-1, 1) for u in (7, 10, 13)], [2] * 6,
-            {(cx, 29): low[cx, 29] + 2})
-    b.garden(1, 3, 1, 26, 0.5)
-    b.garden(3, 3, 3, 26, 0.5)
-    b.garden(x1 + 2, 3, 40, 28, 0.5)
+    back = b.d - 1
+    low = b.water([[(cx, back), (cx, z1 + 1), (cx + side * 2, z1 + 1), (cx + side * 2, z1 - 1)] for side in (-1, 1)], [2, 2], spring=1)
+    b.water([[(cx + 2, back), (cx + 2, z1 + 3), (cx + side * u, z1 + 3), (cx + side * u, z1 - 1)] for side in (-1, 1) for u in (8, 12, 16)], [2] * 6,
+            {(cx, z1 + 3): low[cx, z1 + 3] + 2})
+    b.garden(1, 3, 2, z1, 0.5)
+    b.garden(x1 + 2, 3, b.w - 1, z1 + 2, 0.5)
+    b.garden(1, 1, cx - 7, 2, 0.6)
+    b.garden(cx + 7, 1, b.w - 1, 2, 0.6)
     for x in (cx - 6, cx + 6):
         b.put(x, 1, 1, STONE)
         b.put(x, 2, 1, MOD + "stone_lantern")
@@ -1109,25 +1467,126 @@ def public_bath(name, tile, plaster, seed):
     b.save()
 
 
+def hillside_bath():
+    """The bathhouse of a town on ground too steep for the large ones: a hall, and for men and women a changing room, a tub for each of two
+    springs and a small bubbling tub."""
+    half = 13
+    cx = 15
+    x0, x1, z0, z1 = cx - half, cx + half, 4, 24
+    plaster, tile = SHIKKUI, KAWARA
+    b = Build("hillside_bath", 31, 26, 29, 10)
+    b.box(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, BASE)
+    b.box(x0, 0, z0, x1, 0, z1, "stone_bricks")
+    b.box(x0, 1, z0, x1, 1, z1, FLOOR)
+    side = ["glazed", "plaster", "high", "high", "high"]
+    b.storey(x0, z0, x1, z1, 1, {"north": ([0, 3, 7, 11, 15, 19, 23, 26], ["glazed", "koshi", "glazed", "open", "glazed", "koshi", "glazed"]),
+                                "east": (list(range(0, 21, 4)), side[::-1]), "west": (list(range(0, 21, 4)), side),
+                                "south": ([0, 5, 9, 13, 17, 21, 26], ["high"] * 6)}, height=4, plaster=plaster, panel=NAMAKO)
+    for x in range(cx - 1, cx + 2):
+        b.put(x, 5, z0, plaster)
+        b.put(x, 4, z0, MOD + "noren", facing="north")
+    # The hall, with the bath tender's desk opposite the door, mats on one side and chairs and the milk stall on the other.
+    b.box(cx - 5, 1, z0, cx + 5, 1, z0 + 5, STONE)
+    b.box(cx, 2, z0 + 6, cx, 5, z1 - 1, plaster)
+    b.box(x0 + 1, 2, z0 + 6, x1 - 1, 5, z0 + 6, "dark_oak_planks")
+    b.box(cx - 1, 2, z0 + 4, cx + 1, 2, z0 + 4, BEAM)
+    b.put(cx, 2, z0 + 4, MOD + "bath_counter", facing="north")
+    b.person(cx, 2, z0 + 5, MOD + "banto")
+    b.put(cx, 4, z0 + 5, MOD + "bath_clock", facing="north")
+    b.lamp(cx, 5, z0 + 2, "red")
+    b.tatami(x0 + 1, 1, z0 + 1, x0 + 6, 1, z0 + 4)
+    b.table(x0 + 3, 2, z0 + 2, 1, tuple(SIDES))
+    b.put(x1 - 3, 2, z0 + 4, MOD + "shop_counter", facing="north")
+    b.put(x1 - 4, 2, z0 + 4, BEAM)
+    b.put(x1 - 4, 3, z0 + 4, "potted_bamboo")
+    b.person(x1 - 3, 2, z0 + 5, MOD + "shopkeeper")
+    for x in (x0 + 3, x1 - 3):
+        b.lamp(x, 5, z0 + 3)
+    for u in (4, 5):
+        b.locker(cx - u, 2, z0 + 1, "south", "shoe_locker")
+        b.locker(cx + u, 2, z0 + 1, "south", "shoe_locker")
+    for sgn, curtain, floor, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
+        floor, mosaic = MOD + floor, MOD + mosaic
+        inward = "east" if sgn < 0 else "west"
+
+        def X(u):
+            """Cells counted outward from the wall between the two sides."""
+            return cx + sgn * u
+
+        def tub(a, c, spout, material, **kind):
+            lo, hi = sorted((X(a), X(c)))
+            b.pool(lo, z1 - 5, hi, z1 - 1, 1, (X(spout), z1 - 1), material, **kind)
+
+        for u in (3, 4):
+            b.box(X(u), 2, z0 + 6, X(u), 3, z0 + 6, AIR)
+            b.put(X(u), 4, z0 + 6, MOD + curtain, facing="north")
+        b.box(X(1), 1, z0 + 7, X(12), 1, z0 + 10, MOD + "hinoki_planks")
+        for u in range(8, 12):
+            b.locker(X(u), 2, z0 + 7, "south")
+            b.locker(X(u), 3, z0 + 7, "south")
+        for u in (6, 7):
+            b.put(X(u), 2, z0 + 7, "barrel", facing="south")
+            b.put(X(u), 3, z0 + 7, MOD + "dressing_basket", facing="south")
+        for u in range(8, 11):
+            b.put(X(u), 2, z0 + 9, "spruce_slab", type="bottom")
+        b.put(X(12), 2, z0 + 9, MOD + "rest_chair", facing=inward)
+        b.box(X(1), 2, z0 + 11, X(12), 5, z0 + 11, MOD + "sugi_planks")
+        b.box(X(1), 2, z0 + 11, X(12), 3, z0 + 11, mosaic)
+        for u in (4, 5):
+            b.leaf(X(u), 2, z0 + 11, "south", "left" if (u == 5) == (sgn > 0) else "right", "sliding_door")
+            b.put(X(u), 4, z0 + 11, MOD + "noren", facing="north")
+        for u in range(7, 12):
+            b.box(X(u), 4, z0 + 11, X(u), 5, z0 + 11, "glass_pane")
+        b.box(X(1), 1, z0 + 12, X(12), 1, z1 - 1, floor)
+        b.box(X(1), 2, z1 - 1, X(12), 3, z1 - 1, mosaic)
+        tub(1, 5, 2, MOD + "hinoki_planks", floor=MOD + "green_mosaic_tile", spring=1)
+        tub(5, 9, 7, MOD + "mikage_bath_rim", floor=MOD + "mosaic_tile")
+        tub(9, 12, 10, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra=True)
+        for u, text in ((1, "二の湯"), (5, "一の湯"), (9, "泡の湯")):
+            b.box(X(u), 2, z1 - 1, X(u), 5, z1 - 1, POST, axis="y")
+            b.sign(X(u), 4, z1 - 2, "north", text, "spruce", wall=True)
+        for u in (2, 7, 9, 11):
+            washing_place(b, X(u), z0 + 12, "north", "south")
+        for u in (3, 10):
+            b.lamp(X(u), 5, z0 + 9)
+            b.lamp(X(u), 5, z0 + 14)
+        b.targets += [(X(12), 2, z0 + 14), (X(3), 2, z1 - 6), (X(7), 2, z1 - 6), (X(10), 2, z0 + 10)]
+    b.ceiling(x0, z0, x1, z1, 6)
+    b.rafters(x0, z0, x1, z1, 6, "north")
+    ridge = b.roof(x0 - 2, z0 - 3, x1 + 2, z1, 7, tile, "z", hip=4, gentle=12, plaster=plaster)
+    b.mark(cx, ridge - 5, z0 + 1, "north", True)
+    for x in (cx - 3, cx + 3):
+        b.lamp(x, 4, z0 - 1, "red")
+        b.put(x, 5, z0 - 1, "dark_oak_fence")
+    back = b.d - 1
+    low = b.water([[(cx, back), (cx, z1 + 1), (cx + sgn * 2, z1 + 1), (cx + sgn * 2, z1 - 1)] for sgn in (-1, 1)], [2, 2], spring=1)
+    b.water([[(cx + 2, back), (cx + 2, z1 + 3), (cx + sgn * u, z1 + 3), (cx + sgn * u, z1 - 1)] for sgn in (-1, 1) for u in (7, 10)], [2] * 4,
+            {(cx, z1 + 3): low[cx, z1 + 3] + 2})
+    b.garden(0, 1, 0, z1, 0.5)
+    b.garden(x1 + 2, 1, b.w - 1, z1, 0.5)
+    b.door = cx
+    b.save()
+
+
 def grand_bath():
     """The town's great bathhouse, for three springs: a galleried front hall with a drum tower, then for men and women each a changing room, a tiled
     hall with the first spring, a bubbling tub and a tub of herbs, and a garden with a bath for each of the other two, a sauna and a cold plunge."""
-    b = Build("grand_bath", 43, 34, 50, 11)
-    cx = 21
+    b = Build("grand_bath", 51, 34, 55, 11)
+    cx = 25
     x0, x1 = cx - 13, cx + 13
-    hx0, hx1 = cx - 14, cx + 14
+    hx0, hx1 = cx - 18, cx + 18
     plaster = SHIKKUI
     # Front hall, two storeys.
-    b.box(hx0 - 1, 1, 3, hx1 + 1, 1, 33, BASE)
-    b.box(hx0, 0, 4, hx1, 0, 32, "stone_bricks")
-    b.box(hx0, 1, 13, hx1, 1, 31, FLOOR)
+    b.box(hx0 - 1, 1, 3, hx1 + 1, 1, 38, BASE)
+    b.box(hx0, 0, 4, hx1, 0, 37, "stone_bricks")
+    b.box(hx0, 1, 13, hx1, 1, 36, FLOOR)
     b.box(x0, 1, 4, x1, 1, 13, FLOOR)
     posts = [0, 3, 6, 9, 11, 15, 17, 20, 23, 26]
-    sides = ([0, 3, 6, 9], ["window", "plaster", "window"])
-    b.storey(x0, 4, x1, 13, 1, {"north": (posts, ["koshi", "shoji", "koshi", "plaster", "open", "plaster", "koshi", "shoji", "koshi"]),
+    sides = ([0, 3, 6, 9], ["glazed", "glazed", "glazed"])
+    b.storey(x0, 4, x1, 13, 1, {"north": (posts, ["glazed", "koshi", "glazed", "plaster", "open", "plaster", "glazed", "koshi", "glazed"]),
                                "south": (posts, ["plaster"] * 9), "east": sides, "west": sides}, plaster=plaster, panel=NAMAKO)
     b.box(x0, 5, 4, x1, 5, 13, FLOOR)
-    b.storey(x0, 4, x1, 13, 5, {"north": (posts, ["shoji"] * 9), "south": (posts, ["plaster", "window", "plaster", "plaster", "window", "plaster", "plaster", "window", "plaster"]),
+    b.storey(x0, 4, x1, 13, 5, {"north": (posts, ["veranda", "shoji", "veranda", "shoji", "veranda", "shoji", "veranda", "shoji", "veranda"]), "south": (posts, ["plaster", "glazed", "plaster", "plaster", "glazed", "plaster", "plaster", "glazed", "plaster"]),
                                "east": sides, "west": sides}, plaster=plaster)
     b.box(x0, 5, 4, x1, 5, 4, "stripped_dark_oak_log", axis="x")
     b.railing(x0, 4, x1, 13, 5, "north", 1)
@@ -1174,7 +1633,7 @@ def grand_bath():
     for sgn in (-1, 1):
         a, c = sorted((cx + sgn * 6, cx + sgn * 12))
         b.tatami(a, 1, 5, c, 1, 12)
-        for z in (6, 9):
+        for z in (6, 9) if sgn < 0 else (6,):
             b.table((a + c) // 2, 2, z, z, tuple(SIDES))
         for z in (6, 10):
             b.lamp((a + c) // 2, 4, z, "white")
@@ -1185,7 +1644,15 @@ def grand_bath():
     b.lamp(cx, 4, 7, "red")
     for x in (cx - 5, cx - 4, cx + 4, cx + 5):
         b.locker(x, 2, 5, "south", "shoe_locker")
-    b.stairs_up(cx - 11, 1, 12, "east")
+    b.stairs_up(cx - 11, 1, 11, "east", width=2)
+    # Milk after the bath, at the end of the hall across from the stairs.
+    b.put(cx + 9, 2, 10, MOD + "shop_counter", facing="north")
+    for x in (cx + 8, cx + 10):
+        b.put(x, 2, 10, BEAM)
+    b.put(cx + 8, 3, 10, "potted_bamboo")
+    b.put(cx + 10, 3, 10, MOD + "wooden_tub")
+    b.box(cx + 11, 2, 12, cx + 12, 3, 12, "barrel", facing="north")
+    b.person(cx + 9, 2, 11, MOD + "shopkeeper")
     b.targets += [(cx - 5, 6, 8), (cx + 5, 6, 8), (cx + 9, 2, 7)]
     b.lamp(cx, 8, 8)
     b.ceiling(x0, 4, x1, 13, 9)
@@ -1216,14 +1683,14 @@ def grand_bath():
     b.box(cx - 1, lantern + 3, cz - 1, cx + 1, lantern + 3, cz + 1, BEAM)
     b.put(cx, cap, cz, "lightning_rod", facing="up")
     # Changing rooms and bath halls under twin copper roofs.
-    beam = [0, 4, 9, 14, 18]
-    hall = {"south": ([0, 4, 9, 14, 19, 24, 28], ["high"] * 6), "north": ([0, 28], ["plaster"]),
-            "east": (beam, ["high", "plaster", "high", "high"]), "west": (beam, ["high", "high", "plaster", "high"])}
+    beam = [0, 5, 9, 14, 19, 23]
+    hall = {"south": ([0, 4, 9, 14, 18, 22, 27, 32, 36], ["high"] * 8), "north": ([0, 2, 36 - 2, 36], ["glazed", "plaster", "glazed"]),
+            "east": (beam, ["high", "high", "high", "high", "glazed"]), "west": (beam, ["glazed", "high", "high", "high", "high"])}
     front = {k: v for k, v in b.cells.items() if k[2] <= 13 and k[1] <= 9}
-    b.storey(hx0, 13, hx1, 31, 1, hall, height=5, plaster=plaster, panel=NAMAKO)
+    b.storey(hx0, 13, hx1, 36, 1, hall, height=5, plaster=plaster, panel=NAMAKO)
     b.cells.update(front)
-    b.box(cx, 2, 14, cx, 6, 30, plaster)
-    b.ceiling(hx0, 14, hx1, 31, 7)
+    b.box(cx, 2, 14, cx, 6, 35, plaster)
+    b.ceiling(hx0, 14, hx1, 36, 7)
     for sgn, curtain, tiles, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
         tiles, mosaic = MOD + tiles, MOD + mosaic
         def X(u):
@@ -1239,119 +1706,126 @@ def grand_bath():
             b.clear_box(X(u), 2, 13, X(u), 3, 13)
             b.put(X(u), 4, 13, MOD + curtain, facing="north")
         # Changing room.
-        b.box(X(1), 1, 14, X(13), 1, 19, MOD + "hinoki_planks")
-        b.box(X(1), 2, 20, X(13), 6, 20, MOD + "sugi_planks")
-        b.box(X(5), 2, 20, X(13), 3, 20, mosaic)
+        b.box(X(1), 1, 14, X(17), 1, 20, MOD + "hinoki_planks")
+        b.box(X(1), 2, 21, X(17), 6, 21, MOD + "sugi_planks")
+        b.box(X(1), 2, 21, X(17), 3, 21, mosaic)
         for u in (2, 3):
-            b.leaf(X(u), 2, 20, "south", "left" if (u == 3) == (sgn > 0) else "right", "sliding_door")
-            b.put(X(u), 4, 20, MOD + "noren", facing="north")
-        for z in range(17, 20):
-            b.locker(X(13), 2, z, inward)
-            b.locker(X(13), 3, z, inward)
-        for z in range(14, 17):
-            b.put(X(13), 2, z, "barrel", facing=inward)
-            b.put(X(13), 3, z, MOD + "dressing_basket", facing=inward)
-        for u in range(7, 11):
+            b.leaf(X(u), 2, 21, "south", "left" if (u == 3) == (sgn > 0) else "right", "sliding_door")
+            b.put(X(u), 4, 21, MOD + "noren", facing="north")
+        for u in range(6, 17):
+            b.box(X(u), 4, 21, X(u), 5, 21, "glass_pane")
+        for u in range(11, 17):
+            b.locker(X(u), 2, 20, "north")
+            b.locker(X(u), 3, 20, "north")
+        for u in range(6, 11):
+            b.put(X(u), 2, 20, "barrel", facing="north")
+            b.put(X(u), 3, 20, MOD + "dressing_basket", facing="north")
+        for u in (*range(7, 11), *range(12, 16)):
             b.put(X(u), 2, 17, "spruce_slab", type="bottom")
-        for u in (3, 10):
+        for z in (15, 16, 17):
+            b.put(X(17), 2, z, MOD + "rest_chair", facing=inward)
+        for u in (3, 10, 15):
             b.lamp(X(u), 6, 17)
-        # Tiled hall: three tubs below a mural of Mount Fuji, washing places on the partition.
-        b.box(X(1), 1, 21, X(13), 1, 30, tiles)
-        tub(2, 7, 24, 30, 5, MOD + "hinoki_planks", floor=MOD + "mosaic_tile")
-        tub(7, 10, 24, 30, 9, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra=True)
-        tub(10, 13, 24, 30, 12, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", herbs=True)
-        for u in (4, 6):
-            b.put(X(u), 0, 27, "sea_lantern")
-        for u in range(2, 14):
+        # Tiled hall: three tubs below a mural of Mount Fuji, washing places on the partition and on a low wall in the middle.
+        b.box(X(1), 1, 22, X(17), 1, 35, tiles)
+        tub(2, 9, 27, 35, 6, MOD + "hinoki_planks", floor=MOD + "mosaic_tile")
+        tub(9, 13, 27, 35, 11, MOD + "mosaic_tile", floor=MOD + "aqua_hexagon_tile", vibra=True)
+        tub(13, 17, 27, 35, 15, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", herbs=True)
+        for u in (4, 7):
+            b.put(X(u), 0, 31, "sea_lantern")
+        for u in range(2, 18):
             for h in range(2, 7):
-                away = abs(u - 7.5)
+                away = abs(u - 9.5)
                 if h == 2:
                     tile = mosaic
-                elif away <= (6 - h) * 1.7:
+                elif away <= (6 - h) * 2.1:
                     tile = "snow_block" if h >= 5 else "blue_concrete"
                 else:
                     tile = "light_blue_concrete"
-                b.put(X(u), h, 30, tile)
-        for u, text in ((3, "一の湯"), (8, "泡の湯"), (11, "薬草湯")):
-            b.sign(X(u), 4, 29, "north", text, "spruce", wall=True)
-        for u in (6, 8, 10, 12):
-            washing_place(b, X(u), 21, "north", "south")
-        for z in (23, 27):
-            b.lamp(X(4), 6, z)
-            b.lamp(X(10), 6, z)
+                b.put(X(u), h, 35, tile)
+        for u, text in ((3, "一の湯"), (10, "泡の湯"), (14, "薬草湯")):
+            b.sign(X(u), 4, 34, "north", text, "spruce", wall=True)
+        for u in range(5, 17, 2):
+            washing_place(b, X(u), 22, "north", "south")
+        for z in (24, 30):
+            for u in (4, 10, 15):
+                b.lamp(X(u), 6, z)
         # Door to the garden.
-        b.clear_box(X(1), 2, 30, X(1), 3, 30)
-        b.leaf(X(1), 2, 31, "south", "left" if sgn > 0 else "right", "sliding_door")
+        b.clear_box(X(1), 2, 35, X(1), 3, 35)
+        b.leaf(X(1), 2, 36, "south", "left" if sgn > 0 else "right", "sliding_door")
         # Garden: the third spring among rocks, the second in a hinoki tub under its waterfall.
-        b.box(X(1), 1, 32, X(15), 1, 45, BASE)
-        tub(7, 14, 39, 45, 11, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", spring=2)
-        tub(1, 6, 40, 45, 2, MOD + "hinoki_planks", floor="stone_bricks", spring=1)
-        for u in range(7, 15):
-            for z in range(39, 46):
-                near = min(u - 7, 14 - u) + min(z - 39, 45 - z)
-                if (u in (7, 14) or z in (39, 45)) and near <= 2 and (u > 7 or z == 39) and abs(u - 11) > 1:
+        b.box(X(1), 1, 37, X(19), 1, 50, BASE)
+        tub(8, 18, 44, 50, 13, MOD + "natural_stone_bath_rim", floor=MOD + "river_stones", spring=2)
+        tub(1, 7, 44, 50, 2, MOD + "hinoki_planks", floor="stone_bricks", spring=1)
+        for u in range(8, 19):
+            for z in range(44, 51):
+                near = min(u - 8, 18 - u) + min(z - 44, 50 - z)
+                if (u in (8, 18) or z in (44, 50)) and near <= 2 and (u > 8 or z == 44) and abs(u - 13) > 1:
                     b.box(X(u), 2, z, X(u), 2 + (near == 0), z, MOD + "bath_boulder", facing=b.rng.choice(list(SIDES)))
-        b.put(X(10), 0, 42, "sea_lantern")
+        for u in (11, 15):
+            b.put(X(u), 0, 47, "sea_lantern")
         # Sauna in the outer corner, the cold plunge at its door.
-        b.box(X(9), 2, 33, X(14), 5, 37, MOD + "sugi_planks")
-        b.box(X(9), 1, 33, X(14), 1, 37, FLOOR)
-        b.box(X(10), 2, 34, X(13), 4, 36, AIR)
-        b.box(X(13), 2, 34, X(13), 2, 36, "spruce_stairs", facing=outward)
-        b.put(X(11), 2, 34, MOD + "sauna_stove", facing="south")
-        b.put(X(12), 4, 36, MOD + "sauna_thermometer", facing="north")
-        b.put(X(11), 5, 35, "shroomlight")
+        b.box(X(12), 2, 38, X(18), 5, 42, MOD + "sugi_planks")
+        b.box(X(12), 1, 38, X(18), 1, 42, FLOOR)
+        b.box(X(13), 2, 39, X(17), 4, 41, AIR)
+        b.box(X(17), 2, 39, X(17), 2, 41, "spruce_stairs", facing=outward)
+        b.box(X(14), 2, 41, X(16), 2, 41, "spruce_stairs", facing="south")
+        b.put(X(14), 2, 39, MOD + "sauna_stove", facing="south")
+        b.put(X(15), 4, 41, MOD + "sauna_thermometer", facing="north")
+        b.put(X(15), 5, 40, "shroomlight")
         for y, part in ((2, "lower"), (3, "upper")):
-            b.put(X(9), y, 35, "spruce_door", half=part, facing=outward)
-        for u in range(8, 16):
-            b.put(X(u), 6, 32, KAWARA[2], type="bottom")
-            b.put(X(u), 6, 38, KAWARA[2], type="bottom")
-            for z in range(33, 38):
-                b.put(X(u), 6, z, KAWARA[2] if z in (33, 37) else KAWARA[0], **({"type": "top"} if z in (33, 37) else {}))
-        b.box(X(8), 6, 33, X(8), 6, 37, KAWARA[2], type="bottom")
-        b.box(X(15), 6, 33, X(15), 6, 37, KAWARA[2], type="bottom")
-        b.box(X(4), 0, 34, X(7), 0, 37, "stone_bricks")
-        b.box(X(4), 1, 34, X(7), 1, 37, MOD + "mikage_bath_rim")
-        b.box(X(5), 1, 35, X(6), 1, 36, "water")
-        b.box(X(8), 2, 37, X(8), 3, 37, POST, axis="y")
-        b.sign(X(7), 3, 37, "north", "水風呂", "spruce")
-        b.put(X(2), 2, 37, MOD + "rest_chair", facing="south")
-        b.put(X(3), 2, 37, MOD + "rest_chair", facing="south")
-        b.put(X(1), 2, 37, MOD + "rest_chair", facing="south")
+            b.put(X(12), y, 40, "spruce_door", half=part, facing=outward)
+        for u in range(11, 20):
+            b.put(X(u), 6, 37, KAWARA[2], type="bottom")
+            b.put(X(u), 6, 43, KAWARA[2], type="bottom")
+            for z in range(38, 43):
+                b.put(X(u), 6, z, KAWARA[2] if z in (38, 42) else KAWARA[0], **({"type": "top"} if z in (38, 42) else {}))
+        b.box(X(11), 6, 38, X(11), 6, 42, KAWARA[2], type="bottom")
+        b.box(X(19), 6, 38, X(19), 6, 42, KAWARA[2], type="bottom")
+        b.box(X(5), 0, 38, X(10), 0, 42, "stone_bricks")
+        b.box(X(5), 1, 38, X(10), 1, 42, MOD + "mikage_bath_rim")
+        b.box(X(6), 1, 39, X(9), 1, 41, "water")
+        b.box(X(11), 2, 42, X(11), 3, 42, POST, axis="y")
+        b.sign(X(10), 3, 42, "north", "水風呂", "spruce")
+        for u in (1, 2, 3):
+            b.put(X(u), 2, 42, MOD + "rest_chair", facing="south")
         # Fence round the garden.
-        for u in range(0, 16):
-            b.box(X(u), 1, 46, X(u), 1, 46, "stone_bricks")
-            b.box(X(u), 2, 46, X(u), 4, 46, POST if u % 5 == 0 else YAKISUGI, **({"axis": "y"} if u % 5 == 0 else {}))
-            b.put(X(u), 5, 46, KAWARA[2], type="bottom")
-        for z in range(32, 46):
-            b.box(X(15), 1, z, X(15), 1, z, "stone_bricks")
-            b.box(X(15), 2, z, X(15), 4, z, POST if z % 4 == 2 else YAKISUGI, **({"axis": "y"} if z % 4 == 2 else {}))
-            if z > 38:
-                b.put(X(15), 5, z, KAWARA[2], type="bottom")
+        for u in range(0, 20):
+            b.box(X(u), 1, 51, X(u), 1, 51, "stone_bricks")
+            b.box(X(u), 2, 51, X(u), 4, 51, POST if u % 5 == 0 else YAKISUGI, **({"axis": "y"} if u % 5 == 0 else {}))
+            b.put(X(u), 5, 51, KAWARA[2], type="bottom")
+        for z in range(37, 51):
+            b.box(X(19), 1, z, X(19), 1, z, "stone_bricks")
+            b.box(X(19), 2, z, X(19), 4, z, POST if z % 4 == 3 else YAKISUGI, **({"axis": "y"} if z % 4 == 3 else {}))
+            if z > 43:
+                b.put(X(19), 5, z, KAWARA[2], type="bottom")
             b.box(cx, 1, z, cx, 4, z, MOD + "sugi_planks")
             b.put(cx, 5, z, KAWARA[2], type="bottom")
-        b.box(X(15), 5, 33, X(15), 5, 37, MOD + "sugi_planks")
-        b.put(X(1), 2, 39, MOD + "stone_lantern")
-        b.targets += [(X(9), 2, 16), (X(4), 2, 23), (X(3), 2, 38), (X(11), 2, 36), (X(9), 2, 38), (X(3), 2, 34)]
+        b.box(X(19), 5, 38, X(19), 5, 42, MOD + "sugi_planks")
+        b.put(X(1), 2, 43, MOD + "stone_lantern")
+        b.targets += [(X(11), 2, 16), (X(4), 2, 24), (X(3), 2, 40), (X(15), 2, 40), (X(12), 2, 43), (X(3), 2, 38)]
     for a, c in ((hx0 - 2, cx - 0), (cx + 0, hx1 + 2)):
         mid = (a + c) // 2
         before = dict(b.cells)
-        b.roof(a, 14, c, 31, 8, GREEN, "z", hip=0, gentle=8, plaster=plaster)
+        b.roof(a, 14, c, 36, 8, GREEN, "z", hip=0, gentle=10, plaster=plaster)
         # The front roof is the higher one where they meet.
         b.cells.update({k: v for k, v in before.items() if k[2] <= 15 and k[1] >= 8})
-        steam_vent(b, mid - 1, 21, mid + 1, 27, GREEN, plaster)
+        steam_vent(b, mid - 1, 23, mid + 1, 31, GREEN, plaster)
     # Water comes in low, close to the tubs: the first spring from both sides between the halls and the garden, the other two from the back.
     for side in (-1, 1):
-        edge = cx + side * 21
-        b.water([[(edge, 32), (cx + side * u, 32), (cx + side * u, 30)] for u in (12, 9, 5)], [2] * 3)
-    low = b.water([[(cx, 49), (cx, 47), (cx + side * 2, 47), (cx + side * 2, 45)] for side in (-1, 1)], [2, 2], spring=1)
-    b.water([[(cx + 2, 49), (cx + 2, 48), (cx + side * 11, 48), (cx + side * 11, 45)] for side in (-1, 1)], [2, 2], {(cx, 48): low[cx, 48] + 2}, spring=2)
-    for x, text in ((cx - 9, "三の湯"), (cx - 5, "二の湯"), (cx + 5, "二の湯"), (cx + 9, "三の湯")):
-        b.sign(x, 3, 45, "north", text, "spruce", wall=True)
-    b.garden(1, 3, 1, 46, 0.6)
-    b.garden(3, 3, 5, 32, 0.6)
-    b.garden(hx1 + 2, 3, 41, 32, 0.6)
-    b.garden(3, 0, 11, 2, 0.7)
-    b.garden(31, 0, 41, 2, 0.7)
+        edge = cx + side * 25
+        b.water([[(edge, 37), (cx + side * u, 37), (cx + side * u, 35)] for u in (15, 11, 6)], [2] * 3)
+    low = b.water([[(cx, 54), (cx, 52), (cx + side * 2, 52), (cx + side * 2, 50)] for side in (-1, 1)], [2, 2], spring=1)
+    b.water([[(cx + 2, 54), (cx + 2, 53), (cx + side * 13, 53), (cx + side * 13, 50)] for side in (-1, 1)], [2, 2], {(cx, 53): low[cx, 53] + 2}, spring=2)
+    for x, text in ((cx - 11, "三の湯"), (cx - 5, "二の湯"), (cx + 5, "二の湯"), (cx + 11, "三の湯")):
+        b.sign(x, 3, 50, "north", text, "spruce", wall=True)
+    b.garden(1, 3, 1, 51, 0.6)
+    b.garden(3, 3, 10, 12, 0.6)
+    b.garden(3, 13, 5, 36, 0.6)
+    b.garden(hx1 + 2, 3, 49, 36, 0.6)
+    b.garden(40, 3, 48, 12, 0.6)
+    b.garden(3, 0, 15, 2, 0.7)
+    b.garden(35, 0, 49, 2, 0.7)
     b.door = cx
     b.save()
 
@@ -1402,12 +1876,12 @@ def shop(name, goods, plaster, tile, text, seed, gable=False):
     b.box(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, BASE)
     b.box(x0, 1, z0, x1, 1, z1, "spruce_planks")
     b.storey(x0, z0, x1, z1, 1, {"north": ([0, 3, 5, 8], ["open", "open", "open"]) if goods == "sweets" else ([0, 2, 6, 8], ["koshi", "open", "koshi"]),
-                                "south": ([0, 4, 8], ["plaster", "plaster"]), "east": ([0, 3, 6], ["plaster", "window"]),
-                                "west": ([0, 3, 6], ["window", "plaster"])}, plaster=plaster, panel=panel)
+                                "south": ([0, 4, 8], ["window", "window"]), "east": ([0, 3, 6], ["plaster", "glazed"]),
+                                "west": ([0, 3, 6], ["glazed", "plaster"])}, plaster=plaster, panel=panel)
     b.box(x0, 5, z0, x1, 5, z1, BEAM)
     front = ["koshi", "shoji", "koshi"]
-    b.storey(x0, z0, x1, z1, 5, {"north": ([0, 2, 6, 8], front), "south": ([0, 4, 8], ["plaster", "plaster"]), "east": ([0, 3, 6], ["plaster", "plaster"]),
-                                "west": ([0, 3, 6], ["plaster", "plaster"])}, height=2, plaster=plaster)
+    b.storey(x0, z0, x1, z1, 5, {"north": ([0, 2, 6, 8], front), "south": ([0, 4, 8], ["glazed", "glazed"]), "east": ([0, 3, 6], ["glazed", "glazed"]),
+                                "west": ([0, 3, 6], ["glazed", "glazed"])}, height=2, plaster=plaster)
     b.box(x0, 5, z0, x1, 5, z0, "stripped_dark_oak_log", axis="x")
     b.skirt(x0, z0, x1, z0, 5, tile, ("north",), 2)
     b.ceiling(x0, z0, x1, z1, 8)
@@ -1418,18 +1892,17 @@ def shop(name, goods, plaster, tile, text, seed, gable=False):
         b.lamp(x, 4, z0 + 1)
     b.lamp(cx, 4, z0 + 4)
     if goods == "sweets":
-        # Steaming buns over the counter.
-        for x in (x0 + 1, x0 + 2):
-            b.put(x, 2, z0, "spruce_slab", type="top")
-        for x in (x1 - 1, x1 - 2):
-            b.put(x, 2, z0, "spruce_slab", type="top")
-        b.put(x0 + 1, 3, z0, "cake")
-        b.put(x1 - 1, 3, z0, "cake")
-        b.put(x0 + 1, 2, z0 + 2, "smoker", facing="north")
-        b.put(x0 + 2, 2, z0 + 3, "water_cauldron", level=3)
-        b.box(x0 + 1, 2, z1 - 1, x0 + 3, 3, z1 - 1, "barrel", facing="north")
-        b.put(x1 - 1, 2, z1 - 1, "furnace", facing="north")
-        b.person(cx, 2, z0 + 3, "butcher")
+        # Buns and eggs steam at the back; milk and pudding stand by the counter.
+        for x in (cx - 2, cx - 1, cx + 1, cx + 2):
+            b.put(x, 2, z0 + 2, BEAM)
+        b.put(cx, 2, z0 + 2, MOD + "shop_counter", facing="north")
+        b.put(cx - 2, 3, z0 + 2, "cake")
+        b.put(cx + 2, 3, z0 + 2, "potted_cherry_sapling")
+        for x in (x0 + 1, x0 + 2, x1 - 1):
+            b.put(x, 2, z1 - 1, "magma_block")
+            b.put(x, 3, z1 - 1, MOD + "food_steamer", facing="north")
+        b.box(cx, 2, z1 - 1, cx + 1, 3, z1 - 1, "barrel", facing="north")
+        b.person(cx, 2, z0 + 3, MOD + "shopkeeper")
     elif goods == "gifts":
         for x in (x0 + 1, x1 - 1):
             for z in (z0 + 2, z0 + 4):
@@ -1440,7 +1913,11 @@ def shop(name, goods, plaster, tile, text, seed, gable=False):
         b.put(x1 - 1, 3, z0 + 4, "potted_bamboo")
         b.box(cx - 2, 2, z1 - 1, cx + 2, 4, z1 - 1, "chiseled_bookshelf", facing="north")
         b.box(x0 + 3, 4, z0, x1 - 3, 4, z0, MOD + "noren", facing="north")
-        b.person(cx, 2, z0 + 3, "fletcher")
+        b.put(cx, 2, z0 + 3, MOD + "shop_counter", facing="north")
+        b.put(cx - 1, 2, z0 + 3, BEAM)
+        b.put(cx - 1, 3, z0 + 3, "potted_flowering_azalea_bush")
+        b.put(cx + 1, 2, z0 + 3, BEAM)
+        b.person(cx, 2, z0 + 4, MOD + "shopkeeper")
     else:
         for x in (x0 + 2, x1 - 2):
             b.put(x, 2, z0 + 3, "dark_oak_slab", type="top")
@@ -1686,14 +2163,16 @@ def street_furniture():
 
 
 def everything():
-    big_inn("inn_grand_a", 6, 3, SHIKKUI, KAWARA, True, 2)
-    big_inn("inn_grand_b", 5, 4, "smooth_sandstone", KAWARA, False, 3)
-    big_inn("inn_street_a", 4, 3, "red_terracotta", KAWARA, False, 4)
-    big_inn("inn_street_b", 4, 2, SHIKKUI, GREEN, True, 5)
+    big_inn("inn_grand_a", 6, 4, SHIKKUI, KAWARA, True, "red", 2)
+    big_inn("inn_grand_b", 5, 5, "smooth_sandstone", KAWARA, False, "brown", 3)
+    big_inn("inn_street_a", 4, 3, "red_terracotta", KAWARA, False, "black", 4)
+    big_inn("inn_street_b", 4, 3, SHIKKUI, GREEN, True, "green", 5)
+    palace_inn()
     garden_inn("inn_garden_a", SHIKKUI, KAWARA, 6)
     garden_inn("inn_garden_b", "smooth_sandstone", RED, 7)
     public_bath("public_bath_a", GREEN, SHIKKUI, 8)
     public_bath("public_bath_b", RED, "smooth_sandstone", 9)
+    hillside_bath()
     grand_bath()
     foot_bath()
     shop("shop_sweets", "sweets", SHIKKUI, KAWARA, "饅頭", 12)

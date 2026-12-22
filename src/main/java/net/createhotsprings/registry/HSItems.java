@@ -113,6 +113,22 @@ public final class HSItems {
     public static final DeferredItem<Item> BOILED_EGG = ITEMS.registerSimpleItem("boiled_egg",
         new Item.Properties().food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6f).build()));
 
+    public static final DeferredItem<BlockItem> FOOD_STEAMER = ITEMS.registerSimpleBlockItem(HSBlocks.FOOD_STEAMER);
+    /** Buns with a sweet filling, and what the steam makes of them and of other food (docs/steaming.md). */
+    public static final DeferredItem<Item> MANJU_DOUGH = ITEMS.registerSimpleItem("manju_dough", new Item.Properties());
+    public static final DeferredItem<Item> ONSEN_MANJU = ITEMS.registerSimpleItem("onsen_manju", food(5, .6f));
+    public static final DeferredItem<Item> STEAMED_EGG = ITEMS.registerSimpleItem("steamed_egg", food(5, .7f));
+    public static final DeferredItem<Item> STEAMED_VEGETABLES = ITEMS.registerSimpleItem("steamed_vegetables", food(6, .7f));
+    /** Both custards stand in a glass bottle, which is left when the pudding is eaten. */
+    public static final DeferredItem<Item> CUSTARD_MIX = ITEMS.registerSimpleItem("custard_mix",
+        new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
+    public static final DeferredItem<Item> STEAMED_PUDDING = ITEMS.registerSimpleItem("steamed_pudding", new Item.Properties().stacksTo(16)
+        .food(new FoodProperties.Builder().nutrition(7).saturationModifier(.7f).usingConvertsTo(Items.GLASS_BOTTLE).build()));
+
+    private static Item.Properties food(int nutrition, float saturation) {
+        return new Item.Properties().food(new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).build());
+    }
+
     public static final DeferredItem<Item> FLUME_PADDLE = ITEMS.registerSimpleItem("flume_paddle", new Item.Properties().stacksTo(1));
     public static final DeferredItem<net.createhotsprings.flow.FlumeWrenchItem> FLUME_WRENCH = ITEMS.register("flume_wrench",
         () -> new net.createhotsprings.flow.FlumeWrenchItem(new Item.Properties().stacksTo(1)));

@@ -851,7 +851,21 @@ def mineral_deposits():
     return s
 
 
-STORYBOARDS = {"hell_valley": hell_valley, "kawayu": kawayu, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+def steaming():
+    """Two food steamers, over a steam vent and a campfire, and the counter of a shop before them."""
+    s = Structure(7, 4, 7)
+    for x in range(7):
+        for z in range(7):
+            s.block(x, 0, z, "minecraft:polished_andesite" if (x + z) % 2 else "minecraft:smooth_stone")
+    s.block(2, 1, 3, "create_hot_springs:steam_vent")
+    s.block(2, 2, 3, "create_hot_springs:food_steamer", facing="north", steaming="true")
+    s.block(4, 1, 3, "minecraft:campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
+    s.block(4, 2, 3, "create_hot_springs:food_steamer", facing="north", steaming="true")
+    s.block(3, 1, 1, "create_hot_springs:shop_counter", facing="north")
+    return s
+
+
+STORYBOARDS = {"steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

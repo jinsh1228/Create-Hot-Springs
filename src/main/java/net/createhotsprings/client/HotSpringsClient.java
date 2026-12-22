@@ -98,6 +98,7 @@ public class HotSpringsClient {
         event.registerBlockEntityRenderer(HSBlockEntities.NOZZLE.get(), NozzleRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.BATH_SPOUT.get(), BathSpoutRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.NOTICE_BOARD.get(), NoticeBoardRenderer::new);
+        event.registerBlockEntityRenderer(HSBlockEntities.FOOD_STEAMER.get(), FoodSteamerRenderer::new);
         event.registerBlockEntityRenderer(HSBlockEntities.WELL_HANDLE.get(), WellHandleRenderer::new);
         event.registerEntityRenderer(net.createhotsprings.registry.HSEntities.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }

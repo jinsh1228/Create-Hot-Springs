@@ -69,6 +69,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/town.json` | 自然生成した温泉街の全景、広場、門、大浴場、宿、足湯、湯どい |
 | `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説（Createあり） |
 | `docs/shots/hillside.json` | 自然生成した山麓の温泉街の全景、石段、湯どい、共同浴場 |
+| `docs/shots/river-town.json` | 自然生成した温泉の川の流れる町の全景、滝、橋、温泉御殿の内外、売店 |
+| `docs/shots/steaming.json` | 蒸籠と売り台、店主との取引画面、蒸籠のPonder（Createあり） |
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種（Createあり） |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
@@ -144,6 +146,10 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### 山麓の温泉街の検査
 
 上と同じ手順で `docs/shots/hillside.json` を使います。
+
+### 温泉の川の流れる町
+
+上と同じ手順で `docs/shots/river-town.json` を使います。
 
 ## 泥湯とシャワー
 

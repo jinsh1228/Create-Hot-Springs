@@ -13,6 +13,7 @@ import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
+import net.createhotsprings.food.FoodSteamerBlockEntity;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
@@ -435,6 +436,68 @@ public final class ExtrasPonderScenes {
             .text("At work, a yumori clears deposits from nearby flumes and stores the yunohana in the collection basket. Leave room in it.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
+        scene.markAsFinished();
+    }
+
+    public static void steaming(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("steaming", "Cooking in hot spring steam");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(10);
+        var vent = new BlockPos(2, 1, 3);
+        var steamer = vent.above();
+        scene.world().showSection(util.select().position(vent), Direction.DOWN);
+        scene.world().showSection(util.select().position(4, 1, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.world().showSection(util.select().position(steamer), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(120)
+            .text("Set a food steamer over a steam vent, a geyser, a magma block or a lit campfire. It needs no fuel.")
+            .pointAt(util.vector().topOf(steamer)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showControls(util.vector().topOf(steamer), Pointing.DOWN, 110).rightClick()
+            .withItem(new ItemStack(HSItems.MANJU_DOUGH.get()));
+        scene.overlay().showText(120)
+            .text("Right-click with manju dough, an egg, vegetables or custard mix to put it in. Four fit at a time.")
+            .pointAt(util.vector().topOf(steamer)).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlockEntity(steamer, FoodSteamerBlockEntity.class, basket -> basket.show(new ItemStack(HSItems.MANJU_DOUGH.get())));
+        scene.idle(130);
+        scene.world().modifyBlockEntity(steamer, FoodSteamerBlockEntity.class, basket -> basket.show(new ItemStack(HSItems.ONSEN_MANJU.get())));
+        scene.overlay().showText(120)
+            .text("Food is done after 10 seconds, custard after 15. Right-click to take it out, or sneak to empty the steamer early.")
+            .pointAt(util.vector().topOf(steamer)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.world().showSection(util.select().position(4, 2, 3), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(130)
+            .text("An open flume or a hot river at 80 °C or more also gives enough steam. Hoppers can fill and empty the steamer.")
+            .pointAt(util.vector().topOf(new BlockPos(4, 2, 3))).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.markAsFinished();
+    }
+
+    public static void shop(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("shop", "A shop in the hot spring town");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(10);
+        var counter = new BlockPos(3, 1, 1);
+        scene.world().showSection(util.select().position(counter), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(120)
+            .text("Place a shop counter so an unemployed villager can become a shopkeeper.")
+            .pointAt(util.vector().topOf(counter)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showText(130)
+            .text("Shopkeepers sell bottled milk and manju first, then steamed eggs, vegetables and pudding as they gain experience.")
+            .pointAt(util.vector().topOf(counter)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(120)
+            .text("The shopkeepers of hot spring towns and bathhouses sell all of these from the start.")
+            .independent(20).attachKeyFrame();
+        scene.idle(130);
         scene.markAsFinished();
     }
 

@@ -79,6 +79,8 @@
     "create_hot_springs:chabudai",
     "create_hot_springs:shoe_locker",
     "create_hot_springs:onsen_sign",
-    "create_hot_springs:large_onsen_sign"
+    "create_hot_springs:large_onsen_sign",
+    "create_hot_springs:shop_counter",
+    "create_hot_springs:food_steamer"
   ]
 }

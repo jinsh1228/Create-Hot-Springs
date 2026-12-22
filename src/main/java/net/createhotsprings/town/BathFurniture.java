@@ -27,7 +27,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public class BathFurniture extends HorizontalDirectionalBlock {
     public enum Kind {
         NOREN, MEN_NOREN, WOMEN_NOREN, BAMBOO_BLIND, BAMBOO_FENCE, STONE_LANTERN, DUCKBOARD, BATH_STOOL,
-        WOODEN_TUB, DRESSING_BASKET, FUJI_MURAL, BATH_CLOCK, BATH_COUNTER, SHISHI_ODOSHI, YUMORI_BASKET;
+        WOODEN_TUB, DRESSING_BASKET, FUJI_MURAL, BATH_CLOCK, BATH_COUNTER, SHISHI_ODOSHI, YUMORI_BASKET, SHOP_COUNTER;
 
         boolean curtain() {
             return this == NOREN || this == MEN_NOREN || this == WOMEN_NOREN;
@@ -89,7 +89,7 @@ public class BathFurniture extends HorizontalDirectionalBlock {
             case WOODEN_TUB -> box(3, 0, 3, 13, 7, 13);
             case DRESSING_BASKET, YUMORI_BASKET -> box(1, 0, 1, 15, 8, 15);
             case STONE_LANTERN -> box(2, 0, 2, 14, 16, 14);
-            case BATH_COUNTER -> box(0, 0, 0, 16, 15, 16);
+            case BATH_COUNTER, SHOP_COUNTER -> box(0, 0, 0, 16, 15, 16);
             case SHISHI_ODOSHI -> box(1, 0, 1, 15, 11, 15);
             default -> {
                 int inset = kind == Kind.BATH_CLOCK ? 3 : 0;

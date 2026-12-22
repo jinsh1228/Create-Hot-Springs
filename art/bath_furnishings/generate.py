@@ -359,6 +359,15 @@ counter += [box(PAPER, 9, 13.4, 3, 14, 14, 8), box(PAPER, 8.6, 13.4, 3.2, 9, 14.
             box(BLACK, 6.4, 13.4, 9, 9.6, 13.9, 12), box(BRASS, 6.9, 13.9, 9.4, 9.1, 15.2, 11.6), box(BRASS, 7.7, 15.2, 10.2, 8.3, 15.7, 10.8)]
 add('bath_counter', '番台', 'Bathhouse Counter', 'bell #minecraft:planks #minecraft:planks', counter)
 
+# The counter of a shop: a cloth hangs down its front, and buns in a tray, a crate of bottles and the till stand on top.
+stall = [box(BOARDS, 1, 0, 3, 15, 11.6, 15), rail(0, 11.6, 1, 16, 13, 16, PALE), rail(0, 0, 2.6, 16, 1.2, 16)]
+stall += [post(x, 0, 2, x + 1.4, 11.6, 3.4) for x in (0, 14.6)]
+stall += [box('indigo_zabuton', 1.4, 3.4, 2, 14.6, 11.6, 2.6), box(PAPER, 5.6, 5, 1.8, 10.4, 9.8, 2), box('red_lacquer', 7, 6.4, 1.7, 9, 8.4, 1.8)]
+stall += [box(BLACK, 1, 13, 3, 8, 13.6, 9)] + [box('aged_wood', x, 13.6, z, x + 1.6, 14.8, z + 1.6) for x in (1.7, 3.7, 5.7) for z in (3.7, 6.2)]
+stall += [box(BOARDS, 9.6, 13, 3, 15, 14, 7)] + [box(PAPER, x, 14, 4, x + 1.4, 15.6, 6) for x in (10.2, 12, 13.6 - .2)]
+stall += [box(BLACK, 10, 13, 9.4, 14.4, 14.8, 13.4), box(BRASS, 11.6, 14.8, 10.8, 12.8, 15.2, 12)]
+add('shop_counter', '商店の売り台', 'Shop Counter', 'chest #minecraft:planks blue_wool paper', stall)
+
 base = [box(M, 1, 0, 1, 15, 1.4, 15), box(G, 2, 1.4, 2, 14, 2.4, 14), box(G, 4.5, 2.4, 2, 11.5, 3.6, 6.4),
         post(4, 2.4, 7.2, 5.6, 11, 8.8, 'green_culms'), post(10.4, 2.4, 7.2, 12, 11, 8.8, 'green_culms'), rail(3, 8, 7.6, 13, 8.8, 8.4, 'bamboo_culms'),
         box('straw_rope', 3.7, 7.6, 6.9, 5.9, 9.2, 9.1), box('straw_rope', 10.1, 7.6, 6.9, 12.3, 9.2, 9.1)]

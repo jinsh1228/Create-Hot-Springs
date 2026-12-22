@@ -95,6 +95,11 @@ public final class TownPieces {
         }
     }
 
+    /** The stone of walls and quays. */
+    static BlockState wall(int x, int y, int z) {
+        return pick(Stones.WALL, x, y, z).defaultBlockState();
+    }
+
     private static Block pick(Block[] mix, int x, int y, int z) {
         return mix[(int) Math.floorMod(Mth.getSeed(x, y, z) >> 8, (long) mix.length)];
     }
@@ -112,6 +117,8 @@ public final class TownPieces {
     /** The finished ground of one chunk. */
     static final class Ground extends StructurePiece {
         private static final int RAIL = 32;
+        /** A street over the water of a hot river, which runs through under it. */
+        private static final int BRIDGE = 64;
 
         private final int minX;
         private final int minZ;
@@ -120,7 +127,7 @@ public final class TownPieces {
         private final byte[] kind;
         private final int[] low;
         private final int[] high;
-        /** Steps: 1 to 4 for the side they climb to, 8 and 16 for an outer corner to the left or right, 32 for a railing. */
+        /** Steps: 1 to 4 for the side they climb to, 8 and 16 for an outer corner to the left or right, 32 for a railing, 64 for a bridge. */
         private final byte[] detail;
 
         private Ground(BoundingBox box, int squareX, int squareZ, byte[] kind, int[] low, int[] high, byte[] detail) {
@@ -189,6 +196,9 @@ public final class TownPieces {
                 if (town.rail(c)) {
                     detail[i] |= RAIL;
                 }
+                if (grid.stream(c) && grid.fixed(c)) {
+                    detail[i] |= BRIDGE;
+                }
             }
             if (bottom > top) {
                 return null;
@@ -254,7 +264,8 @@ public final class TownPieces {
                 clear(level, pos, x, z, high + 1, natural);
                 level.setBlock(pos.set(x, high, z), skin, 2);
                 if (skin.is(BlockTags.DIRT)) {
-                    level.setBlock(pos.set(x, high - 1, z), Blocks.DIRT.defaultBlockState(), 2);
+                    // A deep cut rises two blocks at a step. Stone holds each step, so the hillside does not stand as a bare wall of earth.
+                    level.setBlock(pos.set(x, high - 1, z), solid - high >= 3 ? wall(x, high - 1, z) : Blocks.DIRT.defaultBlockState(), 2);
                 }
             } else if (solid < low && (natural == solid || low > natural)) {
                 clear(level, pos, x, z, low + 1, natural);
@@ -277,13 +288,14 @@ public final class TownPieces {
             clear(level, pos, x, z, h + 1, natural);
             byte use = kind[i];
             boolean street = use >= TownGrid.SHOULDER && use <= TownGrid.MAIN;
-            boolean bridge = street && h - solid >= 5;
+            boolean river = (detail[i] & BRIDGE) != 0;
+            boolean bridge = river || street && h - solid >= 5;
             if (bridge) {
                 // A deck on beams, with a pier under its edges now and then.
                 var deck = use == TownGrid.SHOULDER ? Blocks.STRIPPED_MANGROVE_LOG : Blocks.DARK_OAK_PLANKS;
                 level.setBlock(pos.set(x, h, z), deck.defaultBlockState(), 2);
                 level.setBlock(pos.set(x, h - 1, z), Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
-                if (use == TownGrid.SHOULDER && Math.floorMod(x + 2 * z, 5) == 0) {
+                if (!river && use == TownGrid.SHOULDER && Math.floorMod(x + 2 * z, 5) == 0) {
                     for (int y = h - 2; y > solid; y--) {
                         level.setBlock(pos.set(x, y, z), Blocks.STRIPPED_MANGROVE_LOG.defaultBlockState(), 2);
                     }
@@ -303,7 +315,7 @@ public final class TownPieces {
                 level.setBlock(pos.set(x, h, z), stair.defaultBlockState().setValue(StairBlock.FACING, TownGrid.SIDES[climb - 1])
                     .setValue(StairBlock.SHAPE, shape), 2);
             }
-            if ((detail[i] & RAIL) != 0 && h - solid >= 2) {
+            if ((detail[i] & RAIL) != 0) {
                 join(level, pos.set(x, h + 1, z), (bridge ? Blocks.MANGROVE_FENCE : Blocks.DARK_OAK_FENCE).defaultBlockState());
             }
         }
@@ -325,7 +337,21 @@ public final class TownPieces {
             };
         }
 
-        /** Report the cells above what was built, where nothing may grow later. */
+        /** Tell a hot river which columns the town has built on, and where it has to pass under a bridge. */
+        void leave(TownRiver river) {
+            for (int i = 0; i < 256; i++) {
+                if (kind[i] > TownGrid.BLEND) {
+                    int x = minX + (i >> 4);
+                    int z = minZ + (i & 15);
+                    if ((detail[i] & BRIDGE) != 0) {
+                        river.cover(x, z, low[i] - 1);
+                    } else {
+                        river.keep(x, z);
+                    }
+                }
+            }
+        }
+
         /** Streets and plots stay open to the sky, and the slopes round them free of trees that would hide the houses. */
         void openAir(WorldGenLevel level, BoundingBox clip, java.util.function.BiConsumer<BlockPos, Integer> column) {
             for (int i = 0; i < 256; i++) {
@@ -401,6 +427,11 @@ public final class TownPieces {
                 ChunkPos chunk, BlockPos pivot) {
             // Settings of its own for every chunk, so that chunks made at the same time cannot disturb each other's bounds.
             template.placeInWorld(level, templatePosition, pivot, settings(placeSettings.getRotation(), line).setBoundingBox(box), random, 2);
+            // Vanilla notes a block entity to be made for every kind of bed, but a futon has none.
+            var made = level.getChunk(chunk.x, chunk.z);
+            for (var futon : template.filterBlocks(templatePosition, settings(placeSettings.getRotation(), line).setBoundingBox(box), HSDecor.get("futon"))) {
+                made.removeBlockEntity(futon.pos());
+            }
             if (building() != TownBuilding.SPRING_TOWER) {
                 return;
             }
@@ -505,6 +536,17 @@ public final class TownPieces {
                         : i == height ? FlumeSupportBlock.Part.BASE : FlumeSupportBlock.Part.MIDDLE;
                     level.setBlock(pos.below(i), HSBlocks.FLUME_SUPPORT.get().defaultBlockState().setValue(FlumeSupportBlock.PART, part)
                         .setValue(FlumeSupportBlock.AXIS, trough.facing().getAxis()), 2);
+                }
+            }
+        }
+
+        /** Tell a hot river where it has to pass under a trough. A post keeps its ground. */
+        void leave(TownRiver river) {
+            for (var trough : troughs) {
+                if (trough.post()) {
+                    river.keep(trough.pos().getX(), trough.pos().getZ());
+                } else {
+                    river.cover(trough.pos().getX(), trough.pos().getZ(), trough.pos().getY() - (trough.beam() ? 1 : 0));
                 }
             }
         }

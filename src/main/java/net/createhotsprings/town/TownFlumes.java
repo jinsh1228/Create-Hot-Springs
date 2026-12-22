@@ -226,7 +226,7 @@ final class TownFlumes {
                 }
             }
         }
-        return price + (grid.wet(cell) ? .8 : 0);
+        return price + (grid.wet(cell) ? .8 : 0) + (grid.stream[cell] == TownStream.LAKE ? 60 : grid.stream(cell) ? 2 : 0);
     }
 
     /** What a survey works out for every state. There is only one survey at a time, so they all use these. */

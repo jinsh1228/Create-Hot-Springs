@@ -1,0 +1,13 @@
+{
+  "type": "create_hot_springs:steaming",
+  "category": "food",
+  "ingredient": {
+    "item": "create_hot_springs:custard_mix"
+  },
+  "result": {
+    "id": "create_hot_springs:steamed_pudding",
+    "count": 1
+  },
+  "experience": 0.2,
+  "cookingtime": 300
+}

@@ -30,6 +30,9 @@ import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringType;
+import net.createhotsprings.town.TownPlanner;
+import net.createhotsprings.town.TownStream;
+import net.createhotsprings.town.TownTerrain;
 import net.createhotsprings.worldgen.AlpinePool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -285,7 +288,7 @@ public class HotRiverGameTests {
     // ---- the water in a world ----
 
     /** A level reach of river running east, with its record in every chunk it crosses. */
-    private static void lay(GameTestHelper h, BlockPos at, int length, double celsius) {
+    static void lay(GameTestHelper h, BlockPos at, int length, double celsius) {
         var reaches = List.of(new StreamChunk.Reach(celsius + 273.15, 8, BathGameTests.chloride(h, 60)));
         Map<ChunkPos, List<Long>> chunks = new HashMap<>();
         for (int i = 0; i < length; i++) {
@@ -407,6 +410,66 @@ public class HotRiverGameTests {
             HotRivers.place(terrain(chunk, writes), chunk, plan, pos -> pos.getX() >= 260 && pos.getX() < 275);
         }
         h.assertTrue(writes.keySet().stream().noneMatch(pos -> pos.getX() >= 260 && pos.getX() < 275), "Nothing is dug under a structure");
+        h.succeed();
+    }
+
+    /** The mountainside as a town sees it: the ground, with the river that is still to be dug. */
+    private record Riverside(HotRiverPlan plan) implements TownTerrain {
+        @Override
+        public int ground(int x, int z) {
+            return HotRiverGameTests.ground(x, z);
+        }
+
+        @Override
+        public boolean wet(int x, int z) {
+            return ground(x, z) < SEA_LEVEL;
+        }
+
+        @Override
+        public int waterLine() {
+            return SEA_LEVEL - 1;
+        }
+
+        @Override
+        public TownStream stream(int minX, int minZ, int size) {
+            return TownStream.of(List.of(plan), List.of(LAKE), minX, minZ, size);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void aTownStandsByItsRiverAndLeavesTheWaterFree(GameTestHelper h) {
+        var plan = plan(h);
+        var middle = plan.town().orElseThrow();
+        h.assertTrue(plan(h).town().equals(plan.town()), "The same place for the town every time");
+        var water = new java.util.HashSet<BlockPos>();
+        for (var chunk : chunks()) {
+            for (var column : plan.columns(chunk)) {
+                if (column.kind() != HotRiverPlan.Kind.BANK || column.lip()) {
+                    water.add(new BlockPos(column.x(), 0, column.z()));
+                }
+            }
+        }
+        var springs = List.of(new TownPlanner.Spring(0, 340), new TownPlanner.Spring(1, 325));
+        int towns = 0;
+        for (int seed = 0; seed < 4; seed++) {
+            var town = TownPlanner.plan(new Riverside(plan), middle.getX(), middle.getZ(), springs, 288, net.minecraft.util.RandomSource.create(seed));
+            if (town == null) {
+                continue;
+            }
+            towns++;
+            TownGameTests.check(h, town, "the river, seed " + seed);
+            for (var lots : List.of(town.lots(), town.towers())) {
+                for (var lot : lots) {
+                    for (int x = 0; x < lot.building().size.getX(); x++) {
+                        for (int z = 0; z < lot.building().size.getZ(); z++) {
+                            var at = lot.at(x, 0, z).atY(0);
+                            h.assertTrue(!water.contains(at) && !LAKE.water(at.getX(), at.getZ()), lot.building() + " stands in the river at " + at);
+                        }
+                    }
+                }
+            }
+        }
+        h.assertTrue(towns >= 3, "Only " + towns + " of 4 towns found room by the river");
         h.succeed();
     }
 }

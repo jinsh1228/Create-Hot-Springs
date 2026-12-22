@@ -11,11 +11,15 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.registry.HSAttachments;
+import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.worldgen.HellValley;
+import net.createhotsprings.worldgen.HellValleys;
+import net.createhotsprings.worldgen.MountainValleys;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +41,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * A hot spring town over a cluster of hot springs. The structure only decides where a town may stand and finds its springs; {@link TownPlanner}
@@ -48,7 +53,8 @@ public final class OnsenTown extends Structure {
     private static final MapCodec<OnsenTown> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(settingsCodec(i),
         Codec.intRange(0, 256).fieldOf("least_relief").forGetter(town -> town.leastRelief),
         Codec.intRange(0, 256).fieldOf("most_relief").forGetter(town -> town.mostRelief),
-        Codec.intRange(1, 121).fieldOf("least_springs").forGetter(town -> town.leastSprings)).apply(i, OnsenTown::new));
+        Codec.intRange(1, 121).fieldOf("least_springs").forGetter(town -> town.leastSprings),
+        Codec.BOOL.optionalFieldOf("by_river", false).forGetter(town -> town.byRiver)).apply(i, OnsenTown::new));
     private static final Supplier<StructureType<OnsenTown>> TYPE = TYPES.register("onsen_town", () -> () -> CODEC);
 
     /** Water of at least this heat is a hot spring by law, and worth a town. */
@@ -60,17 +66,65 @@ public final class OnsenTown extends Structure {
     private final int leastRelief;
     private final int mostRelief;
     private final int leastSprings;
+    /** Whether the town stands by the river of a hot spring lake, whose water it draws as well. */
+    private final boolean byRiver;
 
-    private OnsenTown(StructureSettings settings, int leastRelief, int mostRelief, int leastSprings) {
+    private OnsenTown(StructureSettings settings, int leastRelief, int mostRelief, int leastSprings, boolean byRiver) {
         super(settings);
         this.leastRelief = leastRelief;
         this.mostRelief = mostRelief;
         this.leastSprings = leastSprings;
+        this.byRiver = byRiver;
     }
 
     @Override
     public StructureType<?> type() {
         return TYPE.get();
+    }
+
+    /** The level a town is planned for, or nothing where the generator belongs to none, as in the tests. */
+    private static Optional<ServerLevel> level(GenerationContext c) {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        return Optional.ofNullable(server == null ? null : server.overworld())
+            .filter(level -> level.getChunkSource().getGenerator() == c.chunkGenerator() && level.getSeed() == c.seed());
+    }
+
+    /** The spring of the lake whose river the town stands by. */
+    private static Optional<SpringSource> lakeSpring(ServerLevel level, ChunkPos chunk) {
+        return HotRivers.plan(level, chunk).rivers().stream().filter(river -> river.head().lake().isPresent())
+            .min(java.util.Comparator.comparingDouble(river -> river.course().stream()
+                .mapToDouble(point -> point.distSqr(new BlockPos(chunk.getMiddleBlockX(), point.getY(), chunk.getMiddleBlockZ()))).min().orElse(0)))
+            .flatMap(river -> SpringSources.generated(level, new ChunkPos(river.head().lake().orElseThrow().vent())));
+    }
+
+    /** Two towns must not run into each other. The rarer one by a river goes first. */
+    private static boolean nearRiverTown(ServerLevel level, ChunkPos chunk) {
+        int apart = 2 * (TownGrid.RADIUS / 16) + 1;
+        int region = HotRivers.REGION_CHUNKS;
+        for (int x = Math.floorDiv(chunk.x - apart, region); x <= Math.floorDiv(chunk.x + apart, region); x++) {
+            for (int z = Math.floorDiv(chunk.z - apart, region); z <= Math.floorDiv(chunk.z + apart, region); z++) {
+                if (HotRivers.town(level, x, z).filter(town -> town.getChessboardDistance(chunk) <= apart).isPresent()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether the ground of a town would reach into a hell valley, which is carved after the town was planned. */
+    private static boolean inHellValley(ServerLevel level, int x, int z) {
+        int reach = TownGrid.RADIUS;
+        if (HellValleys.middle(level, x, z, MountainValleys.REACHES + 2 * reach).isEmpty()) {
+            return false;
+        }
+        for (int dx = -reach; dx <= reach; dx += HellValley.TILE / 2) {
+            for (int dz = -reach; dz <= reach; dz += HellValley.TILE / 2) {
+                if (HellValleys.at(level, x + dx, z + dz).isPresent()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Mirrors SpringSources without touching loaded chunks or saved data. */
@@ -90,8 +144,13 @@ public final class OnsenTown extends Structure {
         // Heights are asked for at the middle of a chunk, so that the springs come out as they do in the game.
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
-        var ground = new TownTerrain.Noise(c, x, z, Math.max(TownGrid.RADIUS, SPRING_RANGE * 16));
-        if (ground.wet(x, z) || hotSpring(c, ground, chunk).isEmpty()) {
+        var level = level(c);
+        var ground = new TownTerrain.Noise(c, x, z, Math.max(TownGrid.RADIUS, SPRING_RANGE * 16),
+            level.isEmpty() ? TownStream.none() : (minX, minZ, size) -> TownStream.of(level.get(), minX, minZ, size));
+        if (ground.wet(x, z) || !byRiver && hotSpring(c, ground, chunk).isEmpty()) {
+            return Optional.empty();
+        }
+        if (level.isPresent() && inHellValley(level.get(), x, z)) {
             return Optional.empty();
         }
         // A coarse look first: most places fail here without costing more than a few heights.
@@ -117,6 +176,16 @@ public final class OnsenTown extends Structure {
         }
         var springs = new ArrayList<SpringSource>();
         int count = 0;
+        if (byRiver) {
+            var lake = level.flatMap(overworld -> lakeSpring(overworld, chunk));
+            if (lake.isEmpty()) {
+                return Optional.empty();
+            }
+            springs.add(lake.get());
+            count++;
+        } else if (level.isPresent() && nearRiverTown(level.get(), chunk)) {
+            return Optional.empty();
+        }
         for (int r = 0; r <= SPRING_RANGE; r++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {

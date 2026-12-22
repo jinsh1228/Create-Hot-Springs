@@ -31,6 +31,10 @@ final class TownGrid {
     final short[] height = new short[SIZE * SIZE];
     /** Columns that carry a building, a gate or a tower, which no trough may pass. */
     final boolean[] built = new boolean[SIZE * SIZE];
+    /** What hot rivers and lakes need of each column, as in {@link TownStream}, and the highest block of their water there. */
+    final byte[] stream = new byte[SIZE * SIZE];
+    final short[] water = new short[SIZE * SIZE];
+    final TownStream rivers;
     private final int[] ground = new int[SIZE * SIZE];
 
     TownGrid(TownTerrain terrain, int centerX, int centerZ) {
@@ -38,6 +42,8 @@ final class TownGrid {
         minX = centerX - RADIUS;
         minZ = centerZ - RADIUS;
         Arrays.fill(ground, Integer.MIN_VALUE);
+        rivers = terrain.stream(minX, minZ, SIZE);
+        rivers.mark(this);
     }
 
     boolean inside(int x, int z, int margin) {
@@ -83,6 +89,11 @@ final class TownGrid {
         return terrain.wet(x(cell), z(cell));
     }
 
+    /** Whether the water of a hot river or lake needs this column. */
+    boolean stream(int cell) {
+        return stream[cell] != TownStream.DRY;
+    }
+
     boolean fixed(int cell) {
         return kind[cell] > BLEND;
     }
@@ -93,7 +104,7 @@ final class TownGrid {
 
     /** The finished ground as far as it is known. */
     int surface(int cell) {
-        return fixed(cell) ? height[cell] : ground(cell);
+        return fixed(cell) ? height[cell] : stream[cell] == TownStream.DRY ? ground(cell) : TownStream.clearance(water[cell]);
     }
 
     void set(int cell, byte use, int level) {

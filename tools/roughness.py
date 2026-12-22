@@ -22,6 +22,7 @@ GRAIN = {
     'tatami_side': ('planks', .10), 'bamboo_reeds': ('planks', .08), 'bath_cover': ('planks', .06), 'hinoki': ('planks', .06),
     'hinoki_planks': ('planks', .06), 'sugi_planks': ('planks', .07), 'stripped_hinoki_log': ('wood', .06), 'stripped_sugi_log': ('wood', .07),
     'hinoki_log_top': ('stone', .07), 'sugi_log_top': ('stone', .08), 'stripped_hinoki_log_top': ('stone', .07), 'stripped_sugi_log_top': ('stone', .08),
+    'steamer_band': ('planks', .07), 'steamer_slats': ('wood', .07),
     # straw, cloth and paper
     'tatami_top': ('cloth', .07), 'ryukyu_tatami_top': ('cloth', .07), 'ryukyu_tatami_cross': ('cloth', .07), 'wicker': ('cloth', .06),
     'noren': ('cloth', .15), 'men_noren': ('cloth', .15), 'women_noren': ('cloth', .12), 'futon_quilt': ('cloth', .10), 'futon_cotton': ('cloth', .04),

@@ -343,11 +343,11 @@ def tag(path, names, space='minecraft'):
     write(file, obj)
 
 
-def translate(names):
-    """names: block id -> (Japanese, English)."""
+def translate(names, kind='block'):
+    """names: block or item id -> (Japanese, English)."""
     for index, language in enumerate(('ja_jp', 'en_us')):
         file = ASSETS / 'lang' / (language + '.json')
         obj = json.loads(file.read_text())
         for name, pair in names.items():
-            obj[f'block.{NS}.{name}'] = pair[index]
+            obj[f'{kind}.{NS}.{name}'] = pair[index]
         write(file, obj)

@@ -23,6 +23,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(java.util.Arrays.stream(net.createhotsprings.town.BathFurniture.Kind.values())
+            .filter(kind -> kind != net.createhotsprings.town.BathFurniture.Kind.SHOP_COUNTER)
             .map(kind -> CreateHotSprings.id(kind.name().toLowerCase(java.util.Locale.ROOT))).toArray(ResourceLocation[]::new))
             .addStoryBoard("furnishings", ExtrasPonderScenes::furnishings);
         helper.forComponents(materials(HSDecor.Group.DOORS, HSDecor.Group.TATAMI)).addStoryBoard("sliding_doors", MaterialsPonderScenes::doors);
@@ -101,6 +102,13 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("cave_spring", CaveSpringPonderScenes::cave);
         helper.forComponents(CreateHotSprings.id("bottled_milk"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::milk);
+        helper.forComponents(CreateHotSprings.id("food_steamer"), CreateHotSprings.id("manju_dough"), CreateHotSprings.id("onsen_manju"),
+                CreateHotSprings.id("steamed_egg"), CreateHotSprings.id("steamed_vegetables"), CreateHotSprings.id("custard_mix"),
+                CreateHotSprings.id("steamed_pudding"), CreateHotSprings.id("steam_vent"), CreateHotSprings.id("geyser"))
+            .addStoryBoard("steaming", ExtrasPonderScenes::steaming);
+        helper.forComponents(CreateHotSprings.id("shop_counter"), CreateHotSprings.id("bottled_milk"), CreateHotSprings.id("onsen_manju"),
+                CreateHotSprings.id("steamed_egg"), CreateHotSprings.id("steamed_vegetables"), CreateHotSprings.id("steamed_pudding"))
+            .addStoryBoard("steaming", ExtrasPonderScenes::shop);
         helper.forComponents(CreateHotSprings.id("herb_bag"), CreateHotSprings.id("yunohana_paste"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::herbs);
         helper.forComponents(CreateHotSprings.id("shower"), CreateHotSprings.id("bath_spout"))

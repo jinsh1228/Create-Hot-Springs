@@ -3,6 +3,7 @@ package net.createhotsprings.river;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -34,6 +35,8 @@ public final class TerrainSampler implements IntBinaryOperator {
     private final int layers;
     private final int sea;
     private final Long2ObjectOpenHashMap<double[]> columns = new Long2ObjectOpenHashMap<>();
+    /** Columns that samplers of the same terrain on other threads have worked out, if there are any. */
+    private Map<Long, double[]> shared;
 
     private TerrainSampler(DensityFunction density, int width, int height, int minY, int layers, int sea) {
         this.density = density;
@@ -46,13 +49,22 @@ public final class TerrainSampler implements IntBinaryOperator {
 
     /** The highest block of a column, water included, for any generator. */
     public static IntBinaryOperator of(ServerLevel level) {
+        return of(level, null);
+    }
+
+    /** The same with columns shared between threads that each have a sampler of their own. */
+    public static IntBinaryOperator of(ServerLevel level, ConcurrentHashMap<Long, double[]> shared) {
         var chunks = level.getChunkSource();
         var generator = chunks.getGenerator();
         if (!(generator instanceof NoiseBasedChunkGenerator noise)) {
             return heights(level);
         }
         var sampler = of(noise.generatorSettings().value(), chunks.randomState(), level);
-        return sampler.isPresent() ? sampler.get() : heights(level);
+        if (sampler.isEmpty()) {
+            return heights(level);
+        }
+        sampler.get().shared = shared;
+        return sampler.get();
     }
 
     /** As {@link #of(ServerLevel)}, for a noise generator that has no level yet. Nothing where the density does not take our caches. */
@@ -110,6 +122,13 @@ public final class TerrainSampler implements IntBinaryOperator {
         if (values != null) {
             return values;
         }
+        if (shared != null) {
+            values = shared.get(key);
+            if (values != null) {
+                columns.put(key, values);
+                return values;
+            }
+        }
         values = new double[layers + 1];
         int solid = 0;
         for (int layer = layers; layer >= 0; layer--) {
@@ -127,6 +146,9 @@ public final class TerrainSampler implements IntBinaryOperator {
             }
         }
         columns.put(key, values);
+        if (shared != null) {
+            shared.put(key, values);
+        }
         return values;
     }
 

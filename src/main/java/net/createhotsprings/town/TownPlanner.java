@@ -143,6 +143,7 @@ public final class TownPlanner {
     }
 
     private boolean streets(int cx, int cz) {
+        countUsed();
         // The square takes the flattest dry spot near the middle, as every street starts from it.
         double least = Double.MAX_VALUE;
         for (int x = -28; x <= 28; x += 4) {
@@ -150,7 +151,7 @@ public final class TownPlanner {
                 int px = cx + x;
                 int pz = cz + z;
                 double uneven = spread(px - SQUARE - 2, pz - SQUARE - 2, 2 * SQUARE + 5, 2 * SQUARE + 5) * 1.5 + Math.hypot(x, z) * .25
-                    + (grid.wet(grid.at(px, pz)) ? 40 : 0);
+                    + (grid.wet(grid.at(px, pz)) ? 40 : 0) + (clear(px - SQUARE - 3, pz - SQUARE - 3, px + SQUARE + 3, pz + SQUARE + 3) ? 0 : 60);
                 if (uneven < least) {
                     least = uneven;
                     squareX = px;
@@ -216,10 +217,13 @@ public final class TownPlanner {
             mains = streets.size();
             this.joints.add(joints);
         }
+        int banks = streets.size();
+        riverside(level);
+        int most = mains + (streets.size() > banks ? 6 : 4);
         // Lanes straight from the square to the other sides come before those that branch off further out.
         double skew = random.nextDouble() * .3 - .15;
         for (double turn : new double[]{.5, -.5, .25, -.75, .75, -.25}) {
-            if (streets.size() < mains + 4) {
+            if (streets.size() < most) {
                 lane(squareX, squareZ, level, SQUARE + 1, angle + turn * Math.PI + skew, 52, 80);
             }
         }
@@ -233,6 +237,85 @@ public final class TownPlanner {
         return true;
     }
 
+    /** Streets along both banks of the river that passes nearest to the square, a way down to them and a bridge between them. */
+    private void riverside(int level) {
+        List<BlockPos> river = null;
+        int near = 0;
+        double least = 64;
+        for (var course : grid.rivers.courses()) {
+            for (int i = 6; i < course.size() - 6; i++) {
+                double d = Math.hypot(course.get(i).getX() - squareX, course.get(i).getZ() - squareZ);
+                if (d < least) {
+                    least = d;
+                    river = course;
+                    near = i;
+                }
+            }
+        }
+        if (river == null) {
+            return;
+        }
+        var normal = TownRoads.normal(river, near);
+        var middle = river.get(near);
+        int side = (squareX - middle.getX()) * normal[0] + (squareZ - middle.getZ()) * normal[1] > 0 ? 1 : -1;
+        var bank = roads.beside(river, Math.max(0, near - 6), Math.min(river.size() - 1, near + 6), side, LANE_HALF);
+        var start = bank.get(bank.size() / 2);
+        var down = roads.route(squareX, squareZ, (int) Math.round(start[0]), (int) Math.round(start[1]), level, SQUARE + 1, LANE_HALF, TownGrid.LANE);
+        if (down == null) {
+            return;
+        }
+        roads.pave(down);
+        streets.add(down);
+        double here = down.level()[down.length() - 1];
+        promenade(river, near, side, here);
+        // The bridge meets the other bank at its own height.
+        var other = roads.beside(river, Math.max(0, near - 6), Math.min(river.size() - 1, near + 6), -side, LANE_HALF);
+        var end = other.get(other.size() / 2);
+        if (!grid.inside((int) Math.round(end[0]), (int) Math.round(end[1]), 12)) {
+            return;
+        }
+        var bridge = roads.along(TownRoads.walk(List.of(start, end)), here, 2, MAIN_HALF - .5, TownGrid.LANE);
+        if (bridge == null) {
+            return;
+        }
+        roads.pave(bridge);
+        promenade(river, near, -side, bridge.level()[bridge.length() - 1]);
+    }
+
+    /** The street on one bank, up and down the river from the place it is reached at. */
+    private void promenade(List<BlockPos> river, int near, int side, double level) {
+        for (int way : new int[]{-1, 1}) {
+            int far = Math.clamp(near + way * 78, 0, river.size() - 1);
+            if (Math.abs(far - near) < 16) {
+                continue;
+            }
+            var line = roads.beside(river, near, far, side, LANE_HALF);
+            int length = 0;
+            int along = 0;
+            while (length < line.size()) {
+                int x = (int) Math.round(line.get(length)[0]);
+                int z = (int) Math.round(line.get(length)[1]);
+                if (!grid.inside(x, z, 12) || grid.stream(grid.at(x, z)) || grid.wet(grid.at(x, z))) {
+                    break;
+                }
+                // Where it meets another street and would run on in it, it ends.
+                along = length > 8 && grid.road(grid.at(x, z)) ? along + 1 : 0;
+                if (along > 7) {
+                    break;
+                }
+                length++;
+            }
+            if (length < 16) {
+                continue;
+            }
+            var road = roads.along(line.subList(0, length), level, 3, LANE_HALF, TownGrid.LANE);
+            if (road != null) {
+                roads.pave(road);
+                streets.add(road);
+            }
+        }
+    }
+
     /** Where a main street can end on even ground, at a height it can reach. */
     private BlockPos end(int level, double angle, int near, int far) {
         double best = Double.MAX_VALUE;
@@ -243,7 +326,8 @@ public final class TownPlanner {
                 int z = edge(squareZ + Math.sin(angle + turn * .15) * reach, grid.minZ);
                 double length = Math.hypot(x - squareX, z - squareZ);
                 double steep = Math.max(0, Math.abs(land(x, z) - level) - .3 * length);
-                double score = steep * 3 + spread(x - 8, z - 8, 17, 17) * 1.5 + (grid.wet(grid.at(x, z)) ? 25 : 0) + Math.abs(turn) * 2 - length * .25;
+                double score = steep * 3 + spread(x - 8, z - 8, 17, 17) * 1.5 + (grid.wet(grid.at(x, z)) ? 25 : 0) + (grid.stream(grid.at(x, z)) ? 60 : 0)
+                    + Math.abs(turn) * 2 - length * .25;
                 if (score < best) {
                     best = score;
                     end = new BlockPos(x, 0, z);
@@ -271,7 +355,7 @@ public final class TownPlanner {
             for (int reach = near; reach <= far; reach += 7) {
                 int px = (int) Math.round(x + Math.cos(angle + turn * .22) * reach);
                 int pz = (int) Math.round(z + Math.sin(angle + turn * .22) * reach);
-                if (!grid.inside(px, pz, 14) || grid.wet(grid.at(px, pz))) {
+                if (!grid.inside(px, pz, 14) || grid.wet(grid.at(px, pz)) || grid.stream(grid.at(px, pz))) {
                     continue;
                 }
                 double crowd = 0;
@@ -387,7 +471,7 @@ public final class TownPlanner {
         for (int i = 1; i < n; i++) {
             for (int j = 1; j < n; j++) {
                 int c = (i - 1) * TownGrid.SIZE + j - 1;
-                boolean taken = grid.fixed(c) || grid.built[c] || flumes.has(c);
+                boolean taken = grid.fixed(c) || grid.built[c] || flumes.has(c) || grid.stream(c);
                 used[i * n + j] = used[(i - 1) * n + j] + used[i * n + j - 1] - used[(i - 1) * n + j - 1] + (taken ? 1 : 0);
             }
         }
@@ -450,7 +534,7 @@ public final class TownPlanner {
             }
             for (int i = 0; i < gap; i++) {
                 int c = grid.at(x + bx * (edge + i), z + bz * (edge + i));
-                if (grid.fixed(c) && grid.kind[c] != TownGrid.SHOULDER || grid.built[c]) {
+                if (grid.fixed(c) && grid.kind[c] != TownGrid.SHOULDER || grid.built[c] || grid.stream(c)) {
                     return null;
                 }
             }
@@ -591,7 +675,7 @@ public final class TownPlanner {
             int level = base + Math.round((site.road() - base) * (i - 1) / (float) site.approach());
             for (int w = -1; w <= 1; w++) {
                 int c = w == 0 ? cell : grid.next(cell, w < 0 ? across.getOpposite() : across);
-                if (c < 0 || grid.built[c] || grid.road(c) && w != 0 || grid.kind[c] == TownGrid.LOT) {
+                if (c < 0 || grid.built[c] || grid.road(c) && w != 0 || grid.kind[c] == TownGrid.LOT || grid.stream(c)) {
                     continue;
                 }
                 grid.set(c, TownGrid.APPROACH, level);
@@ -723,9 +807,11 @@ public final class TownPlanner {
         // Baths need the best ground and shape the water lines, so the great ones come first.
         boolean great = raise(GRAND_BATH, .12, false);
         boolean bath = raise(great ? PUBLIC_BATH_B : PUBLIC_BATH_A, great ? .7 : .15, false);
-        if (!great && !bath && !raise(PUBLIC_BATH_B, .75, false)) {
+        // Ground too steep for either still has room for the small one.
+        if (!great && !bath && !raise(PUBLIC_BATH_B, .75, false) && !raise(HILLSIDE_BATH, .3, false) && !raise(HILLSIDE_BATH, .5, true)) {
             return false;
         }
+        raise(INN_PALACE, .35, false);
         raise(INN_GRAND_A, .4, false);
         raise(FOOT_BATH, .12, false);
         raise(INN_GARDEN_A, .5, true);
@@ -784,10 +870,12 @@ public final class TownPlanner {
             }
             int depth = flumes.depth(cell);
             boolean flush = flumes.level(cell) == grid.surface(cell);
-            boolean kerb = depth > 0 && grid.road(flumes.parent(cell)) || flumes.children(cell).stream().anyMatch(grid::road);
-            boolean post = !grid.road(cell) && (depth % 5 == 1 || kerb || flumes.children(cell).size() > 1);
+            // Posts stand on either side of a street or a river, and a beam bears the troughs between them.
+            boolean kerb = depth > 0 && spanned(flumes.parent(cell)) || flumes.children(cell).stream().anyMatch(this::spanned);
+            boolean post = !spanned(cell) && (depth % 5 == 1 || kerb || flumes.children(cell).size() > 1);
             troughs.add(new Trough(new BlockPos(grid.x(cell), flumes.level(cell), grid.z(cell)), facing, flumes.incoming(cell).getOpposite(),
-                flumes.slope(cell), ports, outputs, depth < lids[flumes.line(cell)] || flush && grid.road(cell), post, grid.road(cell) && !flush, flumes.line(cell)));
+                flumes.slope(cell), ports, outputs, depth < lids[flumes.line(cell)] || flush && grid.road(cell), post,
+                grid.road(cell) && !flush || grid.stream(cell) && !grid.fixed(cell), flumes.line(cell)));
         }
         for (int i = 0; i < towers.size(); i++) {
             var tower = towers.get(i);
@@ -806,6 +894,10 @@ public final class TownPlanner {
             }
             lots.set(i, new Lot(lot.building(), lot.origin(), lot.rotation(), lot.springs(), heated));
         }
+    }
+
+    private boolean spanned(int cell) {
+        return grid.road(cell) || grid.stream(cell);
     }
 
     /** The temperature at a bath when the first troughs of the line are covered. */
@@ -858,7 +950,7 @@ public final class TownPlanner {
                     return false;
                 }
                 int c = grid.at(x + dx, z + dz);
-                if (grid.kind[c] == TownGrid.LOT || grid.built[c] || flumes.has(c)) {
+                if (grid.kind[c] == TownGrid.LOT || grid.built[c] || flumes.has(c) || grid.stream(c)) {
                     return false;
                 }
             }
@@ -955,7 +1047,7 @@ public final class TownPlanner {
         }
         for (var trough : troughs) {
             int c = grid.at(trough.pos().getX(), trough.pos().getZ());
-            if (!grid.fixed(c)) {
+            if (!grid.fixed(c) && !grid.stream(c)) {
                 high[c] = (short) (trough.pos().getY() - 1);
             }
         }
@@ -963,7 +1055,8 @@ public final class TownPlanner {
             short[] lower = low.clone();
             short[] upper = high.clone();
             for (int c = 0; c < low.length; c++) {
-                if (grid.fixed(c)) {
+                // A river shapes its own rim and bed.
+                if (grid.fixed(c) || grid.stream(c)) {
                     continue;
                 }
                 for (var side : TownGrid.SIDES) {
@@ -990,7 +1083,7 @@ public final class TownPlanner {
         for (int c = 0; c < low.length; c++) {
             if (grid.fixed(c)) {
                 rail[c] = grid.kind[c] == TownGrid.SHOULDER && !grid.built[c] && !flumes.has(c) && !ending(c) && steep(c);
-            } else if (low[c] != Short.MIN_VALUE || high[c] != Short.MAX_VALUE) {
+            } else if (!grid.stream(c) && (low[c] != Short.MIN_VALUE || high[c] != Short.MAX_VALUE)) {
                 grid.kind[c] = TownGrid.BLEND;
                 low[c] = (short) Math.min(low[c], high[c]);
             }
@@ -1011,7 +1104,7 @@ public final class TownPlanner {
                 for (var side : TownGrid.SIDES) {
                     int beside = grid.next(c, side);
                     int rise = high[c] + 2;
-                    if (beside >= 0 && !grid.fixed(beside) && high[beside] > rise && grid.ground(beside) > rise) {
+                    if (beside >= 0 && !grid.fixed(beside) && !grid.stream(beside) && high[beside] > rise && grid.ground(beside) > rise) {
                         high[beside] = (short) rise;
                         next.add(beside);
                     }
@@ -1032,8 +1125,29 @@ public final class TownPlanner {
         return false;
     }
 
+    /** Whether a cell of the edge of a street has open ground beside it. */
+    private boolean outer(int cell) {
+        for (int step : TownGrid.STEPS) {
+            if (!grid.fixed(cell + step)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether the ground falls away beside a street, so that a railing is due. */
     private boolean steep(int cell) {
+        if (grid.stream(cell)) {
+            return true;
+        }
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                int beside = cell + dx * TownGrid.SIZE + dz;
+                if (grid.inside(grid.x(cell), grid.z(cell), 3) && grid.stream(beside) && !grid.fixed(beside) && grid.water[beside] <= grid.height[cell] - 2) {
+                    return outer(cell);
+                }
+            }
+        }
         for (var side : TownGrid.SIDES) {
             int next = grid.next(cell, side);
             if (next >= 0 && !grid.fixed(next) && grid.ground(next) <= grid.height[cell] - 3) {

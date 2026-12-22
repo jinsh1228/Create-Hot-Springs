@@ -46,6 +46,14 @@ public final class HotRiverPlan {
     /** A block of fall cools the water as much as this many blocks of course. */
     private static final double FALL_COOLING = 3;
     public static final int LAKE_FLOW = 30;
+    /** Width of the rim round the water. */
+    private static final double LIP = 1.45;
+    /** A town spreads this far from its middle. */
+    private static final int TOWN_REACH = 104;
+    /** The most the ground may rise and fall under a town by a river. */
+    public static final int TOWN_RELIEF = 110;
+    /** Nodes of the coarse look at the ground a town would cover. */
+    private static final int TOWN_STEP = 32;
 
     /**
      * Where a river rises: a lake that overflows, or a spring that fills a basin of its own. The water of a {@code bound} one may only end
@@ -77,6 +85,11 @@ public final class HotRiverPlan {
         public boolean falls() {
             return top > surface;
         }
+
+        /** Whether the column is part of the rim that holds the water. */
+        public boolean lip() {
+            return kind == Kind.BANK && (edge <= LIP || beside);
+        }
     }
 
     /** What became of a head: its course, for tests and for the search of a river. */
@@ -106,6 +119,7 @@ public final class HotRiverPlan {
     private final Map<Long, List<Column>> chunks = new HashMap<>();
     private final Map<Long, BlockPos> basins = new HashMap<>();
     private List<River> rivers = List.of();
+    private BlockPos town;
 
     /** Tells some columns from the others. */
     public interface Places {
@@ -163,8 +177,17 @@ public final class HotRiverPlan {
         plan.closed = closed;
         plan.goal = goal;
         plan.lakes.addAll(lakes);
+        boolean settled = false;
         for (var head : heads) {
+            // Springs further down may run into the river of a lake, so its falls through the town are settled before them.
+            if (!settled && head.lake().isEmpty()) {
+                plan.settle();
+                settled = true;
+            }
             plan.route(head);
+        }
+        if (!settled) {
+            plan.settle();
         }
         plan.cool();
         plan.lay();
@@ -196,6 +219,11 @@ public final class HotRiverPlan {
 
     public List<River> rivers() {
         return rivers;
+    }
+
+    /** The middle of the chunk where a hot spring town would stand by the river of a lake, where the ground has room for one. */
+    public Optional<BlockPos> town() {
+        return Optional.ofNullable(town);
     }
 
     /** The vent of the river that rises in this chunk, when a spring and not a lake feeds it. */
@@ -535,6 +563,91 @@ public final class HotRiverPlan {
         return result;
     }
 
+    // ---- the town by the river ----
+
+    /** Choose the place where the river of a lake falls furthest past ground that is even enough for a town, and gather its falls there. */
+    private void settle() {
+        double best = 0;
+        Course chosen = null;
+        for (var course : courses) {
+            var lake = course.head.lake().orElseThrow();
+            for (int i = 24; i < course.length() - 20; i += 8) {
+                int x = (Mth.floor(course.xs[i]) >> 4) * 16 + 8;
+                int z = (Mth.floor(course.zs[i]) >> 4) * 16 + 8;
+                if (lake.distance(x, z) < 36) {
+                    continue;
+                }
+                double score = townScore(course, x, z);
+                if (score > best) {
+                    best = score;
+                    chosen = course;
+                    town = new BlockPos(x, course.levels[i], z);
+                }
+            }
+        }
+        if (chosen != null) {
+            levels(chosen);
+        }
+    }
+
+    private double townScore(Course course, int x, int z) {
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        int wet = 0;
+        int nearX = Math.round(x / (float) TOWN_STEP) * TOWN_STEP;
+        int nearZ = Math.round(z / (float) TOWN_STEP) * TOWN_STEP;
+        for (int dx = -3 * TOWN_STEP; dx <= 3 * TOWN_STEP; dx += TOWN_STEP) {
+            for (int dz = -3 * TOWN_STEP; dz <= 3 * TOWN_STEP; dz += TOWN_STEP) {
+                int height = ground(nearX + dx, nearZ + dz);
+                wet += height < seaLevel ? 1 : 0;
+                low = Math.min(low, height);
+                high = Math.max(high, height);
+            }
+        }
+        if (wet > 12 || high - low > TOWN_RELIEF) {
+            return 0;
+        }
+        int top = Integer.MIN_VALUE;
+        int bottom = Integer.MAX_VALUE;
+        for (int i = 0; i < course.length(); i++) {
+            if (Math.hypot(course.xs[i] - x, course.zs[i] - z) < 75) {
+                top = Math.max(top, course.levels[i]);
+                bottom = Math.min(bottom, course.levels[i]);
+            }
+        }
+        // The square of the town needs even ground beside the river.
+        int flattest = 99;
+        for (int dx = -24; dx <= 24; dx += 8) {
+            for (int dz = -24; dz <= 24; dz += 8) {
+                int at = nearest(course, x + dx, z + dz);
+                if (Math.hypot(course.xs[at] - x - dx, course.zs[at] - z - dz) > 20) {
+                    flattest = Math.min(flattest, spread(x + dx, z + dz));
+                }
+            }
+        }
+        if (flattest > 22) {
+            return 0;
+        }
+        return 60 + Math.min(45, top - bottom) - 2.2 * flattest - .25 * (high - low) - 1.5 * wet;
+    }
+
+    private int spread(int x, int z) {
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        for (int dx = -16; dx <= 16; dx += 8) {
+            for (int dz = -16; dz <= 16; dz += 8) {
+                int height = ground(x + dx, z + dz);
+                low = Math.min(low, height);
+                high = Math.max(high, height);
+            }
+        }
+        return high - low;
+    }
+
+    private boolean inTown(Course course, int i) {
+        return town != null && Math.hypot(course.xs[i] - town.getX(), course.zs[i] - town.getZ()) < TOWN_REACH;
+    }
+
     // ---- pools, reaches and falls ----
 
     private static double radius(int flow) {
@@ -580,6 +693,22 @@ public final class HotRiverPlan {
         course.deepened = new int[count];
         int start = 0;
         while (start < count) {
+            if (inTown(course, start)) {
+                // Past a town the river gathers the slope into few high falls instead of many low steps.
+                int fall = 5 + random.nextInt(4);
+                int last = Math.min(count, start + 46);
+                int stop = last;
+                for (int i = start + (start == 0 ? 2 : 7); i < last; i++) {
+                    // The first stretch lies level with the lake it leaves.
+                    if (run[i - 1] - run[i] >= 3 || run[start] - run[i] >= (start == 0 ? 1 : fall)) {
+                        stop = i;
+                        break;
+                    }
+                }
+                Arrays.fill(course.levels, start, stop, run[stop - 1]);
+                start = stop;
+                continue;
+            }
             int shortest = random.nextInt(4) == 0 ? 9 + random.nextInt(5) : 4 + random.nextInt(4);
             int longest = Math.min(count, start + 14 + random.nextInt(8));
             int end = longest;
@@ -869,8 +998,8 @@ public final class HotRiverPlan {
             cell.cut = cell.floor;
         } else {
             // A lip that holds the water, then banks that fall away or rise to the untouched ground.
-            cell.floor = cell.edge <= 1.45 ? cell.surface : cell.surface - Mth.ceil((cell.edge - 1.45) * 1.6);
-            cell.cut = cell.surface + (cell.edge <= 1.45 ? 1 : Mth.ceil((cell.edge - 0.6) * 1.35));
+            cell.floor = cell.edge <= LIP ? cell.surface : cell.surface - Mth.ceil((cell.edge - LIP) * 1.6);
+            cell.cut = cell.surface + (cell.edge <= LIP ? 1 : Mth.ceil((cell.edge - 0.6) * 1.35));
         }
     }
 

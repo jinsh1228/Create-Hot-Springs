@@ -26,6 +26,7 @@ import net.createhotsprings.river.HotRiverPlan.Kind;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.town.TownRiver;
 import net.createhotsprings.worldgen.AlpinePool;
 import net.createhotsprings.worldgen.HellValleys;
 import net.createhotsprings.worldgen.MountainPool;
@@ -47,8 +48,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowyDirtBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 
 /**
  * Hot rivers in the world: which lakes and mountain springs feed one, and the digging of a chunk's own columns of it. The plan of a square of
@@ -107,7 +108,7 @@ public final class HotRivers {
     }
 
     private static Valley survey(ServerLevel level, BlockPos middle) {
-        var carved = HellValleys.carved(level, TerrainSampler.of(level));
+        var carved = HellValleys.carved(level, middle, ValleyWaters.HALF);
         // Many places for a lake are tried over the same ground.
         var known = new Long2IntOpenHashMap();
         IntBinaryOperator terrain = (x, z) -> known.computeIfAbsent(ChunkPos.asLong(x, z), key -> carved.applyAsInt(x, z));
@@ -145,6 +146,19 @@ public final class HotRivers {
             plans.clear();
         }
         return plans.computeIfAbsent(new Key(regionX, regionZ, HSConfig.settings()), key -> survey(level, regionX, regionZ));
+    }
+
+    /** Where a hot spring town stands by the river of a lake in a square, if there is one. Squares without a lake are ruled out first. */
+    public static Optional<ChunkPos> town(ServerLevel level, int regionX, int regionZ) {
+        if (!HSConfig.hotRivers()) {
+            return Optional.empty();
+        }
+        for (int i = 0; i < 4; i++) {
+            if (AlpinePool.site(level, regionX * 2 + i % 2, regionZ * 2 + i / 2).isPresent()) {
+                return region(level, regionX, regionZ).town().map(ChunkPos::new);
+            }
+        }
+        return Optional.empty();
     }
 
     private static HotRiverPlan survey(ServerLevel level, int regionX, int regionZ) {
@@ -265,8 +279,8 @@ public final class HotRivers {
         if (plan.columns(chunk).isEmpty()) {
             return false;
         }
-        var boxes = buildings(level, chunk);
-        var water = place(level, chunk, plan, pos -> boxes.stream().anyMatch(box -> box.isInside(pos)));
+        var structures = TownRiver.of(level, chunk);
+        var water = place(level, chunk, plan, structures::blocked, structures.town() ? structures : null);
         if (water.isEmpty()) {
             return false;
         }
@@ -291,8 +305,13 @@ public final class HotRivers {
         return boxes;
     }
 
-    /** Builds the columns of one chunk. Nothing outside the chunk is read or written. */
+    /** Builds the columns of one chunk round whatever is blocked. */
     public static Optional<StreamChunk> place(LevelAccessor level, ChunkPos chunk, HotRiverPlan plan, Predicate<BlockPos> blocked) {
+        return place(level, chunk, plan, blocked, null);
+    }
+
+    /** Builds the columns of one chunk. Nothing outside the chunk is read or written. */
+    private static Optional<StreamChunk> place(LevelAccessor level, ChunkPos chunk, HotRiverPlan plan, Predicate<BlockPos> blocked, TownRiver town) {
         var columns = plan.columns(chunk);
         if (columns.isEmpty()) {
             return Optional.empty();
@@ -304,6 +323,18 @@ public final class HotRivers {
                 continue;
             }
             int original = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.x(), column.z()) - 1;
+            if (town != null) {
+                if (town.built(column.x(), column.z())) {
+                    quay(level, column, original);
+                    continue;
+                }
+                if (town.lid(column.x(), column.z()) != TownRiver.OPEN) {
+                    original = town.lid(column.x(), column.z()) - 1;
+                    while (original > column.surface() && level.getBlockState(surface.atY(original)).isAir()) {
+                        original--;
+                    }
+                }
+            }
             var ground = level.getBlockState(surface.atY(original));
             boolean flooded = !ground.getFluidState().isEmpty() && !ground.is(HSBlocks.HOT_STREAM.get());
             if (flooded && (column.kind() == Kind.BANK || original >= column.surface())) {
@@ -314,11 +345,24 @@ public final class HotRivers {
                 case BANK -> bank(level, column, plan, original, ground);
                 case VENT -> vent(level, column, plan, original);
             }
+            if (town != null && column.lip() && original >= column.floor()) {
+                set(level, surface.atY(column.floor()), TownRiver.quay(column.x(), column.floor(), column.z()));
+            }
             if (column.kind() == Kind.WATER) {
                 record.add(column);
             }
         }
         return record.build();
+    }
+
+    /** The foot of a street or a house beside the bed is faced with stone, down to the rim of the water. */
+    private static void quay(LevelAccessor level, Column column, int top) {
+        for (int y = column.surface() - 1; y < top; y++) {
+            var pos = new BlockPos(column.x(), y, column.z());
+            if (level.getBlockState(pos).is(net.minecraft.tags.BlockTags.OVERWORLD_CARVER_REPLACEABLES)) {
+                set(level, pos, TownRiver.quay(column.x(), y, column.z()));
+            }
+        }
     }
 
     private static void set(LevelAccessor level, BlockPos pos, BlockState state) {

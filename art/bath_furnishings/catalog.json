@@ -83,6 +83,12 @@
     "bell #minecraft:planks #minecraft:planks",
     1
   ],
+  "shop_counter": [
+    "商店の売り台",
+    "Shop Counter",
+    "chest #minecraft:planks blue_wool paper",
+    1
+  ],
   "shishi_odoshi": [
     "鹿威し",
     "Deer Scarer",

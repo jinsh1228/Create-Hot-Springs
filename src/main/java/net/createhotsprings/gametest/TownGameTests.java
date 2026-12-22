@@ -25,6 +25,7 @@ import net.createhotsprings.town.TownBuilding;
 import net.createhotsprings.town.TownLine;
 import net.createhotsprings.town.TownPlanner;
 import net.createhotsprings.town.TownSprings;
+import net.createhotsprings.town.TownStream;
 import net.createhotsprings.town.TownTerrain;
 import net.createhotsprings.town.Yumori;
 import net.createhotsprings.worldgen.TerrainDensity;
@@ -79,7 +80,7 @@ public class TownGameTests {
                     tubs++;
                 }
             }
-            h.assertTrue(tubs >= (building.bathhouse() ? 8 : 1), building + " has " + tubs + " tubs");
+            h.assertTrue(tubs >= (building.bathhouse() ? 6 : 1), building + " has " + tubs + " tubs");
             for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
                 level.removeBlockEntity(cell);
                 level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -129,7 +130,7 @@ public class TownGameTests {
         h.succeed();
     }
 
-    private static void check(GameTestHelper h, TownPlanner town, String where) {
+    static void check(GameTestHelper h, TownPlanner town, String where) {
         h.assertTrue(town.lots().size() >= TownPlanner.LEAST_BUILDINGS && town.lots().stream().anyMatch(lot -> lot.building().bathhouse()),
             "Too few buildings on " + where);
         var taken = new HashSet<BlockPos>();
@@ -218,7 +219,7 @@ public class TownGameTests {
                 world.random(), level.getStructureManager(), SEED, pos, level, biome -> true);
             int x = pos.getMiddleBlockX();
             int z = pos.getMiddleBlockZ();
-            var ground = new TownTerrain.Noise(context, x, z, 112);
+            var ground = new TownTerrain.Noise(context, x, z, 112, TownStream.none());
             for (int i = 0; i < 60; i++) {
                 int px = x + (i % 8 - 4) * 24;
                 int pz = z + (i / 8 - 4) * 24;

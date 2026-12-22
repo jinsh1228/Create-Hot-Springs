@@ -15,6 +15,16 @@ public interface TownTerrain {
     /** The layer of the highest water block of seas and rivers. */
     int waterLine();
 
+    /** The hot rivers and lakes that will be there, in a square of ground. */
+    default TownStream stream(int minX, int minZ, int size) {
+        return TownStream.NONE;
+    }
+
+    /** Finds the rivers in a square of ground, given its corner and its width. */
+    interface Rivers {
+        TownStream of(int minX, int minZ, int size);
+    }
+
     /** Noise heights on a four-block grid, taken only where the plan asks for them, and interpolated between. */
     final class Noise implements TownTerrain {
         private static final int STEP = 4;
@@ -29,9 +39,11 @@ public interface TownTerrain {
         private final int[] heights;
         private final boolean[] water;
         private final int waterLine;
+        private final Rivers rivers;
 
-        public Noise(Structure.GenerationContext context, int centerX, int centerZ, int radius) {
+        public Noise(Structure.GenerationContext context, int centerX, int centerZ, int radius, Rivers rivers) {
             this.context = context;
+            this.rivers = rivers;
             columns = (centerX & 3) == 0 && (centerZ & 3) == 0 ? TownColumns.of(context) : null;
             size = 2 * (radius / STEP + MARGIN) + 1;
             minX = centerX - (radius / STEP + MARGIN) * STEP;
@@ -40,6 +52,11 @@ public interface TownTerrain {
             Arrays.fill(heights, UNKNOWN);
             water = new boolean[size * size];
             waterLine = context.chunkGenerator().getSeaLevel() - 1;
+        }
+
+        @Override
+        public TownStream stream(int minX, int minZ, int size) {
+            return rivers.of(minX, minZ, size);
         }
 
         private int sample(int i, int j) {

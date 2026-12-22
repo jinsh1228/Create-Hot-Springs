@@ -3,11 +3,7 @@
   "normalWorld": true,
   "clouds": false,
   "seed": 12345,
-  "naturalTown": [
-    4872,
-    105,
-    552
-  ],
+  "naturalTown": [4872, 105, 552],
   "setup": [
     "gamemode spectator @a",
     "tp @a 4872 185 552",
@@ -17,12 +13,12 @@
   "shots": [
     {"name": "hill-overview", "camera": [4960, 170, 470, 45, 35], "wait": 1200, "output": "docs/images/hill-overview.png", "width": 1152},
     {"name": "hill-stairs", "camera": [4884, 98, 612, 170, -8], "wait": 200, "output": "docs/images/hill-stairs.png", "width": 1152},
-    {"name": "hill-flumes", "camera": [4860, 122, 570, 110, 25], "wait": 60, "output": "docs/images/hill-flumes.png", "width": 1152},
+    {"name": "hill-flumes", "wait": 120, "output": "docs/images/hill-flumes.png", "width": 1152, "townCamera": ["SPRING_TOWER", 2, -9, 9, -13, -38, 18]},
     {"name": "hill-cascade", "camera": [4874, 112, 600, 160, 30], "wait": 60, "output": "docs/images/hill-cascade.png", "width": 1152},
-    {"name": "hill-bath", "townCamera": ["PUBLIC_BATH_A", 0, 20.5, 10, -22, 0, 12], "wait": 60, "output": "docs/images/hill-bath.png", "width": 1152},
-    {"name": "hill-tubs", "townCamera": ["PUBLIC_BATH_A", 0, 28, 3.1, 15.6, 0, 20], "wait": 60, "output": "docs/images/hill-tubs.png", "width": 1152},
-    {"name": "hill-plunge", "townCamera": ["PUBLIC_BATH_A", 0, 26, 2.9, 20.5, -140, 16], "wait": 60, "output": "docs/images/hill-plunge.png", "width": 1152},
+    {"name": "hill-bath", "townCamera": ["PUBLIC_BATH_A", 0, 23.5, 10, -26, 0, 8], "wait": 60, "output": "docs/images/hill-bath.png", "width": 1152},
+    {"name": "hill-tubs", "townCamera": ["PUBLIC_BATH_A", 0, 33, 3.6, 25, -12, 20], "wait": 120, "output": "docs/images/hill-tubs.png", "width": 1152},
+    {"name": "hill-plunge", "townCamera": ["PUBLIC_BATH_A", 0, 28, 2.6, 26, -135, 14], "wait": 60, "output": "docs/images/hill-plunge.png", "width": 1152},
     {"name": "hill-tower", "townCamera": ["PUBLIC_BATH_A", 0, 44, 10, 46, 150, 18], "wait": 60, "output": "docs/images/hill-tower.png", "width": 1152},
-    {"name": "hill-garden", "townCamera": ["INN_GARDEN_A", 0, 20, 10, -20, 0, 12], "wait": 60, "output": "docs/images/hill-garden.png", "width": 1152, "inspectTown": true}
+    {"name": "hill-garden", "townCamera": ["INN_GARDEN_A", 0, 14, 7, 2.5, 10, 22], "wait": 60, "output": "docs/images/hill-garden.png", "width": 1152, "inspectTown": true}
   ]
 }

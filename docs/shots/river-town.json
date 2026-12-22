@@ -1,0 +1,18 @@
+{
+  "language": "ja_jp",
+  "normalWorld": true,
+  "clouds": false,
+  "seed": 12345,
+  "naturalTown": [-168, 91, -1336],
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a -168 171 -1336",
+    "time set 3000"
+  ],
+  "setupWait": 500,
+  "shots": [
+    {"name": "river-town", "camera": [-60, 165, -1400, 48, 38], "wait": 1200, "output": "docs/images/river-town.png", "width": 1152},
+    {"name": "river-town-falls", "camera": [-128, 125, -1300, 25, 25], "wait": 100, "output": "docs/images/river-town-falls.png", "width": 1152},
+    {"name": "river-town-stream", "camera": [-185, 100, -1345, -60, 15], "wait": 60, "output": "docs/images/river-town-stream.png", "width": 1152, "inspectTown": true}
+  ]
+}

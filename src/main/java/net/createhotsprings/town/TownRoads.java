@@ -87,6 +87,10 @@ final class TownRoads {
                     if (grid.wet(cell(next))) {
                         price += 2 * run;
                     }
+                    if (grid.stream(cell(next))) {
+                        // A bridge is fine, but no street runs along the bed, and none through a lake.
+                        price += (grid.stream[cell(next)] == TownStream.LAKE ? 60 : 4) * run;
+                    }
                     if (grid.fixed(cell(next)) && next != to) {
                         price += 4 * run;
                     }
@@ -139,21 +143,11 @@ final class TownRoads {
             smooth.add(line.getLast());
             line = smooth;
         }
-        var points = new ArrayList<double[]>();
-        points.add(line.getFirst());
-        double rest = 1;
-        for (int i = 0; i + 1 < line.size(); i++) {
-            var a = line.get(i);
-            var b = line.get(i + 1);
-            double d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            double walked = 0;
-            while (d - walked >= rest) {
-                walked += rest;
-                rest = 1;
-                points.add(new double[]{a[0] + (b[0] - a[0]) * walked / d, a[1] + (b[1] - a[1]) * walked / d});
-            }
-            rest -= d - walked;
-        }
+        return along(walk(line), start, flat, half, kind);
+    }
+
+    /** A street over points about a block apart. Null where it would lead through a lake or along the bed of a river. */
+    Road along(List<double[]> points, double start, int flat, double half, byte kind) {
         int n = points.size();
         double[] x = new double[n];
         double[] z = new double[n];
@@ -162,9 +156,48 @@ final class TownRoads {
             x[i] = points.get(i)[0];
             z[i] = points.get(i)[1];
             int c = grid.at((int) Math.round(x[i]), (int) Math.round(z[i]));
-            land[i] = Math.max(grid.ground(c), grid.terrain.waterLine() + (grid.wet(c) ? 2 : 1));
+            land[i] = grid.road(c) ? grid.height[c] : Math.max(grid.ground(c), grid.terrain.waterLine() + (grid.wet(c) ? 2 : 1));
         }
-        return new Road(x, z, levels(land, start, flat), half, kind);
+        var level = levels(land, start, flat);
+        return bridge(x, z, level, half) ? new Road(x, z, level, half, kind) : null;
+    }
+
+    /** Lift a street over the rivers it crosses, with a ramp on either side. False where it would stay over the water for too long. */
+    private boolean bridge(double[] x, double[] z, double[] level, double half) {
+        if (grid.rivers.isEmpty()) {
+            return true;
+        }
+        int reach = (int) Math.ceil(half + 1.3);
+        int wet = 0;
+        for (int i = 0; i < level.length; i++) {
+            int px = (int) Math.round(x[i]);
+            int pz = (int) Math.round(z[i]);
+            int need = Integer.MIN_VALUE;
+            for (int dx = -reach; dx <= reach; dx++) {
+                for (int dz = -reach; dz <= reach; dz++) {
+                    if (grid.inside(px + dx, pz + dz, 0) && Math.hypot(dx, dz) <= half + 1.8) {
+                        int c = grid.at(px + dx, pz + dz);
+                        if (grid.stream[c] == TownStream.LAKE) {
+                            return false;
+                        }
+                        if (grid.stream(c)) {
+                            need = Math.max(need, TownStream.clearance(grid.water[c]));
+                        }
+                    }
+                }
+            }
+            int middle = grid.at(px, pz);
+            wet = grid.stream(middle) ? wet + 1 : 0;
+            if (wet > 18) {
+                return false;
+            }
+            if (need != Integer.MIN_VALUE) {
+                for (int k = 0; k < level.length; k++) {
+                    level[k] = Math.max(level[k], need - GRADE * Math.abs(k - i));
+                }
+            }
+        }
+        return true;
     }
 
     /** Halfway between the lowest street above the ground and the highest one below it, at the steepest grade allowed. */
@@ -254,6 +287,80 @@ final class TownRoads {
                 }
             }
         }
+    }
+
+    /** Unit normal of a course at a point, to its left looking downstream. */
+    static double[] normal(List<net.minecraft.core.BlockPos> course, int i) {
+        var a = course.get(Math.max(0, i - 6));
+        var b = course.get(Math.min(course.size() - 1, i + 6));
+        double dx = b.getX() - a.getX();
+        double dz = b.getZ() - a.getZ();
+        double d = Math.max(1e-6, Math.hypot(dx, dz));
+        return new double[]{dz / d, -dx / d};
+    }
+
+    /** Points of a street beside a river, on its left or right, about a block apart. The street stops where other ground is in its way. */
+    List<double[]> beside(List<net.minecraft.core.BlockPos> course, int from, int to, int side, double half) {
+        int count = Math.abs(to - from) + 1;
+        int way = to < from ? -1 : 1;
+        double[] off = new double[count];
+        for (int k = 0; k < count; k++) {
+            int i = from + way * k;
+            var n = normal(course, i);
+            double out = 0;
+            // The far edge of the water, looked for across the river.
+            for (double d = 0; d < 16; d += .5) {
+                int x = (int) Math.round(course.get(i).getX() + .5 + n[0] * side * d);
+                int z = (int) Math.round(course.get(i).getZ() + .5 + n[1] * side * d);
+                if (grid.inside(x, z, 0) && grid.stream(grid.at(x, z))) {
+                    out = d;
+                } else if (d > out + 2.5) {
+                    break;
+                }
+            }
+            off[k] = out + half + 2.4;
+        }
+        double[] wide = new double[count];
+        for (int k = 0; k < count; k++) {
+            for (int j = Math.max(0, k - 5); j <= Math.min(count - 1, k + 5); j++) {
+                wide[k] = Math.max(wide[k], off[j]);
+            }
+        }
+        var line = new ArrayList<double[]>();
+        for (int k = 0; k < count; k++) {
+            double x = 0;
+            double z = 0;
+            int n = 0;
+            for (int j = Math.max(0, k - 6); j <= Math.min(count - 1, k + 6); j++) {
+                int i = from + way * j;
+                var normal = normal(course, i);
+                x += course.get(i).getX() + .5 + normal[0] * side * wide[j];
+                z += course.get(i).getZ() + .5 + normal[1] * side * wide[j];
+                n++;
+            }
+            line.add(new double[]{x / n, z / n});
+        }
+        return walk(line);
+    }
+
+    /** Points a block apart along a line. */
+    static List<double[]> walk(List<double[]> line) {
+        var points = new ArrayList<double[]>();
+        points.add(line.getFirst());
+        double rest = 1;
+        for (int i = 0; i + 1 < line.size(); i++) {
+            var a = line.get(i);
+            var b = line.get(i + 1);
+            double d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            double walked = 0;
+            while (d - walked >= rest) {
+                walked += rest;
+                rest = 1;
+                points.add(new double[]{a[0] + (b[0] - a[0]) * walked / d, a[1] + (b[1] - a[1]) * walked / d});
+            }
+            rest -= d - walked;
+        }
+        return points;
     }
 
     /** A round square. */

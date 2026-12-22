@@ -53,6 +53,20 @@ public final class BantoTrades {
             poi -> poi.is(YUMORI_BASKET), poi -> poi.is(YUMORI_BASKET),
             ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_FISHERMAN));
 
+    public static final ResourceKey<PoiType> SHOP_COUNTER = ResourceKey.create(
+        Registries.POINT_OF_INTEREST_TYPE, ResourceLocation.fromNamespaceAndPath(CreateHotSprings.MOD_ID, "shop_counter"));
+
+    static {
+        POIS.register("shop_counter", () -> new PoiType(
+            ImmutableSet.copyOf(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.SHOP_COUNTER).get()
+                .getStateDefinition().getPossibleStates()), 1, 1));
+    }
+
+    public static final DeferredHolder<VillagerProfession, VillagerProfession> SHOPKEEPER =
+        PROFESSIONS.register("shopkeeper", () -> new VillagerProfession("shopkeeper",
+            poi -> poi.is(SHOP_COUNTER), poi -> poi.is(SHOP_COUNTER),
+            ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_FARMER));
+
     private BantoTrades() {
     }
 
@@ -64,6 +78,21 @@ public final class BantoTrades {
     }
 
     private static void addTrades(VillagerTradesEvent event) {
+        if (event.getType() == SHOPKEEPER.get()) {
+            // The shopkeepers of the towns start with the offers of the first three levels, which tools/generate_town.py writes into the templates.
+            var offers = event.getTrades();
+            offers.get(1).add(new BasicItemListing(1, new ItemStack(HSItems.BOTTLED_MILK.get()), 16, 2, .05f));
+            offers.get(1).add(new BasicItemListing(1, new ItemStack(HSItems.ONSEN_MANJU.get(), 3), 16, 2, .05f));
+            offers.get(2).add(new BasicItemListing(1, new ItemStack(HSItems.STEAMED_EGG.get(), 3), 12, 5, .05f));
+            offers.get(2).add(new BasicItemListing(new ItemStack(Items.WHEAT, 20), new ItemStack(Items.EMERALD), 16, 10, .05f));
+            offers.get(3).add(new BasicItemListing(1, new ItemStack(HSItems.STEAMED_VEGETABLES.get(), 3), 12, 10, .05f));
+            offers.get(3).add(new BasicItemListing(1, new ItemStack(HSItems.STEAMED_PUDDING.get()), 12, 10, .05f));
+            offers.get(4).add(new BasicItemListing(new ItemStack(Items.EGG, 16), new ItemStack(Items.EMERALD), 16, 15, .05f));
+            offers.get(4).add(new BasicItemListing(1, new ItemStack(HSItems.TOWEL.get(), 2), 12, 15, .05f));
+            offers.get(5).add(new BasicItemListing(4, new ItemStack(HSItems.FOOD_STEAMER.get()), 6, 30, .05f));
+            offers.get(5).add(new BasicItemListing(5, new ItemStack(HSItems.HERB_BAG.get(), 2), 6, 30, .05f));
+            return;
+        }
         if (event.getType() == YUMORI.get()) {
             var offers = event.getTrades();
             offers.get(1).add(new BasicItemListing(1, new ItemStack(HSItems.YUNOHANA_RAKE.get()), 8, 3, .05f));

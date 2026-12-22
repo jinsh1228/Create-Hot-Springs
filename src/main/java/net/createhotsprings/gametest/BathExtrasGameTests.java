@@ -372,7 +372,7 @@ public class BathExtrasGameTests {
     public static void advancementsLoadAndTheCodeAwardedOnesCanBeGiven(GameTestHelper h) {
         var manager = h.getLevel().getServer().getAdvancements();
         for (var name : java.util.List.of("root", "survey", "well", "hand_pump", "sample", "analysis", "drink", "bad_water", "lightness",
-            "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "vibra", "warmth", "refreshed",
+            "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "steamed_food", "vibra", "warmth", "refreshed",
             "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou", "towel", "chill",
             "river_spring", "river_bath")) {
             var advancement = manager.get(net.createhotsprings.CreateHotSprings.id(name));

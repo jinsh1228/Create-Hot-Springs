@@ -12,6 +12,7 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotRiverPlan;
 import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.river.TerrainSampler;
+import net.createhotsprings.river.Together;
 import net.createhotsprings.river.ValleyWaters;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringSource;
@@ -83,9 +84,13 @@ public final class HellValleys {
 
         @Override
         public short[] heights(int tileX, int tileZ) {
+            var known = heights.get(ChunkPos.asLong(tileX, tileZ));
+            return known != null ? known : heights(TerrainSampler.of(level), tileX, tileZ);
+        }
+
+        private short[] heights(IntBinaryOperator terrain, int tileX, int tileZ) {
             return heights.computeIfAbsent(ChunkPos.asLong(tileX, tileZ), key -> {
                 short[] values = new short[HellValley.POINTS * HellValley.POINTS];
-                var terrain = TerrainSampler.of(level);
                 for (int at = 0; at < values.length; at++) {
                     values[at] = (short) terrain.applyAsInt(tileX * HellValley.TILE + at % HellValley.POINTS * HellValley.STEP,
                         tileZ * HellValley.TILE + at / HellValley.POINTS * HellValley.STEP);
@@ -148,6 +153,24 @@ public final class HellValleys {
                 return plans.at(x, z).map(valley -> valley.nearPond(x, z)).orElse(Double.POSITIVE_INFINITY);
             }
         };
+    }
+
+    /**
+     * The same over a square whose every column will be needed, about {@code half} blocks to every side of {@code middle}. The heights are most of
+     * the work on a valley, so several threads work them out at once.
+     */
+    public static IntBinaryOperator carved(ServerLevel level, BlockPos middle, int half) {
+        var plans = plans(level);
+        var shared = new ConcurrentHashMap<Long, double[]>();
+        int fromX = Math.floorDiv(middle.getX() - half, HellValley.TILE);
+        int fromZ = Math.floorDiv(middle.getZ() - half, HellValley.TILE);
+        int wide = Math.floorDiv(middle.getX() + half, HellValley.TILE) - fromX + 1;
+        int deep = Math.floorDiv(middle.getZ() + half, HellValley.TILE) - fromZ + 1;
+        Together.each(wide * deep, () -> {
+            var terrain = TerrainSampler.of(level, shared);
+            return tile -> plans.heights(terrain, fromX + tile % wide, fromZ + tile / wide);
+        });
+        return carved(level, TerrainSampler.of(level, shared));
     }
 
     /** The ground as it is once the valleys are carved out of the terrain. */

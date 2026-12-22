@@ -11,19 +11,21 @@ import net.minecraft.resources.ResourceLocation;
  * so a building whose ground is at y has its template at y - 1.
  */
 public enum TownBuilding {
-    INN_GRAND_A(43, 34, 23, 21),
-    INN_GRAND_B(37, 38, 23, 18),
-    INN_STREET_A(31, 34, 23, 15),
-    INN_STREET_B(31, 30, 23, 15),
-    INN_GARDEN_A(40, 26, 35, 30, new Inlet(13, 3, 0, Direction.NORTH, 2, 0, 10)),
-    INN_GARDEN_B(40, 26, 35, 30, new Inlet(13, 3, 0, Direction.NORTH, 2, 0, 10)),
-    PUBLIC_BATH_A(41, 27, 31, 21, new Inlet(21, 3, 30, Direction.SOUTH, 1, 1, 8), new Inlet(23, 4, 30, Direction.SOUTH, 7, 0, 21)),
-    PUBLIC_BATH_B(41, 27, 31, 21, new Inlet(21, 3, 30, Direction.SOUTH, 1, 1, 8), new Inlet(23, 4, 30, Direction.SOUTH, 7, 0, 21)),
-    GRAND_BATH(43, 34, 50, 21,
-        new Inlet(0, 4, 32, Direction.WEST, 4, 0, 19),
-        new Inlet(42, 4, 32, Direction.EAST, 4, 0, 19),
-        new Inlet(21, 2, 49, Direction.SOUTH, 7, 1, 7),
-        new Inlet(23, 4, 49, Direction.SOUTH, 4, 2, 18)),
+    INN_PALACE(49, 48, 50, 24, new Inlet(24, 4, 49, Direction.SOUTH, 1, 0, 15)),
+    INN_GRAND_A(43, 40, 25, 21),
+    INN_GRAND_B(37, 44, 25, 18),
+    INN_STREET_A(31, 36, 25, 15),
+    INN_STREET_B(31, 36, 25, 15),
+    INN_GARDEN_A(40, 26, 37, 30, new Inlet(13, 3, 0, Direction.NORTH, 2, 0, 10)),
+    INN_GARDEN_B(40, 26, 37, 30, new Inlet(13, 3, 0, Direction.NORTH, 2, 0, 10)),
+    PUBLIC_BATH_A(47, 30, 40, 23, new Inlet(23, 3, 39, Direction.SOUTH, 1, 1, 8), new Inlet(25, 5, 39, Direction.SOUTH, 3, 0, 24)),
+    PUBLIC_BATH_B(47, 30, 40, 23, new Inlet(23, 3, 39, Direction.SOUTH, 1, 1, 8), new Inlet(25, 5, 39, Direction.SOUTH, 3, 0, 24)),
+    HILLSIDE_BATH(31, 26, 29, 15, new Inlet(15, 3, 28, Direction.SOUTH, 1, 1, 8), new Inlet(17, 4, 28, Direction.SOUTH, 4, 0, 18)),
+    GRAND_BATH(51, 34, 55, 25,
+        new Inlet(0, 5, 37, Direction.WEST, 1, 0, 22),
+        new Inlet(50, 5, 37, Direction.EAST, 1, 0, 22),
+        new Inlet(25, 2, 54, Direction.SOUTH, 7, 1, 7),
+        new Inlet(27, 4, 54, Direction.SOUTH, 6, 2, 20)),
     FOOT_BATH(11, 14, 10, 5, new Inlet(0, 3, 0, Direction.NORTH, 2, 0, 9)),
     SHOP_SWEETS(13, 18, 12, 6),
     SHOP_GIFTS(13, 18, 12, 6),
@@ -58,7 +60,7 @@ public enum TownBuilding {
     }
 
     public boolean bathhouse() {
-        return this == PUBLIC_BATH_A || this == PUBLIC_BATH_B || this == GRAND_BATH;
+        return this == PUBLIC_BATH_A || this == PUBLIC_BATH_B || this == HILLSIDE_BATH || this == GRAND_BATH;
     }
 
     public ResourceLocation template() {

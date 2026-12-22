@@ -44,6 +44,7 @@ public class CreateHotSprings {
         net.createhotsprings.town.OnsenTown.TYPES.register(modEventBus);
         net.createhotsprings.town.TownLine.TYPES.register(modEventBus);
         net.createhotsprings.town.TownPieces.TYPES.register(modEventBus);
+        net.createhotsprings.town.RiverPlacement.TYPES.register(modEventBus);
         modEventBus.addListener(net.createhotsprings.flow.ChannelEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.flow.NozzleEntity::registerCapabilities);
         net.createhotsprings.flow.ChannelEffects.SOUNDS.register(modEventBus);
@@ -77,6 +78,7 @@ public class CreateHotSprings {
         modEventBus.addListener(BathSpoutBlockEntity::registerCapabilities);
         modEventBus.addListener(BathDrainBlockEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.bath.BathFilterBlockEntity::registerCapabilities);
+        modEventBus.addListener(net.createhotsprings.food.FoodSteamerBlockEntity::registerCapabilities);
         modEventBus.addListener(CreateHotSprings::payloads);
         NeoForge.EVENT_BUS.addListener(SpringSteam::onChunkSent);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.Hygiene::tick);

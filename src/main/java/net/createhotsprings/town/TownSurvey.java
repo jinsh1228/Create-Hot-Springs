@@ -27,7 +27,7 @@ public final class TownSurvey {
     /** The town whose pieces cover a column. */
     public static Optional<StructureStart> find(ServerLevel level, BlockPos near) {
         var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        for (var name : List.of("onsen_town", "hillside_town")) {
+        for (var name : List.of("onsen_town", "hillside_town", "river_town")) {
             var town = structures.get(CreateHotSprings.id(name));
             for (var start : level.structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(near), structure -> structure == town)) {
                 if (start.isValid()) {

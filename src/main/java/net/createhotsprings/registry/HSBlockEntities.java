@@ -67,6 +67,10 @@ public final class HSBlockEntities {
             ? Goggles.channel(pos, state) : new ChannelEntity(pos, state),
             channelBlocks()).build(null));
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<net.createhotsprings.food.FoodSteamerBlockEntity>> FOOD_STEAMER = TYPES.register("food_steamer",
+        () -> BlockEntityType.Builder.of(net.createhotsprings.food.FoodSteamerBlockEntity::new, HSBlocks.FOOD_STEAMER.get()).build(null));
+
     /** Every flume of every wood, then the sluice gate. */
     private static Block[] channelBlocks() {
         var blocks = new ArrayList<Block>();
