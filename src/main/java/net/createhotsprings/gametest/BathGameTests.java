@@ -28,6 +28,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -95,6 +96,66 @@ public class BathGameTests {
 
     static void near(GameTestHelper h, double actual, double expected, double tolerance, String what) {
         h.assertTrue(Math.abs(actual - expected) <= tolerance, what + ": " + actual + " (expected " + expected + ")");
+    }
+
+    @GameTest(template = "empty", batch = "bath_ledger", timeoutTicks = 200)
+    public static void aBodyInAFullBathPushesWaterOverTheRim(GameTestHelper h) {
+        buildBath(h);
+        var spring = chloride(h, 41);
+        h.startSequence()
+            .thenIdle(2)
+            .thenExecute(() -> {
+                var spout = spout(h);
+                h.assertTrue(inlet(h, Direction.WEST).fill(hotSpringWater(spring, 9000, 314.15), IFluidHandler.FluidAction.EXECUTE) == 9000, "Fill the bath");
+                h.assertTrue(spout.water().amount() == 9000 && spout.ledger().spilled() == 0, "Brimful and nothing spilled yet");
+                h.spawn(EntityType.PIG, new BlockPos(3, 2, 2));
+            })
+            .thenIdle(25)
+            .thenExecute(() -> {
+                var spout = spout(h);
+                int spilled = (int) spout.ledger().spilled();
+                h.assertTrue(spilled > 300 && spilled < 1000, "A pig pushes about its own volume over the rim: " + spilled);
+                h.assertTrue(spout.water().amount() == 9000 - spilled, "and the bath holds the rest: " + spout.water().amount());
+                assertBalanced(h, spout);
+            })
+            .thenSucceed();
+    }
+
+    @GameTest(template = "empty", batch = "bath_ledger", timeoutTicks = 300)
+    public static void aFlowThroughBathFillsUpAgainWhenTheBatherLeaves(GameTestHelper h) {
+        buildBath(h);
+        h.setBlock(DRAIN, HSBlocks.BATH_DRAIN.get());
+        // Nothing below that the drain could run out onto: what it holds stays until it is taken.
+        h.setBlock(DRAIN.below(), Blocks.STONE);
+        var spring = chloride(h, 41);
+        var pig = new Entity[1];
+        h.startSequence()
+            .thenIdle(2)
+            .thenExecute(() -> {
+                var spout = spout(h);
+                spout.requestCheck();
+            })
+            .thenIdle(2)
+            .thenExecute(() -> {
+                var spout = spout(h);
+                ((BathDrainBlockEntity) h.getBlockEntity(DRAIN)).setMode(net.createhotsprings.bath.DrainMode.OVERFLOW);
+                h.assertTrue(inlet(h, Direction.WEST).fill(hotSpringWater(spring, 9000, 314.15), IFluidHandler.FluidAction.EXECUTE) == 9000, "Fill the bath");
+                pig[0] = h.spawn(EntityType.PIG, new BlockPos(3, 2, 2));
+            })
+            .thenIdle(25)
+            .thenExecute(() -> {
+                var spout = spout(h);
+                h.assertTrue(spout.water().amount() < 9000, "The pig pushed water aside: " + spout.water().amount());
+                h.assertTrue(spout.ledger().toDrains() > 300, "into the flow-through drain: " + spout.ledger());
+                pig[0].discard();
+            })
+            .thenIdle(25)
+            .thenExecute(() -> {
+                var spout = spout(h);
+                h.assertTrue(spout.water().amount() == 9000, "Back to the level it had: " + spout.water().amount());
+                assertBalanced(h, spout);
+            })
+            .thenSucceed();
     }
 
     @GameTest(template = "empty", batch = "bath_ledger", timeoutTicks = 200)
