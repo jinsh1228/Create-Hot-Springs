@@ -475,6 +475,92 @@ def yunohana_crust():
     return image
 
 
+SULFUR = {"W": (255, 252, 196), "Y": (255, 236, 84), "y": (246, 208, 40), "o": (218, 166, 22), "d": (160, 112, 16)}
+
+
+def sulfur_crystal(age):
+    """Stout, glassy sulfur prisms fanning out from the bottom of the tile, brighter than the crusty pale yunohana."""
+    # (column at the base, lean in columns over the height, height, half width), back to front.
+    crystals = [
+        [(7, 1, 5, 1)],
+        [(6, -2, 7, 1), (9, 2, 6, 1)],
+        [(5, -3, 9, 1), (11, 3, 8, 1), (8, 1, 11, 2)],
+        [(4, -3, 9, 1), (12, 3, 10, 1), (6, -2, 13, 1), (9, 1, 15, 2), (12, 1, 6, 1)],
+    ][age]
+    image = Image.new("RGBA", (16, 16))
+    for base, lean, height, half in crystals:
+        for row in range(height):
+            centre = base + round(lean * row / height)
+            left = height - 1 - row
+            width = min(half, left)
+            for x in range(centre - width, centre + width + 1):
+                if not 0 <= x < 16:
+                    continue
+                shade = "W" if x == centre - width and width else "o" if x == centre + width and width else "Y"
+                if left == 0:
+                    shade = "W"
+                elif row == 0:
+                    shade = "d"
+                elif row < 3 and shade == "Y":
+                    shade = "y"
+                image.putpixel((x, 15 - row), SULFUR[shade] + (255,))
+    return image
+
+
+DRIPSTONE = [(134, 107, 92), (124, 98, 84), (145, 117, 99), (156, 128, 106)]
+
+
+def dripping_sinter(bottom):
+    """Dripstone stained by the spring: ochre and white mineral streaks down the sides, wet hollows with bright rims beneath."""
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = (x * 53 + y * 97 + (x * y) % 11 * 23 + (y // 3) * 41) % 17
+            image.putpixel((x, y), DRIPSTONE[0 if n < 8 else 1 if n < 12 else 2 if n < 15 else 3] + (255,))
+    if bottom:
+        for cx, cy in ((4, 4), (11, 3), (7, 10), (13, 12), (2, 12)):
+            for dx in range(-1, 2):
+                for dy in range(-1, 2):
+                    rim = dx == -1 or dy == -1
+                    shade = (208, 172, 118) if rim else (92, 104, 104)
+                    if dx == 1 and dy == 1:
+                        shade = (150, 190, 196)
+                    image.putpixel(((cx + dx) % 16, (cy + dy) % 16), shade + (255,))
+        return image
+    for x, start, end, shade in ((1, 5, 15, 0), (2, 9, 15, 1), (5, 2, 15, 0), (6, 6, 15, 2), (9, 8, 15, 0), (10, 11, 15, 1), (12, 4, 15, 2), (13, 7, 15, 0)):
+        tone = ((196, 156, 98), (222, 196, 150), (170, 124, 74))[shade]
+        for y in range(start, end + 1):
+            if (x * 7 + y * 5) % 9:
+                image.putpixel((x, y), tone + (255,))
+    return image
+
+
+def steam_vent(top):
+    """Heat-darkened rock. On top a jagged, glowing-hot crack with a sulfur crust round it."""
+    tones = [(84, 80, 82), (76, 72, 75), (94, 89, 89), (68, 64, 68)]
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = (x * 61 + y * 89 + (x ^ (y * 3)) * 13) % 19
+            image.putpixel((x, y), tones[0 if n < 8 else 1 if n < 13 else 2 if n < 16 else 3] + (255,))
+    if not top:
+        for x, reach in enumerate((2, 3, 1, 2, 4, 2, 1, 1, 3, 5, 2, 1, 2, 3, 1, 2)):
+            for y in range(reach):
+                image.putpixel((x, y), ((214, 196, 120) if y == 0 else (168, 146, 92)) + (255,))
+        return image
+    crack = [(2, 9), (3, 9), (4, 8), (5, 8), (5, 7), (6, 7), (7, 8), (8, 8), (8, 9), (9, 9), (10, 8), (11, 7), (12, 7), (13, 6), (7, 7), (8, 10),
+        (8, 11), (9, 12), (6, 8), (9, 8)]
+    for x, y in crack:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                near = dx == 0 or dy == 0
+                if near or (x + dx * 3 + y + dy) % 2:
+                    image.putpixel((x + dx, y + dy), ((226, 206, 112) if near else (178, 156, 90)) + (255,))
+    for x, y in crack:
+        image.putpixel((x, y), ((38, 26, 26) if (x + y) % 3 else (112, 48, 26)) + (255,))
+    return image
+
+
 def yunohana_cluster(age):
     """Sulfur crystals standing on the bottom of the tile: one small bud at age 0, a crowd of tall, jagged crystals at age 3."""
     # (centre column, height in pixels, half width at the base) of each crystal, back to front.
@@ -933,6 +1019,14 @@ TEXTURES = {
     "item/boiled_egg": ("eggs", boiled_egg),
     "block/yunohana_block": ("yunohana_block", yunohana_block),
     "block/yunohana_crust": ("yunohana_block", yunohana_crust),
+    "block/sulfur_crystal_0": ("sulfur_crystal", lambda: sulfur_crystal(0)),
+    "block/sulfur_crystal_1": ("sulfur_crystal", lambda: sulfur_crystal(1)),
+    "block/sulfur_crystal_2": ("sulfur_crystal", lambda: sulfur_crystal(2)),
+    "block/sulfur_crystal_3": ("sulfur_crystal", lambda: sulfur_crystal(3)),
+    "block/dripping_sinter": ("dripping_sinter", lambda: dripping_sinter(False)),
+    "block/dripping_sinter_bottom": ("dripping_sinter", lambda: dripping_sinter(True)),
+    "block/steam_vent": ("steam_vent", lambda: steam_vent(False)),
+    "block/steam_vent_top": ("steam_vent", lambda: steam_vent(True)),
     "block/yunohana_cluster_0": ("yunohana_cluster", lambda: yunohana_cluster(0)),
     "block/yunohana_cluster_1": ("yunohana_cluster", lambda: yunohana_cluster(1)),
     "block/yunohana_cluster_2": ("yunohana_cluster", lambda: yunohana_cluster(2)),

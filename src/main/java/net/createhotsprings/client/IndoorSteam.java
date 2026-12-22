@@ -75,7 +75,9 @@ final class IndoorSteam {
                         continue;
                     }
                     for (var entity : chunk.getBlockEntities().values()) {
-                        if (entity instanceof BathSpoutBlockEntity bath) {
+                        if (entity instanceof BathSpoutBlockEntity bath && bath.underground()) {
+                            CavernSteam.sample(bath);
+                        } else if (entity instanceof BathSpoutBlockEntity bath) {
                             sample(bath);
                         }
                     }

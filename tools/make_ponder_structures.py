@@ -216,6 +216,40 @@ def natural_pool():
     return s
 
 
+def cave_spring():
+    """A corner of a cave: a lined basin with a spring vent, a roof with stalactites and dripping sinter over it, sulfur crystals and a steam vent."""
+    s = Structure(9, 6, 9)
+    rock = ("minecraft:stone", "minecraft:tuff", "minecraft:stone", "minecraft:andesite")
+    for x in range(9):
+        for z in range(9):
+            wet = 2 <= x <= 5 and 4 <= z <= 6
+            s.block(x, 0, z, "minecraft:dripstone_block" if wet else rock[(x * 3 + z * 5) % 4])
+    rim = ("minecraft:calcite", "minecraft:dripstone_block", "minecraft:calcite")
+    for x in range(1, 7):
+        for z in range(3, 8):
+            if 2 <= x <= 5 and 4 <= z <= 6:
+                continue
+            if (x, z) == (6, 5):
+                s.block(x, 1, z, "create_hot_springs:spring_vent", facing="west", origin="cave")
+            else:
+                s.block(x, 1, z, rim[(x + 2 * z) % 3])
+    for x in range(1, 7):
+        for y in range(1, 6):
+            s.block(x, y, 8, rock[(x * 5 + y * 3) % 4])
+        for z in range(6, 8):
+            seeps = (x, z) in ((2, 6), (4, 6))
+            s.block(x, 5, z, "create_hot_springs:dripping_sinter" if seeps else "minecraft:dripstone_block")
+    for x, z, length in ((2, 6, 1), (4, 6, 2), (5, 6, 1)):
+        for i in range(length):
+            s.block(x, 4 - i, z, "minecraft:pointed_dripstone", vertical_direction="down", waterlogged="false",
+                    thickness="tip" if i == length - 1 else "frustum")
+    for x, z in ((5, 1), (6, 1), (7, 1), (6, 0), (6, 2)):
+        s.block(x, 1, z, "create_hot_springs:steam_vent" if (x, z) == (6, 1) else "minecraft:smooth_basalt")
+    for x, y, z, age in ((5, 2, 1, 2), (7, 2, 1, 1), (6, 2, 2, 3), (1, 2, 4, 3), (4, 2, 7, 1)):
+        s.block(x, y, z, "create_hot_springs:sulfur_crystal", age=str(age), facing="up", waterlogged="false")
+    return s
+
+
 def artesian_well():
     """A natural artesian well: the pool of natural_pool in stone bricks, with the stone head of the well standing over the spring vent."""
     s = Structure(7, 3, 7)
@@ -507,7 +541,7 @@ def mud_bath():
     return s
 
 
-STORYBOARDS = {"mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

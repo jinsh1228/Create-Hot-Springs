@@ -33,6 +33,9 @@ public class HotSpringsClient {
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
+        NeoForge.EVENT_BUS.addListener(CavernSteam::tick);
+        NeoForge.EVENT_BUS.addListener(CavernSteam::fog);
+        NeoForge.EVENT_BUS.addListener(CavernSteam::colour);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;

@@ -780,5 +780,15 @@
   "create_hot_springs.ponder.geyser.header": "Geysers in Hell Valley",
   "create_hot_springs.ponder.geyser.text_1": "In Hell Valley, bubbling and a low rumble warn of a coming eruption.",
   "create_hot_springs.ponder.geyser.text_2": "Keep two blocks away from the scalding jet. It can throw you into the air.",
-  "create_hot_springs.ponder.geyser.text_3": "Place a flume next to the vent facing away from it to collect hot water during eruptions."
+  "create_hot_springs.ponder.geyser.text_3": "Place a flume next to the vent facing away from it to collect hot water during eruptions.",
+  "block.create_hot_springs.sulfur_crystal": "Sulfur Crystal",
+  "block.create_hot_springs.dripping_sinter": "Dripping Sinter",
+  "block.create_hot_springs.steam_vent": "Steam Vent",
+  "create_hot_springs.ponder.cave_spring.header": "Hot springs in caves",
+  "create_hot_springs.ponder.cave_spring.text_1": "Hot springs also well up in caves: pools of a few blocks, and lakes in the great caverns. Find them in newly generated chunks.",
+  "create_hot_springs.ponder.cave_spring.text_2": "Dripping Sinter lets hot spring water seep through the roof. Drops fall from its underside, or from the tip of a stalactite hanging below it.",
+  "create_hot_springs.ponder.cave_spring.text_3": "A cave closes the vapour in. The haze thins toward an opening to the sky, so sea caves keep less of it.",
+  "create_hot_springs.ponder.cave_spring.text_4": "Sulfur Crystals give off a faint light. Mine a full one with a pickaxe for 2 to 4 yunohana; Silk Touch takes the crystal itself.",
+  "create_hot_springs.ponder.cave_spring.text_5": "A Steam Vent hisses for 2 seconds, then blows scalding steam 6 blocks high for 4 seconds. Step away, or cover it with a solid block.",
+  "create_hot_springs.ponder.cave_spring.text_6": "In sheltered sea caves, a spring at sea level turns the back of the cave into a glowing pool."
 }

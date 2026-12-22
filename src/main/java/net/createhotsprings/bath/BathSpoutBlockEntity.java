@@ -492,6 +492,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             nextCheck = now + CHECK_INTERVAL;
             meltSnow(server);
             reshape(BathShape.find(server, worldPosition, facing()));
+            if (quenchLava(server)) {
+                reshape(BathShape.find(server, worldPosition, facing()));
+            }
             lookAtSky();
         }
         if (now % 10 == Math.floorMod(worldPosition.asLong(), 10) && shape.whole() && !water.isEmpty() && water.kelvin() >= 313.15) {
@@ -542,7 +545,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private long nextTownLakeSearch = Long.MIN_VALUE;
 
     private boolean usableTownLake(ServerLevel server) {
-        return !isRemoved() && townIntake == 0 && vent() && shape.whole()
+        return !isRemoved() && townIntake == 0 && vent() && origin() == SpringVentBlock.Origin.SURFACE && shape.whole()
             // Ordinary natural pools have at most 21 surface cells.
             && shape.columns().size() > 21 && !water.isEmpty() && water.mainSpring().isPresent()
             && water.kelvin() >= 298.15 && shape.loaded(server);
@@ -599,7 +602,26 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             : stack;
     }
 
+    /** Where a spring vent was placed: at the surface, in a cavern or in a sea cave. */
+    public SpringVentBlock.Origin origin() {
+        return getBlockState().getOptionalValue(SpringVentBlock.ORIGIN).orElse(SpringVentBlock.Origin.SURFACE);
+    }
+
+    /** The bath of a cave or sea cave spring. */
+    public boolean underground() {
+        return origin() != SpringVentBlock.Origin.SURFACE;
+    }
+
+    private Optional<SpringSource> caveSource;
+
     private Optional<SpringSource> ventSource(ServerLevel server) {
+        if (vent() && townIntake == 0 && origin() != SpringVentBlock.Origin.SURFACE) {
+            if (caveSource == null) {
+                caveSource = Optional.of(net.createhotsprings.spring.SpringGenerator.caveSource(server.getSeed(), server.dimension(),
+                    new ChunkPos(worldPosition), origin().region(), net.createhotsprings.config.HSConfig.settings()));
+            }
+            return caveSource;
+        }
         if (vent() && townIntake == 0 && net.createhotsprings.worldgen.HellValleyFeature.valley(server, worldPosition)) {
             return Optional.of(net.createhotsprings.worldgen.HellValleyFeature.source(server, worldPosition));
         }
@@ -724,6 +746,47 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 }
             }
         }
+    }
+
+    /**
+     * A lava spring in the rock may run into the basin of a cave spring once the world ticks. Lava that meets the water sets, and so does the
+     * small spring it came from. A lava lake stays, behind a wall of its own set lava.
+     */
+    private boolean quenchLava(ServerLevel server) {
+        if (shape.problem() != BathShape.Problem.OPEN || !underground() || !lava(server, shape.at())) {
+            return false;
+        }
+        var cells = new java.util.LinkedHashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        var sources = new java.util.ArrayList<BlockPos>();
+        queue.add(shape.at());
+        cells.add(shape.at());
+        while (!queue.isEmpty() && cells.size() < 400 && sources.size() <= 4) {
+            var cell = queue.remove();
+            if (server.getFluidState(cell).isSource()) {
+                sources.add(cell);
+            }
+            for (var side : Direction.values()) {
+                var next = cell.relative(side);
+                if (!cells.contains(next) && server.hasChunkAt(next) && lava(server, next)) {
+                    cells.add(next);
+                    queue.add(next);
+                }
+            }
+        }
+        if (cells.size() >= 400 || sources.size() > 4 || sources.isEmpty()) {
+            server.setBlockAndUpdate(shape.at(), Blocks.SMOOTH_BASALT.defaultBlockState());
+        } else {
+            for (var cell : cells) {
+                server.setBlock(cell, (sources.contains(cell) ? Blocks.SMOOTH_BASALT : Blocks.AIR).defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
+        server.playSound(null, shape.at(), net.minecraft.sounds.SoundEvents.LAVA_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, .5f, 1);
+        return true;
+    }
+
+    private static boolean lava(ServerLevel server, BlockPos pos) {
+        return server.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA);
     }
 
     /** Looks at the bath's shape now; Ponder scenes, whose world does not tick the spout, call this. */

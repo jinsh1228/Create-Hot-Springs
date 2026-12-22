@@ -35,6 +35,9 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> HYDROTHERMAL_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.HYDROTHERMAL_VENT);
     public static final DeferredItem<BlockItem> YUNOHANA_BLOCK = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_BLOCK);
     public static final DeferredItem<BlockItem> YUNOHANA_CLUSTER = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_CLUSTER);
+    public static final DeferredItem<BlockItem> SULFUR_CRYSTAL = ITEMS.registerSimpleBlockItem(HSBlocks.SULFUR_CRYSTAL);
+    public static final DeferredItem<BlockItem> DRIPPING_SINTER = ITEMS.registerSimpleBlockItem(HSBlocks.DRIPPING_SINTER);
+    public static final DeferredItem<BlockItem> STEAM_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.STEAM_VENT);
     public static final DeferredItem<BlockItem> REST_CHAIR = ITEMS.registerSimpleBlockItem(HSBlocks.REST_CHAIR);
     public static final DeferredItem<BlockItem> SAUNA_STOVE = ITEMS.registerSimpleBlockItem(HSBlocks.SAUNA_STOVE);
     public static final DeferredItem<BlockItem> SAUNA_THERMOMETER = ITEMS.registerSimpleBlockItem(HSBlocks.SAUNA_THERMOMETER);

@@ -31,7 +31,11 @@ public final class NaturalPoolPonderScenes {
     }
 
     static void pour(CreateSceneBuilder scene, int amount, double kelvin) {
-        scene.world().modifyBlockEntity(VENT, BathSpoutBlockEntity.class, vent -> {
+        pour(scene, VENT, amount, kelvin);
+    }
+
+    static void pour(CreateSceneBuilder scene, BlockPos at, int amount, double kelvin) {
+        scene.world().modifyBlockEntity(at, BathSpoutBlockEntity.class, vent -> {
             vent.refreshShape();
             var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
             stack.set(HSComponents.SPRING.get(), SULFUR);

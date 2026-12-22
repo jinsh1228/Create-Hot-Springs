@@ -181,6 +181,20 @@ public final class HSBlocks {
         () -> new net.createhotsprings.block.YunohanaClusterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
             .strength(1.0f).sound(SoundType.DRIPSTONE_BLOCK).noOcclusion().requiresCorrectToolForDrops().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
+    /** Sulfur crystals of caves and steam vents, in four sizes. They glow a little, as amethyst does. */
+    public static final DeferredBlock<net.createhotsprings.block.SulfurCrystalBlock> SULFUR_CRYSTAL = BLOCKS.register("sulfur_crystal",
+        () -> new net.createhotsprings.block.SulfurCrystalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+            .strength(1.0f).sound(SoundType.AMETHYST_CLUSTER).noOcclusion().requiresCorrectToolForDrops()
+            .lightLevel(state -> 7 + 2 * state.getValue(net.createhotsprings.block.SulfurCrystalBlock.AGE))
+            .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    /** Cave ceiling rock that hot spring water seeps through. */
+    public static final DeferredBlock<net.createhotsprings.worldgen.DrippingSinterBlock> DRIPPING_SINTER = BLOCKS.register("dripping_sinter",
+        () -> new net.createhotsprings.worldgen.DrippingSinterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE)
+            .strength(1.5f, 3).sound(SoundType.DRIPSTONE_BLOCK).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<net.createhotsprings.worldgen.SteamVentBlock> STEAM_VENT = BLOCKS.register("steam_vent",
+        () -> new net.createhotsprings.worldgen.SteamVentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+            .strength(3, 6).sound(SoundType.BASALT).requiresCorrectToolForDrops()));
+
     private HSBlocks() { }
 
     public static void register(IEventBus bus) {

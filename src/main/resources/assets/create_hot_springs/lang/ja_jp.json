@@ -780,5 +780,15 @@
   "create_hot_springs.ponder.geyser.header": "地獄谷の間欠泉",
   "create_hot_springs.ponder.geyser.text_1": "地獄谷で泡と地鳴りが強くなったら、間欠泉が噴き出す前触れです。",
   "create_hot_springs.ponder.geyser.text_2": "熱水柱から2ブロック以上離れましょう。巻き込まれるとやけどを負い、吹き上げられます。",
-  "create_hot_springs.ponder.geyser.text_3": "噴出口の横に外向きの湯どいを置くと、噴出中の熱水を引けます。"
+  "create_hot_springs.ponder.geyser.text_3": "噴出口の横に外向きの湯どいを置くと、噴出中の熱水を引けます。",
+  "block.create_hot_springs.sulfur_crystal": "硫黄結晶",
+  "block.create_hot_springs.dripping_sinter": "滴る珪華",
+  "block.create_hot_springs.steam_vent": "蒸気噴出孔",
+  "create_hot_springs.ponder.cave_spring.header": "洞窟の温泉",
+  "create_hot_springs.ponder.cave_spring.text_1": "温泉は洞窟の中にも湧きます。数ブロックの小さな野湯と、巨大な洞窟の温泉湖があります。新しく生成されるチャンクで見つかります。",
+  "create_hot_springs.ponder.cave_spring.text_2": "滴る珪華は、天井に染み出た温泉を滴らせます。しずくはブロックの底面か、下に付いた鍾乳石の先から落ちます。",
+  "create_hot_springs.ponder.cave_spring.text_3": "閉じた洞窟には湯気がこもります。空へ開いた口があるほど抜けやすく、海食洞では薄くなります。",
+  "create_hot_springs.ponder.cave_spring.text_4": "硫黄結晶は淡く光ります。大きな結晶をつるはしで掘ると湯の花が2〜4個、シルクタッチなら結晶そのものが取れます。",
+  "create_hot_springs.ponder.cave_spring.text_5": "蒸気噴出孔は2秒間うなったあと、高さ6ブロックの熱い蒸気を4秒間噴き出します。離れるか、固いブロックでふさぎましょう。",
+  "create_hot_springs.ponder.cave_spring.text_6": "波の穏やかな海食洞では、海面の高さに湧いた温泉が、奥の水面を淡く光る湯に変えます。"
 }

@@ -20,6 +20,9 @@
     "create_hot_springs:granite_corner_bath_outlet",
     "create_hot_springs:diorite_corner_bath_outlet",
     "create_hot_springs:stone_lantern",
-    "create_hot_springs:sauna_stove"
+    "create_hot_springs:sauna_stove",
+    "create_hot_springs:sulfur_crystal",
+    "create_hot_springs:dripping_sinter",
+    "create_hot_springs:steam_vent"
   ]
 }
