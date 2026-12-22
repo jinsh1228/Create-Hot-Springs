@@ -122,7 +122,7 @@ ROCK_ELEMENTS = [
     rock([12, 0, -.5], [15.5, 3.5, 3], 'foot_right', ('y', 45)),
     {'name': 'cleft', 'from': [5, 4, 8.9], 'to': [11, 8, 9], 'faces': {'north': {'texture': '#dark', 'uv': [2, 2, 8, 6]}}},
 ]
-textures = {'side': f'{MOD}:block/boulder_side', 'top': f'{MOD}:block/boulder_top', 'dark': 'minecraft:block/polished_blackstone',
+textures = {'side': f'{MOD}:block/boulder_side', 'top': f'{MOD}:block/boulder_top', 'dark': 'minecraft:block/polished_deepslate',
             'particle': f'{MOD}:block/boulder_side'}
 name = 'rock_bath_outlet'
 write(assets / f'models/block/{name}.json', {'credit': 'Japanese Hot Springs', 'textures': textures, 'elements': ROCK_ELEMENTS})

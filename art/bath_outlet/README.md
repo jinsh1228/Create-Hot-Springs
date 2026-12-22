@@ -14,10 +14,10 @@ ID `corner_bath_outlet`（安山岩）、`granite_corner_bath_outlet`、`diorite
 
 ## 岩の湯口
 
-ID `rock_bath_outlet`。露天風呂の縁に置く岩の湯口。Createがなくても使える。テクスチャは[和の建材](../japanese_materials/README.md)の `boulder_side`・`boulder_top`（16×16）で、割れ目の奥だけバニラの磨かれたブラックストーン。
+ID `rock_bath_outlet`。露天風呂の縁に置く岩の湯口。Createがなくても使える。テクスチャは[和の建材](../japanese_materials/README.md)の `boulder_side`・`boulder_top`（16×16）で、割れ目の奥だけバニラの磨かれた深層岩。
 
 - 左の岩（x 0〜5、高さ10）と右の岩（x 11〜16、高さ12）の間が割れ目。奥の岩（z 9〜16、高さ14）と笠石（高さ8〜16）が上を覆い、手前の平たい岩（幅8、高さ4）を湯が越えて落ちる。
 - 接続面は背面（湯どい、Createのパイプ）と下面（Createのパイプ）。
-- 岩肌は、近い色のなだらかな濃淡だけで描く。暗い線や点は割れて見えるので入れない（ユーザー指定 2026-12-22）。
+- 岩肌は、大きな面の濃淡と粗い粒で描く。ほぼ黒の線は割れて見えるので入れない（ユーザー指定 2026-12-22）。
 
 `rock_bath_outlet.model.json` はゲーム用モデルの写し。進捗: 組込み済み。

@@ -28,6 +28,13 @@ def metal(name, seed):
     return t
 
 
+def seam(c):
+    """The colour of a joint. The darkest shade of a dark palette is nearly black, and a line of it reads as a crack: use a softer one."""
+    if sum(c[0][:3]) > 180:
+        return c[0]
+    return tuple((a + b) // 2 for a, b in zip(c[1], c[2]))
+
+
 def boards(palette, seed, width=4):
     """Upright boards, each with its own grain, a lit left edge and a dark joint."""
     rng = random.Random(seed)
@@ -41,7 +48,7 @@ def boards(palette, seed, width=4):
                 run = rng.randint(2, 6)
                 shade = max(1, min(len(c) - 1, 3 + tone + rng.choice((-1, 0, 0, 1))))
                 for i in range(run):
-                    t[left + x, min(15, y + i)] = c[0] if x == width - 1 else c[shade]
+                    t[left + x, min(15, y + i)] = seam(c) if x == width - 1 else c[shade]
                 y += run
     return t
 
@@ -142,8 +149,8 @@ def tatami_side():
             t[x, y] = w[(2, 3, 3, 2, 3, 4, 3)[(x // 3 + y * 2) % 7]] if y > 4 else c[rng.choice((1, 2, 2, 3))]
         t[x, 0] = c[4]
         t[x, 4] = c[0]
-        t[x, 5] = w[0]
-        t[x, 10] = w[0]
+        t[x, 5] = seam(w)
+        t[x, 10] = seam(w)
         t[x, 11] = w[4]
     return t
 
@@ -222,7 +229,7 @@ def kawara_top(name):
             shade = profile[x % 8]
             course = y % 8
             if course == 7:
-                shade = max(0, shade - 2)
+                shade = max(1, shade - 2)
             elif course == 6:
                 shade = min(5, shade + 1)
             elif course == 0:
@@ -243,7 +250,7 @@ def kawara_side(name):
         joint = rng.randrange(16)
         for x in range(16):
             for dy in range(height):
-                shade = 0 if dy == height - 1 else 3 if dy == 0 else 2
+                shade = 1 if dy == height - 1 else 3 if dy == 0 else 2
                 if dy == 0 and rng.random() < .22:
                     shade = 4
                 if dy < height - 1 and x == joint:
@@ -259,7 +266,7 @@ def kawara_edge(name):
     t = kawara_side(name)
     for y in range(16):
         for x in range(16):
-            t[x, y] = c[(4, 3, 2, 0)[y % 4]]
+            t[x, y] = c[(4, 3, 2, 1)[y % 4]]
     return t
 
 
@@ -432,7 +439,7 @@ FLAT = (('6a6459', '847c6e', '9c9483', 'b4ac99'), ('5c6160', '747a78', '8c918d',
 def stacked_stone():
     """Thin slabs laid dry, for the outside of a natural stone rim."""
     rng = random.Random(15)
-    t = Tile(rgb('3f3d38'))
+    t = Tile(rgb('5b574e'))
     y = 0
     for height in (3, 2, 4, 3, 4):
         x = rng.randrange(6)
@@ -611,13 +618,13 @@ def shoe_front(opened):
             for yy in range(y, y + high + 1):
                 for xx in range(x, x + 8):
                     t[xx, yy] = w[(3, 4, 3, 3, 4)[(xx * 3 + yy) % 5]]
-            t.frame(x, y, x + 7, y + high, w[5], w[1])
+            t.frame(x, y, x + 7, y + high, w[5], w[2])
             t.rect(x + 5, y + 1, x + 5, y + 3, h[4])
             t[x + 5, y + 1] = h[5]
             t[x + 6, y + 3] = w[1]
             t[x + 2, y + 2] = rgb('e9dfc4')
             t[x + 3, y + 2] = rgb('e9dfc4')
-    t.rect(0, 5, 15, 5, w[0])
+    t.rect(0, 5, 15, 5, w[1])
     return t
 
 

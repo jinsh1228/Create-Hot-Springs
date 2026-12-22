@@ -3,7 +3,7 @@
   "textures": {
     "side": "create_hot_springs:block/boulder_side",
     "top": "create_hot_springs:block/boulder_top",
-    "dark": "minecraft:block/polished_blackstone",
+    "dark": "minecraft:block/polished_deepslate",
     "particle": "create_hot_springs:block/boulder_side"
   },
   "elements": [

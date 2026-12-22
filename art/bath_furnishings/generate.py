@@ -84,7 +84,7 @@ def blind():
                     t[x, y] = (0, 0, 0, 0)
     for x in (3, 12):
         for y in range(16):
-            t[x, y] = pal('aged')[1 if y % 2 else 3]
+            t[x, y] = pal('aged')[2 if y % 2 else 4]
     for x in range(16):
         t[x, 0] = t[x, 1] = pal(('3f5033', '556a43'))[x % 2]
     return t

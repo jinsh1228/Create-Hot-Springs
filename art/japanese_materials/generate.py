@@ -525,7 +525,7 @@ for name, dye in (('mosaic_tile', 'cyan_dye'), ('green_mosaic_tile', 'lime_dye')
 # ---- Stone ---------------------------------------------------------------------------------------------------------------------------
 solid('mikage_stone', T.granite(30), '御影石', 'Mikage Granite', 'pickaxe', bath=True)
 solid('polished_mikage_stone', T.polished_granite(), '磨かれた御影石', 'Polished Mikage Granite', 'pickaxe', bath=True)
-solid('river_stones', T.rounded_stones(5, 8, T.RIVER, '2b2e2d', '4a5a38'), '丸石の岩材', 'Rounded River Stones', 'pickaxe', 'river_stone', bath=True)
+solid('river_stones', T.rounded_stones(5, 8, T.RIVER, '474b48', '55663f'), '丸石の岩材', 'Rounded River Stones', 'pickaxe', 'river_stone', bath=True)
 shaped('mikage_stone', 4, ['DG', 'GD'], D='diorite', G='granite')
 shaped('polished_mikage_stone', 4, ['MM', 'MM'], M=f'{NS}:mikage_stone')
 stonecut('polished_mikage_stone', 'mikage_stone', 1)
@@ -554,7 +554,7 @@ def rim_top():
     return t
 
 
-art.texture('natural_stone_top', T.rounded_stones(17, 7, T.FLAT, '46433c'))
+art.texture('natural_stone_top', T.rounded_stones(17, 7, T.FLAT, '5f5b51'))
 art.texture('natural_stone_side', T.stacked_stone())
 art.texture('mikage_rim_top', rim_top())
 art.texture('mikage_rim_side', rim_side())
@@ -567,39 +567,22 @@ shaped('natural_stone_bath_rim', 6, ['SCS', 'CSC'], S='stone', C='cobblestone')
 shaped('mikage_bath_rim', 6, ['PPP', 'MMM'], P=f'{NS}:polished_mikage_stone', M=f'{NS}:mikage_stone')
 
 
-def swell(seed, cells):
-    """Broad, soft swellings from 0 to 1 that meet at the edges of the tile."""
-    import math
-    import random
-    rng = random.Random(seed)
-    grid = [[rng.random() for _ in range(cells)] for _ in range(cells)]
-
-    def at(x, y):
-        u, v = (x + .5) * cells / 16, (y + .5) * cells / 16
-        i, j = int(u), int(v)
-        fu, fv = ((1 - math.cos(math.pi * f)) / 2 for f in (u - i, v - j))
-        g = lambda m, n: grid[n % cells][m % cells]
-        return (g(i, j) * (1 - fu) + g(i + 1, j) * fu) * (1 - fv) + (g(i, j + 1) * (1 - fu) + g(i + 1, j + 1) * fu) * fv
-    return at
-
-
 def rock(top):
-    """One boulder worn smooth by water: broad, close shades that run into each other, without a dark line, and soft moss where rain lies."""
+    """One weathered boulder: broad planes of light, a rough grain, and moss where rain lies. No near-black lines: they look like cracks."""
     t = Tile(w=16)
-    c = pal(('747a77', '7d8380', '868c88', '8f9490', '989d98'))
-    broad, fine = swell(21 if top else 5, 3), swell(8 if top else 14, 6)
-    low = 1 if top else 0
+    c = pal(('3d4242', '525857', '676d6a', '7c817c', '939790', 'abada4'))
+    import random
+    rng = random.Random(9 if top else 4)
     for y in range(16):
         for x in range(16):
-            height = broad(x, y) * .75 + fine(x, y) * .25
-            t[x, y] = c[max(low, min(4, low + int((height - .2) * 6.5)))]
-    moss = pal(('6f7a5b', '6b7a4a', '788a52', '87985f'))
-    lie = swell(33 if top else 12, 4)
-    for y in range(16):
-        for x in range(16):
-            cover = lie(x, y) - (.74 if top else .4 + y * .16)
-            if cover > 0:
-                t[x, y] = moss[0 if cover < .05 else 1 if cover < .11 else 2 if cover < .22 else 3]
+            plane = 4 if top else (4 if (x + y) % 23 < 7 else 3 if (x * 2 + y) % 19 < 11 else 2)
+            t[x, y] = c[max(1, plane - (1 if rng.random() < .22 else 0) - (1 if not top and y > 11 else 0))]
+    moss = pal(('4b5d35', '55683b', '6f8349', '8c9c5c'))
+    for x, y, w, h in ((1, 1, 4, 3), (9, 9, 5, 3), (12, 2, 3, 2)) if top else ((0, 0, 5, 2), (9, 0, 4, 1), (13, 0, 3, 3)):
+        for j in range(h):
+            for i in range(w):
+                if rng.random() < .85:
+                    t[x + i, y + j] = moss[rng.choice((1, 2, 2, 3)) if j < h - 1 else 0]
     return t
 
 
