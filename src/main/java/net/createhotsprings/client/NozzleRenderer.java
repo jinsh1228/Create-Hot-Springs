@@ -3,6 +3,8 @@ package net.createhotsprings.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.ChannelEffects;
+import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.NozzleEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -10,14 +12,15 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** The thin stream of a shower spout: the arc of a flume's waterfall, narrowed to a few pixels, from the pipe's open front down to the water. */
 public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
     private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     private static final ResourceLocation CASCADE = CreateHotSprings.id("block/thermal_cascade");
-    private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
     /** The height of the water in the channel, and half the width of the stream. */
     public static final float AXIS = .3f;
     public static final float HALF_WIDTH = .14f;
@@ -39,7 +42,8 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(180 - nozzle.facing().toYRot() - (nozzle.kind().diagonal() ? 45 : 0)));
         // The water in the open channel, seen from above, running out through the cut front into the arc.
         var flow = atlas.apply(FLOW);
-        var out = buffers.getBuffer(RenderType.translucent());
+        var out = nozzle.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent())
+            : BathSpoutRenderer.translucent(buffers);
         var kind = nozzle.kind();
         float y = kind.waterY();
         float half = kind.channelHalf();
@@ -52,9 +56,17 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
         }
-        ChannelRenderer.cascade(pose.last(), buffers.getBuffer(RenderType.translucent()), atlas.apply(CASCADE), atlas.apply(FOAM), light,
-            color, y, bottom, 0, kind.streamHalf(), time, Math.max(2, nozzle.flow() / 3));
+        ChannelRenderer.cascade(pose.last(), out, atlas.apply(CASCADE), light,
+            color, y, bottom, 0, kind.streamHalf(), Math.max(2, nozzle.flow() / 3));
         pose.popPose();
+        float away = .5f + ChannelEntity.fallReach(Math.max(2, nozzle.flow() / 3), y - bottom, 0);
+        var front = nozzle.facing();
+        var turned = front.getClockWise();
+        float dx = kind.diagonal() ? (front.getStepX() + turned.getStepX()) * Mth.SQRT_OF_TWO / 2 : front.getStepX();
+        float dz = kind.diagonal() ? (front.getStepZ() + turned.getStepZ()) * Mth.SQRT_OF_TWO / 2 : front.getStepZ();
+        var at = nozzle.getBlockPos();
+        JetFoot.land(nozzle, 0, new Vec3(at.getX() + .5 + dx * away, nozzle.bottom(), at.getZ() + .5 + dz * away), dx, dz, kind.streamHalf(),
+            ChannelEffects.jetForce(y - bottom, nozzle.flow(), kind.streamHalf()), pose, buffers);
     }
 
     @Override

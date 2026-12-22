@@ -32,6 +32,7 @@
 | --- | --- |
 | 川の水の色・湯気・飛沫・音 | `client/HotStreamClient.java` |
 | 滝の筋 | `client/StreamFall.java` |
+| 滝つぼ（湯どいの滝・打たせ湯・吐水口と共通） | `client/StreamFoot.java`、`client/JetFoot.java` |
 | 滝つぼの泡・波紋・盛り上がり | `client/StreamFoot.java`、テクスチャは `tools/generate_steam.py` |
 | 岩の析出 | `client/StreamFilm.java`、`bath/MineralDeposit.java`、テクスチャは `tools/generate_mineral_masks.py` |
 | Ponderでの滝と析出 | `client/StreamFilmElement.java` |

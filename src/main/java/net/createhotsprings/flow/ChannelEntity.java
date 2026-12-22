@@ -241,6 +241,13 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return 24f;
     }
 
+    /** How far beyond its lip a fall lands: by the flow, the height, and the grade of the flume it leaves. */
+    public static float fallReach(int flow, float height, float grade) {
+        float fallen = Math.max(.05f, height);
+        float reach = (float) Math.min(.88, (.27 + .042 * Math.sqrt(flow)) * Math.sqrt(fallen)) / (1 + .48f * grade);
+        return Math.min(reach, fallen / (grade + .1f));
+    }
+
     /** How far out from the wall's face a sheet of water that has run over the rim lands, falling {@code drop} blocks. */
     public static float spillReach(float volume, float drop) {
         float fall = Math.min(.7f, (.1f + .13f * volume) * net.minecraft.util.Mth.sqrt(Math.max(.05f, drop)));

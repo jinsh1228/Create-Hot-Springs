@@ -122,6 +122,29 @@ public final class ChannelEffects {
         return hot * (.055 + .945 * cold);
     }
 
+    /** How hard a broad fall strikes the water below it, 0 to 1. */
+    public static float force(float drop, int flow) {
+        return Mth.clamp(.12f + .15f * Mth.sqrt(drop) + .03f * Mth.sqrt(flow), .15f, 1);
+    }
+
+    /** The same for the water of a flume or a spout, which has less body: by half the width of the stream. Water that hardly falls only slips in. */
+    public static float jetForce(float drop, int flow, float half) {
+        return drop <= 0 || flow <= 0 ? 0 : Mth.clamp((.02f + .15f * Mth.sqrt(drop) + .02f * Mth.sqrt(flow)) * (.25f + 1.5f * half) * Math.min(1, .35f + .65f * drop),
+            .02f, .75f);
+    }
+
+    /** The cloud of fine water that rolls away from the foot of a fall, hot or not. */
+    public static void billow(Level level, Vec3 at, double dx, double dz, double half, float force, RandomSource random) {
+        if (random.nextFloat() >= .7f * force * force + .03f) {
+            return;
+        }
+        double push = (.015 + .05 * random.nextDouble()) * (.4 + force);
+        double sway = random.nextGaussian() * .02 * (.4 + force);
+        double along = (random.nextDouble() * 2 - 1) * half;
+        level.addParticle(STEAM.get(), true, at.x - dz * along + dx * .3 * (half + .5), at.y + .1 + .5 * force * random.nextDouble(),
+            at.z + dx * along + dz * .3 * (half + .5), dx * push - dz * sway, .008 + .03 * random.nextDouble() * (.4 + force), dz * push + dx * sway);
+    }
+
     public static int sprayCount(int flow, int drop) {
         return flow <= 0 || drop <= 0 ? 0 : Math.min(38, 7 + (int) (Math.sqrt(drop) * (3 + Math.sqrt(flow))));
     }
@@ -204,6 +227,8 @@ public final class ChannelEffects {
                     dx * speed, .05 + .1 * rng.nextDouble(), dz * speed);
             }
         }
+        billow(level, new Vec3(cx, surface, cz), ax, az, nozzle.kind().streamHalf(),
+            jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), nozzle.kind().streamHalf()), rng);
         if (now % 10 == 0 && nozzle.kelvin() > 0) {
             mist(level, BlockPos.containing(cx, surface, cz), surface, nozzle.kelvin(), .18, rng);
         }
@@ -310,6 +335,12 @@ public final class ChannelEffects {
                 if (level.getBlockEntity(hit) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
                     surface = bath.shape().surface(bath.water().amount());
                 }
+                if (!Float.isNaN(channel.surface(i))) {
+                    surface = channel.surface(i);
+                }
+                double lip = pos.getY() + .4 + channel.outletOffset();
+                double reach = ChannelEntity.fallReach(channel.flow(), (float) (lip - surface), channel.inletOffset() - channel.outletOffset());
+                var strike = new Vec3(pos.getX() + .5 + dir.getStepX() * (.5 + reach), surface, pos.getZ() + .5 + dir.getStepZ() * (.5 + reach));
                 var rng = level.random;
                 if (now % 4 == 0 && range <= 256) {
                     audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
@@ -323,16 +354,16 @@ public final class ChannelEffects {
                     double radius = .05 + rng.nextDouble() * .23;
                     double speed = (.06 + .16 * rng.nextDouble()) * (.55 + .55 * energy);
                     double lift = .055 + (.16 + .26 * energy) * Math.pow(rng.nextDouble(), 1.6);
-                    level.addParticle(SPRAY.get(), hit.getX() + .5 + dx * radius, surface + .04,
-                        hit.getZ() + .5 + dz * radius, dx * speed, lift, dz * speed);
+                    level.addParticle(SPRAY.get(), strike.x + dx * radius, surface + .04,
+                        strike.z + dz * radius, dx * speed, lift, dz * speed);
                 }
                 if (!channel.covered()) {
-                    // Atomised water drifts away even when the falling water is cold.
-                    for (int n = 0; n < spray / 13; n++) {
-                        level.addParticle(STEAM.get(), hit.getX() + .5, surface + .1, hit.getZ() + .5,
-                            rng.nextGaussian() * .06, .015 + .023 * rng.nextDouble(), rng.nextGaussian() * .06);
-                    }
                     mist(level, hit, surface, channel.kelvin(), .23, level.random);
+                    // Atomised water drifts away even when the falling water is cold.
+                    float force = jetForce((float) (lip - surface), channel.flow(), .3125f);
+                    for (int n = 0; n < 2; n++) {
+                        billow(level, strike, dir.getStepX(), dir.getStepZ(), .3, force, rng);
+                    }
                 }
             }
         }

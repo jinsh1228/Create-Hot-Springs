@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.FastColor;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -78,6 +77,7 @@ final class HotStreamClient {
 
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         CHUNKS.clear();
+        JetFoot.clear();
         feet = new StreamFoot();
     }
 
@@ -153,47 +153,42 @@ final class HotStreamClient {
     /** The feet of the falls move and so are no part of a mesh. They lie on the water, which has to be drawn before them. */
     static void onRender(RenderLevelStageEvent event) {
         var mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || feet.landings().isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null) {
             return;
         }
         var eye = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
+        JetFoot.finish(event.getPoseStack(), buffers, eye);
+        if (feet.landings().isEmpty()) {
+            return;
+        }
         float time = (mc.level.getGameTime() % 24000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
-        feet.draw(mc.level, event.getPoseStack(), buffers.getBuffer(RenderType.translucent()), eye, eye, FEET * 16, time);
-        buffers.endBatch(RenderType.translucent());
+        feet.draw(mc.level, event.getPoseStack(), buffers.getBuffer(StreamFoot.LAYER), eye, eye, FEET * 16, time);
+        buffers.endBatch(StreamFoot.LAYER);
     }
 
-    /** Spray thrown from the foot of a fall and the cloud of fine water that rolls away from it, hot or not. */
+    /** Spray thrown from the foot of a fall, and its mist. */
     private static void spray(ClientLevel level, StreamFoot.Landing landing, Vec3 eye) {
         var random = level.random;
-        double distance = eye.distanceToSqr(landing.strike());
-        if (distance > 64 * 64 || !level.getBlockState(landing.pool()).is(HSBlocks.HOT_STREAM.get())) {
+        var at = landing.strike();
+        double distance = eye.distanceToSqr(at);
+        if (distance > 64 * 64 || !level.getBlockState(BlockPos.containing(at.x, at.y - 0.5, at.z)).is(HSBlocks.HOT_STREAM.get())) {
             return;
         }
         float force = landing.force();
-        var at = landing.strike();
-        var out = landing.from().getOpposite();
+        double dx = landing.dx();
+        double dz = landing.dz();
         if (distance < 32 * 32 && random.nextFloat() < .15f + .85f * force) {
             for (int i = 0; i < 1 + 5 * force; i++) {
                 double angle = (random.nextDouble() - 0.5) * Math.PI * 1.1;
                 double speed = (0.04 + 0.16 * random.nextDouble()) * (0.5 + 0.9 * force);
                 double along = random.nextDouble() - 0.5;
-                level.addParticle(ChannelEffects.SPRAY.get(), at.x + out.getClockWise().getStepX() * along + out.getStepX() * 0.15, at.y + 0.05,
-                    at.z + out.getClockWise().getStepZ() * along + out.getStepZ() * 0.15,
-                    (out.getStepX() * Math.cos(angle) + out.getClockWise().getStepX() * Math.sin(angle)) * speed,
-                    0.06 + (0.1 + 0.34 * force) * Math.pow(random.nextDouble(), 1.4),
-                    (out.getStepZ() * Math.cos(angle) + out.getClockWise().getStepZ() * Math.sin(angle)) * speed);
+                level.addParticle(ChannelEffects.SPRAY.get(), at.x - dz * along + dx * 0.15, at.y + 0.05, at.z + dx * along + dz * 0.15,
+                    (dx * Math.cos(angle) - dz * Math.sin(angle)) * speed, 0.06 + (0.1 + 0.34 * force) * Math.pow(random.nextDouble(), 1.4),
+                    (dz * Math.cos(angle) + dx * Math.sin(angle)) * speed);
             }
         }
-        if (landing.drop() >= 1.5f && random.nextFloat() < 0.7f * force * force + 0.03f) {
-            double push = (0.015 + 0.05 * random.nextDouble()) * (0.4 + force);
-            double sway = random.nextGaussian() * 0.02 * (0.4 + force);
-            double along = random.nextDouble() - 0.5;
-            level.addParticle(ChannelEffects.STEAM.get(), true, at.x + out.getClockWise().getStepX() * along + out.getStepX() * 0.3,
-                at.y + 0.1 + 0.5 * force * random.nextDouble(), at.z + out.getClockWise().getStepZ() * along + out.getStepZ() * 0.3,
-                out.getStepX() * push + out.getClockWise().getStepX() * sway, 0.008 + 0.03 * random.nextDouble() * (0.4 + force),
-                out.getStepZ() * push + out.getClockWise().getStepZ() * sway);
-        }
+        ChannelEffects.billow(level, at, dx, dz, landing.half(), force, random);
     }
 
     /** The colour at a place of the river, blended with the water around it. A Ponder scene is a level of its own and shows plain water. */

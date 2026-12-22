@@ -164,6 +164,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             }
         }
         spill(spout, partialTick, poseStack, buffers);
+        JetFoot.bath(spout, poseStack, buffers);
         LakeSteam.draw(spout, surface, partialTick, poseStack);
     }
 
