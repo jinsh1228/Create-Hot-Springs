@@ -1,0 +1,18 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "shots": [
+    {
+      "name": "ponder-minerals",
+      "ponder": {
+        "id": "create_hot_springs:bath_outlet",
+        "scene": 1,
+        "time": 225
+      },
+      "openWait": 40,
+      "wait": 40,
+      "width": 900,
+      "output": "docs/images/ponder-minerals.png"
+    }
+  ]
+}

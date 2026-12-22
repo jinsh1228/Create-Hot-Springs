@@ -1,16 +1,88 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "#dark_oak_planks",
-    "dark_oak_planks": "minecraft:block/dark_oak_planks",
-    "fuji_mural": "create_hot_springs:block/fuji_mural"
+    "particle": "#fuji_mural",
+    "fuji_mural": "create_hot_springs:block/fuji_mural",
+    "black_lacquer": "create_hot_springs:block/black_lacquer"
   },
   "elements": [
     {
       "from": [
         0,
         0,
-        15
+        14.6
+      ],
+      "to": [
+        16,
+        16,
+        15.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#fuji_mural",
+          "uv": [
+            0,
+            0.6,
+            16,
+            1.4
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#fuji_mural",
+          "uv": [
+            0,
+            14.6,
+            16,
+            15.4
+          ],
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#fuji_mural",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#fuji_mural",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#fuji_mural",
+          "uv": [
+            14.6,
+            0,
+            15.4,
+            16
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#fuji_mural",
+          "uv": [
+            0.6,
+            0,
+            1.4,
+            16
+          ],
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        15.4
       ],
       "to": [
         16,
@@ -19,45 +91,27 @@
       ],
       "faces": {
         "down": {
-          "texture": "#dark_oak_planks"
+          "texture": "#black_lacquer",
+          "uv": [
+            0,
+            0,
+            16,
+            0.6
+          ],
+          "cullface": "down"
         },
         "up": {
-          "texture": "#dark_oak_planks"
+          "texture": "#black_lacquer",
+          "uv": [
+            0,
+            15.4,
+            16,
+            16
+          ],
+          "cullface": "up"
         },
         "north": {
-          "texture": "#dark_oak_planks"
-        },
-        "south": {
-          "texture": "#dark_oak_planks"
-        },
-        "east": {
-          "texture": "#dark_oak_planks"
-        },
-        "west": {
-          "texture": "#dark_oak_planks"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        0,
-        14
-      ],
-      "to": [
-        16,
-        16,
-        15
-      ],
-      "faces": {
-        "down": {
-          "texture": "#fuji_mural"
-        },
-        "up": {
-          "texture": "#fuji_mural"
-        },
-        "north": {
-          "texture": "#fuji_mural",
+          "texture": "#black_lacquer",
           "uv": [
             0,
             0,
@@ -66,19 +120,34 @@
           ]
         },
         "south": {
-          "texture": "#fuji_mural",
+          "texture": "#black_lacquer",
           "uv": [
             0,
             0,
             16,
             16
-          ]
-        },
-        "east": {
-          "texture": "#fuji_mural"
+          ],
+          "cullface": "south"
         },
         "west": {
-          "texture": "#fuji_mural"
+          "texture": "#black_lacquer",
+          "uv": [
+            15.4,
+            0,
+            16,
+            16
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#black_lacquer",
+          "uv": [
+            0,
+            0,
+            0.6,
+            16
+          ],
+          "cullface": "east"
         }
       }
     }

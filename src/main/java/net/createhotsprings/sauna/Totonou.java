@@ -72,6 +72,6 @@ public final class Totonou {
 
     /** Seated on a rest chair with nothing overhead but the sky. */
     public static boolean resting(Player player) {
-        return player.getVehicle() instanceof SeatEntity && player.level().canSeeSky(player.blockPosition().above());
+        return player.getVehicle() instanceof SeatEntity seat && seat.onRestChair() && player.level().canSeeSky(player.blockPosition().above());
     }
 }

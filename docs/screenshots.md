@@ -66,8 +66,10 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
 | `docs/shots/town.json` | 温泉街の全景、のれん、内湯、湯畑 |
+| `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説（Createあり） |
 | `docs/shots/hillside.json`、`docs/shots/hillside-b.json` | 山麓の温泉街の自然生成2地点と通路・地形の検査 |
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
+| `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種（Createあり） |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
 | `docs/shots/regeneration.json` | プレイヤーと動物・村人の再生能力の温度条件を説明するPonder（Createあり） |
@@ -83,6 +85,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/lowland.json` | 通常ワールド（シード1）でチャンク（19, 22）の平野（`lowland`）の野湯を探し、`docs/images/lowland-pool.png` に出力 |
 | `docs/shots/summit.json` | 山頂の温泉湖。下記の地形MODを併用し、`findPool.summit` で山頂の候補だけを探して全景と岸辺を撮影 |
 | `docs/shots/terrain.json` | `-Pstandalone` でTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れ、シード1の通常地形に自然生成された野湯を撮影 |
+| `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した川岸、合流、滝、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
 | `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中。`findPool.alpine` は12×12チャンクの区画を探索し、`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
 | `docs/shots/lake-gate.json` | 温泉湖の岸から取水する水門。閉じた状態と全開の状態を同じ位置から撮影（`-Pstandalone`） |
 | `docs/shots/cross.json` | 湯どいの四方接続、レンチで東側を切断した後、分岐のPonder（Createあり） |

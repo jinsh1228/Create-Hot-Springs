@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "create_hot_springs:river_stones"
+    },
+    {
+      "item": "create_hot_springs:river_stones"
+    },
+    {
+      "item": "minecraft:mossy_cobblestone"
+    }
+  ],
+  "result": {
+    "id": "create_hot_springs:bath_boulder",
+    "count": 2
+  }
+}

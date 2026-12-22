@@ -93,13 +93,14 @@ public class BathFurniture extends HorizontalDirectionalBlock {
             case SHISHI_ODOSHI -> box(1, 0, 1, 15, 11, 15);
             default -> {
                 int inset = kind == Kind.BATH_CLOCK ? 3 : 0;
-                int bottom = kind.curtain() ? 3 : inset;
+                int top = kind == Kind.BATH_CLOCK ? 16 : 16 - inset;
+                int bottom = 0;
                 int depth = kind == Kind.BAMBOO_FENCE ? 4 : 2;
                 yield switch (state.getValue(FACING)) {
-                    case EAST -> box(0, bottom, inset, depth, 16-inset, 16-inset);
-                    case WEST -> box(16-depth, bottom, inset, 16, 16-inset, 16-inset);
-                    case SOUTH -> box(inset, bottom, 0, 16-inset, 16-inset, depth);
-                    default -> box(inset, bottom, 16-depth, 16-inset, 16-inset, 16);
+                    case EAST -> box(0, bottom, inset, depth, top, 16-inset);
+                    case WEST -> box(16-depth, bottom, inset, 16, top, 16-inset);
+                    case SOUTH -> box(inset, bottom, 0, 16-inset, top, depth);
+                    default -> box(inset, bottom, 16-depth, 16-inset, top, 16);
                 };
             }
         };

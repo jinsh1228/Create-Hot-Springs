@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "side": "create_hot_springs:block/mikage_stone",
+    "top": "create_hot_springs:block/mikage_stone",
+    "bottom": "create_hot_springs:block/mikage_stone"
+  }
+}

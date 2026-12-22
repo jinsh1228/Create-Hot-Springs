@@ -33,6 +33,10 @@ public final class HSBlocks {
         }
     }
 
+    static {
+        HSDecor.register(BLOCKS);
+    }
+
     public static final DeferredBlock<net.createhotsprings.block.ShowerBlock> SHOWER = BLOCKS.register("shower",
         () -> new net.createhotsprings.block.ShowerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
             .sound(SoundType.COPPER).strength(1.5f).noOcclusion().noCollission()));
@@ -163,6 +167,12 @@ public final class HSBlocks {
     public static final DeferredBlock<SpringColumnBlock> SPRING_COLUMN = BLOCKS.register("spring_column", () ->
         new SpringColumnBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollission().noOcclusion()
             .liquid().noLootTable().replaceable().strength(100.0f)));
+
+    /** The running water of a hot river. World generation lays it; it has no item. */
+    public static final DeferredBlock<net.createhotsprings.river.HotStreamBlock> HOT_STREAM = BLOCKS.register("hot_stream", () ->
+        new net.createhotsprings.river.HotStreamBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noCollission().noOcclusion()
+            .liquid().noLootTable().replaceable().randomTicks().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+            .strength(100.0f)));
 
     private static BlockBehaviour.Properties flumeProperties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion();

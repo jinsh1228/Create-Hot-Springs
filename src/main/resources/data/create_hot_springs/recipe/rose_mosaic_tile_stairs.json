@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "B  ",
+    "BB ",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "create_hot_springs:rose_mosaic_tile"
+    }
+  },
+  "result": {
+    "id": "create_hot_springs:rose_mosaic_tile_stairs",
+    "count": 4
+  }
+}

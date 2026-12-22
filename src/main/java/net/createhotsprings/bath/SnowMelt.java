@@ -11,7 +11,12 @@ public final class SnowMelt {
 
     public static void around(ServerLevel level, BlockPos pos, double kelvin) {
         int radius = kelvin >= 343.15 ? 3 : kelvin >= 323.15 ? 2 : kelvin >= 313.15 ? 1 : 0;
-        if (radius == 0) {
+        within(level, pos, radius);
+    }
+
+    /** One layer of the snow within {@code radius} blocks of water at {@code pos}. */
+    public static void within(ServerLevel level, BlockPos pos, int radius) {
+        if (radius <= 0) {
             return;
         }
         var cursor = new BlockPos.MutableBlockPos();

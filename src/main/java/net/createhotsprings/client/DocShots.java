@@ -347,6 +347,10 @@ public final class DocShots {
         server.execute(() -> {
             try {
                 var level = server.overworld();
+                if (find.has("river")) {
+                    findRiver(level, find.getAsJsonArray("river"));
+                    return;
+                }
                 if (find.has("alpine") && find.get("alpine").getAsBoolean()) {
                     for (int ring = 0; ring <= radius; ring++) {
                         if (ring % 5 == 0) {
@@ -511,6 +515,34 @@ public final class DocShots {
                 found.origin(), java.util.Arrays.toString(best));
             return Optional.ofNullable(best);
         }).join();
+    }
+
+    /**
+     * "findPool": {"river": [x, z]} works out the hot rivers of that square of {@link net.createhotsprings.river.HotRivers#REGION_CHUNKS} chunks
+     * and logs their courses, so that a shot can name places along them.
+     */
+    private static void findRiver(net.minecraft.server.level.ServerLevel level, JsonArray square) {
+        long started = System.nanoTime();
+        var plan = net.createhotsprings.river.HotRivers.region(level, square.get(0).getAsInt(), square.get(1).getAsInt());
+        LOG.info("DOC SHOTS: {} hot rivers, {} ms", plan.rivers().size(), (System.nanoTime() - started) / 1000000);
+        for (var river : plan.rivers()) {
+            var course = river.course();
+            LOG.info("DOC SHOTS: river from {} (lake {}), {} blocks to {}, joins {} at {}, sea {}, highest fall {}", river.head().centre(),
+                river.head().lake().isPresent(), course.size(), course.getLast(), river.joins(), river.joinsAt(), river.sea(), river.highestFall());
+            var line = new StringBuilder();
+            for (int i = 0; i < course.size(); i++) {
+                var reach = plan.reaches().get(river.reaches().get(i));
+                int drop = i == 0 ? 0 : course.get(i - 1).getY() - course.get(i).getY();
+                if (drop >= 3 || i % 20 == 0) {
+                    line.append(String.format(java.util.Locale.ROOT, " %d:(%s)%s %.1fC", i, course.get(i).toShortString(), drop >= 3 ? " fall " + drop : "",
+                        reach.kelvin() - 273.15));
+                }
+            }
+            LOG.info("DOC SHOTS: course{}", line);
+        }
+        if (!plan.rivers().isEmpty()) {
+            poolVent = plan.rivers().getFirst().head().centre();
+        }
     }
 
     /** The camera for a shot of the pool found: placed from the middle of the pool, looking at the vent. */

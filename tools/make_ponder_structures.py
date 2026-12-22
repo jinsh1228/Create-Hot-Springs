@@ -72,6 +72,119 @@ def furnishings():
     return s
 
 
+HS = "create_hot_springs:"
+
+
+def plate(size_y, floor=HS + "hinoki_planks"):
+    s = Structure(9, size_y, 9)
+    for x in range(9):
+        for z in range(9):
+            s.block(x, 0, z, floor)
+    return s
+
+
+def sliding(s, x, y, z, name, hinge, facing="south"):
+    """A sliding door; its groove follows from the place, as when a player sets it (SlidingDoorBlock)."""
+    rear = ((x + z) % 2 == 1) != (facing in ("south", "west"))
+    for dy, half in enumerate(("lower", "upper")):
+        s.block(x, y + dy, z, HS + name, facing=facing, half=half, hinge=hinge, open="false", powered="false", rear=str(rear).lower())
+
+
+def sliding_doors():
+    s = plate(6)
+    for y in range(1, 5):
+        for x in (0, 8):
+            s.block(x, y, 4, HS + "sugi_log", axis="y")
+    for x, name, hinge in ((1, "shoji_door", "right"), (2, "shoji_door", "right"), (3, "shoji_door", "right"), (4, "shoji_door", "left"),
+                           (5, "shoji_door", "left"), (6, "fusuma", "left"), (7, "pine_fusuma", "left")):
+        sliding(s, x, 1, 4, name, hinge)
+        s.block(x, 3, 4, HS + ("shoji_window" if x < 6 else "lattice_window"), facing="north")
+        s.block(x, 4, 4, HS + "shikkui")
+    for x in range(5):
+        for z in range(4):
+            s.block(x, 1, z, HS + "tatami", facing="north" if z % 2 == 0 else "south")
+    for x in range(5, 9):
+        for z in range(4):
+            s.block(x, 1, z, HS + "ryukyu_tatami", crosswise=str((x + z) % 2 == 1).lower())
+    return s
+
+
+def tiled_roof():
+    s = plate(9, "minecraft:gravel")
+    for x in range(1, 8):
+        for z in (2, 6):
+            post = x in (1, 7)
+            s.block(x, 1, z, HS + ("sugi_log" if post else "namako_wall" if x < 5 else "yakisugi"), **({"axis": "y"} if post else {}))
+            for y in (2, 3):
+                s.block(x, y, z, HS + ("sugi_log" if post else "shikkui"), **({"axis": "y"} if post else {}))
+    for z in range(3, 6):
+        for x in (1, 7):
+            s.block(x, 1, z, HS + "yakisugi")
+            for y in (2, 3, 4, 5):
+                if y < 5 or z == 4:
+                    s.block(x, y, z, HS + "shikkui")
+    # The slopes climb from both eaves to the row at z = 4.
+    for x in range(9):
+        for y, z in ((4, 1), (5, 2), (6, 3)):
+            for row, facing in ((z, "south"), (8 - z, "north")):
+                s.block(x, y, row, HS + "roof_tile_stairs", facing=facing, half="bottom", shape="straight", waterlogged="false")
+        s.block(x, 6, 4, HS + "roof_tiles")
+        if x in (0, 8):
+            s.block(x, 7, 4, HS + "onigawara", facing="west" if x == 0 else "east")
+        else:
+            s.block(x, 7, 4, HS + "ridge_tile", axis="x")
+    return s
+
+
+def japanese_room():
+    s = plate(6, HS + "ryukyu_tatami")
+    for x in range(9):
+        for y in range(1, 5):
+            if x in (0, 4, 8):
+                s.block(x, y, 7, HS + "sugi_log", axis="y")
+            else:
+                s.block(x, y, 7, HS + "shikkui")
+        s.block(x, 4, 6, HS + "hinoki_planks")
+    s.block(2, 3, 6, HS + "red_chochin", facing="north", mount="ceiling")
+    s.block(4, 3, 6, HS + "white_chochin", facing="north", mount="wall")
+    s.block(6, 3, 6, HS + "red_chochin", facing="north", mount="ceiling")
+    s.block(0, 1, 6, HS + "andon")
+    s.block(8, 1, 6, HS + "white_chochin", facing="north", mount="floor")
+    s.block(3, 1, 4, HS + "chabudai", facing="north")
+    for x, z, color, facing in ((3, 3, "crimson", "south"), (3, 5, "indigo", "north"), (2, 4, "mustard", "east"), (4, 4, "moss", "west")):
+        s.block(x, 1, z, HS + color + "_zabuton", facing=facing)
+    s.block(6, 1, 3, HS + "futon", facing="south", part="foot", occupied="false")
+    s.block(6, 1, 4, HS + "futon", facing="south", part="head", occupied="false")
+    s.block(1, 1, 1, HS + "red_wagasa")
+    s.block(7, 1, 1, HS + "indigo_wagasa")
+    return s
+
+
+def washing_place():
+    s = plate(6, HS + "hexagon_tile")
+    for x in range(9):
+        for y in range(1, 5):
+            s.block(x, y, 7, HS + ("mosaic_tile" if y == 1 else "shikkui"))
+    for x in (1, 2):
+        s.block(x, 3, 6, HS + "wash_mirror", facing="north")
+        s.block(x, 2, 6, HS + "wash_faucet", facing="north", open="false")
+    s.block(5, 1, 6, HS + "shoe_locker", facing="north", open="false")
+    s.block(6, 1, 6, HS + "clothes_locker", facing="north", open="false")
+    s.block(7, 1, 6, HS + "clothes_locker", facing="north", open="false")
+    s.block(6, 3, 6, HS + "large_onsen_sign", facing="north", lit="true", powered="false")
+    s.block(4, 3, 6, HS + "onsen_sign", facing="north", lit="true", powered="false")
+    # A bath with a different rim on every side.
+    for x in range(1, 8):
+        s.block(x, 1, 0, HS + ("mikage_bath_rim" if x < 5 else "natural_stone_bath_rim"))
+        s.block(x, 1, 4, HS + ("mikage_bath_rim" if x < 5 else "bath_boulder"), **({} if x < 5 else {"facing": ("north", "east", "south")[x % 3]}))
+    for z in range(1, 4):
+        s.block(1, 1, z, HS + "mikage_bath_rim")
+        s.block(7, 1, z, HS + ("river_stones" if z != 2 else "bath_boulder"), **({"facing": "west"} if z == 2 else {}))
+        for x in range(2, 7):
+            s.block(x, 1, z, "minecraft:water", level="0")
+    return s
+
+
 def wellhead():
     """Bedrock, a short column of pipes standing for the hundred and more of a real well, the wellhead, a pump and a tank."""
     s = Structure(5, 6, 5)
@@ -247,6 +360,60 @@ def cave_spring():
         s.block(x, 1, z, "create_hot_springs:steam_vent" if (x, z) == (6, 1) else "minecraft:smooth_basalt")
     for x, y, z, age in ((5, 2, 1, 2), (7, 2, 1, 1), (6, 2, 2, 3), (1, 2, 4, 3), (4, 2, 7, 1)):
         s.block(x, y, z, "create_hot_springs:sulfur_crystal", age=str(age), facing="up", waterlogged="false")
+    return s
+
+
+def hot_river():
+    """A hot river: a spring fills an upper reach, falls into a lower one, and a second stream runs in from the side. Snow lies on the banks."""
+    s = Structure(9, 7, 9)
+    stream = "create_hot_springs:hot_stream"
+
+    def water(x, y, z, direction, falling=False, amount=8):
+        s.block(x, y, z, stream, amount=str(amount), direction=str(direction), falling="true" if falling else "false")
+
+    def column(x, z, height, top, snow=False):
+        for y in range(height):
+            s.block(x, y, z, "minecraft:stone" if (x * 5 + y * 3 + z) % 4 else "minecraft:tuff")
+        s.block(x, height, z, top, **({"snowy": "false"} if top == "minecraft:grass_block" else {}))
+        if snow:
+            s.block(x, height + 1, z, "minecraft:snow", layers="1")
+
+    north, west = 6, 4
+    for x in range(9):
+        for z in range(9):
+            if 3 <= x <= 5 and z >= 6:
+                if z == 8:
+                    if x == 4:
+                        for y in range(4):
+                            s.block(x, y, z, "minecraft:calcite")
+                        s.block(x, 4, z, "create_hot_springs:spring_vent", facing="north")
+                    else:
+                        column(x, z, 4, "minecraft:calcite")
+                    continue
+                for y in range(4):
+                    s.block(x, y, z, "minecraft:calcite" if y == 3 or (x + y) % 3 else "minecraft:tuff")
+                water(x, 4, z, north, amount=7 if z == 6 else 8)
+            elif 3 <= x <= 5:
+                s.block(x, 0, z, "minecraft:calcite" if z > 3 else "minecraft:stone" if (x + z) % 2 else "minecraft:andesite")
+                water(x, 1, z, north)
+                if z == 5:
+                    for y in range(2, 5):
+                        water(x, y, z, north, True)
+            elif x >= 6 and 1 <= z <= 2:
+                s.block(x, 0, z, "minecraft:tuff" if x == 6 else "minecraft:stone")
+                if x == 6:
+                    water(x, 1, z, west)
+                    water(x, 2, z, west, True)
+                    water(x, 3, z, west, True)
+                else:
+                    s.block(x, 1, z, "minecraft:tuff")
+                    s.block(x, 2, z, "minecraft:calcite")
+                    water(x, 3, z, west)
+            else:
+                beside = x in (2, 6)
+                high = 4 if z >= 5 else 3 if x >= 6 and z in (0, 3) else 2 if z == 4 else 1
+                rock = "minecraft:calcite" if z >= 4 else "minecraft:mossy_cobblestone"
+                column(x, z, high, rock if beside else "minecraft:grass_block", snow=True)
     return s
 
 
@@ -541,7 +708,30 @@ def mud_bath():
     return s
 
 
-STORYBOARDS = {"mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+def mineral_deposits():
+    """A filled-bath preview with a stone outlet and a row of flumes alongside it."""
+    s = Structure(8, 4, 8)
+    for x in range(8):
+        for z in range(8):
+            s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(1, 6):
+        for z in range(1, 6):
+            s.block(x, 1, z, "minecraft:smooth_stone")
+            if x in (1, 5) or z in (1, 5):
+                if (x, z) == (1, 3):
+                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                else:
+                    s.block(x, 2, z, "minecraft:stone_bricks")
+    s.block(3, 3, 1, "create_hot_springs:bath_outlet", facing="south")
+    for z in range(1, 6):
+        s.block(6, 1, z, "minecraft:smooth_stone")
+        s.block(6, 2, z, "create_hot_springs:flume", facing="south",
+                open_front=str(z != 5).lower(), open_back=str(z != 1).lower(),
+                branch="1" if z != 5 else "0", incoming_left="false", incoming_right="false")
+    return s
+
+
+STORYBOARDS = {"sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

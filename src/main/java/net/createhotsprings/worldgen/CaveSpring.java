@@ -851,7 +851,8 @@ public final class CaveSpring {
                 if (side == Direction.DOWN || !natural(level.getBlockState(pos.relative(side)))) {
                     continue;
                 }
-                if (sulfur && random.nextInt(4) == 0) {
+                // Volcanic gas leaves some crystals in the great caverns, whatever the water holds.
+                if (sulfur ? random.nextInt(4) == 0 : kind == Kind.LAKE && random.nextInt(8) == 0) {
                     crystal(pos, side.getOpposite());
                 } else {
                     lichen(pos, side);

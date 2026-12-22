@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "side": "create_hot_springs:block/red_kawara_side",
+    "top": "create_hot_springs:block/red_kawara_top",
+    "bottom": "create_hot_springs:block/red_kawara_side"
+  }
+}

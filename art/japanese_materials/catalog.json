@@ -1,0 +1,314 @@
+{
+  "shoji_door": [
+    "障子",
+    "Shoji Door"
+  ],
+  "fusuma": [
+    "襖",
+    "Fusuma"
+  ],
+  "pine_fusuma": [
+    "松の襖",
+    "Pine Fusuma"
+  ],
+  "lattice_door": [
+    "格子戸",
+    "Lattice Door"
+  ],
+  "sliding_door": [
+    "引き戸",
+    "Sliding Glass Door"
+  ],
+  "shoji_window": [
+    "障子窓",
+    "Shoji Window"
+  ],
+  "lattice_window": [
+    "格子窓",
+    "Lattice Window"
+  ],
+  "tatami": [
+    "畳",
+    "Tatami"
+  ],
+  "ryukyu_tatami": [
+    "琉球畳",
+    "Ryukyu Tatami"
+  ],
+  "roof_tiles": [
+    "瓦屋根",
+    "Roof Tiles"
+  ],
+  "roof_tile_stairs": [
+    "瓦屋根の階段",
+    "Roof Tile Stairs"
+  ],
+  "roof_tile_slab": [
+    "瓦屋根のハーフブロック",
+    "Roof Tile Slab"
+  ],
+  "ridge_tile": [
+    "棟瓦",
+    "Ridge Tile"
+  ],
+  "onigawara": [
+    "鬼瓦",
+    "Onigawara"
+  ],
+  "red_roof_tiles": [
+    "赤瓦屋根",
+    "Red Roof Tiles"
+  ],
+  "red_roof_tile_stairs": [
+    "赤瓦屋根の階段",
+    "Red Roof Tile Stairs"
+  ],
+  "red_roof_tile_slab": [
+    "赤瓦屋根のハーフブロック",
+    "Red Roof Tile Slab"
+  ],
+  "red_ridge_tile": [
+    "赤棟瓦",
+    "Red Ridge Tile"
+  ],
+  "red_onigawara": [
+    "赤鬼瓦",
+    "Red Onigawara"
+  ],
+  "green_roof_tiles": [
+    "緑釉瓦屋根",
+    "Green Roof Tiles"
+  ],
+  "green_roof_tile_stairs": [
+    "緑釉瓦屋根の階段",
+    "Green Roof Tile Stairs"
+  ],
+  "green_roof_tile_slab": [
+    "緑釉瓦屋根のハーフブロック",
+    "Green Roof Tile Slab"
+  ],
+  "green_ridge_tile": [
+    "緑釉棟瓦",
+    "Green Ridge Tile"
+  ],
+  "green_onigawara": [
+    "緑釉鬼瓦",
+    "Green Onigawara"
+  ],
+  "shikkui": [
+    "漆喰",
+    "Shikkui Plaster"
+  ],
+  "shikkui_stairs": [
+    "漆喰の階段",
+    "Shikkui Plaster Stairs"
+  ],
+  "shikkui_slab": [
+    "漆喰のハーフブロック",
+    "Shikkui Plaster Slab"
+  ],
+  "namako_wall": [
+    "なまこ壁",
+    "Namako Wall"
+  ],
+  "yakisugi": [
+    "焼杉板",
+    "Yakisugi Boards"
+  ],
+  "yakisugi_stairs": [
+    "焼杉板の階段",
+    "Yakisugi Boards Stairs"
+  ],
+  "yakisugi_slab": [
+    "焼杉板のハーフブロック",
+    "Yakisugi Boards Slab"
+  ],
+  "red_chochin": [
+    "赤提灯",
+    "Red Paper Lantern"
+  ],
+  "white_chochin": [
+    "白提灯",
+    "White Paper Lantern"
+  ],
+  "andon": [
+    "行灯",
+    "Andon Lamp"
+  ],
+  "red_wagasa": [
+    "赤い和傘",
+    "Red Paper Umbrella"
+  ],
+  "indigo_wagasa": [
+    "蛇の目傘",
+    "Bullseye Paper Umbrella"
+  ],
+  "crimson_zabuton": [
+    "紅の座布団",
+    "Crimson Zabuton"
+  ],
+  "indigo_zabuton": [
+    "藍の座布団",
+    "Indigo Zabuton"
+  ],
+  "mustard_zabuton": [
+    "芥子の座布団",
+    "Mustard Zabuton"
+  ],
+  "moss_zabuton": [
+    "苔色の座布団",
+    "Moss Zabuton"
+  ],
+  "chabudai": [
+    "ちゃぶ台",
+    "Chabudai"
+  ],
+  "futon": [
+    "布団",
+    "Futon"
+  ],
+  "hexagon_tile": [
+    "六角形タイル",
+    "Hexagon Tile"
+  ],
+  "hexagon_tile_stairs": [
+    "六角形タイルの階段",
+    "Hexagon Tile Stairs"
+  ],
+  "hexagon_tile_slab": [
+    "六角形タイルのハーフブロック",
+    "Hexagon Tile Slab"
+  ],
+  "aqua_hexagon_tile": [
+    "水色の六角形タイル",
+    "Aqua Hexagon Tile"
+  ],
+  "aqua_hexagon_tile_stairs": [
+    "水色の六角形タイルの階段",
+    "Aqua Hexagon Tile Stairs"
+  ],
+  "aqua_hexagon_tile_slab": [
+    "水色の六角形タイルのハーフブロック",
+    "Aqua Hexagon Tile Slab"
+  ],
+  "rose_hexagon_tile": [
+    "桃色の六角形タイル",
+    "Rose Hexagon Tile"
+  ],
+  "rose_hexagon_tile_stairs": [
+    "桃色の六角形タイルの階段",
+    "Rose Hexagon Tile Stairs"
+  ],
+  "rose_hexagon_tile_slab": [
+    "桃色の六角形タイルのハーフブロック",
+    "Rose Hexagon Tile Slab"
+  ],
+  "mosaic_tile": [
+    "モザイクタイル",
+    "Mosaic Tile"
+  ],
+  "mosaic_tile_stairs": [
+    "モザイクタイルの階段",
+    "Mosaic Tile Stairs"
+  ],
+  "mosaic_tile_slab": [
+    "モザイクタイルのハーフブロック",
+    "Mosaic Tile Slab"
+  ],
+  "green_mosaic_tile": [
+    "緑のモザイクタイル",
+    "Green Mosaic Tile"
+  ],
+  "green_mosaic_tile_stairs": [
+    "緑のモザイクタイルの階段",
+    "Green Mosaic Tile Stairs"
+  ],
+  "green_mosaic_tile_slab": [
+    "緑のモザイクタイルのハーフブロック",
+    "Green Mosaic Tile Slab"
+  ],
+  "rose_mosaic_tile": [
+    "小豆色のモザイクタイル",
+    "Rose Mosaic Tile"
+  ],
+  "rose_mosaic_tile_stairs": [
+    "小豆色のモザイクタイルの階段",
+    "Rose Mosaic Tile Stairs"
+  ],
+  "rose_mosaic_tile_slab": [
+    "小豆色のモザイクタイルのハーフブロック",
+    "Rose Mosaic Tile Slab"
+  ],
+  "mikage_stone": [
+    "御影石",
+    "Mikage Granite"
+  ],
+  "mikage_stone_stairs": [
+    "御影石の階段",
+    "Mikage Granite Stairs"
+  ],
+  "mikage_stone_slab": [
+    "御影石のハーフブロック",
+    "Mikage Granite Slab"
+  ],
+  "polished_mikage_stone": [
+    "磨かれた御影石",
+    "Polished Mikage Granite"
+  ],
+  "polished_mikage_stone_stairs": [
+    "磨かれた御影石の階段",
+    "Polished Mikage Granite Stairs"
+  ],
+  "polished_mikage_stone_slab": [
+    "磨かれた御影石のハーフブロック",
+    "Polished Mikage Granite Slab"
+  ],
+  "river_stones": [
+    "丸石の岩材",
+    "Rounded River Stones"
+  ],
+  "river_stone_stairs": [
+    "丸石の岩材の階段",
+    "Rounded River Stones Stairs"
+  ],
+  "river_stone_slab": [
+    "丸石の岩材のハーフブロック",
+    "Rounded River Stones Slab"
+  ],
+  "natural_stone_bath_rim": [
+    "天然石の浴槽縁",
+    "Natural Stone Bath Rim"
+  ],
+  "mikage_bath_rim": [
+    "御影石の浴槽縁",
+    "Mikage Granite Bath Rim"
+  ],
+  "bath_boulder": [
+    "露天風呂の岩",
+    "Open-Air Bath Boulder"
+  ],
+  "wash_mirror": [
+    "洗い場の鏡",
+    "Washing Place Mirror"
+  ],
+  "wash_faucet": [
+    "固定式蛇口",
+    "Fixed Bath Faucet"
+  ],
+  "clothes_locker": [
+    "脱衣所のロッカー",
+    "Changing Room Locker"
+  ],
+  "shoe_locker": [
+    "靴箱",
+    "Shoe Locker"
+  ],
+  "onsen_sign": [
+    "温泉マークの看板",
+    "Onsen Sign"
+  ],
+  "large_onsen_sign": [
+    "大きな温泉マークの看板",
+    "Large Onsen Sign"
+  ]
+}

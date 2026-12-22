@@ -1,0 +1,784 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#aged_wood",
+    "aged_wood": "create_hot_springs:block/aged_wood",
+    "aged_boards": "create_hot_springs:block/aged_boards",
+    "washi": "create_hot_springs:block/washi",
+    "black_lacquer": "create_hot_springs:block/black_lacquer"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        5
+      ],
+      "to": [
+        16,
+        1,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            0,
+            11,
+            16
+          ],
+          "rotation": 90,
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            0,
+            11,
+            16
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ],
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        -14,
+        1,
+        6
+      ],
+      "to": [
+        -12,
+        16,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            14,
+            2,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            14,
+            2,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            0,
+            16,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            0,
+            2,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            0,
+            16,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            0,
+            16,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        1,
+        6
+      ],
+      "to": [
+        2,
+        16,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            14,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            14,
+            16,
+            16
+          ],
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            0,
+            0,
+            2,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            0,
+            16,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            0,
+            16,
+            15
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            0,
+            16,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -12,
+        1,
+        6
+      ],
+      "to": [
+        0,
+        3,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            13,
+            2,
+            15,
+            14
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            13,
+            2,
+            15,
+            14
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            13,
+            16,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            14,
+            13,
+            16,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -12,
+        3,
+        6.5
+      ],
+      "to": [
+        0,
+        7,
+        7.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_boards",
+          "uv": [
+            2,
+            15,
+            14,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#aged_boards",
+          "uv": [
+            2,
+            15,
+            14,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#aged_boards",
+          "uv": [
+            2,
+            9,
+            14,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#aged_boards",
+          "uv": [
+            2,
+            9,
+            14,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#aged_boards",
+          "uv": [
+            15,
+            9,
+            16,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#aged_boards",
+          "uv": [
+            15,
+            9,
+            16,
+            13
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -12,
+        7,
+        6.1
+      ],
+      "to": [
+        0,
+        8,
+        7.9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.2,
+            2,
+            16,
+            14
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.2,
+            2,
+            16,
+            14
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            8,
+            2,
+            9,
+            14
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            8,
+            2,
+            9,
+            14
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.2,
+            8,
+            16,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.2,
+            8,
+            16,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -12,
+        8,
+        6.65
+      ],
+      "to": [
+        0,
+        16,
+        7.35
+      ],
+      "faces": {
+        "down": {
+          "texture": "#washi",
+          "uv": [
+            2,
+            15.3,
+            14,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#washi",
+          "uv": [
+            2,
+            15.3,
+            14,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#washi",
+          "uv": [
+            2,
+            0,
+            14,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#washi",
+          "uv": [
+            2,
+            0,
+            14,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#washi",
+          "uv": [
+            15.3,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#washi",
+          "uv": [
+            15.3,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -9,
+        8,
+        6.3
+      ],
+      "to": [
+        -8,
+        16,
+        7.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            14.6,
+            6,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            14.6,
+            6,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            10,
+            0,
+            11,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            0,
+            6,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.6,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.6,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -4,
+        8,
+        6.3
+      ],
+      "to": [
+        -3,
+        16,
+        7.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            10,
+            14.6,
+            11,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            10,
+            14.6,
+            11,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            5,
+            0,
+            6,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            10,
+            0,
+            11,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.6,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.6,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -12,
+        12,
+        6.2
+      ],
+      "to": [
+        0,
+        13,
+        7.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.4,
+            2,
+            16,
+            14
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.4,
+            2,
+            16,
+            14
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#aged_wood",
+          "uv": [
+            3,
+            2,
+            4,
+            14
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#aged_wood",
+          "uv": [
+            3,
+            2,
+            4,
+            14
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.4,
+            3,
+            16,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#aged_wood",
+          "uv": [
+            14.4,
+            3,
+            16,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        13,
+        5.95
+      ],
+      "to": [
+        1.5,
+        16,
+        8.05
+      ],
+      "faces": {
+        "down": {
+          "texture": "#black_lacquer",
+          "uv": [
+            14.5,
+            13.9,
+            15.5,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#black_lacquer",
+          "uv": [
+            14.5,
+            13.9,
+            15.5,
+            16
+          ],
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#black_lacquer",
+          "uv": [
+            0.5,
+            0,
+            1.5,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#black_lacquer",
+          "uv": [
+            14.5,
+            0,
+            15.5,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.9,
+            0,
+            16,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#black_lacquer",
+          "uv": [
+            13.9,
+            0,
+            16,
+            3
+          ]
+        }
+      }
+    }
+  ]
+}

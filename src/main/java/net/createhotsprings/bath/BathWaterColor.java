@@ -81,13 +81,8 @@ public final class BathWaterColor {
         if (analysis == null) {
             return CLEAR;
         }
-        // A source retains its visual variation when drawn into tanks, flumes or baths.
-        // Use the location string rather than ResourceKey identity or mutable analysis values.
-        long seed = analysis.chunk().toLong() ^ (long) analysis.dimension().location().toString().hashCode() * 0x9E3779B97F4A7C15L;
-        seed = (seed ^ (seed >>> 30)) * 0xBF58476D1CE4E5B9L;
-        seed = (seed ^ (seed >>> 27)) * 0x94D049BB133111EBL;
-        seed ^= seed >>> 31;
-        double turbidity = (seed & 0xffff) / 65535.0;
+        long seed = visualSeed(analysis);
+        double turbidity = turbidity(seed);
         double hue = (seed >>> 16 & 0xffff) / 65535.0;
 
         // Vanilla water sprites already have alpha 180/255. Low vertex alpha
@@ -103,6 +98,24 @@ public final class BathWaterColor {
             return palette(0x465AA8B1, ACIDIC, turbidity, hue);
         }
         return palette(0x305AA8D8, 0x706FC8B9, turbidity, hue);
+    }
+
+    /** The same source-derived turbidity used for water opacity and mineral deposits. */
+    public static float turbidity(SpringData analysis) {
+        return analysis == null ? 0 : (float) turbidity(visualSeed(analysis));
+    }
+
+    private static double turbidity(long seed) {
+        return (seed & 0xffff) / 65535.0;
+    }
+
+    private static long visualSeed(SpringData analysis) {
+        // A source retains its visual variation when drawn into tanks, flumes or baths.
+        // Use the location string rather than ResourceKey identity or mutable analysis values.
+        long seed = analysis.chunk().toLong() ^ (long) analysis.dimension().location().toString().hashCode() * 0x9E3779B97F4A7C15L;
+        seed = (seed ^ (seed >>> 30)) * 0xBF58476D1CE4E5B9L;
+        seed = (seed ^ (seed >>> 27)) * 0x94D049BB133111EBL;
+        return seed ^ (seed >>> 31);
     }
 
     /** Interpolate opacity and hue independently so equally cloudy springs can have different colours. */

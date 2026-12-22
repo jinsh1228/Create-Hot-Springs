@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** The invisible seat a rest chair puts a player on. It is never saved: it goes when its rider gets up or the chair is broken. */
+/** The invisible seat a rest chair or a floor cushion puts a player on. It is never saved: it goes when its rider gets up or the chair is broken. */
 public class SeatEntity extends Entity {
     public SeatEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -20,11 +20,16 @@ public class SeatEntity extends Entity {
 
     /** Sits {@code player} on the chair at {@code pos}; false if somebody already sits there. */
     public static boolean sit(Level level, BlockPos pos, Player player) {
+        return sit(level, pos, player, .3);
+    }
+
+    /** The same on any seat; {@code height} is how far above the bottom of the block the seat itself stands. */
+    public static boolean sit(Level level, BlockPos pos, Player player, double height) {
         if (!level.getEntitiesOfClass(SeatEntity.class, new net.minecraft.world.phys.AABB(pos)).isEmpty()) {
             return false;
         }
         var seat = new SeatEntity(HSEntities.SEAT.get(), level);
-        seat.setPos(pos.getX() + .5, pos.getY() + .3, pos.getZ() + .5);
+        seat.setPos(pos.getX() + .5, pos.getY() + height, pos.getZ() + .5);
         level.addFreshEntity(seat);
         player.startRiding(seat);
         return true;
@@ -36,9 +41,19 @@ public class SeatEntity extends Entity {
         if (level().isClientSide) {
             return;
         }
-        if (getPassengers().isEmpty() || !level().getBlockState(blockPosition()).is(HSBlocks.REST_CHAIR.get())) {
+        if (getPassengers().isEmpty() || !seat()) {
             discard();
         }
+    }
+
+    private boolean seat() {
+        var block = level().getBlockState(blockPosition());
+        return onRestChair() || block.getBlock() instanceof net.createhotsprings.decor.ZabutonBlock;
+    }
+
+    /** Only a rest chair gives the rest that follows a cold bath. */
+    public boolean onRestChair() {
+        return level().getBlockState(blockPosition()).is(HSBlocks.REST_CHAIR.get());
     }
 
     @Override

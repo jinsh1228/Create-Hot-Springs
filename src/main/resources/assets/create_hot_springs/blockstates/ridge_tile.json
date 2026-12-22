@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "create_hot_springs:block/ridge_tile"
+    },
+    "axis=x": {
+      "model": "create_hot_springs:block/ridge_tile",
+      "y": 90
+    }
+  }
+}

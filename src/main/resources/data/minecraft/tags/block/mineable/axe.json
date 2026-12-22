@@ -62,6 +62,23 @@
     "create_hot_springs:women_noren",
     "create_hot_springs:yumori_basket",
     "create_hot_springs:sauna_thermometer",
-    "create_hot_springs:rest_chair"
+    "create_hot_springs:rest_chair",
+    "create_hot_springs:shoji_door",
+    "create_hot_springs:fusuma",
+    "create_hot_springs:pine_fusuma",
+    "create_hot_springs:lattice_door",
+    "create_hot_springs:sliding_door",
+    "create_hot_springs:shoji_window",
+    "create_hot_springs:lattice_window",
+    "create_hot_springs:yakisugi",
+    "create_hot_springs:yakisugi_stairs",
+    "create_hot_springs:yakisugi_slab",
+    "create_hot_springs:andon",
+    "create_hot_springs:red_wagasa",
+    "create_hot_springs:indigo_wagasa",
+    "create_hot_springs:chabudai",
+    "create_hot_springs:shoe_locker",
+    "create_hot_springs:onsen_sign",
+    "create_hot_springs:large_onsen_sign"
   ]
 }

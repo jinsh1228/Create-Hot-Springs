@@ -3,8 +3,15 @@ package net.createhotsprings.registry;
 import java.util.List;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.river.HotStreamBlock;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -13,7 +20,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
- * Hot spring water. The underground column is static. Only extracted water carries the site data.
+ * Hot spring water. The underground column and the hot rivers are static. Only extracted water carries the site data.
  * Acidic springs retain a separate fluid ID.
  */
 public final class HSFluids {
@@ -39,19 +46,38 @@ public final class HSFluids {
         Entry[] entry = new Entry[1];
         var type = TYPES.register(name, () -> new FluidType(FluidType.Properties.create()
             .descriptionId("fluid." + CreateHotSprings.MOD_ID + "." + name).density(1000).temperature(293).supportsBoating(false).canConvertToSource(false)
+            .canExtinguish(true).fallDistanceModifier(0)
             // Stalactites under a spring shaft drip. A chance of 0 never fills a cauldron: only the particles are wanted.
             .addDripstoneDripping(0, net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, net.minecraft.world.level.block.Blocks.WATER_CAULDRON, null)));
         DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(properties(entry[0])) {
             @Override
-            public void tick(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.material.FluidState state) {
-                if (!level.getBlockState(pos).is(HSBlocks.SPRING_COLUMN.get())) {
+            public void tick(Level level, BlockPos pos, FluidState state) {
+                if (!standing(level.getBlockState(pos))) {
                     super.tick(level, pos, state);
                 }
             }
         });
-        var flowing = FLUIDS.register("flowing_" + name, () -> new BaseFlowingFluid.Flowing(properties(entry[0])));
+        DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing = FLUIDS.register("flowing_" + name, () -> new BaseFlowingFluid.Flowing(properties(entry[0])) {
+            @Override
+            public void tick(Level level, BlockPos pos, FluidState state) {
+                if (!standing(level.getBlockState(pos))) {
+                    super.tick(level, pos, state);
+                }
+            }
+
+            @Override
+            public Vec3 getFlow(BlockGetter level, BlockPos pos, FluidState state) {
+                var block = level.getBlockState(pos);
+                return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamBlock.current(block) : super.getFlow(level, pos, state);
+            }
+        });
         entry[0] = new Entry(name, color, type, source, flowing);
         return entry[0];
+    }
+
+    /** Water the world generator laid as part of the ground: it never spreads and never dries up. */
+    private static boolean standing(BlockState state) {
+        return state.is(HSBlocks.SPRING_COLUMN.get()) || state.is(HSBlocks.HOT_STREAM.get());
     }
 
     private static BaseFlowingFluid.Properties properties(Entry entry) {
