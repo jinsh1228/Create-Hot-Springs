@@ -1,11 +1,20 @@
 package net.createhotsprings.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
+import net.createhotsprings.river.HotStreamBlock;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -33,10 +42,19 @@ public class HotSpringsClient {
         DocShots.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
+        NeoForge.EVENT_BUS.addListener(CavernSteam::tick);
+        NeoForge.EVENT_BUS.addListener(CavernSteam::fog);
+        NeoForge.EVENT_BUS.addListener(CavernSteam::colour);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         net.createhotsprings.flow.ChannelEffects.audio = WaterAudio::emit;
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::tick);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onChunkUnload);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onLoggingOut);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onSectionGeometry);
+        NeoForge.EVENT_BUS.addListener(HotStreamClient::onRender);
+        net.createhotsprings.river.StreamChunk.received = HotStreamClient::receive;
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
@@ -58,6 +76,11 @@ public class HotSpringsClient {
     }
 
     private static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (var fluid : HSFluids.all()) {
+                fluid.forms().forEach(form -> ItemBlockRenderTypes.setRenderLayer(form, RenderType.translucent()));
+            }
+        });
         if (CreateHotSprings.hasCreate()) {
             event.enqueueWork(CreatePonder::register);
         }
@@ -89,6 +112,18 @@ public class HotSpringsClient {
                 @Override
                 public int getTintColor() {
                     return fluid.color();
+                }
+
+                @Override
+                public int getTintColor(FluidState state, BlockAndTintGetter level, BlockPos pos) {
+                    var block = level.getBlockState(pos);
+                    return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamClient.color(level, pos) : getTintColor();
+                }
+
+                /** The falls of a river are drawn as strands of water with the chunk, not as blocks of fluid. */
+                @Override
+                public boolean renderFluid(FluidState state, BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState block) {
+                    return block.is(HSBlocks.HOT_STREAM.get()) && block.getValue(HotStreamBlock.FALLING);
                 }
 
                 @Override

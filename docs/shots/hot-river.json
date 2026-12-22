@@ -1,0 +1,117 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "river": [
+      -5,
+      -6
+    ]
+  },
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p -1740 150 -2050"
+  ],
+  "setupWait": 200,
+  "shots": [
+    {
+      "name": "hot-river-outlet",
+      "camera": [
+        -1712,
+        141,
+        -2030,
+        -68.2,
+        30.8
+      ],
+      "commandWait": 50,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-outlet.png"
+    },
+    {
+      "name": "hot-river-minerals",
+      "camera": [
+        -1739,
+        123.5,
+        -2055,
+        -34.5,
+        7.0
+      ],
+      "commandWait": 50,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-minerals.png"
+    },
+    {
+      "name": "hot-river-confluence",
+      "camera": [
+        -1753,
+        131,
+        -2050,
+        -114.4,
+        50.4
+      ],
+      "commandWait": 50,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-confluence.png"
+    },
+    {
+      "name": "hot-river-fall",
+      "camera": [
+        -1848,
+        64,
+        -2101,
+        -51.3,
+        -52.0
+      ],
+      "commandWait": 80,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-fall.png"
+    },
+    {
+      "name": "hot-river-foot",
+      "camera": [
+        -1843,
+        66,
+        -2094,
+        -90.0,
+        26.6
+      ],
+      "commandWait": 40,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-foot.png"
+    },
+    {
+      "name": "hot-river-overview",
+      "camera": [
+        -1740,
+        175,
+        -2040,
+        166.0,
+        80.9
+      ],
+      "commandWait": 50,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-overview.png"
+    },
+    {
+      "name": "ponder-hot-river",
+      "ponder": {
+        "id": "create_hot_springs:spring_vent",
+        "scene": 1,
+        "time": 800
+      },
+      "openWait": 40,
+      "wait": 40,
+      "width": 900,
+      "output": "docs/images/ponder-hot-river.png"
+    }
+  ]
+}

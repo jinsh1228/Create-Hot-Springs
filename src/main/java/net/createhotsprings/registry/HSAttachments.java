@@ -33,6 +33,11 @@ public final class HSAttachments {
             .serialize(com.mojang.serialization.Codec.LONG_STREAM.xmap(stream -> java.util.BitSet.valueOf(stream.toArray()),
                 bits -> java.util.Arrays.stream(bits.toLongArray()))).build());
 
+    /** The hot river water a chunk was generated with (temperature and analysis by stretch). Clients need it for the colour. */
+    public static final Supplier<AttachmentType<net.createhotsprings.river.StreamChunk>> STREAM = TYPES.register("stream",
+        () -> AttachmentType.builder(() -> new net.createhotsprings.river.StreamChunk(java.util.List.of(), new long[0]))
+            .serialize(net.createhotsprings.river.StreamChunk.CODEC).sync(net.createhotsprings.river.StreamChunk.SYNC).build());
+
     private HSAttachments() { }
 
     public static void register(IEventBus bus) {

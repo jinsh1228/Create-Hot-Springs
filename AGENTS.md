@@ -13,7 +13,7 @@ Japanese Hot Springs（CHS）はNeoForge単体で動く温泉MODです。Create�
 | 履歴・引き継ぎ | `CHANGELOG.md`（最初の機能追加で作成）、`docs/archive/`。当時の未実装・旧数値を現行仕様と混同しない |
 | ID・版 | `gradle.properties` と `CreateHotSprings.MOD_ID`。mod ID `create_hot_springs`、Java `net.createhotsprings`、作者 jin、ライセンスMIT（2026-12-19決定）。[版の管理](#版の管理) |
 | 登録・整形 | `registry/HS*`。通常の整形、1文1行、波括弧を省略しない。親の詰めた書き方へ合わせない |
-| 生成物 | GameTestの構造（`data/create_hot_springs/structure/*.nbt`）は `tools/make_test_structure.py`、Ponderの構造（`assets/create_hot_springs/ponder/*.nbt`）は `tools/make_ponder_structures.py`、温泉街の建物（`data/create_hot_springs/structure/town/*.nbt`）は `tools/generate_town.py`、湯どいの支持台のモデルは `tools/generate_flume_support.py`、テクスチャ（`textures/**/*.png` と `art/*/` の写し）は `tools/generate_textures.py`、和の建材・浴場の建材のモデル・図柄・レシピ・ドロップ・タグ・名前は `art/japanese_materials/generate.py` と `art/bath_furnishings/generate.py`（この順に実行）、文書の画像は `docs/shots/*.json` と `tools/doc_shots.py` が正本。言語ファイルは今は `assets/create_hot_springs/lang/*.json` を直接編集し、ブロック・アイテムが増えたら `tools/generate_assets.py` と `tools/lang.py` を作って正本を移す。生成済みのリソースを手で直さない |
+| 生成物 | GameTestの構造（`data/create_hot_springs/structure/*.nbt`）は `tools/make_test_structure.py`、Ponderの構造（`assets/create_hot_springs/ponder/*.nbt`）は `tools/make_ponder_structures.py`、温泉街の建物（`data/create_hot_springs/structure/town/*.nbt`）は `tools/generate_town.py`、湯どいの支持台のモデルは `tools/generate_flume_support.py`、洞窟の温泉のブロック3種のモデル・ドロップは `tools/generate_cave_assets.py`、テクスチャ（`textures/**/*.png` と `art/*/` の写し）は `tools/generate_textures.py`、和の建材・浴場の建材のモデル・図柄・レシピ・ドロップ・タグ・名前は `art/japanese_materials/generate.py` と `art/bath_furnishings/generate.py`（この順に実行）、文書の画像は `docs/shots/*.json` と `tools/doc_shots.py` が正本。言語ファイルは今は `assets/create_hot_springs/lang/*.json` を直接編集し、ブロック・アイテムが増えたら `tools/generate_assets.py` と `tools/lang.py` を作って正本を移す。生成済みのリソースを手で直さない |
 
 ユーザーの継続指定（CFSと同じ運用）により、必要な確認後にコミットし、**特に理由がない限り `main` へプッシュします**（理由があって別ブランチにする場合は、その理由を明記する。作業ブランチで作業した場合も、`origin/main` を取り込んでから `main` へ反映する）。毎回の確認やPR作成は不要です。プッシュ前にリモート更新を確認し、強制プッシュしません。大きな仕様変更はユーザーへ確認します。計画・文書整理だけの依頼でゲームの機能を追加しません。
 
@@ -35,6 +35,8 @@ Japanese Hot Springs（CHS）はNeoForge単体で動く温泉MODです。Create�
 
 - 井戸・浴槽は複数ブロックを組み合わせ、ワールド内で操作します。Createへの参照は任意連携のクラスに分離します。通常構成と `-Pstandalone` の両方でGameTestを実行します。
 - 源泉は世界のシードとチャンク座標から決まる値で、同じワールドなら何度読み込んでも同じ結果になる。チャンク生成時に置くのは、地表に湧く源泉の野湯（湯だまりと湧出口）、まれな石レンガの自噴井戸（湧出口の上に自噴井戸の井戸口）、硫黄泉の野湯の周りの湯の花ブロック・湯の花の塊（ユーザー指定 2026-12-21）などの自然生成物で、置き方はチャンク内に限らない（ユーザー指定 2026-12-21で、2026-12-20の「チャンクの中に収める」規定を置き換えた）。ただし、ワールド生成のスレッドが書き込める範囲と、まだ生成されていない隣のチャンクを読み込まない・生成を連鎖させないことは守る。ワールドの全面探索を行わない。ワールド生成のスレッドからはレベルの保存データに触れず、`SpringSources.generated` で源泉を計算し直す。採取した源泉の状態（過剰揚湯による水位など）だけを保存する。[源泉の分布](DESIGN.md#sources)
+- 洞窟と海食洞の温泉は、生成済みの3×3チャンクの地形だけを見て場所を決める。区画の端のバイオームや、9チャンク以上離れた構造物の開始位置を読むと生成が止まるので、`CaveSpring` の余白と `STARTS_REACH` を保つ。[洞窟と海食洞の温泉](docs/cave-springs.md)
+- 温泉の川は、シードと地形ノイズだけから区画（24×24チャンク）ごとに計画し、各チャンクは自分の範囲だけを掘る。湯は流れない静的なブロックで、湯温・成分はチャンクの付属データに区間単位で持つ。毎tickの流体計算をしない。[温泉の川](docs/hot-rivers.md)
 - 泉質は成分の値（mg/kg）から鉱泉分析法指針（平成26年改訂）の基準で判定し、泉質名も実際の命名規則で作る。泉質を成分と無関係なラベルとして持たない。基準値・適応症を変える場合は、出典を DESIGN.md に示す。[泉質と効能](DESIGN.md#spring-types)
 - 温度はWaterTemperatureで扱い、源泉の分析値から独立させます。[温度の調整](DESIGN.md#temperature)
 - 効能はゲームの効果として表し、病名を効果名やツールチップに使わない。文書と説明文には「ゲーム上の表現であり、医学的な効果を示すものではない」旨を残す。
@@ -67,6 +69,10 @@ xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots
 python3 tools/doc_shots.py docs/shots/extras.json
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/pool.json
 python3 tools/doc_shots.py docs/shots/pool.json
+xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/hot-river.json
+python3 tools/doc_shots.py docs/shots/hot-river.json
+xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -PdocShots=docs/shots/cave.json
+python3 tools/doc_shots.py docs/shots/cave.json
 ```
 
 GameTestは `net.createhotsprings.gametest` に置き、構造は `empty`（16×5×5、石の床）を使う。

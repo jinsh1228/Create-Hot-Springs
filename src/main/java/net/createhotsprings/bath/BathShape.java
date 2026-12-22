@@ -208,6 +208,10 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     /** Natural shorelines may contain settled sand or gravel. A falling stack must have a solid base. */
     private static boolean wall(BlockGetter level, BlockPos pos, BlockState state, boolean natural) {
+        // A hot river leaves a natural pool over its lip. The running water stands as high as the pool's.
+        if (natural && state.is(HSBlocks.HOT_STREAM.get())) {
+            return true;
+        }
         if (!natural || !(state.getBlock() instanceof FallingBlock)) {
             return wall(state);
         }
@@ -402,11 +406,14 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         }
         // Submerged vegetation is part of the water volume, never a substitute for a sealed lake bed.
         var block = state.getBlock();
-        return block == net.minecraft.world.level.block.Blocks.VINE
+        // A cascade that runs into the pool joins it. Standing water is another body of water.
+        return block == net.minecraft.world.level.block.Blocks.WATER && !state.getFluidState().isSource()
+            || block == net.minecraft.world.level.block.Blocks.VINE
             || block == net.minecraft.world.level.block.Blocks.GLOW_LICHEN
             || block instanceof net.minecraft.world.level.block.BushBlock
             || block instanceof net.minecraft.world.level.block.GrowingPlantBlock
-            || block == net.minecraft.world.level.block.Blocks.HANGING_ROOTS;
+            || block == net.minecraft.world.level.block.Blocks.HANGING_ROOTS
+            || block == net.minecraft.world.level.block.Blocks.POINTED_DRIPSTONE;
     }
 
     static boolean loaded(BlockGetter level, BlockPos pos) {

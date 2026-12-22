@@ -65,7 +65,7 @@ final class LakeSteam {
         var level = Minecraft.getInstance().level;
         float clock = (level.getGameTime() % 120000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * .028f;
         float day = Mth.clamp(Mth.cos(level.getTimeOfDay(1) * Mth.TWO_PI) * 2, 0, 1);
-        int light = 105 + (int) (140 * day);
+        int light = CavernSteam.opacity() > .02f ? 30 + (int) (200 * CavernSteam.brightness(level, camera.getBlockPosition())) : 105 + (int) (140 * day);
         int red = water == 0 ? light - 6 : (water >> 16 & 255) / 3;
         int green = water == 0 ? light - 2 : (water >> 8 & 255) / 2;
         int blue = water == 0 ? light : (int) ((water & 255) * .7);
@@ -116,6 +116,13 @@ final class LakeSteam {
         float angle = .6f + .28f * Mth.sin(time * .18f);
         float dx = Mth.cos(angle), dz = Mth.sin(angle);
         int light = (int) (105 + 145 * Mth.clamp(Mth.cos(level.getTimeOfDay(partial) * Mth.TWO_PI) * 2, 0, 1));
+        boolean cave = pool.underground();
+        // No wind blows in a cave, its roof stops the plumes, and only the light in it shows them.
+        float wind = cave ? .3f : 1;
+        float roof = cave ? Math.max(3, CavernSteam.roof(origin) - 1) : 64;
+        if (cave) {
+            light = 40 + (int) (200 * CavernSteam.brightness(Minecraft.getInstance().level, origin.relative(pool.facing(), 3).above(2)));
+        }
         // Shader packs replace the plain colour pipeline, so the interpolated-alpha mesh breaks up into triangles.
         // They get soft sprite billboards through the particle pipeline instead.
         boolean packs = ShaderPacks.active();
@@ -148,14 +155,16 @@ final class LakeSteam {
                     drift = 1.8f * t + 10 * t * t + .8f * Mth.sin(roll);
                     cross *= .67f;
                 }
+                drift *= wind;
                 float cx = x + dx * drift - dz * cross;
                 float cz = z + dz * drift + dx * cross;
-                float cy = y + .2f + t * (2 + heat * (2 + 10 * plume * plume));
+                float room = Math.min(1, roof / (updraft ? 5 + 13 * heat : 2 + heat * (2 + 10 * plume * plume)));
+                float cy = y + .2f + t * room * (2 + heat * (2 + 10 * plume * plume));
                 float span = (2.6f + 4.5f * t) * (.92f + .16f * Mth.cos(roll));
                 float height = span * (.44f + .42f * plume);
                 float opacity = (56 + 110 * heat) * heat * Mth.sin(t * Mth.PI) * (1 - .55f * t);
                 if (updraft) {
-                    cy = y + .15f + t * (5 + 13 * heat);
+                    cy = y + .15f + t * room * (5 + 13 * heat);
                     span *= .78f + t * .52f;
                     height = span * 1.19f;
                     opacity = 240 * heat * Math.min(1, t * 9) * (1 - t * t);

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "create_hot_springs:block/dripping_sinter",
+    "top": "minecraft:block/dripstone_block",
+    "bottom": "create_hot_springs:block/dripping_sinter_bottom"
+  }
+}

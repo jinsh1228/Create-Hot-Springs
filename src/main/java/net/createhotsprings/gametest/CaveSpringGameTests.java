@@ -1,0 +1,326 @@
+package net.createhotsprings.gametest;
+
+import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathShape;
+import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.CavernAir;
+import net.createhotsprings.bath.SpringVentBlock;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.spring.SpringGenerator;
+import net.createhotsprings.spring.SpringRegion;
+import net.createhotsprings.worldgen.CaveSpring;
+import net.createhotsprings.worldgen.DrippingSinterBlock;
+import net.createhotsprings.worldgen.SpringPool;
+import net.createhotsprings.worldgen.SteamVentBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PointedDripstoneBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DripstoneThickness;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Hot springs in caves and sea caves, and what grows round them. */
+@GameTestHolder(CreateHotSprings.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CaveSpringGameTests {
+    private static final ChunkPos CHUNK = new ChunkPos(5, -7);
+    private static final BlockPos CENTRE = new BlockPos(3, 2, 2);
+
+    private CaveSpringGameTests() { }
+
+    @GameTest(template = "empty")
+    public static void sourcesAreTheSameEveryTimeAndKeepToTheirRegion(GameTestHelper h) {
+        var settings = SpringGenerator.Settings.DEFAULT;
+        for (var region : List.of(SpringRegion.CAVE, SpringRegion.SEA_CAVE)) {
+            h.assertTrue(region.underground(), region + " is underground");
+            for (int i = 0; i < 400; i++) {
+                var chunk = new ChunkPos(i * 3, 200 - i);
+                var source = SpringGenerator.caveSource(9L, Level.OVERWORLD, chunk, region, settings);
+                h.assertTrue(source.equals(SpringGenerator.caveSource(9L, Level.OVERWORLD, chunk, region, settings)), "Same world, same spring");
+                double celsius = source.data().sourceKelvin() - 273.15;
+                h.assertTrue(celsius >= region.defaultMinCelsius() - .01 && celsius <= region.defaultMaxCelsius() + .01, region + " at " + celsius + " °C");
+                h.assertTrue(source.region() == region && source.ventFlow() > 0, "Its own region, and it flows");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void candidatesKeepTheirDistance(GameTestHelper h) {
+        var settings = SpringGenerator.Settings.DEFAULT;
+        for (var kind : CaveSpring.Kind.values()) {
+            int found = 0;
+            for (int x = 0; x < 90; x++) {
+                for (int z = 0; z < 90; z++) {
+                    if (!SpringGenerator.caveCandidate(3L, new ChunkPos(x, z), SpringRegion.CAVE, kind.spacing, settings)) {
+                        continue;
+                    }
+                    found++;
+                    for (int dx = 0; dx <= kind.spacing; dx++) {
+                        for (int dz = -kind.spacing; dz <= kind.spacing; dz++) {
+                            h.assertTrue(dx == 0 && dz == 0 || !SpringGenerator.caveCandidate(3L, new ChunkPos(x + dx, z + dz), SpringRegion.CAVE,
+                                kind.spacing, settings), "Two candidates within " + kind.spacing + " chunks");
+                        }
+                    }
+                }
+            }
+            double share = found / 8100.0 * (2 * kind.spacing + 1) * (2 * kind.spacing + 1);
+            h.assertTrue(Math.abs(share - 1) < .15, "One in each neighbourhood: " + kind + " " + share);
+        }
+        h.succeed();
+    }
+
+    /** A cavern 32 blocks across and up to 17 high, with an uneven floor at about y 20. */
+    private static BlockState cavern(BlockPos pos, int radius, int height) {
+        int y = pos.getY();
+        if (y <= -60) {
+            return Blocks.BEDROCK.defaultBlockState();
+        }
+        double x = pos.getX() - CHUNK.getMinBlockX() - 8;
+        double z = pos.getZ() - CHUNK.getMinBlockZ() - 8;
+        double bump = .6 * Math.sin(x * .7) * Math.cos(z * .6);
+        double from = Math.hypot(x, z) / radius;
+        boolean inside = from < 1 && y > 20 + bump && y < 20 + height * Math.sqrt(1 - from * from);
+        return (inside || y > 62 ? Blocks.AIR : Blocks.STONE).defaultBlockState();
+    }
+
+    /** Checks the basin as the world would. */
+    private static BathShape basin(GameTestHelper h, WorldGenLevel level, CaveSpring.Made made) {
+        var vent = level.getBlockState(made.vent());
+        h.assertTrue(vent.is(HSBlocks.SPRING_VENT.get()), "A vent feeds it");
+        var shape = BathShape.find(level, made.vent(), vent.getValue(BathSpoutBlock.FACING));
+        h.assertTrue(shape.whole(), made.kind() + " basin holds water: " + shape.problem() + " at " + shape.at());
+        h.assertTrue(shape.columns().size() == made.columns() && made.columns() >= made.kind().minArea, "All of it is one bath: " + shape.columns().size());
+        for (var column : shape.columns()) {
+            for (int up = 1; up <= 2; up++) {
+                var pos = column.above(up);
+                h.assertTrue(level.getBlockState(pos).getCollisionShape(level, pos).isEmpty(), "Head room over the water: " + level.getBlockState(pos));
+            }
+        }
+        return shape;
+    }
+
+    @GameTest(template = "empty")
+    public static void aGreatCavernHoldsALake(GameTestHelper h) {
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(h, writes, false, pos -> cavern(pos, 20, 17));
+        var made = CaveSpring.place(level, CHUNK, CaveSpring.Kind.LAKE, 63, RandomSource.create(4)).orElseThrow();
+        var shape = basin(h, level, made);
+        h.assertTrue(shape.columns().size() >= 200 && shape.depth() >= 3, "A lake: " + shape.columns().size() + ", " + shape.depth() + " deep");
+        h.assertTrue(writes.get(made.vent()).getValue(SpringVentBlock.ORIGIN) == SpringVentBlock.Origin.CAVE, "A cave spring");
+        for (var block : List.of(HSBlocks.DRIPPING_SINTER.get(), Blocks.POINTED_DRIPSTONE, HSBlocks.STEAM_VENT.get(), HSBlocks.SULFUR_CRYSTAL.get(),
+            Blocks.GLOW_LICHEN)) {
+            h.assertTrue(writes.values().stream().anyMatch(state -> state.is(block)), "It grows " + block);
+        }
+        Map<BlockPos, BlockState> again = new HashMap<>();
+        CaveSpring.place(terrain(h, again, false, pos -> cavern(pos, 20, 17)), CHUNK, CaveSpring.Kind.LAKE, 63, RandomSource.create(4));
+        h.assertTrue(writes.equals(again), "The same cave grows the same lake");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aSmallCaveHoldsAPoolAndNoLake(GameTestHelper h) {
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(h, writes, false, pos -> cavern(pos, 7, 7));
+        h.assertTrue(CaveSpring.place(level, CHUNK, CaveSpring.Kind.LAKE, 63, RandomSource.create(4)).isEmpty() && writes.isEmpty(),
+            "Too small for a lake, and left alone");
+        var made = CaveSpring.place(level, CHUNK, CaveSpring.Kind.POOL, 63, RandomSource.create(4)).orElseThrow();
+        h.assertTrue(basin(h, level, made).columns().size() <= 60, "A small pool: " + made.columns());
+        writes.clear();
+        h.assertTrue(CaveSpring.place(terrain(h, writes, false, pos -> cavern(pos, 0, 0)), CHUNK, CaveSpring.Kind.POOL, 63, RandomSource.create(4)).isEmpty()
+            && writes.isEmpty(), "Nothing in solid rock");
+        h.succeed();
+    }
+
+    /** A cliff over the sea, with a cave of sea water running 24 blocks into it. */
+    private static BlockState cliff(BlockPos pos) {
+        int y = pos.getY();
+        if (y <= -60) {
+            return Blocks.BEDROCK.defaultBlockState();
+        }
+        int x = pos.getX() - CHUNK.getMinBlockX() - 8;
+        int z = pos.getZ() - CHUNK.getMinBlockZ();
+        boolean cave = Math.abs(x) <= 9 && z >= -8 && y > 52 && y < 71 - Math.abs(x) / 2;
+        if (z > 18 ? y > 50 : cave) {
+            return (y <= 62 ? Blocks.WATER : Blocks.AIR).defaultBlockState();
+        }
+        return (y > 80 ? Blocks.AIR : Blocks.STONE).defaultBlockState();
+    }
+
+    @GameTest(template = "empty")
+    public static void aSeaCaveKeepsItsMouthToTheSea(GameTestHelper h) {
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(h, writes, true, CaveSpringGameTests::cliff);
+        var made = CaveSpring.place(level, CHUNK, CaveSpring.Kind.SEA, 63, RandomSource.create(4)).orElseThrow();
+        basin(h, level, made);
+        h.assertTrue(made.vent().getY() == 62 && made.region() == SpringRegion.SEA_CAVE, "Level with the sea: " + made);
+        h.assertTrue(writes.get(made.vent()).getValue(SpringVentBlock.ORIGIN) == SpringVentBlock.Origin.SEA_CAVE, "A sea cave spring");
+        for (int x = CHUNK.getMinBlockX(); x < CHUNK.getMinBlockX() + 16; x++) {
+            h.assertTrue(level.getBlockState(new BlockPos(x, 62, CHUNK.getMinBlockZ() + 18)).is(Blocks.WATER), "The mouth stays sea");
+        }
+        h.succeed();
+    }
+
+    /** A stand-in for the 3 by 3 chunks a feature may touch. Anything outside them fails, as it would in the game. */
+    private static WorldGenLevel terrain(GameTestHelper h, Map<BlockPos, BlockState> writes, boolean coast, Function<BlockPos, BlockState> ground) {
+        var biome = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(coast ? Biomes.BEACH : Biomes.PLAINS);
+        return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[] {WorldGenLevel.class},
+            (proxy, method, args) -> {
+                switch (method.getName()) {
+                    case "getMinBuildHeight":
+                        return -64;
+                    case "getMaxBuildHeight":
+                        return 320;
+                    case "getLevel":
+                        return h.getLevel();
+                    case "hasChunk":
+                        return false;
+                    case "scheduleTick":
+                        return null;
+                    case "getBiome":
+                        check((BlockPos) args[0], 2);
+                        return biome;
+                    case "getHeight":
+                        for (int y = 100; y > -64; y--) {
+                            if (!ground.apply(new BlockPos((int) args[1], y, (int) args[2])).isAir()) {
+                                return y + 1;
+                            }
+                        }
+                        return -64;
+                    case "getBlockState":
+                        check((BlockPos) args[0], 0);
+                        return writes.getOrDefault(args[0], ground.apply((BlockPos) args[0]));
+                    case "getFluidState":
+                        check((BlockPos) args[0], 0);
+                        return writes.getOrDefault(args[0], ground.apply((BlockPos) args[0])).getFluidState();
+                    case "setBlock":
+                        check((BlockPos) args[0], 0);
+                        writes.put(((BlockPos) args[0]).immutable(), (BlockState) args[1]);
+                        return true;
+                    case "hashCode":
+                        return System.identityHashCode(proxy);
+                    default:
+                        throw new UnsupportedOperationException(method.getName());
+                }
+            });
+    }
+
+    private static void check(BlockPos pos, int margin) {
+        if (pos.getX() < CHUNK.getMinBlockX() - 16 + margin || pos.getX() > CHUNK.getMaxBlockX() + 16 - margin
+            || pos.getZ() < CHUNK.getMinBlockZ() - 16 + margin || pos.getZ() > CHUNK.getMaxBlockZ() + 16 - margin) {
+            throw new IllegalStateException("Outside the chunks a feature may touch: " + pos);
+        }
+    }
+
+    // ---- In a real world ----
+
+    private static BlockPos caveVent(GameTestHelper h) {
+        SpringPool.build(h.getLevel(), new SpringPool.Site(h.absolutePos(CENTRE), Direction.WEST), SpringRegion.CAVE, RandomSource.create(7));
+        var vent = CENTRE.relative(Direction.WEST, 2);
+        h.setBlock(vent, h.getBlockState(vent).setValue(SpringVentBlock.ORIGIN, SpringVentBlock.Origin.CAVE));
+        return vent;
+    }
+
+    @GameTest(template = "empty", batch = "cave_vent", timeoutTicks = 120)
+    public static void aCaveVentPoursItsOwnSpringAndQuenchesLava(GameTestHelper h) {
+        var pos = caveVent(h);
+        var level = h.getLevel();
+        var expected = SpringGenerator.caveSource(level.getSeed(), level.dimension(), new ChunkPos(h.absolutePos(pos)), SpringRegion.CAVE,
+            net.createhotsprings.config.HSConfig.settings());
+        h.runAfterDelay(25, () -> {
+            var vent = (BathSpoutBlockEntity) h.getBlockEntity(pos);
+            h.assertTrue(vent.underground() && vent.shape().whole() && vent.water().amount() == vent.capacity(), "Filled: " + vent.shape());
+            h.assertTrue(vent.water().mainSpring().orElseThrow().equals(expected.data()), "With the cave's spring, not the chunk's");
+            h.setBlock(CENTRE.above(), Blocks.LAVA);
+            h.setBlock(CENTRE, Blocks.LAVA.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8));
+            h.runAfterDelay(60, () -> {
+                h.assertBlockPresent(Blocks.SMOOTH_BASALT, CENTRE.above());
+                h.assertTrue(vent.shape().whole(), "The lava set and the bath is whole: " + vent.shape().problem());
+                h.setBlock(CENTRE, Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8));
+                h.assertTrue(BathShape.find(level, h.absolutePos(pos), Direction.EAST).whole(), "A cascade joins the pool");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "cavern_air", skyAccess = true)
+    public static void aClosedCaveKeepsItsVapour(GameTestHelper h) {
+        for (int x = 1; x <= 6; x++) {
+            for (int y = 1; y <= 4; y++) {
+                for (int z = 0; z <= 4; z++) {
+                    boolean rock = x == 1 || x == 6 || z == 0 || z == 4 || y == 1 || y == 4;
+                    h.setBlock(new BlockPos(x, y, z), rock ? Blocks.STONE : Blocks.AIR);
+                }
+            }
+        }
+        var water = List.of(h.absolutePos(new BlockPos(3, 1, 2)));
+        var closed = CavernAir.survey(h.getLevel(), water);
+        h.assertTrue(closed.closed() == 1 && closed.cells().size() == 4 * 2 * 3, "Shut in: " + closed.closed() + ", " + closed.cells().size());
+        h.assertTrue(closed.saturation(80) == 1 && closed.saturation(45) > .5f && closed.saturation(45) < 1 && closed.saturation(20) == 0,
+            "Hotter water, thicker vapour");
+        for (int z = 1; z <= 3; z++) {
+            h.setBlock(new BlockPos(5, 4, z), Blocks.AIR);
+        }
+        var holed = CavernAir.survey(h.getLevel(), water);
+        h.assertTrue(holed.closed() < .7f && holed.closed() > .1f, "A hole in the roof lets some out: " + holed.closed());
+        for (int x = 2; x <= 5; x++) {
+            for (int z = 1; z <= 3; z++) {
+                h.setBlock(new BlockPos(x, 4, z), Blocks.AIR);
+            }
+        }
+        h.assertTrue(CavernAir.survey(h.getLevel(), water).saturation(80) == 0, "Under the sky none stays");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void waterDripsFromTheTipOfTheStalactite(GameTestHelper h) {
+        var sinter = new BlockPos(3, 4, 2);
+        h.setBlock(sinter, HSBlocks.DRIPPING_SINTER.get());
+        var level = h.getLevel();
+        double bare = DrippingSinterBlock.outlet(level, h.absolutePos(sinter)).y;
+        h.assertTrue(bare == h.absolutePos(sinter).getY(), "From its underside: " + bare);
+        var tip = Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION, Direction.DOWN);
+        level.setBlock(h.absolutePos(sinter.below()), tip.setValue(PointedDripstoneBlock.THICKNESS, DripstoneThickness.TIP), Block.UPDATE_CLIENTS);
+        double hanging = DrippingSinterBlock.outlet(level, h.absolutePos(sinter)).y;
+        h.assertTrue(hanging > h.absolutePos(sinter).getY() - 1 && hanging < h.absolutePos(sinter).getY(), "From the tip: " + hanging);
+        h.setBlock(sinter.below(), Blocks.STONE);
+        h.assertTrue(DrippingSinterBlock.outlet(level, h.absolutePos(sinter)) == null, "Not when it is covered");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "steam_vent", timeoutTicks = 700, skyAccess = true)
+    public static void aSteamVentScaldsWhoeverStandsOnIt(GameTestHelper h) {
+        var open = new BlockPos(3, 1, 2);
+        var shut = new BlockPos(9, 1, 2);
+        h.setBlock(open, HSBlocks.STEAM_VENT.get());
+        h.setBlock(shut, HSBlocks.STEAM_VENT.get());
+        h.setBlock(shut.above(), Blocks.STONE);
+        h.assertTrue(SteamVentBlock.reach(h.getLevel(), h.absolutePos(open)) == SteamVentBlock.HEIGHT, "Six blocks up");
+        h.assertTrue(SteamVentBlock.reach(h.getLevel(), h.absolutePos(shut)) == 0, "Stopped by a lid");
+        var scalded = h.spawnWithNoFreeWill(EntityType.COW, open.above());
+        var spared = h.spawnWithNoFreeWill(EntityType.COW, shut.above(2));
+        h.succeedWhen(() -> {
+            h.assertTrue(scalded.getHealth() < scalded.getMaxHealth(), "It has not blown yet");
+            h.assertTrue(spared.getHealth() == spared.getMaxHealth(), "The lid holds");
+        });
+    }
+}

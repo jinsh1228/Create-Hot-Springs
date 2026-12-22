@@ -2,7 +2,7 @@
 
 [温泉地づくりの開発計画](ROADMAP.md)
 
-[泥湯とシャワー](docs/mud.md) · [地獄谷と間欠泉](docs/hell-valley.md) · [温泉街と浴場の建材](docs/town.md) · [和の建材と調度](docs/materials.md) · [番頭と瓶入り牛乳](docs/town.md#番頭)
+[泥湯とシャワー](docs/mud.md) · [洞窟と海食洞の温泉](docs/cave-springs.md) · [地獄谷と間欠泉](docs/hell-valley.md) · [温泉街と浴場の建材](docs/town.md) · [和の建材と調度](docs/materials.md) · [番頭と瓶入り牛乳](docs/town.md#番頭)
 
 ![広場から道が延びる温泉街](docs/images/town.png)
 
@@ -50,6 +50,10 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/create-hot-spri
 山頂や高い山腹には、対岸が湯気でかすむほど広い[温泉湖](docs/springs.md#温泉湖)が湧くことがあります。
 
 ![高山の温泉湖](docs/images/alpine-overview.png)
+
+温泉湖や山の源泉からは[湯の川](docs/hot-rivers.md)が流れ出し、崖では温泉滝になります。下流ほど冷めるので、適温の場所を探して入れます。
+
+![海へ落ちる温泉滝](docs/images/hot-river-fall.png)
 
 [接続レンチ・支持台・保温ぶた](docs/flumes.md#湯どいの接続と保温)で、枝ごとに湯を止めたり、高い場所から湯を冷まさずに引いたりできます。
 

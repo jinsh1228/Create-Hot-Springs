@@ -346,6 +346,10 @@ public final class DocShots {
         server.execute(() -> {
             try {
                 var level = server.overworld();
+                if (find.has("river")) {
+                    findRiver(level, find.getAsJsonArray("river"));
+                    return;
+                }
                 if (find.has("alpine") && find.get("alpine").getAsBoolean()) {
                     for (int ring = 0; ring <= radius; ring++) {
                         if (ring % 5 == 0) {
@@ -430,6 +434,114 @@ public final class DocShots {
                 searching = false;
             }
         });
+    }
+
+    /**
+     * "caveCamera": the nearest cave spring to the player with at least "columns" of water, seen from the point over its shore, "heights" above
+     * the water, from which most of the water and of the roof is in sight. "sea" asks for the spring of a sea cave.
+     */
+    private static Optional<double[]> caveCamera(Minecraft mc, JsonObject ask) {
+        int least = ask.has("columns") ? ask.get("columns").getAsInt() : 1;
+        boolean sea = ask.has("sea") && ask.get("sea").getAsBoolean();
+        double low = ask.has("low") ? ask.get("low").getAsDouble() : 2;
+        double high = ask.has("high") ? ask.get("high").getAsDouble() : 5;
+        var server = mc.getSingleplayerServer();
+        return server.submit(() -> {
+            var level = server.overworld();
+            var player = server.getPlayerList().getPlayers().getFirst();
+            BathSpoutBlockEntity found = null;
+            for (int x = -8; x <= 8; x++) {
+                for (int z = -8; z <= 8; z++) {
+                    var chunk = level.getChunkSource().getChunkNow(player.chunkPosition().x + x, player.chunkPosition().z + z);
+                    if (chunk == null) {
+                        continue;
+                    }
+                    for (var entity : chunk.getBlockEntities().values()) {
+                        if (entity instanceof BathSpoutBlockEntity bath && bath.underground() && bath.shape().columns().size() >= least
+                            && (!sea || bath.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE)
+                            && (found == null || bath.getBlockPos().distSqr(player.blockPosition()) < found.getBlockPos().distSqr(player.blockPosition()))) {
+                            found = bath;
+                        }
+                    }
+                }
+            }
+            if (found == null) {
+                LOG.warn("DOC SHOTS: no cave spring near {}", player.blockPosition());
+                return Optional.<double[]>empty();
+            }
+            var columns = found.shape().columns();
+            var middle = Vec3.ZERO;
+            for (var column : columns) {
+                middle = middle.add(column.getCenter().scale(1.0 / columns.size()));
+            }
+            double[] best = null;
+            double bestScore = -1;
+            int reach = 5;
+            for (var around : columns) {
+                if (Math.floorMod(around.hashCode(), Math.max(1, columns.size() / 90)) != 0) {
+                    continue;
+                }
+                for (double height = low; height <= high; height += 1) {
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        var eye = around.relative(side, columns.size() > 60 ? 0 : reach - 2).getCenter().add(0, height, 0);
+                        if (!level.getBlockState(BlockPos.containing(eye)).isAir() || !level.getBlockState(BlockPos.containing(eye).above()).isAir()) {
+                            continue;
+                        }
+                        double score = 0;
+                        for (int i = 0; i < 80; i++) {
+                            var target = columns.get(i * columns.size() / 80).getCenter().add(0, .7 + (i % 3 == 0 ? 6 : 0), 0);
+                            var look = middle.subtract(eye).multiply(1, 0, 1).normalize();
+                            var line = target.subtract(eye);
+                            if (line.multiply(1, 0, 1).normalize().dot(look) < .72 || line.length() < 3) {
+                                continue;
+                            }
+                            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, target, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                                net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+                            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || i % 3 == 0 && hit.getLocation().distanceTo(eye) > 8) {
+                                score += Math.min(12, line.length());
+                            }
+                        }
+                        if (score > bestScore) {
+                            bestScore = score;
+                            var look = middle.add(0, columns.size() > 60 ? 2 : .5, 0).subtract(eye);
+                            best = new double[] {eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-look.x, look.z)),
+                                -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()))};
+                        }
+                    }
+                }
+            }
+            LOG.info("DOC SHOTS: cave spring {} {} columns, {} °C, {}, camera {}", found.getBlockPos(), columns.size(), found.water().kelvin() - 273.15,
+                found.origin(), java.util.Arrays.toString(best));
+            return Optional.ofNullable(best);
+        }).join();
+    }
+
+    /**
+     * "findPool": {"river": [x, z]} works out the hot rivers of that square of {@link net.createhotsprings.river.HotRivers#REGION_CHUNKS} chunks
+     * and logs their courses, so that a shot can name places along them.
+     */
+    private static void findRiver(net.minecraft.server.level.ServerLevel level, JsonArray square) {
+        long started = System.nanoTime();
+        var plan = net.createhotsprings.river.HotRivers.region(level, square.get(0).getAsInt(), square.get(1).getAsInt());
+        LOG.info("DOC SHOTS: {} hot rivers, {} ms", plan.rivers().size(), (System.nanoTime() - started) / 1000000);
+        for (var river : plan.rivers()) {
+            var course = river.course();
+            LOG.info("DOC SHOTS: river from {} (lake {}), {} blocks to {}, joins {} at {}, sea {}, highest fall {}", river.head().centre(),
+                river.head().lake().isPresent(), course.size(), course.getLast(), river.joins(), river.joinsAt(), river.sea(), river.highestFall());
+            var line = new StringBuilder();
+            for (int i = 0; i < course.size(); i++) {
+                var reach = plan.reaches().get(river.reaches().get(i));
+                int drop = i == 0 ? 0 : course.get(i - 1).getY() - course.get(i).getY();
+                if (drop >= 3 || i % 20 == 0) {
+                    line.append(String.format(java.util.Locale.ROOT, " %d:(%s)%s %.1fC", i, course.get(i).toShortString(), drop >= 3 ? " fall " + drop : "",
+                        reach.kelvin() - 273.15));
+                }
+            }
+            LOG.info("DOC SHOTS: course{}", line);
+        }
+        if (!plan.rivers().isEmpty()) {
+            poolVent = plan.rivers().getFirst().head().centre();
+        }
     }
 
     /** The camera for a shot of the pool found: placed from the middle of the pool, looking at the vent. */
@@ -720,6 +832,8 @@ public final class DocShots {
                     camera = poolCamera(mc, current.getAsJsonArray("poolCamera"));
                 } else if (current.has("townCamera")) {
                     camera = townCamera(mc, current.getAsJsonArray("townCamera"));
+                } else if (current.has("caveCamera")) {
+                    camera = caveCamera(mc, current.getAsJsonObject("caveCamera"));
                 } else if (current.has("camera")) {
                     var c = current.getAsJsonArray("camera");
                     camera = Optional.of(new double[] {c.get(0).getAsDouble(), c.get(1).getAsDouble(), c.get(2).getAsDouble(), c.get(3).getAsDouble(),
