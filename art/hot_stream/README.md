@@ -17,7 +17,8 @@
 
 | 部分 | 範囲 | テクスチャ |
 | --- | --- | --- |
-| 水面 | 流体の描画。高さは `amount` に応じて約9〜14ピクセル、滝は1ブロック | `minecraft:block/water_still`・`water_flow` |
+| 水面 | 流体の描画。高さは約14ピクセルで、滝の縁まで平ら | `minecraft:block/water_still`・`water_flow` |
+| 滝の縁の膜 | 水面と同じテクスチャ・色・高さで縁から続き、筋に沿って最大0.8ブロック（短い滝では弧の長さの7割）で薄れて筋に変わる。筋は縁で膜の0.04〜0.08ブロック内側から始まる | 水面と同じ |
 | 滝の筋 | 1ブロック幅に7本、張り出した角に4本。縁で厚さ約7ピクセル、落ちると約1〜2ピクセルに薄れて分かれる。縁からの張り出しは落差に応じて最大0.86ブロック | `thermal_cascade`（湯どいの滝と共通） |
 | 滝つぼの盛り上がり | 滝の根元から外へ約0.3〜1.7ブロック、高さ最大約1.4ブロック。落差と流量で決まり、絶えず揺れる | `stream_foam` |
 | 滝つぼの泡と波紋 | 水面から約0.02ブロック上。着水点から約1.6〜6.2ブロック | `stream_foam`（32×32、2×2ブロックで1周期、16コマ） |
@@ -32,6 +33,7 @@
 | --- | --- |
 | 川の水の色・湯気・飛沫・音 | `client/HotStreamClient.java` |
 | 滝の筋 | `client/StreamFall.java` |
+| 縁の膜（湯どいの滝・打たせ湯・吐水口・上向きのパイプと共通） | `client/FallLip.java` |
 | 滝つぼ（湯どいの滝・打たせ湯・吐水口と共通） | `client/StreamFoot.java`、`client/JetFoot.java` |
 | 滝つぼの泡・波紋・盛り上がり | `client/StreamFoot.java`、テクスチャは `tools/generate_steam.py` |
 | 岩の析出 | `client/StreamFilm.java`、`bath/MineralDeposit.java`、テクスチャは `tools/generate_mineral_masks.py` |

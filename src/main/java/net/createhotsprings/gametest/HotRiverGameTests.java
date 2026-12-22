@@ -263,6 +263,16 @@ public class HotRiverGameTests {
         h.succeed();
     }
 
+    /** Rivers of older worlds hold lower water before a fall, which made a step at the lip. */
+    @GameTest(template = "empty")
+    public static void theWaterStandsLevelUpToTheLipOfAFall(GameTestHelper h) {
+        for (int amount : HotStreamBlock.AMOUNT.getPossibleValues()) {
+            var fluid = HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(HotStreamBlock.AMOUNT, amount).getFluidState();
+            h.assertTrue(fluid.getAmount() == 8, "Full water in a block of " + amount + ": " + fluid.getAmount());
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void whereTwoSpringsMeetTheWaterChanges(GameTestHelper h) {
         var plan = plan(h);

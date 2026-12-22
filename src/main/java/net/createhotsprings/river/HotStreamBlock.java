@@ -36,7 +36,7 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
     /** Eighths of a turn from east through south, or {@link #STILL}. */
     public static final IntegerProperty DIRECTION = IntegerProperty.create("direction", 0, STILL);
     public static final BooleanProperty FALLING = BooleanProperty.create("falling");
-    /** Eighths of a full flowing block. */
+    /** Kept for the rivers of older worlds. The water is always full: it once sank before a fall and rose again at the lip. */
     public static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 5, 8);
 
     public HotStreamBlock(Properties properties) {
@@ -60,7 +60,7 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return HSFluids.HOT_SPRING_WATER.flowing().get().getFlowing(state.getValue(AMOUNT), state.getValue(FALLING));
+        return HSFluids.HOT_SPRING_WATER.flowing().get().getFlowing(8, state.getValue(FALLING));
     }
 
     /** Which way the water runs. It follows the bed rather than the heights around it, so level reaches carry things along too. */
