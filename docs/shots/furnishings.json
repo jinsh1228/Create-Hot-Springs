@@ -120,7 +120,7 @@
     "setblock 16 -58 1 minecraft:spruce_log",
     "setblock 16 -57 1 minecraft:spruce_log",
     "setblock 16 -56 1 minecraft:spruce_log",
-    "setblock 10 -57 2 create_hot_springs:noren[facing=south,open=false]",
+    "setblock 10 -57 2 create_hot_springs:noren[facing=south]",
     "setblock 11 -57 2 create_hot_springs:bamboo_blind[facing=south,open=false]",
     "setblock 13 -57 2 create_hot_springs:fuji_mural[facing=south,open=false]",
     "setblock 14 -57 2 create_hot_springs:bath_clock[facing=south,open=false]",

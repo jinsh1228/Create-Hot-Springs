@@ -5,7 +5,7 @@
     "particle": "#bamboo_culms",
     "bamboo_culms": "create_hot_springs:block/bamboo_culms",
     "black_lacquer": "create_hot_springs:block/black_lacquer",
-    "men_noren": "create_hot_springs:block/men_noren"
+    "men_noren_whole": "create_hot_springs:block/men_noren_whole"
   },
   "elements": [
     {
@@ -220,31 +220,59 @@
     },
     {
       "from": [
-        0,
+        0.5,
         0,
         7.7
       ],
       "to": [
-        16,
+        15.5,
         16,
         8.3
       ],
       "faces": {
+        "down": {
+          "texture": "#men_noren_whole",
+          "uv": [
+            0,
+            15,
+            15,
+            16
+          ],
+          "cullface": "down"
+        },
         "north": {
-          "texture": "#men_noren",
+          "texture": "#men_noren_whole",
           "uv": [
             0,
             0,
-            16,
+            15,
             16
           ]
         },
         "south": {
-          "texture": "#men_noren",
+          "texture": "#men_noren_whole",
           "uv": [
             0,
             0,
-            16,
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#men_noren_whole",
+          "uv": [
+            14,
+            0,
+            15,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#men_noren_whole",
+          "uv": [
+            0,
+            0,
+            1,
             16
           ]
         }

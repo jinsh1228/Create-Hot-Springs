@@ -23,6 +23,7 @@ import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.ParticleEmitter;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createhotsprings.town.NorenBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -436,6 +437,57 @@ public final class ExtrasPonderScenes {
             .text("At work, a yumori clears deposits from nearby flumes and stores the yunohana in the collection basket. Leave room in it.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
+        scene.markAsFinished();
+    }
+
+    public static void noren(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("noren", "Hanging noren in a row");
+        scene.configureBasePlate(0, 0, 9);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 5, 8, 5, 5), Direction.DOWN);
+        scene.idle(15);
+        var right = new BlockPos(3, 3, 4);
+        var middle = right.east();
+        var left = middle.east();
+        scene.world().showSection(util.select().position(middle), Direction.SOUTH);
+        scene.idle(10);
+        scene.overlay().showText(110)
+            .text("Noren come in blue with the mark for men, in red with the mark for women, and in both colors with the hot spring mark.")
+            .pointAt(util.vector().blockSurface(middle, Direction.NORTH)).attachKeyFrame();
+        scene.idle(120);
+        scene.world().modifyBlock(middle, state -> state.setValue(NorenBlock.PART, NorenBlock.Part.RIGHT), false);
+        scene.world().modifyBlock(left, state -> state.setValue(NorenBlock.PART, NorenBlock.Part.LEFT), false);
+        scene.world().showSection(util.select().position(left), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showText(110)
+            .text("Hang the same noren side by side and they share one mark in the middle. Over a gap, each side shows half of it.")
+            .pointAt(util.vector().blockSurface(left, Direction.NORTH)).attachKeyFrame();
+        scene.idle(120);
+        scene.world().modifyBlock(middle, state -> state.setValue(NorenBlock.PART, NorenBlock.Part.WHOLE), false);
+        scene.world().modifyBlock(left, state -> state.setValue(NorenBlock.PART, NorenBlock.Part.NONE), false);
+        scene.world().showSection(util.select().position(right), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showText(90)
+            .text("With an odd number, the mark is on the middle one.")
+            .pointAt(util.vector().blockSurface(middle, Direction.NORTH)).attachKeyFrame();
+        scene.idle(100);
+        scene.world().showSection(util.select().fromTo(1, 2, 4, 2, 3, 4), Direction.SOUTH);
+        scene.world().showSection(util.select().fromTo(6, 2, 4, 7, 3, 4), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showText(110)
+            .text("Long noren are two blocks high. A different kind or length beside it starts a row of its own.")
+            .pointAt(util.vector().blockSurface(new BlockPos(1, 2, 4), Direction.NORTH)).attachKeyFrame();
+        scene.idle(120);
+        var walked = util.select().fromTo(6, 2, 4, 6, 3, 4);
+        scene.world().modifyBlocks(walked, state -> state.setValue(NorenBlock.SWING, NorenBlock.Swing.BACK), false);
+        scene.overlay().showText(90)
+            .text("Walk through, and the cloth swings away from you and falls back.")
+            .pointAt(util.vector().blockSurface(new BlockPos(6, 2, 4), Direction.NORTH)).attachKeyFrame();
+        scene.idle(40);
+        scene.world().modifyBlocks(walked, state -> state.setValue(NorenBlock.SWING, NorenBlock.Swing.NONE), false);
+        scene.idle(60);
         scene.markAsFinished();
     }
 

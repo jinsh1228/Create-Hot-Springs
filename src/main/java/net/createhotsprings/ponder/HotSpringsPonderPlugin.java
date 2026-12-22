@@ -26,6 +26,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .filter(kind -> kind != net.createhotsprings.town.BathFurniture.Kind.SHOP_COUNTER)
             .map(kind -> CreateHotSprings.id(kind.name().toLowerCase(java.util.Locale.ROOT))).toArray(ResourceLocation[]::new))
             .addStoryBoard("furnishings", ExtrasPonderScenes::furnishings);
+        helper.forComponents(net.createhotsprings.registry.HSBlocks.NOREN.keySet().stream().map(CreateHotSprings::id).toArray(ResourceLocation[]::new))
+            .addStoryBoard("noren", ExtrasPonderScenes::noren)
+            .addStoryBoard("furnishings", ExtrasPonderScenes::furnishings);
         helper.forComponents(materials(HSDecor.Group.DOORS, HSDecor.Group.TATAMI)).addStoryBoard("sliding_doors", MaterialsPonderScenes::doors);
         helper.forComponents(materials(HSDecor.Group.ROOF, HSDecor.Group.WALLS)).addStoryBoard("tiled_roof", MaterialsPonderScenes::roof);
         helper.forComponents(materials(HSDecor.Group.LAMPS, HSDecor.Group.ROOM)).addStoryBoard("japanese_room", MaterialsPonderScenes::room);

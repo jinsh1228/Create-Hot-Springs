@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.player.Player;
@@ -27,12 +26,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 public class BathFurniture extends HorizontalDirectionalBlock {
     public enum Kind {
-        NOREN, MEN_NOREN, WOMEN_NOREN, BAMBOO_BLIND, BAMBOO_FENCE, STONE_LANTERN, DUCKBOARD, BATH_STOOL,
-        WOODEN_TUB, DRESSING_BASKET, FUJI_MURAL, BATH_CLOCK, BATH_COUNTER, SHISHI_ODOSHI, YUMORI_BASKET, SHOP_COUNTER;
-
-        boolean curtain() {
-            return this == NOREN || this == MEN_NOREN || this == WOMEN_NOREN;
-        }
+        BAMBOO_BLIND, BAMBOO_FENCE, STONE_LANTERN, DUCKBOARD, BATH_STOOL,
+        WOODEN_TUB, DRESSING_BASKET, FUJI_MURAL, BATH_CLOCK, BATH_COUNTER, SHISHI_ODOSHI, YUMORI_BASKET, SHOP_COUNTER
     }
 
     private static final String SEAT = "create_hot_springs.stool";
@@ -41,12 +36,9 @@ public class BathFurniture extends HorizontalDirectionalBlock {
     public static BathFurniture create(Kind kind) {
         boolean stone = kind == Kind.STONE_LANTERN;
         var props = Properties.of().strength(stone ? 1.5f : .8f).noOcclusion()
-            .sound(stone ? SoundType.STONE : kind.curtain() ? SoundType.WOOL : SoundType.WOOD);
+            .sound(stone ? SoundType.STONE : SoundType.WOOD);
         if (stone) {
             props.lightLevel(state -> 14);
-        }
-        if (kind.curtain()) {
-            props.noCollission();
         }
         return kind == Kind.DRESSING_BASKET || kind == Kind.YUMORI_BASKET ? new BasketBlock(props, kind) : new BathFurniture(props, kind);
     }
@@ -114,14 +106,6 @@ public class BathFurniture extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
-        if (!world.isClientSide && kind.curtain() && !state.getValue(BlockStateProperties.OPEN)) {
-            world.setBlock(pos, state.setValue(BlockStateProperties.OPEN, true), UPDATE_CLIENTS);
-            world.scheduleTick(pos, this, 12);
-        }
-    }
-
-    @Override
     protected void onPlace(BlockState state, Level world, BlockPos pos, BlockState old, boolean moving) {
         if (!world.isClientSide && kind == Kind.SHISHI_ODOSHI && !old.is(this)) {
             world.scheduleTick(pos, this, 60);
@@ -130,9 +114,7 @@ public class BathFurniture extends HorizontalDirectionalBlock {
 
     @Override
     protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
-        if (kind.curtain()) {
-            world.setBlock(pos, state.setValue(BlockStateProperties.OPEN, false), UPDATE_CLIENTS);
-        } else if (kind == Kind.SHISHI_ODOSHI) {
+        if (kind == Kind.SHISHI_ODOSHI) {
             boolean tipping = state.getValue(BlockStateProperties.OPEN);
             boolean wet = world.getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER);
             for (var direction : Direction.Plane.HORIZONTAL) {

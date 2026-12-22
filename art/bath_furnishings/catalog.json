@@ -1,22 +1,4 @@
 {
-  "noren": [
-    "湯のれん",
-    "Bathhouse Noren",
-    "blue_wool white_dye stick",
-    2
-  ],
-  "men_noren": [
-    "男湯のれん",
-    "Men's Bath Noren",
-    "blue_wool white_dye blue_dye",
-    2
-  ],
-  "women_noren": [
-    "女湯のれん",
-    "Women's Bath Noren",
-    "red_wool white_dye red_dye",
-    2
-  ],
   "bamboo_blind": [
     "すだれ",
     "Bamboo Blind",

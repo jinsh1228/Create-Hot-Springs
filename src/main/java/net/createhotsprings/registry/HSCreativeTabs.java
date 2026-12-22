@@ -38,13 +38,15 @@ public final class HSCreativeTabs {
         .withTabsBefore(MAIN.getId())
         .displayItems((parameters, output) -> {
             HSDecor.all().values().forEach(output::accept);
+            HSBlocks.NOREN.values().forEach(output::accept);
             HSBlocks.FURNISHINGS.values().forEach(output::accept);
         })
         .build());
 
     private static boolean material(DeferredHolder<net.minecraft.world.item.Item, ? extends net.minecraft.world.item.Item> item) {
         return item.get() instanceof net.minecraft.world.item.BlockItem block
-            && (block.getBlock() instanceof net.createhotsprings.town.BathFurniture || HSDecor.all().containsKey(item.getId().getPath()));
+            && (block.getBlock() instanceof net.createhotsprings.town.BathFurniture || block.getBlock() instanceof net.createhotsprings.town.NorenBlock
+                || HSDecor.all().containsKey(item.getId().getPath()));
     }
 
     private HSCreativeTabs() { }

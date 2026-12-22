@@ -27,7 +27,16 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class HSBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateHotSprings.MOD_ID);
     public static final java.util.Map<net.createhotsprings.town.BathFurniture.Kind, DeferredBlock<net.createhotsprings.town.BathFurniture>> FURNISHINGS = new java.util.EnumMap<>(net.createhotsprings.town.BathFurniture.Kind.class);
+    /** The noren by name, in the order they are listed: men, hot spring mark on blue, women, hot spring mark on red; then the same two blocks high. */
+    public static final java.util.Map<String, DeferredBlock<net.createhotsprings.town.NorenBlock>> NOREN = new java.util.LinkedHashMap<>();
     static {
+        for (var name : java.util.List.of("men_noren", "noren", "women_noren", "red_noren")) {
+            NOREN.put(name, BLOCKS.register(name, () -> new net.createhotsprings.town.NorenBlock(net.createhotsprings.town.NorenBlock.cloth())));
+        }
+        for (var name : java.util.List.copyOf(NOREN.keySet())) {
+            NOREN.put("long_" + name, BLOCKS.register("long_" + name,
+                () -> new net.createhotsprings.town.LongNorenBlock(net.createhotsprings.town.NorenBlock.cloth())));
+        }
         for (var kind : net.createhotsprings.town.BathFurniture.Kind.values()) {
             FURNISHINGS.put(kind, BLOCKS.register(kind.name().toLowerCase(java.util.Locale.ROOT), () -> net.createhotsprings.town.BathFurniture.create(kind)));
         }

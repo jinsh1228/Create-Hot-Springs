@@ -804,8 +804,26 @@ class Build:
         if used:
             print(f"{self.name}: {len(used)} guest places, baths {self.resident_baths}, paths {min(lengths)}–{max(lengths)} blocks")
 
+    def join_noren(self):
+        """The mark of a row of noren stands in its middle, or half on either side of the gap there, as NorenBlock.align puts it in the game."""
+        for (x, y, z), (name, state) in self.cells.items():
+            if not name.endswith("noren"):
+                continue
+            dx, dz = SIDES[RIGHT[state["facing"]]]
+
+            def count(sign):
+                n = 0
+                while self.cells.get((x + sign * dx * (n + 1), y, z + sign * dz * (n + 1)), (None, {}))[0] == name and \
+                        self.cells[x + sign * dx * (n + 1), y, z + sign * dz * (n + 1)][1]["facing"] == state["facing"]:
+                    n += 1
+                return n
+
+            left, right = count(1), count(-1)
+            state["part"] = "whole" if left == right else "left" if right == left + 1 else "right" if left == right + 1 else "none"
+
     def save(self):
         self.assign_residents()
+        self.join_noren()
         self.verify()
         out = Structure(self.w, self.h, self.d)
         for (x, y, z), (name, state) in sorted(self.cells.items(), key=lambda c: (c[0][1], c[0][0], c[0][2])):

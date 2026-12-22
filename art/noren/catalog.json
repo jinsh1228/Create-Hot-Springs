@@ -1,0 +1,34 @@
+{
+  "men_noren": [
+    "青のれん（男）",
+    "Blue Noren (Men's Bath)"
+  ],
+  "noren": [
+    "青のれん（温泉マーク）",
+    "Blue Noren (Hot Spring)"
+  ],
+  "women_noren": [
+    "赤のれん（女）",
+    "Red Noren (Women's Bath)"
+  ],
+  "red_noren": [
+    "赤のれん（温泉マーク）",
+    "Red Noren (Hot Spring)"
+  ],
+  "long_men_noren": [
+    "青の長のれん（男）",
+    "Blue Long Noren (Men's Bath)"
+  ],
+  "long_noren": [
+    "青の長のれん（温泉マーク）",
+    "Blue Long Noren (Hot Spring)"
+  ],
+  "long_women_noren": [
+    "赤の長のれん（女）",
+    "Red Long Noren (Women's Bath)"
+  ],
+  "long_red_noren": [
+    "赤の長のれん（温泉マーク）",
+    "Red Long Noren (Hot Spring)"
+  ]
+}
