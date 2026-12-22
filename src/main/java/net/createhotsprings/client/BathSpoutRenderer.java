@@ -2,6 +2,7 @@ package net.createhotsprings.client;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
@@ -35,6 +36,34 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             .setWriteMaskState(RenderType.COLOR_WRITE)
             .createCompositeState(false));
 
+    private static java.lang.reflect.Method lateBuffer;
+    private static Class<?> superBuffer;
+    private static boolean looked;
+
+    /**
+     * Ponder draws what a block entity asks for before the blocks of the scene, so a translucent surface that writes depth would hide the walls
+     * behind it. Its buffers have a late phase, drawn after the blocks: use it there (found by reflection, since Create is optional).
+     */
+    static VertexConsumer translucent(MultiBufferSource buffers) {
+        if (!looked) {
+            looked = true;
+            try {
+                superBuffer = Class.forName("net.createmod.catnip.render.SuperRenderTypeBuffer");
+                lateBuffer = superBuffer.getMethod("getLateBuffer", RenderType.class);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                lateBuffer = null;
+            }
+        }
+        if (lateBuffer != null && superBuffer.isInstance(buffers)) {
+            try {
+                return (VertexConsumer) lateBuffer.invoke(buffers, RenderType.translucent());
+            } catch (ReflectiveOperationException e) {
+                lateBuffer = null;
+            }
+        }
+        return buffers.getBuffer(RenderType.translucent());
+    }
+
     private final VibraFoam froth = new VibraFoam();
 
     public BathSpoutRenderer(BlockEntityRendererProvider.Context context) {
@@ -55,7 +84,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
         // Ponder draws its scene into a target of its own, which SURFACE's output target is not: use the plain translucent type there.
-        var consumer = buffers.getBuffer(spout.getLevel() == Minecraft.getInstance().level ? SURFACE : RenderType.translucent());
+        var consumer = spout.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(SURFACE) : translucent(buffers);
         var pose = poseStack.last();
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         var eye = camera.getPosition();
@@ -144,7 +173,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         var water = atlas.apply(ResourceLocation.withDefaultNamespace("block/water_flow"));
         var foam = atlas.apply(STILL);
-        var out = buffers.getBuffer(RenderType.translucent());
+        var out = level == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent()) : translucent(buffers);
         int color = spout.shape().muddy() ? 0xED967E69 : BathWaterColor.of(spout.water());
         var origin = spout.getBlockPos();
         double rim = spout.rimY();
