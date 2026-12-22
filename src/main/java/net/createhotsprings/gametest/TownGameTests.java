@@ -181,4 +181,27 @@ public class TownGameTests {
         var data = new SpringData(Level.OVERWORLD, pos.x, pos.z, 313.15f, (float) composition.ph(), composition.constituents());
         sources.place(pos, Optional.of(new SpringSource(data, 5, false, SpringRegion.LOWLAND, type)));
     }
+
+    /** Use the Overworld noise terrain at the natural screenshot site, even on the flat test server. */
+    @GameTest(template = "empty")
+    public static void naturalTownSite(GameTestHelper h) {
+        var level = h.getLevel();
+        var access = level.registryAccess();
+        var preset = access.registryOrThrow(Registries.WORLD_PRESET)
+            .getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL);
+        var generator = preset.createWorldDimensions().overworld();
+        var random = net.minecraft.world.level.levelgen.RandomState.create(
+            access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD),
+            access.lookupOrThrow(Registries.NOISE), 12345L);
+        var state = generator.createState(access.lookupOrThrow(Registries.STRUCTURE_SET), random, 12345L);
+        var id = CreateHotSprings.id("onsen_town");
+        var placement = access.registryOrThrow(Registries.STRUCTURE_SET).get(id).placement();
+        var town = access.registryOrThrow(Registries.STRUCTURE).get(id);
+        var pos = new ChunkPos(960, 1426);
+        h.assertTrue(placement.isStructureChunk(state, pos.x, pos.z), "Spread and village exclusion");
+        var start = town.generate(access, generator, generator.getBiomeSource(), random,
+            level.getStructureManager(), 12345L, pos, 0, level, town.biomes()::contains);
+        h.assertTrue(start.isValid() && start.getPieces().size() == 36, "Complete town on noise terrain");
+        h.succeed();
+    }
 }

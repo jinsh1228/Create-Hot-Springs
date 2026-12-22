@@ -51,8 +51,10 @@ public class HotSpringsClient {
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, false));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.PLUME.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, true));
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SHOWER_DROP.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites, true));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SPRAY.get(), sprites ->
-            (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites));
+            (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites, false));
     }
 
     private static void setup(FMLClientSetupEvent event) {

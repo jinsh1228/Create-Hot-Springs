@@ -1,4 +1,9 @@
 {
+  "block.create_hot_springs.shower": "Shower",
+  "effect.create_hot_springs.muddy": "Muddy",
+  "create_hot_springs.ponder.mud_bath.header": "Mud baths and showers",
+  "create_hot_springs.ponder.mud_bath.text_1": "Line the entire bath floor with mud. Soaking grants Beauty at any temperature.",
+  "create_hot_springs.ponder.mud_bath.text_2": "Right-click the tap and stand underneath. No supply is needed. Rinsing removes mud and keeps Beauty.",
   "create_hot_springs.vent.temperature": "Vent temperature  %s °C",
   "create_hot_springs.vent.inactive": "The vent is inactive.",
   "block.create_hot_springs.shower_spout": "Spruce Waterfall Spout",

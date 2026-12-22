@@ -1,5 +1,7 @@
 package net.createhotsprings.bath;
 
+import net.minecraft.world.effect.MobEffectInstance;
+import net.createhotsprings.registry.HSMobEffects;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -738,6 +740,16 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return stack;
     }
 
+    /** Called after the immersion check, independent of temperature and spring chemistry. */
+    public void applyMud(Player player) {
+        if (shape.muddy() && !water.isEmpty()) {
+            if (!player.hasEffect(HSMobEffects.MUDDY)) {
+                player.addEffect(new MobEffectInstance(HSMobEffects.MUDDY, -1));
+            }
+            player.addEffect(new MobEffectInstance(HSMobEffects.BEAUTY, net.createhotsprings.effect.Hygiene.DURATION));
+        }
+    }
+
     private void soakBathers(ServerLevel server, long now) {
         int count = 0;
         double weight = 0;
@@ -753,6 +765,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                         continue;
                     }
                     boolean foot = depth < SOAK_DEPTH;
+                    applyMud(player);
                     Bathing.soak(player, conditions(), SOAK_INTERVAL, now, foot, shape.hinoki() && !footBath());
                     if (!foot && springBath) {
                         net.createhotsprings.effect.Hygiene.bathe(player, now, SOAK_INTERVAL, herbs);

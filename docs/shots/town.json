@@ -121,19 +121,6 @@
       "width": 1120
     },
     {
-      "name": "town-outdoor",
-      "camera": [
-        -6,
-        -58,
-        85,
-        65,
-        14
-      ],
-      "wait": 55,
-      "output": "docs/images/town-outdoor.png",
-      "width": 1120
-    },
-    {
       "name": "town-sauna",
       "camera": [
         3.2,

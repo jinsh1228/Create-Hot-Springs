@@ -49,8 +49,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
         var foam = spout.foamCells.isEmpty() ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
-        int base = BathWaterColor.of(water);
-        boolean naturalTint = base != BathWaterColor.MURKY && base != BathWaterColor.ROTTEN;
+        int base = shape.muddy() ? 0xED967E69 : BathWaterColor.of(water);
+        boolean naturalTint = !shape.muddy() && base != BathWaterColor.MURKY && base != BathWaterColor.ROTTEN;
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
@@ -145,7 +145,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var water = atlas.apply(ResourceLocation.withDefaultNamespace("block/water_flow"));
         var foam = atlas.apply(STILL);
         var out = buffers.getBuffer(RenderType.translucent());
-        int color = BathWaterColor.of(spout.water());
+        int color = spout.shape().muddy() ? 0xED967E69 : BathWaterColor.of(spout.water());
         var origin = spout.getBlockPos();
         double rim = spout.rimY();
         float time = (level.getGameTime() % 2000 + partial) / 20f;

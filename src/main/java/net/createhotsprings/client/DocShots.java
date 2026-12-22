@@ -584,7 +584,7 @@ public final class DocShots {
                 boolean normal = spec.has("normalWorld") && spec.get("normalWorld").getAsBoolean();
                 long seed = spec.has("seed") ? spec.get("seed").getAsLong() : 1L;
                 var preset = normal ? WorldPresets.NORMAL : WorldPresets.FLAT;
-                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, false, false),
+                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, spec.has("naturalTown"), false),
                     access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                     mc.screen);
             }
@@ -837,6 +837,30 @@ public final class DocShots {
                             break;
                         }
                     }
+                }
+                if (spec.has("naturalTown")) {
+                    var server = mc.getSingleplayerServer();
+                    server.execute(() -> {
+                        var world = server.overworld();
+                        var center = position(spec.getAsJsonArray("naturalTown"));
+                        var town = world.registryAccess().registryOrThrow(Registries.STRUCTURE).get(CreateHotSprings.id("onsen_town"));
+                        var start = world.structureManager().getStructureAt(center, town);
+                        LOG.info("DOC SHOTS: natural town {} valid {} pieces {}", center, start.isValid(), start.getPieces().size());
+                        if (!start.isValid()) return;
+                        var rotation = ((net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece)
+                            start.getPieces().getFirst()).getRotation();
+                        for (int x : new int[]{-25, 25}) {
+                            for (int z : new int[]{71, 86}) {
+                                var at = center.offset(new BlockPos(x, 0, z).rotate(rotation));
+                                if (world.hasChunkAt(at) && world.getBlockEntity(at) instanceof BathSpoutBlockEntity bath) {
+                                    LOG.info("DOC SHOTS: natural bath {} whole {} amount {} K {}", at, bath.shape().whole(),
+                                        bath.water().amount(), bath.water().kelvin());
+                                } else {
+                                    LOG.info("DOC SHOTS: natural bath {} unavailable", at);
+                                }
+                            }
+                        }
+                    });
                 }
                 if (current.has("checkTown")) {
                     var server = mc.getSingleplayerServer();

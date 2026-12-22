@@ -41,6 +41,12 @@ public final class HSMobEffects {
         () -> new MobEffect(MobEffectCategory.HARMFUL, 0x889237) { });
     public static final DeferredHolder<MobEffect, MobEffect> FRAGRANCE = EFFECTS.register("fragrance",
         () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x82D49B) { });
+    public static final DeferredHolder<MobEffect, MobEffect> MUDDY = EFFECTS.register("muddy",
+        () -> new MobEffect(MobEffectCategory.NEUTRAL, 0x795743) {
+            @Override
+            public void fillEffectCures(java.util.Set<net.neoforged.neoforge.common.EffectCure> cures,
+                    net.minecraft.world.effect.MobEffectInstance instance) { }
+        });
     public static final DeferredHolder<MobEffect, MobEffect> BEAUTY = EFFECTS.register("beauty",
         () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xFFAFBA) { });
 

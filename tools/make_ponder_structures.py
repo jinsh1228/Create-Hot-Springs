@@ -491,7 +491,23 @@ def geyser():
     return s
 
 
-STORYBOARDS = {"geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+def mud_bath():
+    s = Structure(7, 6, 7)
+    for x in range(7):
+        for z in range(7):
+            inside = 1 <= x <= 3 and 2 <= z <= 4
+            s.block(x, 0, z, 'minecraft:mud' if inside else 'minecraft:polished_andesite')
+            if x == 0 and z == 3:
+                s.block(x, 1, z, 'create_hot_springs:bath_spout', facing='east')
+            elif x <= 4 and 1 <= z <= 5 and not inside:
+                s.block(x, 1, z, 'minecraft:birch_planks')
+    for y in range(1,5):
+        s.block(5, y, 4, 'minecraft:dark_prismarine')
+    s.block(5, 3, 3, 'create_hot_springs:shower', facing='north', open='true')
+    return s
+
+
+STORYBOARDS = {"mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

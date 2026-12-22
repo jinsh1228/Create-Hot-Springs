@@ -1,0 +1,81 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "simple",
+      "celsius": 42,
+      "seed": 3,
+      "yield": 5
+    }
+  ],
+  "setup": [
+    "time set 2500",
+    "weather clear",
+    "fill -6 -61 -12 30 -61 18 minecraft:spruce_planks",
+    "fill 8 -61 -2 16 -61 6 minecraft:polished_deepslate",
+    "fill 9 -61 -1 15 -61 5 minecraft:stripped_birch_wood",
+    "fill 10 -62 0 14 -62 4 minecraft:polished_andesite",
+    "fill 10 -61 0 14 -61 4 minecraft:air",
+    "setblock 9 -61 2 create_hot_springs:bath_spout[facing=east]",
+    "fill 10 -62 0 14 -62 4 minecraft:mud",
+    "fill 17 -61 0 21 -61 5 minecraft:polished_diorite",
+    "fill 17 -60 0 21 -56 0 minecraft:dark_prismarine",
+    "setblock 19 -58 1 create_hot_springs:shower[facing=south,open=true]"
+  ],
+  "setupWait": 80,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "amount": 25000,
+      "celsius": 38,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "mud-bath",
+      "camera": [
+        16,
+        -58,
+        7,
+        143,
+        32
+      ],
+      "wait": 60,
+      "output": "docs/images/mud-bath.png",
+      "width": 1080
+    },
+    {
+      "name": "shower",
+      "camera": [
+        18,
+        -60,
+        4.8,
+        -156,
+        -6
+      ],
+      "wait": 60,
+      "output": "docs/images/shower.png",
+      "width": 1080
+    },
+    {
+      "name": "ponder-mud",
+      "ponder": {
+        "id": "create_hot_springs:shower"
+      },
+      "openWait": 35,
+      "wait": 138,
+      "output": "docs/images/ponder-mud.png",
+      "width": 850
+    }
+  ]
+}

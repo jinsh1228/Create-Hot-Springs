@@ -369,7 +369,7 @@ def bathhouse():
         box(cx + 19, 4, 75, cx + 19, 8, 88, wood)
         box(cx - 19, 4, 88, cx + 19, 8, 88, wood)
         box(cx - 18, 3, 75, cx + 18, 3, 87, stone)
-        box(pool - 8, 4, 76, pool + 8, 4, 86, "andesite")
+        box(pool - 8, 4, 76, pool + 8, 4, 86, stone)
         box(pool - 7, 4, 77, pool + 7, 4, 85, "air")
         put(pool, 4, 86, mod + "bath_spout", facing="north")
         intake(pool, 4, 86, 1)
@@ -379,7 +379,7 @@ def bathhouse():
         for dx in (-17, 17):
             tree(cx + dx, 3, 84, True)
         for x in range(pool - 7, pool + 8):
-            box(x, 4, 87, x, rng.randint(4, 7), 87, rng.choice(["tuff", "andesite", "mossy_cobblestone"]))
+            box(x, 4, 87, x, rng.randint(4, 7), 87, rng.choice(["polished_tuff", stone, "mossy_cobblestone"]))
         for x in (pool - 7, pool - 1):
             for z in (76, 86):
                 box(x, 5, z, x, 9, z, beam)
@@ -494,13 +494,13 @@ def details():
         for dx in (-7, -6, 5, 6, 7):
             for z in (77, 85):
                 if abs(dx) + (z == 85) > 6:
-                    box(pool + dx, 4, z, pool + dx, rng.randint(5, 6), z, "tuff")
+                    box(pool + dx, 4, z, pool + dx, rng.randint(5, 6), z, "polished_tuff")
         for dx in (-5, 5):
             put(pool + dx, 5, 86, mod + "stone_lantern")
             put(pool + dx, 3, 84, "sea_lantern")
         for z in range(76, 87):
             x = pool + i * 8
-            box(x, 4, z, x, rng.randint(4, 6), z, rng.choice(["andesite", "tuff", "cobblestone"]))
+            box(x, 4, z, x, rng.randint(4, 6), z, rng.choice([stone, "polished_tuff", "cobblestone"]))
             if z % 3:
                 put(x + i, 5, z, "azalea_leaves", persistent="true")
         # Small gardens between the changing wings and the lane.
@@ -547,6 +547,10 @@ def check_facilities():
             while queue:
                 x, y, z = queue.pop()
                 for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0)):
+                    # Vanilla ore features run after structures. Raw stone cannot seal a bath.
+                    if capacity and dy <= 0:
+                        material = cells[x+dx, y+dy, z+dz][0]
+                        assert material not in {"minecraft:" + b for b in ("stone", "andesite", "tuff", "diorite", "granite", "deepslate")}, (start, material)
                     if capacity and dy:
                         continue
                     pos = (x + dx, y + dy, z + dz)

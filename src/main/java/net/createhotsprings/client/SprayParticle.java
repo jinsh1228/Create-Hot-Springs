@@ -13,12 +13,12 @@ final class SprayParticle extends WaterParticle {
     private static final float[] X = {1, .5f, -.5f, -1, -.5f, .5f, 1};
     private static final float[] Z = {0, .8660254f, .8660254f, 0, -.8660254f, -.8660254f, 0};
 
-    SprayParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites) {
+    SprayParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, boolean shower) {
         super(level, x, y, z);
         pickSprite(sprites);
-        surface = y - .04;
+        surface = shower ? y - dy : y - .04;
         xd = dx;
-        yd = dy;
+        yd = shower ? -.29 - random.nextDouble() * .08 : dy;
         zd = dz;
         gravity = .96f;
         friction = .97f;

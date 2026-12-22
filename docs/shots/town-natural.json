@@ -1,0 +1,70 @@
+{
+  "language": "ja_jp",
+  "normalWorld": true,
+  "naturalTown": [
+    15368,
+    67,
+    22824
+  ],
+  "seed": 12345,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a 15368 147 22824",
+    "time set 2000"
+  ],
+  "setupWait": 600,
+  "shots": [
+    {
+      "name": "town-natural",
+      "camera": [
+        15329,
+        190,
+        22796,
+        305,
+        68
+      ],
+      "wait": 1160,
+      "output": "docs/images/town-natural.png",
+      "width": 1152
+    },
+    {
+      "name": "town-river-natural",
+      "camera": [
+        15282.0,
+        69.3,
+        22823.0,
+        270,
+        1
+      ],
+      "wait": 165,
+      "output": "docs/images/town-river-natural.png",
+      "width": 1152
+    },
+    {
+      "name": "town-bath-natural",
+      "camera": [
+        15426.0,
+        69,
+        22839.0,
+        310,
+        14
+      ],
+      "wait": 165,
+      "output": "docs/images/town-bath-natural.png",
+      "width": 1152
+    },
+    {
+      "name": "town-outdoor-natural",
+      "camera": [
+        15445.0,
+        69,
+        22839.0,
+        335,
+        14
+      ],
+      "wait": 165,
+      "output": "docs/images/town-outdoor-natural.png",
+      "width": 1152
+    }
+  ]
+}

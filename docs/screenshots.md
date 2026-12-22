@@ -65,7 +65,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/well-handle.json` | 井戸頭の上に乗せた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
-| `docs/shots/town.json` | 温泉街の全景、のれん、内湯、露天風呂、湯畑 |
+| `docs/shots/town.json` | 温泉街の全景、のれん、内湯、湯畑 |
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
@@ -123,3 +123,11 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### 温泉街の撮影
 
 `./gradlew runClient -Pstandalone -PdocShots=docs/shots/town.json` と `python3 tools/doc_shots.py docs/shots/town.json` を実行します。`town` は平坦ワールドに街の構造を配置し、指定した泉温に応じて通常生成と共通の処理でふたと調温設備を設置します。`checkTown` を付けたカットで取水・送湯・貯湯・溢れの量と温度をサーバーログに記録します。撮影用の座標はこの配置に対応しています。
+
+## 泥湯とシャワー
+
+`./gradlew runClient -PdocShots=docs/shots/mud.json` の後に `python3 tools/doc_shots.py docs/shots/mud.json` を実行します。5×5の泥床、散水中のシャワー、CreateのPonderを撮影します。
+
+## 通常地形の温泉街
+
+`./gradlew runClient -Pstandalone -PdocShots=docs/shots/town-natural.json` の後に `python3 tools/doc_shots.py docs/shots/town-natural.json` を実行します。シード12345で構造物を有効にした通常ワールドを作り、観戦モードで移動します。`town.json` の平面展示とは異なり、構造や源泉の手動設置はありません。ログの `natural town` と `natural bath` で構造の分割数、浴槽判定、湯量、絶対温度を確認できます。

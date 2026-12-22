@@ -29,7 +29,7 @@ import net.minecraft.world.phys.AABB;
 /**
  * The inside of a bath as its spout finds it: the open cells level with the spout, walled in by bath walls, down to a floor of bath walls or drains. Constructed baths have a uniform depth; natural pools may have terraces. The water stands in these cells; no fluid block is placed in the world.
  */
-public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths, boolean hinoki, AABB bounds, List<Integer> layerAreas, int capacity) {
+public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths, boolean hinoki, boolean muddy, AABB bounds, List<Integer> layerAreas, int capacity) {
     public static final TagKey<Block> WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("bath_walls"));
     public static final TagKey<Block> HINOKI_WALLS = TagKey.create(Registries.BLOCK, CreateHotSprings.id("hinoki_walls"));
     public static final int MIN_SIZE = 2;
@@ -69,7 +69,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
 
     public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains,
             Map<Long, Integer> columnDepths, boolean hinoki) {
-        this(problem, at, columns, depth, drains, columnDepths, hinoki, null, null, 0);
+        this(problem, at, columns, depth, drains, columnDepths, hinoki, false, null, null, 0);
     }
 
     public BathShape {
@@ -260,6 +260,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         }
         boolean hasWood = false;
         boolean hinoki = !natural && !catchment && level.getBlockState(spout).is(HSBlocks.BATH_SPOUT.get());
+        boolean muddy = hinoki;
         int maxSize = natural ? AlpinePool.MAX_WIDTH : MAX_SIZE;
         int limit = maxSize * maxSize;
         var columns = new ArrayList<BlockPos>();
@@ -370,6 +371,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             }
             var floor = column.below(localDepth);
             var state = level.getBlockState(floor);
+            muddy &= state.is(Blocks.MUD);
             if (spout(state)) {
                 return failed(Problem.SECOND_SPOUT, floor);
             }
@@ -387,7 +389,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         }
         int deepest = maxDepth;
         boolean uniform = depths.values().stream().allMatch(localDepth -> localDepth == deepest);
-        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, uniform ? Map.of() : depths, hinoki && hasWood);
+        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, uniform ? Map.of() : depths, hinoki && hasWood, muddy, null, null, 0);
     }
 
     private static boolean open(BlockState state, boolean natural) {
@@ -444,6 +446,7 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
         tag.putInt("problem", problem.ordinal());
         tag.putLong("at", at.asLong());
         tag.putInt("depth", depth);
+        if (muddy) tag.putBoolean("muddy", true);
         if (hinoki) {
             tag.putBoolean("hinoki", true);
         }
@@ -477,6 +480,6 @@ public record BathShape(Problem problem, BlockPos at, List<BlockPos> columns, in
             }
         }
         return new BathShape(problems[Math.floorMod(tag.getInt("problem"), problems.length)], BlockPos.of(tag.getLong("at")), columns,
-            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"));
+            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"), tag.getBoolean("muddy"), null, null, 0);
     }
 }

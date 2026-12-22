@@ -81,14 +81,21 @@ public final class OnsenTown extends Structure {
             return Optional.empty();
         }
         // Cover the complete footprint in every orientation, including its outer edges.
+        // Fit the four-block foundation to the lowest ground. Do not reject a broad
+        // terrace just because the center happens to sit on a small rise.
+        int lowest = y, highest = y, shoreline = 0;
         for (int dx = -RADIUS; dx <= RADIUS; dx += 16) {
             for (int dz = -RADIUS; dz <= RADIUS; dz += 16) {
                 int h = height(c, x + dx, z + dz);
-                if (h <= sea || h < y - 4 || h > y + 10) {
+                lowest = Math.min(lowest, h);
+                highest = Math.max(highest, h);
+                if (h < sea || (h == sea && ++shoreline > 12) || highest - lowest > 21) {
                     return Optional.empty();
                 }
             }
         }
+        y = Math.clamp(y, highest - 17, lowest + 4);
+        if (y - 4 + TILE_HEIGHT > c.heightAccessor().getMaxBuildHeight()) return Optional.empty();
         var springs = new ArrayList<SpringSource>();
         springs.add(source.get());
         int count = 1;

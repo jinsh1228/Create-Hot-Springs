@@ -1,4 +1,9 @@
 {
+  "block.create_hot_springs.shower": "シャワー",
+  "effect.create_hot_springs.muddy": "泥まみれ",
+  "create_hot_springs.ponder.mud_bath.header": "泥湯とシャワー",
+  "create_hot_springs.ponder.mud_bath.text_1": "浴槽の底をすべて泥にして湯を張ります。湯温に関係なく美肌が付きます。",
+  "create_hot_springs.ponder.mud_bath.text_2": "蛇口を右クリックして真下で泥を流します。給水は不要で、美肌は残ります。",
   "create_hot_springs.vent.temperature": "噴出口の温度　%s ℃",
   "create_hot_springs.vent.inactive": "熱水の噴出が止まっています。",
   "block.create_hot_springs.shower_spout": "トウヒの打たせ湯の注ぎ口",

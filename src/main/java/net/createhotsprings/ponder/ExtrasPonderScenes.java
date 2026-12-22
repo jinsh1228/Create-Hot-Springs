@@ -80,6 +80,32 @@ public final class ExtrasPonderScenes {
         scene.idle(10);
     }
 
+    public static void mudBath(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("mud_bath", "Mud baths and showers");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(20);
+        scene.overlay().showText(95)
+            .text("Line the entire bath floor with mud. Soaking grants Beauty at any temperature.")
+            .pointAt(util.vector().topOf(new BlockPos(2, 0, 3))).placeNearTarget().attachKeyFrame();
+        scene.idle(40);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 4, 6), Direction.DOWN);
+        scene.idle(20);
+        scene.world().modifyBlockEntity(new BlockPos(0, 1, 3), BathSpoutBlockEntity.class, bath -> {
+            bath.refreshShape();
+            bath.pour(water(SPRING, 9000, 312.15), IFluidHandler.FluidAction.EXECUTE);
+        });
+        scene.idle(45);
+        var head = new Vec3(5.5, 3.5, 3.5);
+        scene.effects().emitParticles(head, scene.effects().simpleParticleEmitter(ParticleTypes.FALLING_WATER, new Vec3(0, -.3, 0)), 3, 100);
+        scene.overlay().showText(100)
+            .text("Right-click the tap and stand underneath. No supply is needed. Rinsing removes mud and keeps Beauty.")
+            .pointAt(head).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.markAsFinished();
+    }
+
     public static void vibra(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("vibra", "Bubble jets");
