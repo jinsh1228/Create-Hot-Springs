@@ -1012,6 +1012,12 @@ public final class DocShots {
                 if (current.has("useItem")) {
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 }
+                if (current.has("advancements")) {
+                    var advancements = mc.player.connection.getAdvancements();
+                    var tab = advancements.get(net.createhotsprings.CreateHotSprings.id("root"));
+                    advancements.setSelectedTab(tab, false);
+                    mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(advancements));
+                }
                 if (current.has("ponder")) {
                     var p = current.getAsJsonObject("ponder");
                     CreatePonder.open(mc, p);
@@ -1029,6 +1035,10 @@ public final class DocShots {
                         screen.mouseClicked(x, y, button);
                         screen.mouseReleased(x, y, button);
                     }
+                }
+                if (screen != null && current.has("scroll")) {
+                    var c = current.getAsJsonArray("scroll");
+                    screen.mouseScrolled(screen.width / 2.0, screen.height / 2.0, c.get(0).getAsDouble(), c.get(1).getAsDouble());
                 }
                 if (screen != null && current.has("keys")) {
                     for (JsonElement key : current.getAsJsonArray("keys")) {

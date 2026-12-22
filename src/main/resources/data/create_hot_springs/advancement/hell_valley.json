@@ -1,0 +1,41 @@
+{
+  "display": {
+    "icon": {
+      "id": "create_hot_springs:silica_rock"
+    },
+    "title": {
+      "translate": "advancements.create_hot_springs.hell_valley.title"
+    },
+    "description": {
+      "translate": "advancements.create_hot_springs.hell_valley.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "create_hot_springs:hell_valley"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "create_hot_springs:root"
+}

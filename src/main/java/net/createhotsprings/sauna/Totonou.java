@@ -23,6 +23,8 @@ public final class Totonou {
     public static final long REST_WINDOW = 4800;
     public static final int REST_TICKS = 300;
     public static final int EFFECT_TICKS = 6000;
+    /** Rounds of sauna, cold bath and rest that make a サウナー. */
+    public static final int MASTER_ROUNDS = 10;
     private static final long NEVER = Long.MIN_VALUE / 2;
 
     private Totonou() { }
@@ -66,8 +68,18 @@ public final class Totonou {
                 state.lastHeat = NEVER;
                 player.addEffect(new MobEffectInstance(HSMobEffects.TOTONOU, EFFECT_TICKS, 0));
                 player.displayClientMessage(Component.translatable("create_hot_springs.totonou.done"), true);
+                if (countRound(HSAdvancements.saved(player)) >= MASTER_ROUNDS) {
+                    HSAdvancements.grant(player, "totonou_master");
+                }
             }
         }
+    }
+
+    /** Counts one more finished round and returns how many there are. */
+    public static int countRound(net.minecraft.nbt.CompoundTag data) {
+        int rounds = data.getInt("totonou_rounds") + 1;
+        data.putInt("totonou_rounds", rounds);
+        return rounds;
     }
 
     /** Seated on a rest chair with nothing overhead but the sky. */

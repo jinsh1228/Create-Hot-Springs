@@ -154,3 +154,4 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ## 泥湯とシャワー
 
 `./gradlew runClient -PdocShots=docs/shots/mud.json` の後に `python3 tools/doc_shots.py docs/shots/mud.json` を実行します。5×5の泥床、散水中のシャワー、CreateのPonderを撮影します。
+- 進捗画面は `"advancements": true` で「日本の温泉」タブを開きます。`"scroll": [横, 縦]` は開いた画面をホイールで動かします（正の値で左上へ）。

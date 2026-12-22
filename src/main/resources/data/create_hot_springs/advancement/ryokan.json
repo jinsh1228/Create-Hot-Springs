@@ -1,0 +1,100 @@
+{
+  "display": {
+    "icon": {
+      "id": "create_hot_springs:futon"
+    },
+    "title": {
+      "translate": "advancements.create_hot_springs.ryokan.title"
+    },
+    "description": {
+      "translate": "advancements.create_hot_springs.ryokan.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "tatami": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hot_springs:tatami"
+          }
+        ]
+      }
+    },
+    "shoji_door": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hot_springs:shoji_door"
+          }
+        ]
+      }
+    },
+    "futon": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hot_springs:futon"
+          }
+        ]
+      }
+    },
+    "noren": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hot_springs:noren"
+          }
+        ]
+      }
+    },
+    "red_chochin": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hot_springs:red_chochin"
+          }
+        ]
+      }
+    },
+    "stone_lantern": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create_hot_springs:stone_lantern"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "tatami"
+    ],
+    [
+      "shoji_door"
+    ],
+    [
+      "futon"
+    ],
+    [
+      "noren"
+    ],
+    [
+      "red_chochin"
+    ],
+    [
+      "stone_lantern"
+    ]
+  ],
+  "parent": "create_hot_springs:hinoki"
+}

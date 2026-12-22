@@ -1,6 +1,7 @@
 package net.createhotsprings.registry;
 
 import net.createhotsprings.CreateHotSprings;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -14,7 +15,19 @@ public final class HSAdvancements {
     public static final String RIVER_SPRING = "river_spring";
     public static final String RIVER_BATH = "river_bath";
 
+    private static final String SAVED = CreateHotSprings.MOD_ID + ":advancements";
+
     private HSAdvancements() { }
+
+    /** The player's counters toward advancements that take several goes; kept through death. */
+    public static CompoundTag saved(Player player) {
+        var data = player.getPersistentData();
+        var persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        data.put(Player.PERSISTED_NBT_TAG, persisted);
+        var saved = persisted.getCompound(SAVED);
+        persisted.put(SAVED, saved);
+        return saved;
+    }
 
     /** Awards the advancement {@code name}'s only criterion ({@code c}) to {@code player}, if it is a server player and has not got it. */
     public static void grant(Player player, String name) {

@@ -1273,6 +1273,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             double surface = shape.surface(water.amount());
             boolean springBath = water.mainSpring().isPresent() && water.quality() != BathHygiene.Quality.ROTTEN;
             boolean herbs = springBath && herbal(server, surface);
+            var bathers = new ArrayList<Player>();
+            boolean company = false;
             AABB bounds = shape.bounds();
             for (var entity : server.getEntitiesOfClass(LivingEntity.class, bounds)) {
                 double depth = depth(entity, surface);
@@ -1286,6 +1288,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     if (!foot && riverbed() && conditions().band() == Bathing.Band.COMFORTABLE) {
                         net.createhotsprings.registry.HSAdvancements.grant(player, net.createhotsprings.registry.HSAdvancements.RIVER_BATH);
                     }
+                    if (!foot) {
+                        bathers.add(player);
+                    }
                     if (!foot && springBath) {
                         net.createhotsprings.effect.Hygiene.bathe(player, now, SOAK_INTERVAL, herbs);
                     }
@@ -1294,7 +1299,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 } else if ((entity instanceof Animal || entity instanceof AbstractVillager) && depth >= ANIMAL_DEPTH) {
                     Bathing.soakAnimal(entity, conditions(), SOAK_INTERVAL, now);
                     weight += 1;
+                    company = true;
                 }
+            }
+            for (var player : bathers) {
+                BathAdvancements.check(server, player, conditions(), shape.hinoki(), shape.muddy(), company);
             }
         }
         bathing = weight;

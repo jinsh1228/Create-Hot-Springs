@@ -374,7 +374,11 @@ public class BathExtrasGameTests {
         for (var name : java.util.List.of("root", "survey", "well", "hand_pump", "sample", "analysis", "drink", "bad_water", "lightness",
             "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "steamed_food", "vibra", "warmth", "refreshed",
             "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou", "towel", "chill",
-            "river_spring", "river_bath")) {
+            "river_spring", "river_bath",
+            "onsen_town", "hillside_town", "river_town", "all_towns", "banto_trade", "shopkeeper_trade", "yumori_trade", "town_regular",
+            "hell_valley", "ryokan", "steam_feast", "yunohana_block", "spring_analyzer", "notice_board", "geyser", "steam_vent",
+            "hydrothermal_vent", "hinoki_bath", "source_flow", "strong_spring", "multi_spring", "snow_bath", "moon_bath", "animal_bath",
+            "mud_bath", "scalding_bath", "rotten_bath", "toji", "totonou_master")) {
             var advancement = manager.get(net.createhotsprings.CreateHotSprings.id(name));
             h.assertTrue(advancement != null, "The advancement " + name + " loads");
             h.assertTrue(advancement.value().parent().isPresent() == !name.equals("root"), "and only the root has no parent: " + name);
@@ -392,7 +396,50 @@ public class BathExtrasGameTests {
             }
             h.assertTrue(criteria.size() == net.createhotsprings.spring.SpringType.values().length, name + " has one criterion per spring type");
         }
+        for (var name : java.util.List.of("geyser", "steam_vent", "hydrothermal_vent", "hinoki_bath", "source_flow", "strong_spring", "multi_spring", "snow_bath",
+            "moon_bath", "animal_bath", "mud_bath", "scalding_bath", "rotten_bath", "toji", "totonou_master")) {
+            h.assertTrue(manager.get(net.createhotsprings.CreateHotSprings.id(name)).value().criteria().containsKey("c"), "Awardable: " + name);
+        }
         net.createhotsprings.registry.HSAdvancements.grant(h.makeMockPlayer(GameType.SURVIVAL), net.createhotsprings.registry.HSAdvancements.SOAK);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "extras_drinking")
+    public static void tojiAndSaunaRoundsAreCounted(GameTestHelper h) {
+        var data = new net.minecraft.nbt.CompoundTag();
+        h.assertTrue(net.createhotsprings.bath.BathAdvancements.countDay(data, 0) == 1, "The first day counts");
+        h.assertTrue(net.createhotsprings.bath.BathAdvancements.countDay(data, 0) == 1, "and only once");
+        for (int day = 1; day < net.createhotsprings.bath.BathAdvancements.TOJI_DAYS; day++) {
+            net.createhotsprings.bath.BathAdvancements.countDay(data, day);
+        }
+        h.assertTrue(data.getInt("toji_days") == net.createhotsprings.bath.BathAdvancements.TOJI_DAYS, "Seven days make a cure");
+        for (int round = 1; round <= net.createhotsprings.sauna.Totonou.MASTER_ROUNDS; round++) {
+            h.assertTrue(net.createhotsprings.sauna.Totonou.countRound(data) == round, "Round " + round);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "extras_advancements")
+    public static void aBathAwardsTheAdvancementsOfItsKind(GameTestHelper h) {
+        // Only a server player earns advancements, and Create cannot sync to the test's stand-in connection: this runs with -Pstandalone.
+        if (net.createhotsprings.CreateHotSprings.hasCreate()) {
+            h.succeed();
+            return;
+        }
+        var player = h.makeMockServerPlayerInLevel();
+        var water = new Bathing.Conditions(313.15, true, Set.of(net.createhotsprings.spring.SpringType.CHLORIDE),
+            Map.of(net.createhotsprings.spring.SpringType.CHLORIDE, 8.0), false, false, BathHygiene.Quality.FRESH, 0, true);
+        net.createhotsprings.bath.BathAdvancements.check(h.getLevel(), player, water, true, false, true);
+        var manager = h.getLevel().getServer().getAdvancements();
+        for (var name : java.util.List.of("hinoki_bath", "animal_bath", "source_flow", "strong_spring")) {
+            h.assertTrue(player.getAdvancements().getOrStartProgress(manager.get(net.createhotsprings.CreateHotSprings.id(name))).isDone(),
+                "Awarded: " + name);
+        }
+        for (var name : java.util.List.of("multi_spring", "mud_bath", "rotten_bath", "scalding_bath", "toji")) {
+            h.assertTrue(!player.getAdvancements().getOrStartProgress(manager.get(net.createhotsprings.CreateHotSprings.id(name))).isDone(),
+                "Not awarded: " + name);
+        }
+        h.getLevel().getServer().getPlayerList().remove(player);
         h.succeed();
     }
 

@@ -92,7 +92,10 @@ public final class HydrothermalVentBlock extends Block {
             double heat = temperature(celsius(state), point.x - start.x, point.y - start.y, point.z - start.z);
             if (heat >= 44 && connected(level, start, point)) {
                 var scald = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(HSMobEffects.SCALD);
-                entity.hurt(new DamageSource(scald), (float) (1 + (heat - 44) / 25));
+                if (entity.hurt(new DamageSource(scald), (float) (1 + (heat - 44) / 25))
+                        && entity instanceof net.minecraft.world.entity.player.Player player) {
+                    net.createhotsprings.registry.HSAdvancements.grant(player, "hydrothermal_vent");
+                }
             }
         }
     }

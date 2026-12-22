@@ -114,6 +114,9 @@ public final class GeyserBlock extends Block {
                         net.minecraft.world.level.ClipContext.Fluid.NONE, target)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
                     if (target.hurt(new DamageSource(type), distance < 1 ? 5 : 2)) {
                         target.push(0, distance < 1 ? .6 : .15, 0);
+                        if (target instanceof net.minecraft.world.entity.player.Player player) {
+                            net.createhotsprings.registry.HSAdvancements.grant(player, "geyser");
+                        }
                     }
                 }
             }

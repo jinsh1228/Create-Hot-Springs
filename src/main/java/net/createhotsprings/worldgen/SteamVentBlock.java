@@ -93,6 +93,9 @@ public final class SteamVentBlock extends Block {
             for (var target : level.getEntitiesOfClass(LivingEntity.class, column, e -> e.isAlive() && !e.isSpectator())) {
                 if (target.hurt(new DamageSource(type), 2)) {
                     target.push(0, .35, 0);
+                    if (target instanceof net.minecraft.world.entity.player.Player player) {
+                        net.createhotsprings.registry.HSAdvancements.grant(player, "steam_vent");
+                    }
                 }
             }
         }

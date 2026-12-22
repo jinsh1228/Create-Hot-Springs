@@ -1,0 +1,26 @@
+{
+  "language": "ja_jp",
+  "guiScale": 3,
+  "setup": [
+    "advancement grant @p from create_hot_springs:root"
+  ],
+  "shots": [
+    {
+      "name": "advancements",
+      "advancements": true,
+      "openWait": 60,
+      "scroll": [
+        100,
+        0
+      ],
+      "wait": 40,
+      "output": "docs/images/advancements.png",
+      "crop": [
+        256,
+        144,
+        768,
+        432
+      ]
+    }
+  ]
+}

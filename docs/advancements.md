@@ -1,6 +1,6 @@
 # 進捗
 
-進捗画面に、タブ「日本の温泉」が加わります。源泉を探すところから、井戸・湯どい・浴槽・飲泉・湯の花・独自の効果・泉質めぐりまでを案内する木構造です。進捗は `data/create_hot_springs/advancement/*.json` が正本で、タイトルと説明は言語ファイル（`advancements.create_hot_springs.<ID>.title` / `.description`）にあります。
+進捗画面に、タブ「日本の温泉」が加わります。源泉を探すところから、井戸・湯どい・浴槽・飲泉・湯の花・独自の効果・泉質めぐりまでを案内する全70個（課題・目標・挑戦）の木構造です。進捗は `data/create_hot_springs/advancement/*.json` が正本で、タイトルと説明は言語ファイル（`advancements.create_hot_springs.<ID>.title` / `.description`）にあります。
 
 進捗には3つの種類があり、このMODでは次のように使い分けます。
 
@@ -10,6 +10,78 @@
 | 目標（goal） | 丸い枠 | 湯の花を採る、温泉卵を作る、分析書を作るなど、課題より手間のかかる節目 |
 | 挑戦（challenge） | 尖った枠 | すべての効果・すべての泉質など、複数の項目をそろえる長期のもの。達成時に音楽が鳴る |
 
+
+## つながり
+
+- 日本の温泉（`root`）
+  - 大地の声を聞く（`survey`）
+    - 井戸を掘る（`well`）
+      - 温泉の試料（`sample`）
+        - 温泉分析書（`analysis`）【目標】
+          - 成分の掲示（`notice_board`）【目標】
+          - 湯の博士（`spring_analyzer`）【目標】
+        - 飲泉（`drink`）
+          - 利き湯（`all_drunk`）【挑戦】
+          - お腹を壊した（`bad_water`）【目標】（隠し）
+          - 軽快（`lightness`）
+      - 湯どい（`flume`）
+        - 打たせ湯（`shower`）
+        - 湯の花（`yunohana`）【目標】
+          - 美肌（`beauty`）
+          - 湯の花の山（`yunohana_block`）【目標】
+      - 手で汲む（`hand_pump`）
+      - 浴槽を作る（`bath`）
+        - 湯に浸かる（`soak`）
+          - 湯上がり（`afterglow`）【目標】
+            - 湯の恵みを味わい尽くす（`all_effects`）【挑戦】
+            - 湯上がりの一本（`happiness`）【目標】
+            - 湯治（`toji`）【挑戦】
+          - 湯めぐり（`all_bathed`）【挑戦】
+          - 湯の先客（`animal_bath`）【目標】
+          - におう（`body_odor`）（隠し）
+          - よい香り（`fragrance`）
+          - 泥湯（`mud_bath`）【目標】
+          - のぼせた（`overheated`）【目標】
+          - 清涼（`refreshed`）
+          - 掃除はいつ？（`rotten_bath`）【目標】（隠し）
+          - 熱湯自慢（`scalding_bath`）【目標】（隠し）
+          - 雪見風呂（`snow_bath`）【目標】
+            - 月見風呂（`moon_bath`）【目標】
+          - 源泉かけ流し（`source_flow`）【目標】
+            - 濃厚な湯（`strong_spring`）【目標】
+              - 欲張りな湯（`multi_spring`）【目標】
+          - 湯上がりの身支度（`towel`）
+            - 湯冷め（`chill`）（隠し）
+          - 保温（`warmth`）
+        - 檜の香り（`hinoki`）
+          - 檜風呂（`hinoki_bath`）【目標】
+          - 湯宿の主人（`ryokan`）【挑戦】
+        - 温泉卵（`onsen_egg`）【目標】
+          - 地獄蒸し（`steamed_food`）【目標】
+            - 地獄蒸し御膳（`steam_feast`）【挑戦】
+        - ロウリュ（`sauna`）
+          - 水風呂（`cold_plunge`）
+            - ととのい（`totonou`）【目標】
+              - サウナー（`totonou_master`）【挑戦】
+        - バイブラ（`vibra`）
+  - 掘れば湯の川（`river_spring`）
+    - 自分だけの野湯（`river_bath`）【目標】
+  - 湯の町へようこそ（`onsen_town`）【目標】
+    - 番台の常連（`banto_trade`）【目標】
+    - 石段の湯の町（`hillside_town`）【目標】
+    - 湯の川の町（`river_town`）【目標】
+      - 温泉街めぐり（`all_towns`）【挑戦】
+    - 温泉街の食べ歩き（`shopkeeper_trade`）【目標】
+      - 温泉街の顔なじみ（`town_regular`）【挑戦】
+    - 湯守の知恵（`yumori_trade`）【目標】
+  - 地獄の一丁目（`hell_valley`）【目標】
+    - 間欠泉の洗礼（`geyser`）【目標】
+  - 大地のため息（`steam_vent`）【目標】
+  - 海の底の湯けむり（`hydrothermal_vent`）【目標】
+
+進捗画面の「日本の温泉」タブの一部です。四角が課題、角の丸い枠が目標です。
+
+![進捗画面の「日本の温泉」タブ](images/advancements.png)
 
 ## 課題
 
@@ -53,6 +125,29 @@
 | `river_bath` | `river_spring` | 自分だけの野湯 | 川をせき止めた湯船で、適温（38〜42 ℃）の湯に浸かる | ゲーム内の動作 |
 | `steamed_food` | `onsen_egg` | 地獄蒸し | 温泉の蒸気で食べ物を蒸す（蒸した食べ物4種のどれかを手に入れる） | アイテムを手に入れる |
 | `yunohana` | `flume` | 湯の花 | 湯どいから湯の花を採る | アイテムを手に入れる |
+| `onsen_town` | `root` | 湯の町へようこそ | 3種類の温泉街のどれかの構造物に入る | 自動（バニラの条件） |
+| `hillside_town` | `onsen_town` | 石段の湯の町 | 急斜面の町（`hillside_town`）に入る | 自動（バニラの条件） |
+| `river_town` | `onsen_town` | 湯の川の町 | 温泉の川が流れる町（`river_town`）に入る | 自動（バニラの条件） |
+| `banto_trade` | `onsen_town` | 番台の常連 | 番頭と取引する | 自動（バニラの条件） |
+| `shopkeeper_trade` | `onsen_town` | 温泉街の食べ歩き | 売店の店主と取引する | 自動（バニラの条件） |
+| `yumori_trade` | `onsen_town` | 湯守の知恵 | 湯守と取引する | 自動（バニラの条件） |
+| `hell_valley` | `root` | 地獄の一丁目 | 地獄谷バイオームに入る | 自動（バニラの条件） |
+| `geyser` | `hell_valley` | 間欠泉の洗礼 | 噴き上がる間欠泉の湯を受ける（サバイバル） | ゲーム内の動作（コード） |
+| `steam_vent` | `root` | 大地のため息 | 蒸気噴出孔の蒸気を受ける（サバイバル） | ゲーム内の動作（コード） |
+| `hydrothermal_vent` | `root` | 海の底の湯けむり | 熱水噴出孔の熱でやけどする（サバイバル） | ゲーム内の動作（コード） |
+| `hinoki_bath` | `hinoki` | 檜風呂 | 側面と底が檜の浴槽に浸かる | 湯の中の判定（コード） |
+| `source_flow` | `soak` | 源泉かけ流し | 源泉だけが流れ、手入れの処理をしていない療養泉の浴槽に浸かる | 湯の中の判定（コード） |
+| `strong_spring` | `source_flow` | 濃厚な湯 | 単純温泉以外の泉質が、基準の8倍以上の療養泉に浸かる | 湯の中の判定（コード） |
+| `multi_spring` | `strong_spring` | 欲張りな湯 | 単純温泉を除く3つ以上の泉質を兼ねる療養泉に浸かる | 湯の中の判定（コード） |
+| `snow_bath` | `soak` | 雪見風呂 | 空が見える浴槽で、その場所に雪が降っているときに浸かる | 湯の中の判定（コード） |
+| `moon_bath` | `snow_bath` | 月見風呂 | 空が見える浴槽で、雨の降っていない満月の夜（13000〜23000 tick）に浸かる | 湯の中の判定（コード） |
+| `animal_bath` | `soak` | 湯の先客 | 動物か村人が浸かっている浴槽に入る | 湯の中の判定（コード） |
+| `mud_bath` | `soak` | 泥湯 | 底がすべて泥の浴槽に浸かる | 湯の中の判定（コード） |
+| `scalding_bath` | `soak` | 熱湯自慢（隠し） | 48 ℃以上の湯に入る | 湯の中の判定（コード） |
+| `rotten_bath` | `soak` | 掃除はいつ？（隠し） | 腐った湯に浸かる | 湯の中の判定（コード） |
+| `yunohana_block` | `yunohana` | 湯の花の山 | 湯の花ブロックを手に入れる | 自動（バニラの条件） |
+| `spring_analyzer` | `analysis` | 湯の博士 | 泉質調査器を手に入れる | 自動（バニラの条件） |
+| `notice_board` | `analysis` | 成分の掲示 | 掲示板（`notice_board`）を手に入れる | 自動（バニラの条件） |
 
 ## 挑戦
 
@@ -61,6 +156,12 @@
 | `all_bathed` | `soak` | 湯めぐり | すべての泉質の湯に浸かる | ゲーム内の動作（10項目すべて） |
 | `all_drunk` | `drink` | 利き湯 | すべての泉質の湯を飲む | ゲーム内の動作（10項目すべて） |
 | `all_effects` | `afterglow` | 湯の恵みを味わい尽くす | 温泉が与える効果をすべて身に付ける | 効果が付く（10項目すべて） |
+| `all_towns` | `river_town` | 温泉街めぐり | 3種類の町すべてに入る | 自動（バニラの条件） |
+| `town_regular` | `shopkeeper_trade` | 温泉街の顔なじみ | 番頭・店主・湯守の3人と取引する | 自動（バニラの条件） |
+| `ryokan` | `hinoki` | 湯宿の主人 | 畳・障子戸・布団・湯のれん・赤提灯・石灯籠を手に入れる | 自動（バニラの条件） |
+| `toji` | `afterglow` | 湯治 | 1回の入浴で2400 tick（2分）浸かる日が、通算7日になる | 湯の中の判定（コード） |
+| `totonou_master` | `totonou` | サウナー | 「ととのい」を外気浴で10回得る | 湯の中の判定（コード） |
+| `steam_feast` | `steamed_food` | 地獄蒸し御膳 | 温泉卵・温泉まんじゅう・蒸し卵・蒸し野菜・蒸しプリンを食べる | 自動（バニラの条件） |
 
 ## ゲーム内の動作で付与されるもの
 
@@ -73,6 +174,10 @@
 - `all_drunk`（利き湯）：飲んだ試料の泉質ごとに10項目を達成します。濁り以上に汚れた湯は数えません。
 - `bad_water`（お腹を壊した、隠し）：浴槽から汲んだ湯のうち、濁り以上に汚れた湯を飲んだとき（[飲泉](extras.md#飲泉)）。
 
+- 入浴の種類の進捗（`hinoki_bath`〜`rotten_bath`、`toji`）は、肩まで浸かったときに10 tickごとに判定します（`BathAdvancements`）。足湯では付きません。腐った湯では `rotten_bath` 以外は付きません。
+- `geyser`・`steam_vent`・`hydrothermal_vent` は、噴出や熱でダメージを受けたときに付きます。クリエイティブでは付きません。
+- `toji` の日数と `totonou_master` の回数はプレイヤーに保存し、死亡しても引き継ぎます。
+
 これらはコードが付与します（`HSAdvancements`）。それ以外は、バニラの条件（アイテムの入手・効果の付与）で自動的に付きます。`all_effects`（湯の恵み）は、独自の効果10種（湯上がり・保温・清涼・のぼせ・軽快・体臭・香り・美肌・幸せ・ととのい）をそれぞれ1回ずつ身に付けると達成します。
 
-進捗の見た目と通知は、実際のゲームでは確認していません。自動テスト（`advancementsLoadAndTheCodeAwardedOnesCanBeGiven`）は、全進捗が読み込まれて親子がつながること、泉質の項目が10種そろうこと、コード付与の進捗が条件を持つことを確かめます。
+通知の表示は、実際のゲームでは確認していません。自動テスト（`advancementsLoadAndTheCodeAwardedOnesCanBeGiven`）は、全進捗が読み込まれて親子がつながること、泉質の項目が10種そろうこと、コード付与の進捗が条件を持つことを確かめます。
