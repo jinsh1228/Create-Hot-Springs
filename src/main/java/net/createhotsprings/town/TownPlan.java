@@ -23,6 +23,8 @@ public final class TownPlan extends StructureProcessor {
         DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, CreateHotSprings.MOD_ID);
     private static final MapCodec<TownPlan> CODEC = Codec.LONG.listOf().fieldOf("lines").xmap(TownPlan::new, p -> p.lines);
     private static final Supplier<StructureProcessorType<TownPlan>> TYPE = TYPES.register("town_lines", () -> () -> CODEC);
+    static final Supplier<StructureProcessorType<HillBorder>> BORDER = TYPES.register("hill_border", () -> () -> HillBorder.CODEC);
+
     private final List<Long> lines;
 
     public TownPlan(List<Long> lines) {

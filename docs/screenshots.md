@@ -66,6 +66,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
 | `docs/shots/town.json` | 温泉街の全景、のれん、内湯、湯畑 |
+| `docs/shots/hillside.json`、`docs/shots/hillside-b.json` | 山麓の温泉街の自然生成2地点と通路・地形の検査 |
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
@@ -131,3 +132,16 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ## 通常地形の温泉街
 
 `./gradlew runClient -Pstandalone -PdocShots=docs/shots/town-natural.json` の後に `python3 tools/doc_shots.py docs/shots/town-natural.json` を実行します。シード12345で構造物を有効にした通常ワールドを作り、観戦モードで移動します。`town.json` の平面展示とは異なり、構造や源泉の手動設置はありません。ログの `natural town` と `natural bath` で構造の分割数、浴槽判定、湯量、絶対温度を確認できます。
+
+### 山麓の温泉街の検査
+
+`python3 tools/generate_hillside_town.py` は20個の構造物ファイルと検査点の一覧 `build/hill-sites.json` を出力します。設計を変えた場合は、一覧の `stair_checkpoints` と `doorways` の座標をこの順に両撮影定義の `hillPath` に反映してください。
+
+```sh
+for scene in hillside hillside-b; do
+    ./gradlew runClient -Pstandalone -PdocShots=docs/shots/$scene.json || exit 1
+    python3 tools/doc_shots.py docs/shots/$scene.json || exit 1
+done
+```
+
+標準ワールドを新規生成し、シード12345で別々の街に移動します。手動での構造物設置や整地は行いません。各実行のログで `HILL:` を検索します。全20ピースの読み込み、通路と玄関の足場・頭上、石段の連続性、貯湯槽・受け槽・浴槽の計11槽の形状と水量を確認できます。現地の地形に合わせて変形する外縁を除き、設計上の空間を塞ぐ固体（葉は別集計）と、本来ブロックがある場所の空気を集計します。`gapsBelowBase` は地下の基礎最下面よりさらに1ブロック下の空洞を含む参考値です。

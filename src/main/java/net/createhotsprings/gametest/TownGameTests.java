@@ -8,6 +8,7 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.town.HillsideTown;
 import net.createhotsprings.town.OnsenTown;
 import net.createhotsprings.town.TownSprings;
 import net.createhotsprings.town.TownPlan;
@@ -202,6 +203,78 @@ public class TownGameTests {
         var start = town.generate(access, generator, generator.getBiomeSource(), random,
             level.getStructureManager(), 12345L, pos, 0, level, town.biomes()::contains);
         h.assertTrue(start.isValid() && start.getPieces().size() == 36, "Complete town on noise terrain");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void hillSite(GameTestHelper h) {
+        var level = h.getLevel();
+        var access = level.registryAccess();
+        var preset = access.registryOrThrow(Registries.WORLD_PRESET)
+            .getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL);
+        var generator = preset.createWorldDimensions().overworld();
+        var random = net.minecraft.world.level.levelgen.RandomState.create(
+            access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD),
+            access.lookupOrThrow(Registries.NOISE), 12345L);
+        var state = generator.createState(access.lookupOrThrow(Registries.STRUCTURE_SET), random, 12345L);
+        var id = CreateHotSprings.id("hillside_town");
+        var placement = access.registryOrThrow(Registries.STRUCTURE_SET).get(id).placement();
+        var town = access.registryOrThrow(Registries.STRUCTURE).get(id);
+        for (var pos : List.of(new ChunkPos(836, 507), new ChunkPos(667, 816))) {
+            h.assertTrue(placement.isStructureChunk(state, pos.x, pos.z), "Expected natural hillside site " + pos);
+            var start = town.generate(access, generator, generator.getBiomeSource(), random,
+                level.getStructureManager(), 12345L, pos, 0, level, town.biomes()::contains);
+            var pieces = start.getPieces();
+            h.assertTrue(start.isValid() && pieces.size() == 20, "Incomplete hillside " + pos);
+            for (int i = 0; i < pieces.size(); i++) {
+                var box = pieces.get(i).getBoundingBox();
+                h.assertTrue(box.getXSpan() == 32 && box.getZSpan() == 32 && box.getYSpan() == 64,
+                    "Unexpected tile dimensions");
+                for (int j = 0; j < i; j++) {
+                    h.assertTrue(!box.intersects(pieces.get(j).getBoundingBox()), "Overlapping hillside pieces");
+                }
+            }
+            h.assertTrue(pieces.getFirst().getBoundingBox().minY() - pieces.get(4).getBoundingBox().minY() == 48,
+                "Incorrect hillside rise");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void hillsidePlumbing(GameTestHelper h) {
+        var level = h.getLevel();
+        var plan = new TownPlan(List.of(10L, 0L, 11L, 0L, 12L, 0L));
+        int intakes = 0;
+        var headers = new java.util.HashSet<BlockPos>();
+        for (int tx = 0; tx < 4; tx++) {
+            for (int tz = 0; tz < 5; tz++) {
+                var tile = level.getStructureManager().get(CreateHotSprings.id("hillside_town/" + tx + "_" + tz)).orElseThrow();
+                var origin = HillsideTown.tileOrigin(BlockPos.ZERO, tx, tz, Rotation.NONE);
+                for (var block : List.of(HSBlocks.SPRING_VENT.get(), HSBlocks.BATH_SPOUT.get())) {
+                    for (var info : tile.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block)) {
+                        var pos = origin.offset(info.pos());
+                        if (info.nbt() == null || !info.nbt().contains("town_intake")) {
+                            headers.add(pos);
+                            continue;
+                        }
+                        intakes++;
+                        int lane = info.nbt().getInt("town_line");
+                        var target = new BlockPos(9 + 4 * lane, 23, -36);
+                        for (var rotation : Rotation.values()) {
+                            var settings = new StructurePlaceSettings().setRotation(rotation);
+                            var transformed = plan.processBlock(level, origin, origin, info, info, settings);
+                            var offset = BlockPos.of(transformed.nbt().getLong("town_offset"));
+                            h.assertTrue(pos.rotate(rotation).offset(offset).equals(target.rotate(rotation)), "Broken hill connection");
+                            h.assertTrue(transformed.nbt().getLong("town_supply") == 10 + lane, "Wrong hill spring");
+                        }
+                    }
+                }
+            }
+        }
+        h.assertTrue(intakes == 8 && headers.size() == 3, "Three vents, three headers and five baths");
+        for (int lane = 0; lane < 3; lane++) {
+            h.assertTrue(headers.contains(new BlockPos(9 + 4 * lane, 23, -36)), "Missing hill header");
+        }
         h.succeed();
     }
 }

@@ -535,8 +535,72 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private BlockPos townOffset = BlockPos.ZERO;
     private long lastTownFeed = Long.MIN_VALUE;
 
+    // Search around the common downstream receiver of lane one, including for rotated town templates.
+    private static final int TOWN_LAKE_RANGE = 160;
+    private static final int TOWN_LAKE_SEARCH_INTERVAL = 200;
+    private BlockPos townLakePos;
+    private long nextTownLakeSearch = Long.MIN_VALUE;
+
+    private boolean usableTownLake(ServerLevel server) {
+        return !isRemoved() && townIntake == 0 && vent() && shape.whole()
+            // Ordinary natural pools have at most 21 surface cells.
+            && shape.columns().size() > 21 && !water.isEmpty() && water.mainSpring().isPresent()
+            && water.kelvin() >= 298.15 && shape.loaded(server);
+    }
+
+    private BathSpoutBlockEntity townLake(ServerLevel server) {
+        if (Math.abs(townIntake) != 1) {
+            return null;
+        }
+        long now = server.getGameTime();
+        if (now >= nextTownLakeSearch) {
+            nextTownLakeSearch = now + TOWN_LAKE_SEARCH_INTERVAL;
+            townLakePos = null;
+            var center = worldPosition.offset(townOffset);
+            long nearest = (long) TOWN_LAKE_RANGE * TOWN_LAKE_RANGE;
+            for (int x = (center.getX() - TOWN_LAKE_RANGE) >> 4; x <= (center.getX() + TOWN_LAKE_RANGE) >> 4; x++) {
+                for (int z = (center.getZ() - TOWN_LAKE_RANGE) >> 4; z <= (center.getZ() + TOWN_LAKE_RANGE) >> 4; z++) {
+                    var chunk = server.getChunkSource().getChunkNow(x, z);
+                    if (chunk == null) {
+                        continue;
+                    }
+                    for (var entity : chunk.getBlockEntities().values()) {
+                        if (!(entity instanceof BathSpoutBlockEntity lake)) {
+                            continue;
+                        }
+                        var pos = lake.getBlockPos();
+                        long dx = (long) pos.getX() - center.getX();
+                        long dz = (long) pos.getZ() - center.getZ();
+                        long distance = dx * dx + dz * dz;
+                        if (distance <= nearest && lake.usableTownLake(server)
+                                && (townLakePos == null || distance < nearest || pos.asLong() < townLakePos.asLong())) {
+                            nearest = distance;
+                            townLakePos = pos.immutable();
+                        }
+                    }
+                }
+            }
+        }
+        if (townLakePos != null) {
+            var chunk = server.getChunkSource().getChunkNow(townLakePos.getX() >> 4, townLakePos.getZ() >> 4);
+            if (chunk != null && chunk.getBlockEntities().get(townLakePos) instanceof BathSpoutBlockEntity lake
+                    && lake.usableTownLake(server)) {
+                return lake;
+            }
+            townLakePos = null;
+        }
+        return null;
+    }
+
+    private FluidStack lakeWater(BathSpoutBlockEntity lake, int amount) {
+        var stack = lake.drain(amount, IFluidHandler.FluidAction.EXECUTE);
+        return townIntake > 0 && !stack.isEmpty()
+            ? WaterTemperature.with(stack, net.createhotsprings.town.TownPlan.regulate(WaterTemperature.kelvin(stack)))
+            : stack;
+    }
+
     private Optional<SpringSource> ventSource(ServerLevel server) {
-        if (vent() && net.createhotsprings.worldgen.HellValleyFeature.valley(server, worldPosition)) {
+        if (vent() && townIntake == 0 && net.createhotsprings.worldgen.HellValleyFeature.valley(server, worldPosition)) {
             return Optional.of(net.createhotsprings.worldgen.HellValleyFeature.source(server, worldPosition));
         }
         var sources = SpringSources.get(server);
@@ -574,8 +638,26 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             feedTownBath(server);
             return;
         }
+        if (!shape.whole()) {
+            return;
+        }
+        var lake = townLake(server);
+        if (lake != null) {
+            boolean filling = !ventFilled || unlimitedVent() && water.amount() < capacity();
+            int amount = filling ? capacity() - water.amount() : 80;
+            if (amount <= 0) {
+                ventFilled = true;
+                return;
+            }
+            var fresh = lakeWater(lake, amount);
+            if (!fresh.isEmpty()) {
+                pour(fresh, IFluidHandler.FluidAction.EXECUTE);
+                ventFilled = !filling || water.amount() >= capacity();
+                return;
+            }
+        }
         var source = ventSource(server);
-        if (source.isEmpty() || !shape.whole()) {
+        if (source.isEmpty()) {
             return;
         }
         var spring = source.get();
@@ -603,6 +685,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return net.createhotsprings.town.TownPlan.regulate(water.kelvin());
         }
         if (vent() && level instanceof ServerLevel server) {
+            var lake = townLake(server);
+            if (lake != null) {
+                return lake.water.kelvin();
+            }
             return ventSource(server)
                 .map(s -> (double) s.data().sourceKelvin()).orElse(0.0);
         }
@@ -741,8 +827,16 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             water.remove(amount);
             ledger = ledger.drain(amount);
             if (unlimitedVent() && level instanceof ServerLevel server) {
-                ventSource(server).ifPresent(spring ->
-                    pour(ventWater(spring, amount), IFluidHandler.FluidAction.EXECUTE));
+                var lake = townLake(server);
+                var fresh = lake == null ? FluidStack.EMPTY : lakeWater(lake, amount);
+                if (!fresh.isEmpty()) {
+                    pour(fresh, IFluidHandler.FluidAction.EXECUTE);
+                }
+                int remaining = amount - fresh.getAmount();
+                if (remaining > 0) {
+                    ventSource(server).ifPresent(spring ->
+                        pour(ventWater(spring, remaining), IFluidHandler.FluidAction.EXECUTE));
+                }
             }
             changed();
         }
@@ -921,6 +1015,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         supplyChunk = townIntake != 0 && tag.contains("town_supply") ? new ChunkPos(tag.getLong("town_supply")) : null;
         ventFilled = tag.getBoolean("vent_filled");
         townOffset = BlockPos.of(tag.getLong("town_offset"));
+        townLakePos = null;
+        nextTownLakeSearch = Long.MIN_VALUE;
         posted = tag.contains("posted") ? SpringData.CODEC.parse(NbtOps.INSTANCE, tag.get("posted")).result() : Optional.empty();
         if (tag.contains("shape")) {
             shape = BathShape.load(tag.getCompound("shape"));
@@ -958,10 +1054,16 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         tag.putIntArray("drain_modes", modes);
         if (vent() && level instanceof ServerLevel server && shape.whole()) {
-            ventSource(server).ifPresent(spring -> {
-                tag.putDouble("vent_flow", spring.ventFlow());
-                tag.putDouble("vent_kelvin", spring.data().sourceKelvin());
-            });
+            var lake = townLake(server);
+            if (lake != null) {
+                tag.putDouble("vent_flow", 80.0 / VENT_INTERVAL);
+                tag.putDouble("vent_kelvin", lake.water.kelvin());
+            } else {
+                ventSource(server).ifPresent(spring -> {
+                    tag.putDouble("vent_flow", spring.ventFlow());
+                    tag.putDouble("vent_kelvin", spring.data().sourceKelvin());
+                });
+            }
         }
         return tag;
     }

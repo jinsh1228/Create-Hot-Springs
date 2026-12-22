@@ -28,6 +28,11 @@ public final class HSAttachments {
     public static final Supplier<AttachmentType<OdorExposure>> ODOR_EXPOSURE = TYPES.register("odor_exposure",
         () -> AttachmentType.builder(OdorExposure::new).build());
 
+    public static final Supplier<AttachmentType<java.util.BitSet>> TOWN_AIR = TYPES.register("town_air",
+        () -> AttachmentType.builder(() -> new java.util.BitSet())
+            .serialize(com.mojang.serialization.Codec.LONG_STREAM.xmap(stream -> java.util.BitSet.valueOf(stream.toArray()),
+                bits -> java.util.Arrays.stream(bits.toLongArray()))).build());
+
     private HSAttachments() { }
 
     public static void register(IEventBus bus) {

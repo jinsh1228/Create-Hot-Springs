@@ -1,0 +1,7 @@
+{
+  "type": "create_hot_springs:hillside_town",
+  "biomes": "#minecraft:is_overworld",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

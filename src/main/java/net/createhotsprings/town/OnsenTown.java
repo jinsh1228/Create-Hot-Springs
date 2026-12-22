@@ -35,6 +35,11 @@ public final class OnsenTown extends Structure {
         DeferredRegister.create(Registries.STRUCTURE_TYPE, CreateHotSprings.MOD_ID);
     private static final MapCodec<OnsenTown> CODEC = simpleCodec(OnsenTown::new);
     private static final Supplier<StructureType<OnsenTown>> TYPE = TYPES.register("onsen_town", () -> () -> CODEC);
+    private static final Supplier<StructureType<HillsideTown>> HILL = TYPES.register("hillside_town", () -> () -> HillsideTown.CODEC);
+
+    static StructureType<HillsideTown> hillsideType() {
+        return HILL.get();
+    }
 
     public static final int TILE_COUNT = 6;
     public static final int TILE_SIZE = 32;

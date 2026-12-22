@@ -1,0 +1,10 @@
+{
+  "structures": [{ "structure": "create_hot_springs:hillside_town", "weight": 1 }],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 736128415,
+    "spacing": 22,
+    "separation": 14,
+    "exclusion_zone": { "other_set": "minecraft:villages", "chunk_count": 8 }
+  }
+}

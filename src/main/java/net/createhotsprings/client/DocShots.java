@@ -584,7 +584,7 @@ public final class DocShots {
                 boolean normal = spec.has("normalWorld") && spec.get("normalWorld").getAsBoolean();
                 long seed = spec.has("seed") ? spec.get("seed").getAsLong() : 1L;
                 var preset = normal ? WorldPresets.NORMAL : WorldPresets.FLAT;
-                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, spec.has("naturalTown"), false),
+                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, spec.has("naturalTown") || spec.has("hillside"), false),
                     access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                     mc.screen);
             }
@@ -837,6 +837,10 @@ public final class DocShots {
                             break;
                         }
                     }
+                }
+                if (spec.has("hillside") && current.has("inspect")) {
+                    var server = mc.getSingleplayerServer();
+                    server.execute(() -> HillsideSurvey.inspect(server.overworld(), spec));
                 }
                 if (spec.has("naturalTown")) {
                     var server = mc.getSingleplayerServer();
