@@ -1,61 +1,71 @@
 package net.createhotsprings.town;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import java.util.Optional;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
-import net.createhotsprings.bath.BathHygiene;
-import net.createhotsprings.spring.SpringSource;
-import net.createhotsprings.spring.SpringClassification;
-import net.minecraft.core.Holder;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.config.HSConfig;
+import net.createhotsprings.registry.HSAttachments;
+import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
+import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
-import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+/**
+ * A hot spring town over a cluster of hot springs. The structure only decides where a town may stand and finds its springs; {@link TownPlanner}
+ * lays it out on the ground there. The gentle town and the hillside town differ in how much the ground has to rise.
+ */
 public final class OnsenTown extends Structure {
     public static final DeferredRegister<StructureType<?>> TYPES =
         DeferredRegister.create(Registries.STRUCTURE_TYPE, CreateHotSprings.MOD_ID);
-    private static final MapCodec<OnsenTown> CODEC = simpleCodec(OnsenTown::new);
+    private static final MapCodec<OnsenTown> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(settingsCodec(i),
+        Codec.intRange(0, 256).fieldOf("least_relief").forGetter(town -> town.leastRelief),
+        Codec.intRange(0, 256).fieldOf("most_relief").forGetter(town -> town.mostRelief),
+        Codec.intRange(1, 121).fieldOf("least_springs").forGetter(town -> town.leastSprings)).apply(i, OnsenTown::new));
     private static final Supplier<StructureType<OnsenTown>> TYPE = TYPES.register("onsen_town", () -> () -> CODEC);
-    private static final Supplier<StructureType<HillsideTown>> HILL = TYPES.register("hillside_town", () -> () -> HillsideTown.CODEC);
 
-    static StructureType<HillsideTown> hillsideType() {
-        return HILL.get();
-    }
+    /** Water of at least this heat is a hot spring by law, and worth a town. */
+    private static final double HOT = 298.15;
+    /** Chunks around the centre in which the town looks for its springs. */
+    private static final int SPRING_RANGE = 5;
 
-    public static final int TILE_COUNT = 6;
-    public static final int TILE_SIZE = 32;
-    public static final int TILE_HEIGHT = 36;
-    private static final int RADIUS = TILE_COUNT * TILE_SIZE / 2;
+    /** Difference between the highest and the lowest ground the town spreads over. */
+    private final int leastRelief;
+    private final int mostRelief;
+    private final int leastSprings;
 
-    public static String tileName(int x, int z) {
-        return "onsen_town/" + x + "_" + z;
-    }
-
-    public static BlockPos tileOrigin(BlockPos center, int x, int z, Rotation rotation) {
-        return center.offset(new BlockPos(x * TILE_SIZE - RADIUS, -4, z * TILE_SIZE - RADIUS).rotate(rotation));
-    }
-
-    private OnsenTown(StructureSettings settings) {
+    private OnsenTown(StructureSettings settings, int leastRelief, int mostRelief, int leastSprings) {
         super(settings);
+        this.leastRelief = leastRelief;
+        this.mostRelief = mostRelief;
+        this.leastSprings = leastSprings;
     }
 
     @Override
@@ -63,97 +73,155 @@ public final class OnsenTown extends Structure {
         return TYPE.get();
     }
 
-    private static int height(GenerationContext c, int x, int z) {
-        return c.chunkGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, c.heightAccessor(), c.randomState());
+    /** Mirrors SpringSources without touching loaded chunks or saved data. */
+    private static Optional<SpringSource> hotSpring(GenerationContext c, TownTerrain ground, ChunkPos pos) {
+        int x = pos.getMiddleBlockX();
+        int z = pos.getMiddleBlockZ();
+        int y = ground.wet(x, z) ? Math.max(ground.ground(x, z), ground.waterLine()) : ground.ground(x, z);
+        var biome = c.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), c.randomState().sampler());
+        var region = SpringRegion.of(biome).atElevation(y - c.chunkGenerator().getSeaLevel(), SpringSources.tectonic(c.registryAccess()));
+        return SpringGenerator.generate(c.seed(), Level.OVERWORLD, pos, region, SpringGenerator.geothermal(c.seed(), pos), HSConfig.settings())
+            .filter(s -> s.data().sourceKelvin() >= HOT);
     }
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         var chunk = c.chunkPos();
-        int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
-        int y = height(c, x, z);
-        int sea = c.chunkGenerator().getSeaLevel();
-        if (y <= sea || y - 4 + TILE_HEIGHT > c.heightAccessor().getMaxBuildHeight() || y - 4 < c.heightAccessor().getMinBuildHeight()) {
+        // Heights are asked for at the middle of a chunk, so that the springs come out as they do in the game.
+        int x = chunk.getMiddleBlockX();
+        int z = chunk.getMiddleBlockZ();
+        var ground = new TownTerrain.Noise(c, x, z, Math.max(TownGrid.RADIUS, SPRING_RANGE * 16));
+        if (ground.wet(x, z) || hotSpring(c, ground, chunk).isEmpty()) {
             return Optional.empty();
         }
-        // Mirror SpringSources.region without touching loaded chunks or saved data.
-        var biome = c.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1),
-            QuartPos.fromBlock(z), c.randomState().sampler());
-        var region = SpringRegion.of(biome).atElevation(y - 1 - sea, SpringSources.tectonic(c.registryAccess()));
-        var source = SpringGenerator.generate(c.seed(), Level.OVERWORLD, chunk, region,
-            SpringGenerator.geothermal(c.seed(), chunk), HSConfig.settings());
-        if (source.isEmpty() || source.get().data().sourceKelvin() < 298.15f) {
-            return Optional.empty();
-        }
-        // Cover the complete footprint in every orientation, including its outer edges.
-        // Fit the four-block foundation to the lowest ground. Do not reject a broad
-        // terrace just because the center happens to sit on a small rise.
-        int lowest = y, highest = y, shoreline = 0;
-        for (int dx = -RADIUS; dx <= RADIUS; dx += 16) {
-            for (int dz = -RADIUS; dz <= RADIUS; dz += 16) {
-                int h = height(c, x + dx, z + dz);
-                lowest = Math.min(lowest, h);
-                highest = Math.max(highest, h);
-                if (h < sea || (h == sea && ++shoreline > 12) || highest - lowest > 21) {
+        // A coarse look first: most places fail here without costing more than a few heights.
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        int wet = 0;
+        for (int dx = -96; dx <= 96; dx += 32) {
+            for (int dz = -96; dz <= 96; dz += 32) {
+                int h = ground.ground(x + dx, z + dz);
+                if (ground.wet(x + dx, z + dz)) {
+                    h = ground.waterLine();
+                    wet++;
+                }
+                low = Math.min(low, h);
+                high = Math.max(high, h);
+                if (wet > 12 || high - low > mostRelief) {
                     return Optional.empty();
                 }
             }
         }
-        y = Math.clamp(y, highest - 17, lowest + 4);
-        if (y - 4 + TILE_HEIGHT > c.heightAccessor().getMaxBuildHeight()) return Optional.empty();
+        if (high - low < leastRelief || high + 60 > c.heightAccessor().getMaxBuildHeight() || low - 20 < c.heightAccessor().getMinBuildHeight()) {
+            return Optional.empty();
+        }
         var springs = new ArrayList<SpringSource>();
-        springs.add(source.get());
-        int count = 1;
-        for (int r = 1; r <= 5; r++) {
+        int count = 0;
+        for (int r = 0; r <= SPRING_RANGE; r++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
                         continue;
                     }
-                    var nearby = new ChunkPos(chunk.x + dx, chunk.z + dz);
-                    int bx = nearby.getMiddleBlockX(), bz = nearby.getMiddleBlockZ();
-                    int by = height(c, bx, bz) - 1;
-                    var b = c.biomeSource().getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(by),
-                        QuartPos.fromBlock(bz), c.randomState().sampler());
-                    var area = SpringRegion.of(b).atElevation(by - sea, SpringSources.tectonic(c.registryAccess()));
-                    var candidate = SpringGenerator.generate(c.seed(), Level.OVERWORLD, nearby, area,
-                        SpringGenerator.geothermal(c.seed(), nearby), HSConfig.settings());
-                    if (candidate.isPresent() && candidate.get().data().sourceKelvin() >= 298.15f) {
-                        count++;
-                        var types = SpringClassification.of(candidate.get().data()).types();
-                        if (springs.size() < 3 && springs.stream().noneMatch(s -> SpringClassification.of(s.data()).types().equals(types))) {
-                            springs.add(candidate.get());
-                        }
+                    var candidate = hotSpring(c, ground, new ChunkPos(chunk.x + dx, chunk.z + dz));
+                    if (candidate.isEmpty()) {
+                        continue;
+                    }
+                    count++;
+                    var types = SpringClassification.of(candidate.get().data()).types();
+                    if (springs.size() < 3 && springs.stream().noneMatch(s -> SpringClassification.of(s.data()).types().equals(types))) {
+                        springs.add(candidate.get());
                     }
                 }
             }
         }
-        if (count < 5) {
+        if (count < leastSprings) {
             return Optional.empty();
         }
-        BlockPos center = new BlockPos(x, y, z);
-        var orientation = Rotation.values()[c.random().nextInt(4)];
-        var lines = new ArrayList<Long>();
-        double ambient = BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
-        for (int i = 0; i < 3; i++) {
-            var water = springs.get(i < springs.size() ? i : 0).data();
-            lines.add(water.chunk().toLong());
-            lines.add(TownPlan.equipment(water.sourceKelvin(), ambient));
+        int y = ground.ground(x, z);
+        return Optional.of(new GenerationStub(new BlockPos(x, y, z), builder -> {
+            var biome = c.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), c.randomState().sampler());
+            double ambient = BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
+            var lines = springs.stream().map(s -> new TownPlanner.Spring(s.data().chunk().toLong(), s.data().sourceKelvin())).toList();
+            var town = TownPlanner.plan(ground, x, z, lines, ambient, c.random());
+            if (town != null) {
+                TownPieces.assemble(town, lines, c.structureTemplateManager(), builder::addPiece);
+            }
+        }));
+    }
+
+    // Trees grow after the town is built, and a neighbouring chunk can still send branches or a forest boulder over its edge.
+    // Record the open air above streets and plots, to be cleared of those once the chunk is finished.
+    @Override
+    public void afterPlace(WorldGenLevel level, StructureManager manager, ChunkGenerator generator,
+            RandomSource random, BoundingBox clip, ChunkPos pos, PiecesContainer pieces) {
+        var chunk = level.getChunk(pos.x, pos.z);
+        var air = chunk.getData(HSAttachments.TOWN_AIR);
+        for (var piece : pieces.pieces()) {
+            if (!piece.getBoundingBox().intersects(clip.minX(), clip.minZ(), clip.maxX(), clip.maxZ())) {
+                continue;
+            }
+            java.util.function.BiConsumer<BlockPos, Integer> column = (from, height) -> {
+                for (int i = 0; i < height; i++) {
+                    var p = from.above(i);
+                    if (chunk.getBlockState(p).isAir()) {
+                        air.set(((p.getY() - level.getMinBuildHeight()) << 8) | ((p.getZ() & 15) << 4) | (p.getX() & 15));
+                    }
+                }
+            };
+            if (piece instanceof TownPieces.Ground ground) {
+                ground.openAir(level, clip, column);
+            } else if (piece instanceof TownPieces.Flumes flumes) {
+                flumes.openAir(clip, column);
+            }
         }
-        return Optional.of(new GenerationStub(center, builder -> {
-            var processors = Holder.direct(new StructureProcessorList(List.of(new TownPlan(lines))));
-            var manager = c.structureTemplateManager();
-            // Vanilla clips each pool element to the chunk being decorated. All coordinates
-            // use the same pivot and orientation, so neighboring tiles meet without overlap.
-            for (int tx = 0; tx < TILE_COUNT; tx++) {
-                for (int tz = 0; tz < TILE_COUNT; tz++) {
-                    var origin = tileOrigin(center, tx, tz, orientation);
-                    var element = StructurePoolElement.single(CreateHotSprings.MOD_ID + ":" + tileName(tx, tz), processors)
-                        .apply(StructureTemplatePool.Projection.RIGID);
-                    builder.addPiece(new PoolElementStructurePiece(manager, element, origin, 4, orientation,
-                        element.getBoundingBox(manager, origin, orientation), LiquidSettings.IGNORE_WATERLOGGING));
+    }
+
+    private static boolean cap(BlockState state) {
+        return state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK);
+    }
+
+    public static void finishTerrain(ChunkEvent.Load event) {
+        if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        var chunk = event.getChunk();
+        TownTrees.arrived(level, chunk.getPos());
+        if (!chunk.hasData(HSAttachments.TOWN_AIR)) {
+            return;
+        }
+        var air = chunk.removeData(HSAttachments.TOWN_AIR);
+        if (air == null) {
+            return;
+        }
+        var pos = chunk.getPos();
+        var server = level.getServer();
+        // Never query neighbors during ChunkEvent.Load, or request missing chunks.
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            if (level.getChunkSource().getChunkNow(pos.x, pos.z) != chunk) {
+                return;
+            }
+            var p = new BlockPos.MutableBlockPos();
+            var cut = new ArrayList<BlockPos>();
+            for (int i = air.nextSetBit(0); i >= 0; i = air.nextSetBit(i + 1)) {
+                p.set(pos.getMinBlockX() + (i & 15), level.getMinBuildHeight() + (i >> 8),
+                    pos.getMinBlockZ() + ((i >> 4) & 15));
+                var state = chunk.getBlockState(p);
+                boolean stem = state.is(Blocks.MUSHROOM_STEM);
+                if (stem || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || state.is(Blocks.MOSSY_COBBLESTONE)
+                        || state.is(Blocks.VINE) || state.is(Blocks.BAMBOO) || cap(state)) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                    cut.add(p.immutable());
+                }
+                if (stem || state.is(BlockTags.LOGS)) {
+                    // Trees turn the grass below them to dirt.
+                    var below = p.below();
+                    if (level.getBlockState(below).is(Blocks.DIRT)) {
+                        level.setBlock(below, Blocks.GRASS_BLOCK.defaultBlockState(), 2 | 16);
+                    }
                 }
             }
+            TownTrees.tidy(level, pos, cut);
         }));
     }
 }

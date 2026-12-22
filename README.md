@@ -4,7 +4,7 @@
 
 [泥湯とシャワー](docs/mud.md) · [洞窟と海食洞の温泉](docs/cave-springs.md) · [地獄谷と間欠泉](docs/hell-valley.md) · [温泉街と浴場の建材](docs/town.md) · [和の建材と調度](docs/materials.md) · [番頭と瓶入り牛乳](docs/town.md#番頭)
 
-![川と橋を挟んだ温泉街](docs/images/town.png)
+![広場から道が延びる温泉街](docs/images/town.png)
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
@@ -40,6 +40,7 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/create-hot-spri
 - **任意**　Create 6.0.10以上を入れると、配管・ポンプ・ゴーグル・ディスプレイリンク・Ponderが使えます。Kombinatは不要です。旧版から移行するときはタンク内の流体や他MODのブロックが失われる可能性があるため、先にワールドをバックアップしてください。
 
 - **地形MODの任意連携**　[TerralithとTectonic](docs/springs.md#terrain)に対応しています。片方だけでも併用でも使えます。
+- **生成の高速化MOD**　[C2ME](docs/springs.md#c2me)と併用できます。
 
 ## 野湯を探して湯を引く
 

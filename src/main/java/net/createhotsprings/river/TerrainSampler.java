@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.function.IntBinaryOperator;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.createhotsprings.worldgen.TerrainDensity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
@@ -44,14 +45,23 @@ final class TerrainSampler implements IntBinaryOperator {
         var chunks = level.getChunkSource();
         var generator = chunks.getGenerator();
         if (!(generator instanceof NoiseBasedChunkGenerator noise)) {
-            return (x, z) -> generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
+            return heights(level);
         }
         var settings = noise.generatorSettings().value();
         var cells = settings.noiseSettings().clampToHeightAccessor(level);
         Map<DensityFunction, DensityFunction> shared = new HashMap<>();
-        var density = chunks.randomState().router().finalDensity().mapAll(function -> shared.computeIfAbsent(function, TerrainSampler::cached));
-        return new TerrainSampler(density, cells.getCellWidth(), cells.getCellHeight(), cells.minY(), cells.height() / cells.getCellHeight(),
+        var density = TerrainDensity.with(chunks.randomState(), function -> shared.computeIfAbsent(function, TerrainSampler::cached));
+        if (density.isEmpty()) {
+            return heights(level);
+        }
+        return new TerrainSampler(density.get(), cells.getCellWidth(), cells.getCellHeight(), cells.minY(), cells.height() / cells.getCellHeight(),
             settings.seaLevel());
+    }
+
+    /** The generator's own answer for every column. */
+    private static IntBinaryOperator heights(ServerLevel level) {
+        var chunks = level.getChunkSource();
+        return (x, z) -> chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
     }
 
     private static DensityFunction cached(DensityFunction function) {

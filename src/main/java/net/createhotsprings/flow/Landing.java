@@ -78,7 +78,7 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
     int receive(ServerLevel level, Direction direction, FluidStack stack, int grade) {
         if (open) {
             var pool = drop == 0 ? find(level, pos, true) : basin(level, pos, true);
-            return pool == null ? stack.getAmount() : pool.pour(stack, FluidAction.EXECUTE);
+            return pool == null ? stack.getAmount() : pool.arrive(stack);
         }
         if (level.getBlockEntity(pos) instanceof ChannelEntity channel) {
             if (direction.getAxis().isVertical()) {
@@ -91,7 +91,7 @@ record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade) {
             return channel.fillFrom(stack, levelTransfer ? grade + 1 : 0, direction.getOpposite(), levelTransfer);
         }
         if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
-            return bath.pour(stack, FluidAction.EXECUTE);
+            return bath.arrive(stack);
         }
         var target = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, drop == 0 ? direction.getOpposite() : Direction.UP);
         return target == null ? 0 : target.fill(stack, FluidAction.EXECUTE);

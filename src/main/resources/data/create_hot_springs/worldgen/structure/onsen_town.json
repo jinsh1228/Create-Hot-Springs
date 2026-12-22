@@ -2,6 +2,9 @@
   "type": "create_hot_springs:onsen_town",
   "biomes": "#minecraft:is_overworld",
   "step": "surface_structures",
-  "terrain_adaptation": "beard_thin",
+  "terrain_adaptation": "none",
+  "least_relief": 0,
+  "most_relief": 38,
+  "least_springs": 5,
   "spawn_overrides": {}
 }

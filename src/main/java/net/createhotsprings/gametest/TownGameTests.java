@@ -1,35 +1,50 @@
 package net.createhotsprings.gametest;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.ToDoubleBiFunction;
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathShape;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.FlumeWood;
+import net.createhotsprings.flow.Settling;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
-import net.createhotsprings.town.HillsideTown;
-import net.createhotsprings.town.OnsenTown;
-import net.createhotsprings.town.TownSprings;
-import net.createhotsprings.town.TownPlan;
-import net.createhotsprings.town.Yumori;
-import net.createhotsprings.town.BathFurniture;
 import net.createhotsprings.town.BasketEntity;
-import net.createhotsprings.flow.ChannelEntity;
-import net.createhotsprings.flow.FlumeWood;
-import net.createhotsprings.flow.Settling;
-import net.createhotsprings.registry.HSItems;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.town.BathFurniture;
+import net.createhotsprings.town.TownBuilding;
+import net.createhotsprings.town.TownLine;
+import net.createhotsprings.town.TownPlanner;
+import net.createhotsprings.town.TownSprings;
+import net.createhotsprings.town.TownTerrain;
+import net.createhotsprings.town.Yumori;
+import net.createhotsprings.worldgen.TerrainDensity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.levelgen.FlatLevelSource;
-import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -37,87 +52,182 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class TownGameTests {
+    private static final long SEED = 12345L;
+
+    /** Every tub of every building closes round its water, also when snow has settled in it, and the great baths have many of them. */
     @GameTest(template = "empty")
-    public static void townGeneration(GameTestHelper h) {
+    public static void townTubsAreWhole(GameTestHelper h) {
+        var level = h.getLevel();
+        for (var building : TownBuilding.values()) {
+            var template = level.getStructureManager().get(building.template()).orElseThrow();
+            h.assertTrue(template.getSize().equals(building.size), building + " is " + template.getSize());
+            if (building.inlets.isEmpty()) {
+                continue;
+            }
+            var origin = h.absolutePos(BlockPos.ZERO).atY(180);
+            template.placeInWorld(level, origin, origin, new StructurePlaceSettings()
+                .addProcessor(new TownLine(List.of(0L, 0L, 0L), List.of(0, 0, 0), 7)), level.random, 2);
+            int tubs = 0;
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size.getX() - 1, 3, building.size.getZ() - 1))) {
+                if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity) {
+                    var facing = level.getBlockState(cell).getValue(HorizontalDirectionalBlock.FACING);
+                    var shape = BathShape.find(level, cell, facing);
+                    h.assertTrue(shape.whole(), building + " tub at " + cell.subtract(origin) + ": " + shape.problem());
+                    var floor = cell.relative(facing).atY(shape.bottomY());
+                    level.setBlock(floor, Blocks.SNOW.defaultBlockState(), 2 | 16);
+                    h.assertTrue(BathShape.find(level, cell, facing).whole(), "Snow on the floor leaves a tub whole");
+                    tubs++;
+                }
+            }
+            h.assertTrue(tubs >= (building.bathhouse() ? 8 : 1), building + " has " + tubs + " tubs");
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                level.removeBlockEntity(cell);
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+        }
+        h.succeed();
+    }
+
+    private record Ground(ToDoubleBiFunction<Integer, Integer> height) implements TownTerrain {
+        @Override
+        public int ground(int x, int z) {
+            return (int) Math.round(height.applyAsDouble(x, z));
+        }
+
+        @Override
+        public boolean wet(int x, int z) {
+            return ground(x, z) < waterLine();
+        }
+
+        @Override
+        public int waterLine() {
+            return 62;
+        }
+    }
+
+    /** Whatever the ground, the town stands clear of itself and its water runs down to every bath. */
+    @GameTest(template = "empty")
+    public static void townFitsAnyGround(GameTestHelper h) {
+        var grounds = Map.<String, ToDoubleBiFunction<Integer, Integer>>of(
+            "plain", (x, z) -> 70,
+            "slope", (x, z) -> 100 + x * .35,
+            "hill", (x, z) -> 110 - Math.hypot(x, z) * .32,
+            "valley", (x, z) -> 66 + Math.abs(x + z * .3) * .3,
+            "river", (x, z) -> 68 - 14 * Math.exp(-Math.pow(x - 45 - 12 * Math.sin(z * .04), 2) / 120),
+            "rough", (x, z) -> 85 + 7 * Math.sin(x * .06) * Math.cos(z * .05) + 3 * Math.sin(x * .17 + z * .13));
+        var springs = List.of(new TownPlanner.Spring(0, 340), new TownPlanner.Spring(1, 325), new TownPlanner.Spring(2, 360));
+        grounds.forEach((name, height) -> {
+            for (int seed = 0; seed < 3; seed++) {
+                var where = name + " " + seed;
+                var town = TownPlanner.plan(new Ground(height), 8, 8, springs, 288, RandomSource.create(seed));
+                h.assertTrue(town != null, "No town on " + where);
+                check(h, town, where);
+                var again = TownPlanner.plan(new Ground(height), 8, 8, springs, 288, RandomSource.create(seed));
+                h.assertTrue(town.troughs().equals(again.troughs()) && town.square().equals(again.square()), "Not the same town twice on " + where);
+            }
+        });
+        h.succeed();
+    }
+
+    private static void check(GameTestHelper h, TownPlanner town, String where) {
+        h.assertTrue(town.lots().size() >= TownPlanner.LEAST_BUILDINGS && town.lots().stream().anyMatch(lot -> lot.building().bathhouse()),
+            "Too few buildings on " + where);
+        var taken = new HashSet<BlockPos>();
+        for (var lots : List.of(town.lots(), town.towers())) {
+            for (var lot : lots) {
+                for (int x = 0; x < lot.building().size.getX(); x++) {
+                    for (int z = 0; z < lot.building().size.getZ(); z++) {
+                        h.assertTrue(taken.add(lot.at(x, 0, z).atY(0)), lot.building() + " stands in another building on " + where);
+                    }
+                }
+            }
+        }
+        var troughs = new HashMap<BlockPos, TownPlanner.Trough>();
+        for (var trough : town.troughs()) {
+            var column = trough.pos().atY(0);
+            h.assertTrue(troughs.put(column, trough) == null && !taken.contains(column), "Trough in the way at " + trough.pos() + " on " + where);
+        }
+        for (var trough : town.troughs()) {
+            int up = trough.pos().getY() - town.surface(trough.pos().getX(), trough.pos().getZ());
+            h.assertTrue(up >= 0 && up <= 6, "Trough " + up + " above the ground at " + trough.pos() + " on " + where);
+            // Follow the level run upstream. A ninth trough would hold the water back.
+            int run = 1;
+            for (var at = trough; ; run++) {
+                var before = troughs.get(at.pos().relative(at.from()).atY(0));
+                if (before == null || before.pos().getY() != at.pos().getY()) {
+                    h.assertTrue(before == null || before.pos().getY() > at.pos().getY(), "Water runs up at " + at.pos() + " on " + where);
+                    break;
+                }
+                at = before;
+            }
+            h.assertTrue(run <= 8, "Level run of " + run + " at " + trough.pos() + " on " + where);
+        }
+        for (var lot : town.lots()) {
+            for (var inlet : lot.building().inlets) {
+                var side = lot.rotation().rotate(inlet.side());
+                var at = lot.at(inlet.x(), inlet.y(), inlet.z());
+                var last = troughs.get(at.relative(side).atY(0));
+                h.assertTrue(last != null && last.facing() == side.getOpposite() && last.pos().getY() >= at.getY(),
+                    lot.building() + " gets no water on " + where);
+                h.assertTrue(lot.springs()[inlet.spring()] < 3, "Unknown spring on " + where);
+            }
+        }
+    }
+
+    private record Overworld(ChunkGenerator generator, RandomState random) {
+        static Overworld of(GameTestHelper h) {
+            var access = h.getLevel().registryAccess();
+            var generator = access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).createWorldDimensions().overworld();
+            return new Overworld(generator, RandomState.create(
+                access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD),
+                access.lookupOrThrow(Registries.NOISE), SEED));
+        }
+    }
+
+    /** Use Overworld noise terrain at the sites of the screenshots, even on the flat test server. */
+    @GameTest(template = "empty")
+    public static void naturalTownSites(GameTestHelper h) {
         var level = h.getLevel();
         var access = level.registryAccess();
-        var id = CreateHotSprings.id("onsen_town");
-        var manager = level.getStructureManager();
-        for (var floor : List.of(net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS,
-                net.minecraft.world.level.block.Blocks.SEA_LANTERN)) {
-            h.assertTrue(net.createhotsprings.bath.BathShape.wall(floor.defaultBlockState()), "Town bath floor must hold water");
-        }
-        int vents = 0;
-        int intakes = 0;
-        int saunaStoves = 0;
-        int chairs = 0;
-        var plan = new TownPlan(List.of(0L, 0L, 1L, 0L, 2L, 0L));
-        var size = new net.minecraft.core.Vec3i(32, 36, 32);
-        for (int tx = 0; tx < 6; tx++) {
-            for (int tz = 0; tz < 6; tz++) {
-                var template = manager.get(CreateHotSprings.id(OnsenTown.tileName(tx, tz))).orElseThrow();
-                h.assertTrue(template.getSize().equals(size), "Every tile has the fixed size");
-                saunaStoves += template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSBlocks.SAUNA_STOVE.get()).size();
-                chairs += template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSBlocks.REST_CHAIR.get()).size();
-                vents += template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSBlocks.SPRING_VENT.get()).size();
-                var origin = OnsenTown.tileOrigin(BlockPos.ZERO, tx, tz, Rotation.NONE);
-                for (var block : List.of(HSBlocks.SPRING_VENT.get(), HSBlocks.BATH_SPOUT.get())) {
-                    for (var info : template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block)) {
-                        if (info.nbt() == null || !info.nbt().contains("town_intake")) {
-                            continue;
-                        }
-                        intakes++;
-                        int lane = info.nbt().getInt("town_line");
-                        var receiver = new BlockPos(-4 + lane * 4, 0, 13);
-                        for (var rotation : Rotation.values()) {
-                            var settings = new StructurePlaceSettings().setRotation(rotation);
-                            var processed = plan.processBlock(level, origin, origin, info, info, settings);
-                            var offset = BlockPos.of(processed.nbt().getLong("town_offset"));
-                            var actual = origin.offset(info.pos()).rotate(rotation).offset(offset);
-                            h.assertTrue(actual.equals(receiver.rotate(rotation)), "Intake targets its rotated receiver across tiles");
-                            h.assertTrue(processed.nbt().getLong("town_supply") == lane, "Intake uses its assigned spring");
-                        }
-                    }
-                }
+        var world = Overworld.of(h);
+        var state = world.generator().createState(access.lookupOrThrow(Registries.STRUCTURE_SET), world.random(), SEED);
+        var placement = access.registryOrThrow(Registries.STRUCTURE_SET).get(CreateHotSprings.id("onsen_town")).placement();
+        Map.of("onsen_town", new ChunkPos(177, 128), "hillside_town", new ChunkPos(304, 34)).forEach((name, pos) -> {
+            var town = access.registryOrThrow(Registries.STRUCTURE).get(CreateHotSprings.id(name));
+            h.assertTrue(placement.isStructureChunk(state, pos.x, pos.z), "Expected a town site at " + pos);
+            var start = town.generate(access, world.generator(), world.generator().getBiomeSource(), world.random(),
+                level.getStructureManager(), SEED, pos, 0, level, town.biomes()::contains);
+            h.assertTrue(start.isValid() && start.getPieces().size() > 100, "Incomplete " + name);
+            for (var piece : start.getPieces()) {
+                var box = piece.getBoundingBox();
+                h.assertTrue(Math.abs((box.minX() >> 4) - pos.x) <= 8 && Math.abs((box.maxX() >> 4) - pos.x) <= 8
+                    && Math.abs((box.minZ() >> 4) - pos.z) <= 8 && Math.abs((box.maxZ() >> 4) - pos.z) <= 8, "Piece out of reach of its start");
+            }
+        });
+        h.succeed();
+    }
+
+    /** The heights towns are planned on are worked out faster than the generator does, and have to agree with it. */
+    @GameTest(template = "empty")
+    public static void townHeightsMatchTheGenerator(GameTestHelper h) {
+        var level = h.getLevel();
+        var world = Overworld.of(h);
+        int wrong = 0;
+        for (var pos : List.of(new ChunkPos(177, 128), new ChunkPos(304, 34))) {
+            var context = new Structure.GenerationContext(level.registryAccess(), world.generator(), world.generator().getBiomeSource(),
+                world.random(), level.getStructureManager(), SEED, pos, level, biome -> true);
+            int x = pos.getMiddleBlockX();
+            int z = pos.getMiddleBlockZ();
+            var ground = new TownTerrain.Noise(context, x, z, 112);
+            for (int i = 0; i < 60; i++) {
+                int px = x + (i % 8 - 4) * 24;
+                int pz = z + (i / 8 - 4) * 24;
+                int real = world.generator().getBaseHeight(px, pz, Heightmap.Types.OCEAN_FLOOR_WG, level, world.random()) - 1;
+                wrong += Math.abs(ground.ground(px, pz) - real) > 2 ? 1 : 0;
             }
         }
-        h.assertTrue(vents == 3 && intakes == 8, "Three sources, four baths and one footbath");
-        h.assertTrue(saunaStoves == 2 && chairs >= 8, "Both wings have a sauna and open-air seating");
-        var town = access.registryOrThrow(Registries.STRUCTURE).getOrThrow(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, id));
-        var flat = new FlatLevelSource(FlatLevelGeneratorSettings.getDefault(access.lookupOrThrow(Registries.BIOME),
-            access.lookupOrThrow(Registries.STRUCTURE_SET), access.lookupOrThrow(Registries.PLACED_FEATURE)));
-        for (int i = 0; i < 4096; i++) {
-            var pos = new ChunkPos(i, 2);
-            var start = town.generate(access, flat, flat.getBiomeSource(), level.getChunkSource().randomState(),
-                manager, 42L, pos, 0, level, town.biomes()::contains);
-            if (start.isValid()) {
-                var pieces = start.getPieces();
-                h.assertTrue(pieces.size() == 36, "Town has 36 pieces");
-                int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-                int maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-                int centerPieces = 0;
-                for (int a = 0; a < pieces.size(); a++) {
-                    var bounds = pieces.get(a).getBoundingBox();
-                    h.assertTrue(bounds.getXSpan() == 32 && bounds.getYSpan() == 36 && bounds.getZSpan() == 32,
-                        "Rotated tile dimensions");
-                    minX = Math.min(minX, bounds.minX());
-                    minZ = Math.min(minZ, bounds.minZ());
-                    maxX = Math.max(maxX, bounds.maxX());
-                    maxZ = Math.max(maxZ, bounds.maxZ());
-                    if (bounds.isInside(pos.getMiddleBlockPosition(-60))) {
-                        centerPieces++;
-                    }
-                    for (int b = 0; b < a; b++) {
-                        h.assertTrue(!bounds.intersects(pieces.get(b).getBoundingBox()), "Tiles must not overlap");
-                    }
-                }
-                h.assertTrue(maxX - minX + 1 == 192 && maxZ - minZ + 1 == 192 && centerPieces == 1,
-                    "Rotated town must cover the full footprint around its spring");
-                h.succeed();
-                return;
-            }
-        }
-        h.fail("No valid town on the reference plain");
+        h.assertTrue(wrong <= 6, wrong + " of 120 heights are wrong");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
@@ -142,15 +252,16 @@ public class TownGameTests {
         h.succeed();
     }
 
+    private static void place(SpringSources sources, ChunkPos pos, SpringArchetype type) {
+        var composition = type.compose(new XoroshiroRandomSource(9L));
+        var data = new SpringData(Level.OVERWORLD, pos.x, pos.z, 313.15f, (float) composition.ph(), composition.constituents());
+        sources.place(pos, Optional.of(new SpringSource(data, 5, false, SpringRegion.LOWLAND, type)));
+    }
+
     @GameTest(template = "empty")
-    public static void climateAndHeatLoss(GameTestHelper h) {
-        h.assertTrue(TownPlan.covers(333.15, 263.15) > TownPlan.covers(333.15, 303.15),
-            "Cold air needs more insulation");
-        h.assertTrue(TownPlan.covers(315.15, 288.15) > TownPlan.covers(368.15, 288.15),
-            "Very hot springs need more open flumes");
-        h.assertTrue(TownPlan.equipment(300, 263) >= 64, "Allow for a heat source on cold routes");
+    public static void bathInletsKeepBathingHeat(GameTestHelper h) {
         for (int k = 263; k <= 373; k++) {
-            double output = TownPlan.regulate(k);
+            double output = TownLine.regulate(k);
             h.assertTrue(output >= 311.15 && output <= 315.15, "Bath inlet within 38 to 42 degrees");
         }
         h.succeed();
@@ -177,104 +288,57 @@ public class TownGameTests {
         h.succeed();
     }
 
-    private static void place(SpringSources sources, ChunkPos pos, SpringArchetype type) {
-        var composition = type.compose(new XoroshiroRandomSource(9L));
-        var data = new SpringData(Level.OVERWORLD, pos.x, pos.z, 313.15f, (float) composition.ph(), composition.constituents());
-        sources.place(pos, Optional.of(new SpringSource(data, 5, false, SpringRegion.LOWLAND, type)));
+    /** A branch whose trunk a street has cut away goes, one that still stands on its own trunk and the town's own trees stay. */
+    @GameTest(template = "empty")
+    public static void strayBranchesFall(GameTestHelper helper) {
+        var gone = new BlockPos(3, 3, 2);
+        helper.setBlock(4, 3, 2, Blocks.OAK_LOG);
+        helper.setBlock(5, 4, 2, Blocks.OAK_LOG);
+        helper.setBlock(2, 1, 2, Blocks.DIRT);
+        helper.setBlock(2, 2, 2, Blocks.OAK_LOG);
+        helper.setBlock(2, 3, 2, Blocks.OAK_LOG);
+        helper.setBlock(3, 4, 3, Blocks.CHERRY_WOOD);
+        // The standing trunk and the branch are apart: only the block that was cut joined them.
+        net.createhotsprings.town.TownTrees.release(helper.getLevel(), java.util.List.of(helper.absolutePos(gone)));
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, 3, 2));
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, 4, 2));
+        helper.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(2, 2, 2));
+        helper.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(2, 3, 2));
+        helper.assertBlockPresent(Blocks.CHERRY_WOOD, new BlockPos(3, 4, 3));
+        helper.succeed();
     }
 
-    /** Use the Overworld noise terrain at the natural screenshot site, even on the flat test server. */
+    /** A density that only takes the caches of another mod, as compiled ones do, is turned down without stopping the generation. */
     @GameTest(template = "empty")
-    public static void naturalTownSite(GameTestHelper h) {
-        var level = h.getLevel();
-        var access = level.registryAccess();
-        var preset = access.registryOrThrow(Registries.WORLD_PRESET)
-            .getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL);
-        var generator = preset.createWorldDimensions().overworld();
-        var random = net.minecraft.world.level.levelgen.RandomState.create(
-            access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD),
-            access.lookupOrThrow(Registries.NOISE), 12345L);
-        var state = generator.createState(access.lookupOrThrow(Registries.STRUCTURE_SET), random, 12345L);
-        var id = CreateHotSprings.id("onsen_town");
-        var placement = access.registryOrThrow(Registries.STRUCTURE_SET).get(id).placement();
-        var town = access.registryOrThrow(Registries.STRUCTURE).get(id);
-        var pos = new ChunkPos(960, 1426);
-        h.assertTrue(placement.isStructureChunk(state, pos.x, pos.z), "Spread and village exclusion");
-        var start = town.generate(access, generator, generator.getBiomeSource(), random,
-            level.getStructureManager(), 12345L, pos, 0, level, town.biomes()::contains);
-        h.assertTrue(start.isValid() && start.getPieces().size() == 36, "Complete town on noise terrain");
-        h.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void hillSite(GameTestHelper h) {
-        var level = h.getLevel();
-        var access = level.registryAccess();
-        var preset = access.registryOrThrow(Registries.WORLD_PRESET)
-            .getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL);
-        var generator = preset.createWorldDimensions().overworld();
-        var random = net.minecraft.world.level.levelgen.RandomState.create(
-            access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD),
-            access.lookupOrThrow(Registries.NOISE), 12345L);
-        var state = generator.createState(access.lookupOrThrow(Registries.STRUCTURE_SET), random, 12345L);
-        var id = CreateHotSprings.id("hillside_town");
-        var placement = access.registryOrThrow(Registries.STRUCTURE_SET).get(id).placement();
-        var town = access.registryOrThrow(Registries.STRUCTURE).get(id);
-        for (var pos : List.of(new ChunkPos(836, 507), new ChunkPos(667, 816))) {
-            h.assertTrue(placement.isStructureChunk(state, pos.x, pos.z), "Expected natural hillside site " + pos);
-            var start = town.generate(access, generator, generator.getBiomeSource(), random,
-                level.getStructureManager(), 12345L, pos, 0, level, town.biomes()::contains);
-            var pieces = start.getPieces();
-            h.assertTrue(start.isValid() && pieces.size() == 20, "Incomplete hillside " + pos);
-            for (int i = 0; i < pieces.size(); i++) {
-                var box = pieces.get(i).getBoundingBox();
-                h.assertTrue(box.getXSpan() == 32 && box.getZSpan() == 32 && box.getYSpan() == 64,
-                    "Unexpected tile dimensions");
-                for (int j = 0; j < i; j++) {
-                    h.assertTrue(!box.intersects(pieces.get(j).getBoundingBox()), "Overlapping hillside pieces");
-                }
+    public static void foreignDensityIsTurnedDown(GameTestHelper h) {
+        var compiled = new DensityFunction.SimpleFunction() {
+            @Override
+            public double compute(FunctionContext at) {
+                return 0;
             }
-            h.assertTrue(pieces.getFirst().getBoundingBox().minY() - pieces.get(4).getBoundingBox().minY() == 48,
-                "Incorrect hillside rise");
-        }
-        h.succeed();
-    }
 
-    @GameTest(template = "empty")
-    public static void hillsidePlumbing(GameTestHelper h) {
-        var level = h.getLevel();
-        var plan = new TownPlan(List.of(10L, 0L, 11L, 0L, 12L, 0L));
-        int intakes = 0;
-        var headers = new java.util.HashSet<BlockPos>();
-        for (int tx = 0; tx < 4; tx++) {
-            for (int tz = 0; tz < 5; tz++) {
-                var tile = level.getStructureManager().get(CreateHotSprings.id("hillside_town/" + tx + "_" + tz)).orElseThrow();
-                var origin = HillsideTown.tileOrigin(BlockPos.ZERO, tx, tz, Rotation.NONE);
-                for (var block : List.of(HSBlocks.SPRING_VENT.get(), HSBlocks.BATH_SPOUT.get())) {
-                    for (var info : tile.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block)) {
-                        var pos = origin.offset(info.pos());
-                        if (info.nbt() == null || !info.nbt().contains("town_intake")) {
-                            headers.add(pos);
-                            continue;
-                        }
-                        intakes++;
-                        int lane = info.nbt().getInt("town_line");
-                        var target = new BlockPos(9 + 4 * lane, 23, -36);
-                        for (var rotation : Rotation.values()) {
-                            var settings = new StructurePlaceSettings().setRotation(rotation);
-                            var transformed = plan.processBlock(level, origin, origin, info, info, settings);
-                            var offset = BlockPos.of(transformed.nbt().getLong("town_offset"));
-                            h.assertTrue(pos.rotate(rotation).offset(offset).equals(target.rotate(rotation)), "Broken hill connection");
-                            h.assertTrue(transformed.nbt().getLong("town_supply") == 10 + lane, "Wrong hill spring");
-                        }
-                    }
-                }
+            @Override
+            public DensityFunction mapAll(Visitor visitor) {
+                throw new ClassCastException("not one of my caches");
             }
-        }
-        h.assertTrue(intakes == 8 && headers.size() == 3, "Three vents, three headers and five baths");
-        for (int lane = 0; lane < 3; lane++) {
-            h.assertTrue(headers.contains(new BlockPos(9 + 4 * lane, 23, -36)), "Missing hill header");
-        }
+
+            @Override
+            public double minValue() {
+                return 0;
+            }
+
+            @Override
+            public double maxValue() {
+                return 0;
+            }
+
+            @Override
+            public net.minecraft.util.KeyDispatchDataCodec<? extends DensityFunction> codec() {
+                throw new UnsupportedOperationException();
+            }
+        };
+        h.assertTrue(TerrainDensity.with(compiled, function -> function).isEmpty(), "the density took a foreign cache");
+        h.assertTrue(TerrainDensity.with(Overworld.of(h).random(), function -> function).isPresent(), "the ordinary density was turned down");
         h.succeed();
     }
 }

@@ -1,164 +1,33 @@
 {
   "language": "ja_jp",
-  "guiScale": 2,
-  "springs": [
-    {
-      "block": [
-        8,
-        8
-      ],
-      "archetype": "chloride",
-      "celsius": 40,
-      "yield": 30,
-      "seed": 3
-    },
-    {
-      "block": [
-        -8,
-        -8
-      ],
-      "archetype": "sulfur",
-      "celsius": 76,
-      "yield": 5,
-      "seed": 5
-    },
-    {
-      "block": [
-        -8,
-        8
-      ],
-      "archetype": "iron",
-      "celsius": 91,
-      "yield": 6,
-      "seed": 6
-    }
+  "normalWorld": true,
+  "clouds": false,
+  "seed": 12345,
+  "naturalTown": [
+    2824,
+    80,
+    9240
   ],
-  "town": true,
-  "setupWait": 100,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a 2824 160 9240",
+    "time set 3000"
+  ],
+  "setupWait": 500,
   "shots": [
-    {
-      "name": "town",
-      "camera": [
-        48,
-        36,
-        -43,
-        33,
-        58
-      ],
-      "wait": 140,
-      "output": "docs/images/town.png",
-      "width": 1120
-    },
-    {
-      "name": "town-river",
-      "camera": [
-        10,
-        -57.7,
-        -78,
-        0,
-        1
-      ],
-      "wait": 55,
-      "output": "docs/images/town-river.png",
-      "width": 1120,
-      "commands": [
-        "time set 13000"
-      ]
-    },
-    {
-      "name": "town-entrance",
-      "camera": [
-        0,
-        -58,
-        18,
-        -32,
-        -20
-      ],
-      "wait": 55,
-      "output": "docs/images/town-entrance.png",
-      "width": 1120,
-      "commands": [
-        "time set 6000"
-      ]
-    },
-    {
-      "name": "town-lounge",
-      "camera": [
-        -1,
-        -58.6,
-        46,
-        119,
-        11
-      ],
-      "wait": 55,
-      "output": "docs/images/town-lounge.png",
-      "width": 1120
-    },
-    {
-      "name": "town-locker",
-      "camera": [
-        -28,
-        -57.6,
-        62,
-        -110,
-        15
-      ],
-      "wait": 55,
-      "output": "docs/images/town-locker.png",
-      "width": 1120
-    },
-    {
-      "name": "town-bath",
-      "camera": [
-        -6,
-        -58,
-        66,
-        40,
-        14
-      ],
-      "wait": 55,
-      "output": "docs/images/town-bath.png",
-      "width": 1120
-    },
-    {
-      "name": "town-sauna",
-      "camera": [
-        3.2,
-        -59.95,
-        71.7,
-        136,
-        8
-      ],
-      "wait": 55,
-      "output": "docs/images/town-sauna.png",
-      "width": 1120
-    },
-    {
-      "name": "town-flumes",
-      "camera": [
-        19,
-        -52,
-        27,
-        154,
-        19
-      ],
-      "wait": 55,
-      "output": "docs/images/town-flumes.png",
-      "width": 1120,
-      "checkTown": true
-    },
-    {
-      "name": "town-slope",
-      "camera": [
-        42,
-        -59,
-        14,
-        -55,
-        -10
-      ],
-      "wait": 55,
-      "output": "docs/images/town-slope.png",
-      "width": 1120
-    }
+    {"name": "town", "camera": [2824, 142, 9315, 180, 45], "wait": 1200, "output": "docs/images/town.png", "width": 1152},
+    {"name": "town-square", "camera": [2824, 90, 9262, 180, 24], "wait": 200, "output": "docs/images/town-square.png", "width": 1152},
+    {"name": "town-gate", "townCamera": ["TOWN_GATE", 0, 6.5, 4, -13, 0, 3], "wait": 60, "output": "docs/images/town-gate.png", "width": 1152},
+    {"name": "town-grand", "townCamera": ["GRAND_BATH", 0, 21.5, 9, -24, 0, 6], "wait": 100, "output": "docs/images/town-grand.png", "width": 1152},
+    {"name": "town-entrance", "townCamera": ["GRAND_BATH", 0, 18, 2.1, 4.9, -30, 6], "wait": 60, "output": "docs/images/town-entrance.png", "width": 1152},
+    {"name": "town-tubs", "townCamera": ["GRAND_BATH", 0, 29, 3.4, 21.4, 0, 20], "wait": 60, "output": "docs/images/town-tubs.png", "width": 1152},
+    {"name": "town-garden", "townCamera": ["GRAND_BATH", 0, 30, 9, 49, 170, 30], "wait": 60, "output": "docs/images/town-garden.png", "width": 1152},
+    {"name": "town-sauna", "townCamera": ["GRAND_BATH", 0, 33.3, 2.1, 36.3, 140, 18], "wait": 60, "output": "docs/images/town-sauna.png", "width": 1152},
+    {"name": "town-inn", "townCamera": ["INN_GRAND_B", 0, 19, 14, -26, 0, 8], "wait": 60, "output": "docs/images/town-inn.png", "width": 1152},
+    {"name": "town-room", "townCamera": ["INN_GRAND_A", 0, 20.4, 5.9, 6.5, 42, 22], "wait": 60, "output": "docs/images/town-room.png", "width": 1152},
+    {"name": "town-lobby", "townCamera": ["INN_GRAND_A", 0, 12.6, 2.1, 6.4, -72, 8], "wait": 60, "output": "docs/images/town-lobby.png", "width": 1152},
+    {"name": "town-garden-inn", "townCamera": ["INN_GARDEN_A", 0, 14, 6, 2.5, 10, 22], "wait": 60, "output": "docs/images/town-garden-inn.png", "width": 1152},
+    {"name": "town-foot", "townCamera": ["FOOT_BATH", 0, -5, 6, -7, -40, 18], "wait": 60, "output": "docs/images/town-foot.png", "width": 1152},
+    {"name": "town-flumes", "townCamera": ["SPRING_TOWER", 2, -9, 5, -13, -38, 10], "wait": 60, "output": "docs/images/town-flumes.png", "width": 1152, "inspectTown": true}
   ]
 }
