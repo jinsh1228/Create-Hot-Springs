@@ -6,7 +6,7 @@ from pathlib import Path
 
 DATA_VERSION = 3955  # Minecraft 1.21.1
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/data/create_hot_springs/structure"
-SIZES = {"vent_seabed": (32, 42, 32), "empty": (16, 5, 5), "spring_basin": (12, 5, 11)}
+SIZES = {"vent_seabed": (32, 42, 32), "empty": (16, 5, 5), "spring_basin": (12, 5, 11), "river": (32, 6, 32)}
 
 TAG_END, TAG_INT, TAG_STRING, TAG_LIST, TAG_COMPOUND = 0, 3, 8, 9, 10
 

@@ -216,6 +216,24 @@ def natural_pool():
     return s
 
 
+def kawayu():
+    """A shallow river on the left with a low gravel bank on the right; hot water already rises in three places of its bed."""
+    s = Structure(9, 5, 9)
+    hot = {(3, 3), (4, 5), (5, 4)}
+    for x in range(9):
+        for z in range(9):
+            s.block(x, 0, z, "minecraft:stone")
+            s.block(x, 1, z, "create_hot_springs:hot_spring_gravel" if (x, z) in hot else "minecraft:gravel",
+                    **({"facing": "north"} if (x, z) in hot else {}))
+            if x <= 5:
+                s.block(x, 2, z, "minecraft:water", level="0")
+            elif x == 6 or (x, z) in ((7, 3), (7, 4), (7, 5)):
+                s.block(x, 2, z, "minecraft:gravel")
+            else:
+                s.block(x, 2, z, "minecraft:grass_block", snowy="false")
+    return s
+
+
 def artesian_well():
     """A natural artesian well: the pool of natural_pool in stone bricks, with the stone head of the well standing over the spring vent."""
     s = Structure(7, 3, 7)
@@ -530,7 +548,7 @@ def mineral_deposits():
     return s
 
 
-STORYBOARDS = {"mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"kawayu": kawayu, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

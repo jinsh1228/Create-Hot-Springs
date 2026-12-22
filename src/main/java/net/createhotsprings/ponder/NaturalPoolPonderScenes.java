@@ -30,9 +30,18 @@ public final class NaturalPoolPonderScenes {
     private NaturalPoolPonderScenes() {
     }
 
+    /** The stones are stained before the scene fills the pool. */
+    private static void stain(CreateSceneBuilder scene) {
+        scene.world().modifyBlockEntity(VENT, BathSpoutBlockEntity.class, vent -> {
+            vent.refreshShape();
+            vent.deposit().settle(SULFUR);
+        });
+    }
+
     static void pour(CreateSceneBuilder scene, int amount, double kelvin) {
         scene.world().modifyBlockEntity(VENT, BathSpoutBlockEntity.class, vent -> {
             vent.refreshShape();
+            vent.deposit().settle(SULFUR);
             var stack = new FluidStack(HSFluids.HOT_SPRING_WATER.source().get(), amount);
             stack.set(HSComponents.SPRING.get(), SULFUR);
             vent.pour(WaterTemperature.with(stack, kelvin), IFluidHandler.FluidAction.EXECUTE);
@@ -45,6 +54,7 @@ public final class NaturalPoolPonderScenes {
         scene.configureBasePlate(0, 0, 7);
         scene.showBasePlate();
         scene.idle(10);
+        stain(scene);
         scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 1, 5), Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(130)
@@ -67,6 +77,10 @@ public final class NaturalPoolPonderScenes {
             .text("As much runs over the rim as wells up, so the pool is source flowing. You can bathe in it, add water to dilute the minerals, or set a drain in its floor.")
             .pointAt(util.vector().topOf(new BlockPos(5, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(160);
+        scene.overlay().showText(140)
+            .text("Its water has run over these stones since ancient times, so natural pools and hot spring lakes are found with the heaviest mineral deposits on their rims: yellow, reddish brown or white, by what the spring carries.")
+            .pointAt(util.vector().topOf(new BlockPos(3, 1, 5))).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
         scene.overlay().showText(100)
             .text("A Spring Vent cannot be crafted, and gives nothing back when broken.")
             .pointAt(util.vector().blockSurface(VENT, Direction.UP)).placeNearTarget();
@@ -80,6 +94,7 @@ public final class NaturalPoolPonderScenes {
         scene.configureBasePlate(0, 0, 7);
         scene.showBasePlate();
         scene.idle(10);
+        stain(scene);
         scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 1, 5), Direction.DOWN);
         scene.idle(15);
         for (int step = 1; step <= 6; step++) {

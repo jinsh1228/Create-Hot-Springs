@@ -26,6 +26,7 @@ public final class HSDisplaySources {
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             DisplaySource.BY_BLOCK.add(HSBlocks.BATH_SPOUT.get(), BATH.get());
             DisplaySource.BY_BLOCK.add(HSBlocks.SPRING_VENT.get(), BATH.get());
+            DisplaySource.BY_BLOCK.add(HSBlocks.HOT_SPRING_GRAVEL.get(), BATH.get());
             DisplaySource.BY_BLOCK.add(HSBlocks.WELLHEAD.get(), WELLHEAD.get());
         }));
     }

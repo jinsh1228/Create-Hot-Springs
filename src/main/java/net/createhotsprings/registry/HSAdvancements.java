@@ -11,6 +11,8 @@ public final class HSAdvancements {
     public static final String BAD_WATER = "bad_water";
     public static final String ALL_BATHED = "all_bathed";
     public static final String ALL_DRUNK = "all_drunk";
+    public static final String RIVER_SPRING = "river_spring";
+    public static final String RIVER_BATH = "river_bath";
 
     private HSAdvancements() { }
 

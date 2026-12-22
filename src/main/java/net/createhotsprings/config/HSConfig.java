@@ -3,6 +3,7 @@ package net.createhotsprings.config;
 import java.util.EnumMap;
 import java.util.Map;
 
+import net.createhotsprings.river.RiverSprings;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -49,6 +50,16 @@ public final class HSConfig {
         .comment("Highest source temperature of cold mineral springs in °C (below 25, the least a hot spring rises at).")
         .defineInRange("springs.coldMaxCelsius", SpringGenerator.COLD_MAX_CELSIUS, 1.0, 24.9);
 
+    public static final ModConfigSpec.DoubleValue RIVER_CHANCE = BUILDER
+        .comment("Chance of a patch of hot ground (kawayu) per 128x128 block cell with a river or lake in it, before the geothermal strength. 0 for none.")
+        .defineInRange("river.chance", RiverSprings.DEFAULT_CHANCE, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue RIVER_MIN_CELSIUS = BUILDER
+        .comment("Lowest temperature in °C at which water rises through hot river gravel.")
+        .defineInRange("river.minCelsius", RiverSprings.DEFAULT_MIN_CELSIUS, 25.0, 98.0);
+    public static final ModConfigSpec.DoubleValue RIVER_MAX_CELSIUS = BUILDER
+        .comment("Highest temperature in °C at which water rises through hot river gravel.")
+        .defineInRange("river.maxCelsius", RiverSprings.DEFAULT_MAX_CELSIUS, 25.0, 98.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private record Region(ModConfigSpec.DoubleValue chance, ModConfigSpec.DoubleValue minCelsius, ModConfigSpec.DoubleValue maxCelsius,
@@ -56,6 +67,15 @@ public final class HSConfig {
     }
 
     private HSConfig() {
+    }
+
+    /** The hot ground under rivers, as loaded or by default. */
+    public static RiverSprings.Settings riverSettings() {
+        if (!SPEC.isLoaded()) {
+            return RiverSprings.Settings.DEFAULT;
+        }
+        double min = RIVER_MIN_CELSIUS.get();
+        return new RiverSprings.Settings(RIVER_CHANCE.get(), min, Math.max(min, RIVER_MAX_CELSIUS.get()));
     }
 
     /** The settings as loaded, or the defaults before a world's settings are. */

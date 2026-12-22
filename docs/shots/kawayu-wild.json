@@ -1,0 +1,28 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findKawayu": {
+    "radius": 5,
+    "ring": true
+  },
+  "setup": [
+    "time set 1500"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "kawayu-wild",
+      "kawayuCamera": [
+        -5.5,
+        4,
+        7.5
+      ],
+      "commandWait": 500,
+      "wait": 60,
+      "output": "docs/images/kawayu-wild.png",
+      "width": 1000
+    }
+  ]
+}

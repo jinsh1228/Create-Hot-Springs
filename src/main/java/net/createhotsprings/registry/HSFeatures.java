@@ -26,6 +26,9 @@ public final class HSFeatures {
     public static final Supplier<net.createhotsprings.worldgen.HellValleyFeature> HELL_VALLEY = FEATURES.register("hell_valley",
         net.createhotsprings.worldgen.HellValleyFeature::new);
 
+    public static final Supplier<net.createhotsprings.river.RiverSpringFeature> RIVER_SPRING = FEATURES.register("river_spring",
+        net.createhotsprings.river.RiverSpringFeature::new);
+
     private HSFeatures() { }
 
     public static void register(IEventBus bus) {

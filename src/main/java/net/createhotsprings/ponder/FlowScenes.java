@@ -21,6 +21,11 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 public final class FlowScenes {
     private FlowScenes() { }
 
+    /** What the natural pool in the scenes has left on its rim: white carbonate scale. */
+    private static final net.createhotsprings.spring.SpringData NATURAL = new net.createhotsprings.spring.SpringData(
+        net.minecraft.world.level.Level.OVERWORLD, 0, 0, 345.15f, 6.8f, java.util.Map.of(net.createhotsprings.spring.Constituent.CALCIUM, 120f,
+        net.createhotsprings.spring.Constituent.HYDROGEN_CARBONATE, 600f));
+
     private static void fill(CreateSceneBuilder scene, BlockPos pos, int amount, double kelvin) {
         scene.world().modifyBlockEntity(pos, BathSpoutBlockEntity.class, bath -> {
             bath.refreshShape();
@@ -89,6 +94,10 @@ public final class FlowScenes {
         scene.title("flumes", "Gravity-fed hot springs");
         scene.configureBasePlate(0, 0, 11);
         scene.showBasePlate();
+        scene.world().modifyBlockEntity(new BlockPos(0, 4, 5), BathSpoutBlockEntity.class, vent -> {
+            vent.refreshShape();
+            vent.deposit().settle(NATURAL);
+        });
         scene.world().showSection(util.select().fromTo(0, 1, 3, 3, 4, 7), Direction.DOWN);
         scene.idle(18);
         fill(scene, new BlockPos(0, 4, 5), 6000, 345.15);

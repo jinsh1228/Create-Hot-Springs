@@ -13,6 +13,7 @@ public final class MineralDeposit {
     private int stage;
     private int color;
     private float strength;
+    private boolean ancient;
 
     public int stage() {
         return stage;
@@ -24,6 +25,28 @@ public final class MineralDeposit {
 
     public float strength() {
         return strength;
+    }
+
+    /** Whether the stain was there before anyone came, and no longer changes. */
+    public boolean ancient() {
+        return ancient;
+    }
+
+    /** A natural pool has stained its rim for ages: the heaviest scale from the start, in the colour of what its spring leaves most of. */
+    public boolean settle(SpringData spring) {
+        if (ancient || spring == null) {
+            return false;
+        }
+        double[] rates = rates(spring.amount(Constituent.FERROUS) + spring.amount(Constituent.FERRIC),
+            spring.amount(Constituent.HYDROGEN_SULFIDE), spring.amount(Constituent.HYDROSULFIDE),
+            spring.amount(Constituent.THIOSULFATE), spring.amount(Constituent.CALCIUM), spring.amount(Constituent.HYDROGEN_CARBONATE));
+        // Even the thinnest water leaves some white scale in that time.
+        int strongest = rates[0] + rates[1] + rates[2] == 0 ? 2 : strongest(rates);
+        ancient = true;
+        stage = 3;
+        strength = 1;
+        color = COLORS[strongest];
+        return true;
     }
 
     public boolean expose(SpringData spring, int ticks) {
@@ -55,27 +78,38 @@ public final class MineralDeposit {
     }
 
     private boolean sample(double iron, double gas, double sulfide, double thio, double calcium, double bicarbonate, int ticks, float turbidity) {
+        if (ancient) {
+            return false;
+        }
         boolean changed = stage > 0 && strength != turbidity;
         strength = turbidity;
         if (stage == 3) {
             return changed;
         }
-        double sulfur = 32.06 * (gas / Constituent.HYDROGEN_SULFIDE.molarMass()
-            + sulfide / Constituent.HYDROSULFIDE.molarMass() + 2 * thio / Constituent.THIOSULFATE.molarMass());
-        // Relative staining strengths, deliberately capped for mineral-rich springs.
-        exposure[0] += ticks * Math.min(2, iron / 20);
-        exposure[1] += ticks * Math.min(2, sulfur / 2);
-        exposure[2] += ticks * Math.min(2, Math.min(calcium / 40, bicarbonate / 122));
-        int strongest = exposure[0] >= exposure[1] ? 0 : 1;
-        if (exposure[2] > exposure[strongest]) {
-            strongest = 2;
+        double[] rates = rates(iron, gas, sulfide, thio, calcium, bicarbonate);
+        for (int i = 0; i < exposure.length; i++) {
+            // Deliberately capped for mineral-rich springs.
+            exposure[i] += ticks * Math.min(2, rates[i]);
         }
+        int strongest = strongest(exposure);
         if (exposure[strongest] < THRESHOLDS[stage]) {
             return changed;
         }
         color = COLORS[strongest];
         stage++;
         return true;
+    }
+
+    /** Relative staining strengths of iron, sulfur and carbonate. */
+    private static double[] rates(double iron, double gas, double sulfide, double thio, double calcium, double bicarbonate) {
+        double sulfur = 32.06 * (gas / Constituent.HYDROGEN_SULFIDE.molarMass()
+            + sulfide / Constituent.HYDROSULFIDE.molarMass() + 2 * thio / Constituent.THIOSULFATE.molarMass());
+        return new double[] { iron / 20, sulfur / 2, Math.min(calcium / 40, bicarbonate / 122) };
+    }
+
+    private static int strongest(double[] amounts) {
+        int strongest = amounts[0] >= amounts[1] ? 0 : 1;
+        return amounts[2] > amounts[strongest] ? 2 : strongest;
     }
 
     public void save(CompoundTag tag) {
@@ -89,6 +123,9 @@ public final class MineralDeposit {
         data.putDouble("Iron", exposure[0]);
         data.putDouble("Sulfur", exposure[1]);
         data.putDouble("Calcite", exposure[2]);
+        if (ancient) {
+            data.putBoolean("Ancient", true);
+        }
         tag.put("MineralDeposit", data);
     }
 
@@ -99,6 +136,7 @@ public final class MineralDeposit {
         float stored = data.contains("Strength", Tag.TAG_ANY_NUMERIC) ? data.getFloat("Strength")
             : tag.contains("MineralDeposit", Tag.TAG_COMPOUND) ? 0.4f : 0f;
         strength = Float.isFinite(stored) ? Math.clamp(stored, 0f, 1f) : 0.4f;
+        ancient = data.getBoolean("Ancient");
         exposure[0] = data.getDouble("Iron");
         exposure[1] = data.getDouble("Sulfur");
         exposure[2] = data.getDouble("Calcite");

@@ -68,6 +68,9 @@ public class NaturalPoolGameTests {
         h.assertTrue(Math.abs(share - net.createhotsprings.spring.SpringGenerator.ARTESIAN_WELL_SHARE) < .03, "Share of artesian springs with a well: " + share);
         h.assertTrue(SpringPool.artesianWell().floor() == Blocks.STONE_BRICKS && SpringPool.artesianWell().rim().contains(Blocks.MOSSY_STONE_BRICKS),
             "A well is curbed in stone bricks");
+        for (var block : SpringPool.artesianWell().rim()) {
+            h.assertTrue(block.defaultBlockState().is(net.createhotsprings.bath.BathShape.WALLS), "Water stands in a well curbed with " + block);
+        }
         h.succeed();
     }
 
@@ -107,6 +110,9 @@ public class NaturalPoolGameTests {
             h.assertTrue(vent.water().amount() == vent.capacity(), "The vent filled the pool: " + vent.water().amount());
             h.assertTrue(vent.water().mainSpring().isPresent() && vent.water().mainSpring().get().equals(spring.data()),
                 "With its chunk's spring water");
+            h.assertTrue(vent.deposit().ancient() && vent.deposit().stage() == 3 && vent.deposit().strength() == 1,
+                "Ages of spring water have left the heaviest scale on the rim from the start");
+            h.assertTrue(vent.stainedEdges().size() == 16, "All round the pool, corners too: " + vent.stainedEdges().size());
             double source = spring.data().sourceKelvin();
             BathGameTests.near(h, vent.water().kelvin(), source, 0, "Initially filled at this chunk's source temperature");
             var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);

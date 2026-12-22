@@ -58,6 +58,25 @@ public class MineralDepositGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void ancientScaleIsHeaviestAndNeverChanges(GameTestHelper h) {
+        var dimension = h.getLevel().dimension();
+        var thin = new SpringData(dimension, 0, 0, 315.15f, 7f, Map.of(Constituent.SODIUM, 40f));
+        var sulfur = new SpringData(dimension, 0, 0, 315.15f, 7f, Map.of(Constituent.HYDROGEN_SULFIDE, 30f, Constituent.FERROUS, 60f));
+        var film = new MineralDeposit();
+        h.assertTrue(film.settle(thin) && film.color() == 0xF8F2DD, "Even thin water leaves white scale");
+        film = new MineralDeposit();
+        h.assertTrue(!film.settle(null) && film.settle(sulfur), "Only a spring leaves scale");
+        h.assertTrue(film.stage() == 3 && film.strength() == 1 && film.color() == 0xF1CD55, "The strongest mineral gives the colour, beyond the cap");
+        var tag = new CompoundTag();
+        film.save(tag);
+        film = new MineralDeposit();
+        film.load(tag);
+        h.assertTrue(film.ancient() && film.stage() == 3 && film.strength() == 1, "Saved");
+        h.assertTrue(!film.settle(thin) && !film.expose(thin, 100000) && film.strength() == 1 && film.color() == 0xF1CD55, "It no longer changes");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void mineralStrengthFollowsWaterAfterMaturity(GameTestHelper h) {
         var dimension = h.getLevel().dimension();
         var minerals = Map.of(Constituent.FERROUS, 20f);

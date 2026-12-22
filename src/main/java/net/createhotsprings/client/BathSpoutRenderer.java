@@ -77,6 +77,11 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (!shape.whole() || water.isEmpty() || spout.getLevel() == null) {
             return;
         }
+        if (spout.riverbed()) {
+            RiverWaterRenderer.draw(spout, poseStack, buffers);
+            LakeSteam.draw(spout, shape.surface(water.amount()), partialTick, poseStack);
+            return;
+        }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STILL);
         var foam = spout.foamCells.isEmpty() ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         int base = shape.muddy() ? 0xED967E69 : BathWaterColor.of(water);
