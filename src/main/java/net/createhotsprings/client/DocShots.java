@@ -784,7 +784,7 @@ public final class DocShots {
         });
     }
 
-    /** "spills": [{"spout": [x, y, z], "celsius": 41, "amount": 40}] keeps pouring into a brimful bath, so that the surplus keeps running over its rim. */
+    /** "spills": [{"spout": [x, y, z], "celsius": 41, "amount": 40}] keeps pouring into a brimful bath (or a flume at that place), so that the surplus keeps running over its rim. */
     private static void spills(Minecraft mc) {
         if (!spec.has("spills") || ticks % 5 != 0 || mc.level == null || mc.getSingleplayerServer() == null) {
             return;
@@ -797,12 +797,17 @@ public final class DocShots {
                 var entry = element.getAsJsonObject();
                 var pos = position(entry.getAsJsonArray("spout"));
                 var source = SpringSources.get(level).source(new ChunkPos(pos));
-                if (source.isEmpty() || !(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout)) {
+                if (source.isEmpty()) {
                     continue;
                 }
                 var water = new FluidStack(source.get().fluid().source().get(), entry.get("amount").getAsInt());
                 water.set(HSComponents.SPRING.get(), source.get().data());
-                spout.pour(WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15), IFluidHandler.FluidAction.EXECUTE);
+                WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
+                if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) {
+                    spout.pour(water, IFluidHandler.FluidAction.EXECUTE);
+                } else if (level.getBlockEntity(pos) instanceof net.createhotsprings.flow.ChannelEntity flume) {
+                    flume.fill(water, 0, false);
+                }
             }
         });
     }
