@@ -2,7 +2,8 @@
 
 Run from the repository root after art/bath_furnishings/generate.py, whose bamboo pole these hang from.
 
-Every block of a row is one cloth, CLOTH pixels wide, so that a gap of one pixel is left between two cloths. The mark stands in the middle of
+Every block of a row is one cloth, 15/16 of a block wide, so that a small gap is left between two cloths. Its texture is CLOTH pixels wide, an even
+number, so that a mark can stand exactly in its middle. The mark stands in the middle of
 the row: on the middle cloth ("whole"), or, when the middle falls on a gap, half on each of the two cloths beside it ("left" and "right" as
 seen from the front). NorenBlock finds the middle; here every part of the mark gets a texture of its own.
 """
@@ -15,97 +16,81 @@ sys.path.insert(0, str(HERE.parents[1] / 'tools'))
 from block_art import ASSETS, DATA, NS, TURN, Art, Tile, box, build, drops, moved, pal, rgb, shapeless, tag, translate, write  # noqa: E402
 
 art = Art(HERE)
-CLOTH = 15
+CLOTH = 14
+WIDE = 15
 WHITE = 'f3ead2'
 BLUE = ('10202f', '17324a', '1f4560', '2c5c78', '46799a', '7ba3b8')
 
-# ---- Marks: an odd number of pixels wide, so that a middle column can be shared by both halves ----------------------------------------------
-MEN = ('.#########.',
-       '.#...#...#.',
-       '.#########.',
-       '.#...#...#.',
-       '.#########.',
-       '.....#.....',
-       '###########',
-       '....#....#.',
-       '...##....#.',
-       '..##.....#.',
-       '##.....##..')
-WOMEN = ('....##.....',
-         '....#......',
-         '...##......',
-         '###########',
-         '...#...#...',
-         '..##..##...',
-         '..#...#....',
-         '..##.##....',
-         '....###....',
-         '...##.##...',
-         '###.....##.')
-YU = ('......#......',
-      '..#...##..#..',
-      '..##...#..##.',
-      '...#..##...#.',
-      '#.##..#...##.',
-      '#.#...##..#.#',
-      '#......#....#',
-      '##.........##',
-      '.##.......##.',
-      '..#########..',
-      '....#####....')
-LONG_MEN = ('.###########.',
-            '.###########.',
-            '.##...#...##.',
-            '.##...#...##.',
-            '.###########.',
-            '.##...#...##.',
-            '.##...#...##.',
-            '.###########.',
-            '.###########.',
-            '......#......',
-            '......#......',
-            '#############',
-            '#############',
-            '.....##...##.',
-            '.....##...##.',
-            '....##....##.',
-            '..###.....##.',
-            '###....####..')
-LONG_WOMEN = ('.....##......',
-              '.....##......',
-              '....###......',
-              '....##.......',
-              '....##.......',
-              '#############',
-              '#############',
-              '...##...##...',
-              '...##...##...',
-              '..##....##...',
-              '..##...##....',
-              '..###..##....',
-              '...#####.....',
-              '....####.....',
-              '....######...',
-              '...##...###..',
-              '.###......##.',
-              '###........#.')
-LONG_YU = ('......##.....',
-           '.....##......',
-           '.##..##...##.',
-           '##...##..##..',
-           '##....##.##..',
-           '.##...##..##.',
-           '.##...##..##.',
-           '##...##..##..',
-           '##...##..##..',
-           '.....##......',
-           '#.....##....#',
-           '#...........#',
-           '##.........##',
-           '##.........##',
-           '.###.....###.',
-           '..#########..',
-           '....#####....')
+# ---- Marks: an even number of pixels wide with a middle stroke of two, so that a gap cuts them exactly in half ------------------------------------
+MEN = ('.##########.',
+       '.##..##..##.',
+       '.##########.',
+       '.##..##..##.',
+       '.##########.',
+       '.....##.....',
+       '############',
+       '....##....##',
+       '..###.....##',
+       '###.....###.')
+WOMEN = ('.....##.....',
+         '....##......',
+         '############',
+         '...##...##..',
+         '...##...##..',
+         '..###..##...',
+         '....####....',
+         '.....####...',
+         '..###..###..',
+         '###......##.')
+YU = ('.....#......',
+      '..#..#..#...',
+      '...#..#..#..',
+      '...#..#..#..',
+      '#.#..#..#..#',
+      '#.#..#..#..#',
+      '#..#..#..#.#',
+      '##........##',
+      '.###....###.',
+      '...######...')
+LONG_MEN = ('.##########.',
+            '.##..##..##.',
+            '.##..##..##.',
+            '.##########.',
+            '.##..##..##.',
+            '.##..##..##.',
+            '.##########.',
+            '.....##.....',
+            '############',
+            '.....##...##',
+            '....##....##',
+            '...##.....##',
+            '.###.....##.',
+            '##.....###..')
+LONG_WOMEN = ('.....##.....',
+              '.....##.....',
+              '....##......',
+              '############',
+              '...##...##..',
+              '...##...##..',
+              '..##....##..',
+              '..##...##...',
+              '...##.##....',
+              '....####....',
+              '.....####...',
+              '..###..###..',
+              '###......##.')
+LONG_YU = ('.....#......',
+           '.....##.....',
+           '..#...#..#..',
+           '..##..#..##.',
+           '...#.##...#.',
+           '#.##.#...##.',
+           '#.#..##..#.#',
+           '#.....#....#',
+           '##........##',
+           '###......###',
+           '.##########.',
+           '...######...')
 MARKS = {'men': (MEN, LONG_MEN), 'women': (WOMEN, LONG_WOMEN), 'onsen': (YU, LONG_YU)}
 
 
@@ -123,17 +108,18 @@ def cloth(palette, height, seed):
             t[x, y] = c[max(0, min(4, int(depth)))]
         t[x, hem - 1] = c[5]
         t[x, hem] = c[1]
-        if x % 4 == 3:
+        if x % 4 > 1:
             t[x, 0] = t[x, 1] = (0, 0, 0, 0)
     return t
 
 
 def marked(plain, mark, part):
-    """The cloth with the whole mark, or with one half of it running up to the gap. Both halves keep the middle column."""
+    """The cloth with the whole mark, or with one half of it running up to the gap."""
     t = plain.copy()
     wide = len(mark[0])
-    top = 2 if plain.h == 16 else 7
-    left = {'whole': (CLOTH - wide) // 2, 'left': CLOTH - wide // 2 - 1, 'right': -(wide // 2)}[part]
+    # A short mark begins right below the pole, which hides the first three pixels.
+    top = 3 if plain.h == 16 else (31 - len(mark)) // 2
+    left = {'whole': (CLOTH - wide) // 2, 'left': CLOTH - wide // 2, 'right': -(wide // 2)}[part]
     for y, row in enumerate(mark):
         assert len(row) == wide, row
         for x, bit in enumerate(row):
@@ -180,7 +166,7 @@ def hanging(part, swing, front='front', back='back'):
     skip = {'short': ('up',), 'upper': ('up', 'down'), 'lower': ('up',)}[part]
     turn = ('x', SWING[swing], (8, 30.4 if part == 'lower' else 14.4, 14.5)) if SWING[swing] else None
     edge = (0, rows - 1, CLOTH, rows)
-    return [box(front, .5, low, 14.2, .5 + CLOTH, 16, 14.8, skip=skip, faces={'south': back}, turn=turn,
+    return [box(front, .5, low, 14.2, .5 + WIDE, 16, 14.8, skip=skip, faces={'south': back}, turn=turn,
                 uv={'north': (0, 0, CLOTH, rows), 'south': (0, 0, CLOTH, rows), 'west': (CLOTH - 1, 0, CLOTH, rows), 'east': (0, 0, 1, rows), 'down': edge})]
 
 
