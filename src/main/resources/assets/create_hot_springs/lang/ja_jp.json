@@ -1122,5 +1122,16 @@
   "create_hot_springs.ponder.noren.text_2": "同じのれんを横に並べると、列の中央に模様が1つ入る。中央が切れ目なら、左右に半分ずつ描かれる。",
   "create_hot_springs.ponder.noren.text_3": "枚数が奇数なら、中央の1枚に模様が入る。",
   "create_hot_springs.ponder.noren.text_4": "長のれんは高さ2ブロック。種類や長さの違うのれんを隣に掛けると、別の列になる。",
-  "create_hot_springs.ponder.noren.text_5": "くぐると布が向こう側へ揺れ、元に戻る。"
+  "create_hot_springs.ponder.noren.text_5": "くぐると布が向こう側へ揺れ、元に戻る。",
+  "block.create_hot_springs.yuzu_log": "柚子の原木",
+  "block.create_hot_springs.yuzu_leaves": "柚子の葉",
+  "block.create_hot_springs.yuzu_sapling": "柚子の苗木",
+  "item.create_hot_springs.yuzu": "柚子",
+  "create_hot_springs.bath.label.yuzu": "柚子風呂",
+  "create_hot_springs.yuzu.temperature": "適温（38℃以上42℃未満）の湯面に浮かべてください",
+  "create_hot_springs.yuzu.count": "柚子風呂（%s個）",
+  "create_hot_springs.ponder.yuzu_bath.header": "香りを楽しむ柚子風呂",
+  "create_hot_springs.ponder.yuzu_bath.text_1": "黄色い実のついた葉を右クリックして、柚子を収穫しよう。",
+  "create_hot_springs.ponder.yuzu_bath.text_2": "38℃以上42℃未満の湯面を右クリックすると、柚子を1個ずつ浮かべられる。",
+  "create_hot_springs.ponder.yuzu_bath.text_3": "1個でも浮かべれば柚子風呂。しばらく浸かると「良い香り」が付く。"
 }

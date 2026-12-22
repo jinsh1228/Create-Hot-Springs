@@ -77,6 +77,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (!shape.whole() || water.isEmpty() || spout.getLevel() == null) {
             return;
         }
+        YuzuRenderer.draw(spout, partialTick, poseStack, buffers, light);
         if (spout.riverbed()) {
             RiverWaterRenderer.draw(spout, poseStack, buffers);
             LakeSteam.draw(spout, shape.surface(water.amount()), partialTick, poseStack);

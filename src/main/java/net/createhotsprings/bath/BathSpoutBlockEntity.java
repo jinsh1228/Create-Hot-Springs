@@ -4,6 +4,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.createhotsprings.registry.HSMobEffects;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.phys.Vec3;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -155,7 +156,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         HEATED("heated"),
         CIRCULATED("circulated"),
         BATH_ADDITIVE("bath_additive"),
-        DISINFECTED("disinfected");
+        DISINFECTED("disinfected"),
+        YUZU("yuzu");
 
         private final String id;
 
@@ -552,6 +554,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (flowing()) {
             labels.addFirst(spring && labels.isEmpty() ? Label.SOURCE_FLOWING : Label.FLOWING);
         }
+        if (!fruit.isEmpty()) {
+            labels.add(Label.YUZU);
+        }
         return labels;
     }
 
@@ -598,6 +603,55 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     /** Looks at what is over each column: a bath cover, the open sky or a roof. */
+    // Initial points are fixed in the save. Bobbing and displacement run locally.
+    private final List<Vec3> fruit = new ArrayList<>();
+    private final List<Vec3> fruitView = java.util.Collections.unmodifiableList(fruit);
+    private boolean fruitChanged;
+
+    public List<Vec3> yuzu() {
+        return fruitView;
+    }
+
+    public boolean floatYuzu(Vec3 point) {
+        if (!shape.whole() || water.isEmpty() || Bathing.Band.of(water.kelvin()) != Bathing.Band.COMFORTABLE) {
+            return false;
+        }
+        double top = shape.surface(water.amount());
+        int x = (int) Math.floor(point.x);
+        int z = (int) Math.floor(point.z);
+        if (!shape.contains(x, z) || shape.bottomY(x, z) >= top || covered(BlockPos.containing(x, rimY() - 1, z))) {
+            return false;
+        }
+        fruit.add(new Vec3(point.x, top, point.z));
+        fruitChanged = true;
+        changed();
+        return true;
+    }
+
+    // One long per fruit, 1/64 block resolution even at the world border.
+    private void writeYuzu(CompoundTag tag) {
+        long[] points = new long[fruit.size()];
+        for (int i = 0; i < points.length; i++) {
+            var p = fruit.get(i);
+            points[i] = ((long) Math.floor(p.x * 64) << 32) | ((long) Math.floor(p.z * 64) & 0xffffffffL);
+        }
+        tag.putLongArray("Yuzu", points);
+    }
+
+    private void readYuzu(CompoundTag tag) {
+        if (!tag.contains("Yuzu") && tag.getBoolean("keep_yuzu")) {
+            return;
+        }
+        // /data merge can replace the fruit on an already tracked inlet.
+        if (level instanceof ServerLevel && (!fruit.isEmpty() || tag.contains("Yuzu"))) {
+            fruitChanged = true;
+        }
+        fruit.clear();
+        for (long pair : tag.getLongArray("Yuzu")) {
+            fruit.add(new Vec3((pair >> 32) / 64.0, worldPosition.getY(), (int) pair / 64.0));
+        }
+    }
+
     private final java.util.List<BlockPos> herbBags = new java.util.ArrayList<>();
 
     private boolean herbal(ServerLevel server, double surface) {
@@ -664,6 +718,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return;
         }
         long now = server.getGameTime();
+        if (!fruit.isEmpty() && water.isEmpty()) {
+            fruit.clear();
+            fruitChanged = true;
+            changed();
+        }
         keepSourceTemperature();
         if (!shape.loaded(server)) {
             reshape(BathShape.NONE);
@@ -1416,8 +1475,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     if (!foot) {
                         bathers.add(player);
                     }
-                    if (!foot && springBath) {
-                        net.createhotsprings.effect.Hygiene.bathe(player, now, SOAK_INTERVAL, herbs);
+                    if (!fruit.isEmpty() || (!foot && springBath)) {
+                        net.createhotsprings.effect.Hygiene.bathe(player, now, SOAK_INTERVAL, herbs || !fruit.isEmpty());
                     }
                     count++;
                     weight += foot ? 0.5 : 1;
@@ -1540,6 +1599,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 if (!bed.equals(worldPosition) && BathShape.loaded(server, bed) && server.getBlockEntity(bed) instanceof BathSpoutBlockEntity next
                     && next.riverbed() && !next.isRemoved()) {
                     next.water.load(water.save());
+                    next.fruit.clear();
+                    next.fruit.addAll(fruit);
+                    next.fruitChanged = true;
+                    next.changed();
                     next.ledger = ledger;
                     next.posted = posted;
                     var stain = new CompoundTag();
@@ -1562,6 +1625,13 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        saveBath(tag, registries);
+        if (!fruit.isEmpty()) {
+            writeYuzu(tag);
+        }
+    }
+
+    private void saveBath(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         minerals.save(tag);
         tag.put("water", water.save());
@@ -1602,6 +1672,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        readYuzu(tag);
         minerals.load(tag);
         water.load(tag.getCompound("water"));
         ledger = Ledger.load(tag.getCompound("ledger"));
@@ -1660,7 +1731,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** What clients are told. The shape is most of it and hardly ever changes, so it is left out of an update to clients that have it. */
     private CompoundTag updateTag(HolderLookup.Provider registries, boolean withShape) {
         var tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
+        saveBath(tag, registries);
+        if (withShape || fruitChanged) {
+            if (fruitChanged || !fruit.isEmpty()) {
+                writeYuzu(tag);
+            }
+        } else if (!fruit.isEmpty()) {
+            tag.putBoolean("keep_yuzu", true);
+        }
         tag.remove("basin_plan");
         if (withShape) {
             tag.put("shape", shape.save());
@@ -1701,7 +1779,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         boolean known = shownShape == shape && level != null && level.getGameTime() > showShapeUntil;
-        return ClientboundBlockEntityDataPacket.create(this, (entity, registries) -> updateTag(registries, !known));
+        var packet = ClientboundBlockEntityDataPacket.create(this, (entity, registries) -> updateTag(registries, !known));
+        fruitChanged = false;
+        return packet;
     }
 
     /** Where the water surface may be drawn. */

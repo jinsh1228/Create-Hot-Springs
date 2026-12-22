@@ -213,6 +213,14 @@ public final class DocShots {
                 water.set(HSComponents.SPRING.get(), source.get().data());
                 water = WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
                 spout.pour(water.copy(), IFluidHandler.FluidAction.EXECUTE);
+                if (entry.has("yuzu")) {
+                    for (var fruit : entry.getAsJsonArray("yuzu")) {
+                        var point = fruit.getAsJsonArray();
+                        if (!spout.floatYuzu(new Vec3(point.get(0).getAsDouble(), pos.getY(), point.get(1).getAsDouble()))) {
+                            throw new IllegalStateException("Cannot float yuzu at " + point);
+                        }
+                    }
+                }
                 if (entry.has("water")) {
                     var plain = new FluidStack(Fluids.WATER, entry.get("water").getAsInt());
                     spout.pour(WaterTemperature.with(plain, 298.15), IFluidHandler.FluidAction.EXECUTE);

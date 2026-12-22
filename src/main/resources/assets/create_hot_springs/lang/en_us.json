@@ -1122,5 +1122,16 @@
   "create_hot_springs.ponder.noren.text_2": "Hang the same noren side by side and they share one mark in the middle. Over a gap, each side shows half of it.",
   "create_hot_springs.ponder.noren.text_3": "With an odd number, the mark is on the middle one.",
   "create_hot_springs.ponder.noren.text_4": "Long noren are two blocks high. A different kind or length beside it starts a row of its own.",
-  "create_hot_springs.ponder.noren.text_5": "Walk through, and the cloth swings away from you and falls back."
+  "create_hot_springs.ponder.noren.text_5": "Walk through, and the cloth swings away from you and falls back.",
+  "block.create_hot_springs.yuzu_log": "Yuzu Log",
+  "block.create_hot_springs.yuzu_leaves": "Yuzu Leaves",
+  "block.create_hot_springs.yuzu_sapling": "Yuzu Sapling",
+  "item.create_hot_springs.yuzu": "Yuzu",
+  "create_hot_springs.bath.label.yuzu": "Yuzu Bath",
+  "create_hot_springs.yuzu.temperature": "Aim at open bath water from 38°C to under 42°C",
+  "create_hot_springs.yuzu.count": "Yuzu Bath (%s fruit)",
+  "create_hot_springs.ponder.yuzu_bath.header": "A fragrant yuzu bath",
+  "create_hot_springs.ponder.yuzu_bath.text_1": "Right-click ripe leaves to harvest yuzu.",
+  "create_hot_springs.ponder.yuzu_bath.text_2": "Right-click water from 38°C to under 42°C to float one fruit at a time.",
+  "create_hot_springs.ponder.yuzu_bath.text_3": "Even one fruit gives bathers Fragrance after a short soak."
 }

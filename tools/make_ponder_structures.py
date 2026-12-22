@@ -848,6 +848,30 @@ def mud_bath():
     return s
 
 
+def yuzu_bath():
+    s = Structure(9, 7, 9)
+    for x in range(9):
+        for z in range(9):
+            s.block(x, 0, z, "minecraft:grass_block")
+            if 1 <= x <= 5 and 1 <= z <= 5:
+                s.block(x, 1, z, "minecraft:smooth_stone")
+                if (x, z) == (1, 3):
+                    s.block(x, 2, z, "create_hot_springs:bath_spout", facing="east")
+                elif x in (1, 5) or z in (1, 5):
+                    s.block(x, 2, z, "minecraft:stone_bricks")
+    for y in range(1, 4):
+        s.block(7, y, 6, "create_hot_springs:yuzu_log", axis="y")
+    for x in range(6, 9):
+        for z in range(5, 8):
+            for y in range(3, 6):
+                d = abs(x - 7) + abs(z - 6)
+                if (y == 3 and not d) or (y == 5 and d == 2):
+                    continue
+                s.block(x, y, z, "create_hot_springs:yuzu_leaves", persistent="true",
+                        ripe="true" if (x + y + z) % 2 else "false")
+    return s
+
+
 def mineral_deposits():
     """A filled-bath preview with a stone outlet and a row of flumes alongside it."""
     s = Structure(8, 4, 8)
@@ -960,7 +984,7 @@ def stone_bath():
     return s
 
 
-STORYBOARDS = {"yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"yuzu_bath": yuzu_bath, "yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

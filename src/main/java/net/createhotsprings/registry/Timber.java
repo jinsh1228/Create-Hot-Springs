@@ -38,6 +38,12 @@ final class Timber {
         var timber = new Timber(blocks);
         timber.species("sugi");
         timber.species("hinoki");
+        timber.add("yuzu_log", () -> new RotatedPillarBlock(Properties.ofFullCopy(Blocks.OAK_LOG)), 5, 5);
+        timber.add("yuzu_leaves", () -> new net.createhotsprings.block.YuzuLeavesBlock(Properties.ofFullCopy(Blocks.OAK_LEAVES)), 30, 60);
+        var id = CreateHotSprings.id("yuzu");
+        var tree = new TreeGrower(id.toString(), Optional.empty(),
+            Optional.of(ResourceKey.create(Registries.CONFIGURED_FEATURE, id)), Optional.empty());
+        timber.add("yuzu_sapling", () -> new SaplingBlock(tree, Properties.ofFullCopy(Blocks.OAK_SAPLING)), 0, 0);
         bus.addListener((FMLCommonSetupEvent event) ->
             event.enqueueWork(() -> timber.fireRules.forEach(Runnable::run)));
     }

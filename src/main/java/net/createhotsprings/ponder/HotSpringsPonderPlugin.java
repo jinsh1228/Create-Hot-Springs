@@ -22,6 +22,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
 
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        helper.forComponents(CreateHotSprings.id("yuzu"), CreateHotSprings.id("yuzu_log"),
+            CreateHotSprings.id("yuzu_leaves"), CreateHotSprings.id("yuzu_sapling"))
+            .addStoryBoard("yuzu_bath", BathPonderScenes::yuzu);
         helper.forComponents(java.util.Arrays.stream(net.createhotsprings.town.BathFurniture.Kind.values())
             .filter(kind -> kind != net.createhotsprings.town.BathFurniture.Kind.SHOP_COUNTER)
             .map(kind -> CreateHotSprings.id(kind.name().toLowerCase(java.util.Locale.ROOT))).toArray(ResourceLocation[]::new))

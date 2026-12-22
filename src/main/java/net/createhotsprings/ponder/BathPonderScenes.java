@@ -61,6 +61,32 @@ public final class BathPonderScenes {
         });
     }
 
+    public static void yuzu(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        var inlet = new BlockPos(1, 2, 3);
+        scene.title("yuzu_bath", "A fragrant yuzu bath");
+        scene.configureBasePlate(0, 0, 9);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 8, 6, 8), Direction.DOWN);
+        scene.idle(18);
+        scene.world().modifyBlockEntity(inlet, BathSpoutBlockEntity.class, b -> {
+            b.refreshShape();
+            b.pour(WaterTemperature.with(hotSpringWater(9000), 313.15), IFluidHandler.FluidAction.EXECUTE);
+        });
+        scene.overlay().showText(65).text("Right-click ripe leaves to harvest yuzu.").pointAt(util.vector().centerOf(7, 3, 6));
+        scene.idle(72);
+        scene.overlay().showText(85).text("Right-click comfortable water to float one fruit at a time.").pointAt(util.vector().centerOf(3, 3, 3));
+        for (int i = 0; i < 9; i++) {
+            var p = new net.minecraft.world.phys.Vec3(2.6 + .78 * (i % 3), 3, 2.6 + .78 * (i / 3));
+            scene.world().modifyBlockEntity(inlet, BathSpoutBlockEntity.class, b -> b.floatYuzu(p));
+            scene.idle(8);
+        }
+        scene.idle(18);
+        scene.overlay().showText(80).text("Even one fruit gives bathers Fragrance.");
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
     public static void bath(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("bath", "Building a bath");
