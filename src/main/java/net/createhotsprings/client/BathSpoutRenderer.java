@@ -63,6 +63,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         return buffers.getBuffer(RenderType.translucent());
     }
 
+    private static final org.joml.Vector3f UP = new org.joml.Vector3f();
     private final VibraFoam froth = new VibraFoam();
 
     public BathSpoutRenderer(BlockEntityRendererProvider.Context context) {
@@ -99,34 +100,51 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var eye = camera.getPosition();
         var look = camera.getLookVector();
         boolean large = shape.columns().size() > 256 && spout.getLevel() == Minecraft.getInstance().level;
-        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
-        for (var column : shape.columns()) {
+        var view = BathView.of(spout);
+        view.begin(shape);
+        int level = (int) Math.floor(surface);
+        var columns = shape.columns();
+        pose.transformNormal(0, 1, 0, UP);
+        float u0 = sprite.getU0();
+        float u1 = sprite.getU1();
+        float v0 = sprite.getV0();
+        float v1 = sprite.getV1();
+        var matrix = pose.pose();
+        for (int i = 0, count = columns.size(); i < count; i++) {
+            var column = columns.get(i);
             // Include a margin for the water extending into an adjacent gate.
             if (large && (column.getX() + .5 - eye.x) * look.x() + (surface - eye.y) * look.y()
                     + (column.getZ() + .5 - eye.z) * look.z() < -1.6) {
                 continue;
             }
             // A bath cover lies on the water there.
-            double depth = surface - (shape.columnDepths().isEmpty() ? shape.bottomY() : shape.bottomY(column));
-            if (depth <= .002 || spout.covered(column)) {
+            double depth = surface - (shape.uniform() ? shape.bottomY() : shape.bottomY(column));
+            if (depth <= .002) {
                 continue;
             }
-            int color = depth <= 1 || shape.columnDepths().isEmpty() ? base : deepColour(base, depth);
+            view.look(spout, i, column, level);
+            if (view.covered(i)) {
+                continue;
+            }
+            int color = depth <= 1 || shape.uniform() ? base : deepColour(base, depth);
             float x0 = column.getX() - origin.getX();
             float z0 = column.getZ() - origin.getZ();
             float x1 = x0 + 1;
             float z1 = z0 + 1;
-            int packed = LevelRenderer.getLightColor(spout.getLevel(), cursor.set(column.getX(), (int) Math.floor(surface), column.getZ()));
+            int packed = view.light(i);
             // The bath goes on into a sluice gate in its wall, as far as the board, even when it is closed.
-            for (var side : Direction.Plane.HORIZONTAL) {
-                if (!large || !shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ())) {
+            for (var side : BathView.sides()) {
+                if (!view.gates(i)) {
+                    break;
+                }
+                if (view.gate(i, side) && (!large || !shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ()))) {
                     GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, color);
                 }
             }
-            consumer.addVertex(pose, x0, y, z0).setColor(color).setUv(sprite.getU0(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
-            consumer.addVertex(pose, x0, y, z1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
-            consumer.addVertex(pose, x1, y, z1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
-            consumer.addVertex(pose, x1, y, z0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
+            Mesh.vertex(matrix, consumer, x0, y, z0, color, u0, v0, packed, UP);
+            Mesh.vertex(matrix, consumer, x0, y, z1, color, u0, v1, packed, UP);
+            Mesh.vertex(matrix, consumer, x1, y, z1, color, u1, v1, packed, UP);
+            Mesh.vertex(matrix, consumer, x1, y, z0, color, u1, v0, packed, UP);
             if (foam != null && spout.foamCells.containsKey(column)) {
                 froth.draw(consumer, pose, foam, packed, column, spout.foamCells, spout.foamJets, column.getX() - origin.getX(), y,
                     column.getZ() - origin.getZ(), (spout.getLevel().getGameTime() % 24000) + partialTick,
@@ -144,10 +162,10 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 int layerColor = layerAlpha << 24 | (color & 0xFFFFFF);
                 for (int k = 1; k <= 4 && k * .4 < depth - .05; k++) {
                     float ly = y - k * .4f;
-                    consumer.addVertex(pose, x0, ly, z0).setColor(layerColor).setUv(sprite.getU0(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
-                    consumer.addVertex(pose, x0, ly, z1).setColor(layerColor).setUv(sprite.getU0(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
-                    consumer.addVertex(pose, x1, ly, z1).setColor(layerColor).setUv(sprite.getU1(), sprite.getV1()).setLight(packed).setNormal(pose, 0, 1, 0);
-                    consumer.addVertex(pose, x1, ly, z0).setColor(layerColor).setUv(sprite.getU1(), sprite.getV0()).setLight(packed).setNormal(pose, 0, 1, 0);
+                    Mesh.vertex(matrix, consumer, x0, ly, z0, layerColor, u0, v0, packed, UP);
+                    Mesh.vertex(matrix, consumer, x0, ly, z1, layerColor, u0, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x1, ly, z1, layerColor, u1, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x1, ly, z0, layerColor, u1, v0, packed, UP);
                 }
             }
         }
@@ -179,9 +197,11 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         int share = Math.max(2, rate / Math.max(1, edges.size()) * 3);
         // Where the floor lies close below the rim the water spreads over it as one film; where it falls, a sheet falls from each wall cell.
         BathSpill.draw(spout, level, pose, out, foam, color, rate, edges.size(), time);
-        for (var edge : edges) {
+        var drops = spout.spillDrops(edges, .02, 0);
+        for (int i = 0; i < edges.size(); i++) {
+            var edge = edges.get(i);
             var wall = edge.wall();
-            float drop = net.createhotsprings.flow.ChannelEntity.spillDrop(level, edge.lookFrom(), edge.side(), rim + .02);
+            float drop = drops[i];
             if (drop < 1.0f) {
                 continue;
             }

@@ -1,5 +1,6 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -165,8 +166,14 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
         return defaultBlockState().setValue(FACING, facing);
     }
 
+    private final StateShapes shapes = new StateShapes(this::outline);
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.of(state);
+    }
+
+    private VoxelShape outline(BlockState state) {
         return shape(kind, state.getValue(FACING));
     }
 

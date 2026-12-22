@@ -219,7 +219,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     /** How much (mB) the last pour sent over the rim, while it is still running over. */
     public int spillRate() {
-        return level != null && level.getGameTime() <= spillUntil ? spillRate : 0;
+        // Clients hear of the next pour up to one update later; the water must not seem to stop in between.
+        return level != null && level.getGameTime() <= spillUntil + (level.isClientSide ? SYNC_INTERVAL : 0) ? spillRate : 0;
     }
 
     /** The y of the water level of a brimful bath. */
@@ -233,10 +234,55 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return rim;
     }
 
+    /** Clients look at the walls again after this many ticks: they are not told when a block of the rim changes. */
+    private static final int CLIENT_LOOK = 20;
+    /** What the client has looked up to draw this bath. */
+    public Object drawnView;
+    private final float[][] spillDrops = new float[2][];
+    private final Object[] spillDropsOf = new Object[2];
+    private final long[] spillDropsFound = new long[2];
+
+    /**
+     * How far the water falls from each of {@code edges}, seen from {@code above} the rim, for drawing and sound: looked up a few times a second.
+     * Each {@code use} has a height of its own.
+     */
+    public float[] spillDrops(java.util.List<SpillEdge> edges, double above, int use) {
+        long now = net.minecraft.Util.getMillis();
+        if (spillDropsOf[use] != edges || now - spillDropsFound[use] >= net.createhotsprings.flow.ChannelEntity.LOOK_AGAIN) {
+            var drops = new float[edges.size()];
+            for (int i = 0; i < drops.length; i++) {
+                var edge = edges.get(i);
+                drops[i] = net.createhotsprings.flow.ChannelEntity.spillDrop(level, edge.lookFrom(), edge.side(), rimY() + above);
+            }
+            spillDrops[use] = drops;
+            spillDropsOf[use] = edges;
+            spillDropsFound[use] = now;
+        }
+        return spillDrops[use];
+    }
+
+    /** A quick look at what the chunks round the pool list: false only when there is no hot stream in them at that height. */
+    private boolean mayRunBeside(int y) {
+        int x0 = Integer.MAX_VALUE;
+        int z0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE;
+        int z1 = Integer.MIN_VALUE;
+        for (var column : shape.columns()) {
+            x0 = Math.min(x0, column.getX());
+            z0 = Math.min(z0, column.getZ());
+            x1 = Math.max(x1, column.getX());
+            z1 = Math.max(z1, column.getZ());
+        }
+        return new BlockCache(level).mayHold(x0 - 1, y - 1, z0 - 1, x1 + 1, y, z1 + 1, state -> state.is(HSBlocks.HOT_STREAM.get()));
+    }
+
     /** Whether a natural pool pours its surplus into a hot river that begins at its side. */
     private boolean runsIntoRiver() {
         int y = (int) Math.floor(rimY() - 1e-3);
         var cursor = new BlockPos.MutableBlockPos();
+        if (!mayRunBeside(y)) {
+            return false;
+        }
         for (var column : shape.columns()) {
             for (var side : Direction.Plane.HORIZONTAL) {
                 for (int down = 0; down < 2; down++) {
@@ -254,9 +300,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     public java.util.List<SpillEdge> spillEdges() {
         // The walls and a river beside them can come with a chunk that is loaded later.
         long now = level == null ? 0 : level.getGameTime();
-        if (spillEdges == null || Math.abs(now - spillEdgesFound) > 100) {
+        if (spillEdges == null || Math.abs(now - spillEdgesFound) > (level != null && level.isClientSide ? CLIENT_LOOK : 100)) {
+            var before = spillEdges;
             spillEdgesFound = now;
             var found = new ArrayList<SpillEdge>();
+            var rimBefore = rim;
             rim = java.util.List.of();
             if (level != null && shape.whole()) {
                 int y = (int) Math.floor(rimY() - 1e-3);
@@ -272,7 +320,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                         }
                     }
                 }
-                rim = java.util.List.copyOf(found);
+                rim = found.equals(rimBefore) ? rimBefore : java.util.List.copyOf(found);
                 if (vent() && runsIntoRiver()) {
                     // Nothing is left over to run down the walls.
                     spillEdges = java.util.List.of();
@@ -301,7 +349,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 }
                 found = picked;
             }
-            spillEdges = found;
+            // The same list again when nothing changed: what is drawn along it is kept with it.
+            spillEdges = found.equals(before) ? before : found;
         }
         return spillEdges;
     }
@@ -341,8 +390,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     }
                 }
             }
-            stainedEdges = found;
-            nextStainedEdges = missing ? level.getGameTime() + 40 : Long.MAX_VALUE;
+            stainedEdges = found.equals(stainedEdges) ? stainedEdges : found;
+            nextStainedEdges = level.isClientSide ? level.getGameTime() + CLIENT_LOOK : missing ? level.getGameTime() + 40 : Long.MAX_VALUE;
         }
         return stainedEdges;
     }
@@ -573,16 +622,25 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         int open = 0;
         int covered = 0;
+        var blocks = new BlockCache(level);
+        int top = shape.columns().getFirst().getY();
+        var bounds = shape.bounds();
+        boolean bags = blocks.mayHold((int) bounds.minX, (int) bounds.minY, (int) bounds.minZ, (int) bounds.maxX - 1, top, (int) bounds.maxZ - 1,
+            state -> state.is(HSBlocks.HERB_BAG.get()));
+        var above = new BlockPos.MutableBlockPos();
         for (var column : shape.columns()) {
-            for (int y = column.getY(); y >= shape.bottomY(column); y--) {
-                var pos = column.atY(y);
-                if (level.getBlockState(pos).is(HSBlocks.HERB_BAG.get())) {
-                    herbBags.add(pos.immutable());
+            int x = column.getX();
+            int z = column.getZ();
+            if (bags) {
+                for (int y = top; y >= shape.bottomY(x, z); y--) {
+                    if (blocks.state(x, y, z).is(HSBlocks.HERB_BAG.get())) {
+                        herbBags.add(new BlockPos(x, y, z));
+                    }
                 }
             }
-            if (covered(column)) {
+            if (blocks.state(x, top + 1, z).is(HSBlocks.BATH_COVER.get())) {
                 covered++;
-            } else if (level.canSeeSky(column.above())) {
+            } else if (level.canSeeSky(above.set(x, top + 1, z))) {
                 open++;
             }
         }
@@ -622,9 +680,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     setChanged();
                 }
                 meltSnow(server);
-                reshape(BathShape.find(server, worldPosition, facing()));
+                reshape(BathShape.find(server, worldPosition, facing(), shape));
                 if (quenchLava(server)) {
-                    reshape(BathShape.find(server, worldPosition, facing()));
+                    reshape(BathShape.find(server, worldPosition, facing(), shape));
                 }
             }
             lookAtSky();
@@ -640,12 +698,23 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (now % 10 == Math.floorMod(worldPosition.asLong(), 10) && shape.whole() && !water.isEmpty() && water.kelvin() >= 313.15) {
             var cells = shape.columns();
             double surface = shape.surface(water.amount());
-            for (int i = 0; i < Math.min(96, cells.size()); i++) {
-                thawCursor = (thawCursor + 1) % cells.size();
-                var cell = cells.get(thawCursor);
-                if (!covered(cell) && surface > shape.bottomY(cell)) {
-                    SnowMelt.around(server, cell.atY((int) Math.ceil(surface) - 1), water.kelvin());
+            int count = Math.min(96, cells.size());
+            int y = (int) Math.ceil(surface) - 1;
+            int radius = SnowMelt.radius(water.kelvin());
+            var blocks = new BlockCache(server);
+            var bounds = shape.bounds();
+            // Over most water there is no snow anywhere, which the lists of the chunk sections tell without a look at the blocks.
+            if (blocks.mayHold((int) bounds.minX - radius, y - 1, (int) bounds.minZ - radius, (int) bounds.maxX - 1 + radius, y + 1,
+                    (int) bounds.maxZ - 1 + radius, SnowMelt::snow)) {
+                for (int i = 0; i < count; i++) {
+                    thawCursor = (thawCursor + 1) % cells.size();
+                    var cell = cells.get(thawCursor);
+                    if (surface > shape.bottomY(cell) && !covered(cell)) {
+                        SnowMelt.within(server, blocks, cell.getX(), y, cell.getZ(), radius);
+                    }
                 }
+            } else {
+                thawCursor = (thawCursor + count) % cells.size();
             }
         }
         if (getBlockState().is(HSBlocks.POOL_INLET.get()) && water.isEmpty()) {
@@ -1092,14 +1161,26 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return 0;
     }
 
+    /** The temperature the water was last seen at, and when to look at its source again even though the water has stayed at it. */
+    private double keptKelvin = Double.NaN;
+    private long nextKeep = Long.MIN_VALUE;
+    private static final int KEEP_INTERVAL = 20;
+
     private void keepSourceTemperature() {
-        if (!water.isEmpty()) {
-            double kelvin = sourceKelvin();
-            if (kelvin > 0 && water.kelvin() != kelvin) {
-                water.setKelvin(kelvin);
-                changed();
-            }
+        if (water.isEmpty()) {
+            return;
         }
+        long now = level == null ? 0 : level.getGameTime();
+        if (water.kelvin() == keptKelvin && now < nextKeep && now >= nextKeep - KEEP_INTERVAL) {
+            return;
+        }
+        double kelvin = sourceKelvin();
+        if (kelvin > 0 && water.kelvin() != kelvin) {
+            water.setKelvin(kelvin);
+            changed();
+        }
+        keptKelvin = water.kelvin();
+        nextKeep = now + KEEP_INTERVAL;
     }
 
     private FluidStack ventWater(SpringSource spring, int amount) {
@@ -1113,11 +1194,17 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (!shape.whole() || water.isEmpty() || water.kelvin() < MELTS_SNOW_KELVIN) {
             return;
         }
+        var blocks = new BlockCache(server);
+        var bounds = shape.bounds();
+        int top = shape.columns().getFirst().getY();
+        if (!blocks.mayHold((int) bounds.minX, (int) bounds.minY, (int) bounds.minZ, (int) bounds.maxX - 1, top, (int) bounds.maxZ - 1,
+                state -> state.is(Blocks.SNOW))) {
+            return;
+        }
         for (var column : shape.columns()) {
             for (int down = 0; down < shape.depthAt(column); down++) {
-                var cell = column.below(down);
-                if (server.getBlockState(cell).is(Blocks.SNOW)) {
-                    server.removeBlock(cell, false);
+                if (blocks.state(column.getX(), top - down, column.getZ()).is(Blocks.SNOW)) {
+                    server.removeBlock(column.below(down), false);
                 }
             }
         }
@@ -1167,7 +1254,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** Looks at the bath's shape now; Ponder scenes, whose world does not tick the spout, call this. */
     public void refreshShape() {
         if (level != null) {
-            reshape(BathShape.find(level, worldPosition, facing()));
+            reshape(BathShape.find(level, worldPosition, facing(), shape));
             lookAtSky();
         }
     }
@@ -1307,14 +1394,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             net.createhotsprings.spa.JetNozzleBlock.massage(server, this, SOAK_INTERVAL);
             net.createhotsprings.spa.ElectricBath.run(server, this, SOAK_INTERVAL, now);
         }
-        if (shape.whole() && !water.isEmpty()) {
+        var near = shape.whole() && !water.isEmpty() ? server.getEntitiesOfClass(LivingEntity.class, shape.bounds()) : List.<LivingEntity>of();
+        if (!near.isEmpty()) {
             double surface = shape.surface(water.amount());
             boolean springBath = water.mainSpring().isPresent() && water.quality() != BathHygiene.Quality.ROTTEN;
             boolean herbs = springBath && herbal(server, surface);
             var bathers = new ArrayList<Player>();
             boolean company = false;
-            AABB bounds = shape.bounds();
-            for (var entity : server.getEntitiesOfClass(LivingEntity.class, bounds)) {
+            for (var entity : near) {
                 double depth = depth(entity, surface);
                 if (entity instanceof Player player) {
                     if (player.isSpectator() || depth < FOOT_DEPTH) {
@@ -1347,10 +1434,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         bathing = weight;
         // Whoever stands in the water pushes some of it aside: a body of this volume in a bath that was brimful sends as much over the rim.
         int volume = 0;
-        if (shape.whole() && !water.isEmpty()) {
+        if (!near.isEmpty() && shape.whole() && !water.isEmpty()) {
             double surface = shape.surface(water.amount());
-            for (var entity : server.getEntitiesOfClass(LivingEntity.class, shape.bounds())) {
-                double depth = depth(entity, surface);
+            for (var entity : near) {
+                double depth = entity.isRemoved() ? -1 : depth(entity, surface);
                 if (depth > 0.05 && !(entity instanceof Player player && player.isSpectator())) {
                     double width = entity.getBbWidth();
                     volume += (int) Math.round(width * width * Math.min(depth, entity.getBbHeight()) * 1000);
@@ -1415,14 +1502,31 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return !player.isSpectator() && depth(player, surface) >= SOAK_DEPTH;
     }
 
+    /** Nothing reads a bath with a comparator, so its neighbours are not told of every pour. */
+    @Override
+    public void setChanged() {
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
+    }
+
     private void changed() {
         conditions = null;
         dirty = true;
         setChanged();
     }
 
+    /** Clients were last told of this shape, and until when it goes with every update, for whoever may have missed that. */
+    private BathShape shownShape;
+    private long showShapeUntil = Long.MIN_VALUE;
+    private static final int SHOW_SHAPE_TICKS = 40;
+
     private void sync() {
         if (level != null && !level.isClientSide) {
+            if (shownShape != shape) {
+                shownShape = shape;
+                showShapeUntil = level.getGameTime() + SHOW_SHAPE_TICKS;
+            }
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -1550,9 +1654,17 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return updateTag(registries, true);
+    }
+
+    /** What clients are told. The shape is most of it and hardly ever changes, so it is left out of an update to clients that have it. */
+    private CompoundTag updateTag(HolderLookup.Provider registries, boolean withShape) {
         var tag = super.getUpdateTag(registries);
         saveAdditional(tag, registries);
-        tag.put("shape", shape.save());
+        tag.remove("basin_plan");
+        if (withShape) {
+            tag.put("shape", shape.save());
+        }
         tag.putInt("bathers", bathers);
         var modes = new int[shape.drains().size()];
         for (int index = 0; index < modes.length; index++) {
@@ -1588,7 +1700,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+        boolean known = shownShape == shape && level != null && level.getGameTime() > showShapeUntil;
+        return ClientboundBlockEntityDataPacket.create(this, (entity, registries) -> updateTag(registries, !known));
     }
 
     /** Where the water surface may be drawn. */

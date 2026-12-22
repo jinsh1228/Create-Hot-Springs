@@ -16,7 +16,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class SteamRoomGameTests {
     private static boolean sealed(GameTestHelper h) {
-        return !SteamRoom.survey(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 2))).cells().isEmpty();
+        return SteamRoom.survey(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 2))).cells().length != 0;
     }
 
     @GameTest(template = "empty", batch = "ventilation", skyAccess = true)

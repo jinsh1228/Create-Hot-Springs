@@ -1,5 +1,7 @@
 package net.createhotsprings.client;
 
+import java.util.Arrays;
+import net.minecraft.Util;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -38,6 +40,10 @@ final class BathSpill {
     /** Distance from each vertex to the bath, and the height of the ground there. */
     private final float[] distance;
     private final float[] height;
+    /** How strongly water shows at each vertex in the frame being drawn. */
+    private final float[] alpha;
+    private static final long LOOK_AGAIN = 1000;
+    private long looked = Util.getMillis();
 
     private BathSpill(BathSpoutBlockEntity spout, Level level) {
         shape = spout.shape();
@@ -58,17 +64,12 @@ final class BathSpill {
         minZ = z0 - RING;
         width = x1 - x0 + 1 + 2 * RING;
         depth = z1 - z0 + 1 + 2 * RING;
-        tops = new float[width * depth];
-        var cursor = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < width; i++) {
-            for (int j = 0; j < depth; j++) {
-                tops[i * depth + j] = columns.contains(key(minX + i, minZ + j)) ? Float.NaN : ground(level, cursor, minX + i, minZ + j);
-            }
-        }
+        tops = lookRound(level);
         int vw = width * QUALITY + 1;
         int vd = depth * QUALITY + 1;
         distance = new float[vw * vd];
         height = new float[vw * vd];
+        alpha = new float[vw * vd];
         for (int i = 0; i < vw; i++) {
             for (int j = 0; j < vd; j++) {
                 double px = minX + (double) i / QUALITY;
@@ -116,6 +117,17 @@ final class BathSpill {
         }
     }
 
+    private float[] lookRound(Level level) {
+        var found = new float[width * depth];
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < width; i++) {
+            for (int j = 0; j < depth; j++) {
+                found[i * depth + j] = shape.contains(minX + i, minZ + j) ? Float.NaN : ground(level, cursor, minX + i, minZ + j);
+            }
+        }
+        return found;
+    }
+
     private static long key(int x, int z) {
         return (long) x << 32 ^ z & 0xffffffffL;
     }
@@ -156,6 +168,14 @@ final class BathSpill {
             }
             field = new BathSpill(spout, level);
             CACHE.put(spout, field);
+        } else if (Util.getMillis() - field.looked >= LOOK_AGAIN) {
+            // The ground round the bath may have been built on.
+            var again = field.lookRound(level);
+            field.looked = Util.getMillis();
+            if (!Arrays.equals(again, field.tops)) {
+                field = new BathSpill(spout, level);
+                CACHE.put(spout, field);
+            }
         }
         field.render(spout, level, pose, out, sprite, color, rate, edges, time);
     }
@@ -167,7 +187,7 @@ final class BathSpill {
         float reach = .9f + 1.7f * volume;
         int vd = depth * QUALITY + 1;
         int vw = width * QUALITY + 1;
-        float[] alpha = new float[vw * vd];
+        Arrays.fill(alpha, 0);
         for (int i = 0; i < vw; i++) {
             for (int j = 0; j < vd; j++) {
                 float d = distance[i * vd + j];

@@ -7,6 +7,8 @@
 python3 tools/doc_shots.py docs/shots/wellhead.json
 ```
 
+Cold Sweatとの連携の撮影には `./gradlew runClient -PcoldSweat -PdocShots=docs/shots/cold-sweat.json` を使います。
+
 Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/shots/standalone.json` と `python3 tools/doc_shots.py docs/shots/standalone.json` を使います。探査計の表示を残すショットには `"keepChat": true` を指定します。
 
 1つ目のコマンドは、新しい平坦ワールドを開いて順に撮影し、`run/screenshots/<name>.png` に保存して終了します。2つ目は、各場面の `output` へ切り抜いて写します。画面のない環境では `xvfb-run -a -s "-screen 0 1280x720x24"` を前に付けます。

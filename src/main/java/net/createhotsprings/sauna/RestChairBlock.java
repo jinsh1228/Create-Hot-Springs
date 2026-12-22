@@ -1,5 +1,6 @@
 package net.createhotsprings.sauna;
 
+import net.createhotsprings.StateShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -47,8 +48,14 @@ public class RestChairBlock extends HorizontalDirectionalBlock {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
     }
 
+    private final StateShapes shapes = new StateShapes(this::outline);
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.of(state);
+    }
+
+    private VoxelShape outline(BlockState state) {
         return rotate(state.getValue(FACING));
     }
 

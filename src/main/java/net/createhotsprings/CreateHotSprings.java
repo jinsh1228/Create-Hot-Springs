@@ -61,11 +61,18 @@ public class CreateHotSprings {
             net.createhotsprings.pipe.EmbeddedPipes.register(modEventBus);
             HSDisplaySources.register(modEventBus);
             net.createhotsprings.compat.CreateHeat.register();
-            modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) -> {
-                event.register(net.createhotsprings.gametest.WellheadGameTests.class);
-                event.register(net.createhotsprings.gametest.CreatePumpGameTests.class);
-                event.register(net.createhotsprings.gametest.PipeGameTests.class);
-            });
+            // The distributed JAR is built without the tests.
+            if (!net.neoforged.fml.loading.FMLEnvironment.production) {
+                modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) -> {
+                    event.register(net.createhotsprings.gametest.WellheadGameTests.class);
+                    event.register(net.createhotsprings.gametest.CreatePumpGameTests.class);
+                    event.register(net.createhotsprings.gametest.PipeGameTests.class);
+                });
+            }
+        }
+        if (net.createhotsprings.compat.ColdSweat.isLoaded() && !net.neoforged.fml.loading.FMLEnvironment.production) {
+            modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) ->
+                event.register(net.createhotsprings.gametest.ColdSweatGameTests.class));
         }
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.spa.StoneBathEntity::onDrink);

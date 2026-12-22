@@ -1,8 +1,8 @@
 package net.createhotsprings.bath;
 
-import java.util.ArrayDeque;
-import java.util.HashSet;
-import java.util.List;
+import net.minecraft.world.level.block.state.BlockState;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,11 +11,38 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DirectionalBlock;
 
 /** Trace the upper air layer first. A low doorway does not empty a pocket of warm air. */
-public record SteamRoom(List<BlockPos> cells, int ceiling) {
-    private static final SteamRoom OPEN = new SteamRoom(List.of(), 0);
+public final class SteamRoom {
+    private static final SteamRoom OPEN = new SteamRoom(new LongOpenHashSet(0), 0);
+    private static final Direction[] AROUND = Direction.values();
+
+    private final LongOpenHashSet lookup;
+    private final long[] cells;
+    private final int ceiling;
+
+    private SteamRoom(LongOpenHashSet lookup, int ceiling) {
+        this.lookup = lookup;
+        this.cells = lookup.toLongArray();
+        this.ceiling = ceiling;
+    }
+
+    /** The air of the room, as packed positions. Empty when the vapour gets away. */
+    public long[] cells() {
+        return cells;
+    }
+
+    public int ceiling() {
+        return ceiling;
+    }
+
+    public boolean contains(BlockPos pos) {
+        return lookup.contains(pos.asLong());
+    }
 
     private static boolean air(Level level, BlockPos pos) {
-        var state = level.getBlockState(pos);
+        return air(level, pos, level.getBlockState(pos));
+    }
+
+    private static boolean air(Level level, BlockPos pos, BlockState state) {
         return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
     }
 
@@ -30,16 +57,19 @@ public record SteamRoom(List<BlockPos> cells, int ceiling) {
                 return OPEN;
             }
         }
-        var seen = new HashSet<BlockPos>();
-        var queue = new ArrayDeque<BlockPos>();
-        queue.add(top);
-        seen.add(top);
+        var seen = new LongOpenHashSet();
+        var walls = new LongOpenHashSet();
+        var queue = new LongArrayList();
+        queue.add(top.asLong());
+        seen.add(top.asLong());
         int ceiling = top.getY();
-        while (!queue.isEmpty()) {
-            var cell = queue.remove();
-            for (var direction : Direction.values()) {
-                var next = cell.relative(direction);
-                if (next.getY() < start.getY() || seen.contains(next)) {
+        var next = new BlockPos.MutableBlockPos();
+        for (int head = 0; head < queue.size(); head++) {
+            long cell = queue.getLong(head);
+            int y = BlockPos.getY(cell);
+            for (var direction : AROUND) {
+                next.set(cell).move(direction);
+                if (next.getY() < start.getY() || seen.contains(next.asLong()) || walls.contains(next.asLong())) {
                     continue;
                 }
                 if (!level.hasChunkAt(next)) {
@@ -47,10 +77,13 @@ public record SteamRoom(List<BlockPos> cells, int ceiling) {
                 }
                 var state = level.getBlockState(next);
                 if (state.is(HSBlocks.VENTILATION_FAN.get()) && state.getValue(DirectionalBlock.FACING) == direction.getOpposite()
-                        && cell.getY() >= top.getY() - 1 && direction != Direction.DOWN) {
+                        && y >= top.getY() - 1 && direction != Direction.DOWN) {
                     return OPEN;
                 }
-                if (!air(level, next)) {
+                if (!air(level, next, state)) {
+                    if (!state.is(HSBlocks.VENTILATION_FAN.get())) {
+                        walls.add(next.asLong());
+                    }
                     continue;
                 }
                 // Below the upper two layers, descend only inside the traced footprint.
@@ -62,11 +95,11 @@ public record SteamRoom(List<BlockPos> cells, int ceiling) {
                     return OPEN;
                 }
                 ceiling = Math.max(ceiling, next.getY());
-                seen.add(next);
-                queue.add(next);
+                seen.add(next.asLong());
+                queue.add(next.asLong());
             }
         }
-        return new SteamRoom(List.copyOf(seen), ceiling);
+        return new SteamRoom(seen, ceiling);
     }
 
     public static float advance(float density, double celsius, boolean vented) {

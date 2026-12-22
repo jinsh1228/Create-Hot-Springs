@@ -1,5 +1,6 @@
 package net.createhotsprings.bath;
 
+import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 
 import net.createhotsprings.CreateHotSprings;
@@ -242,8 +243,14 @@ public class NoticeBoardBlock extends BaseEntityBlock {
             ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : state;
     }
 
+    private final StateShapes shapes = new StateShapes(this::outline);
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.of(state);
+    }
+
+    private VoxelShape outline(BlockState state) {
         var part = state.getValue(PART);
         if (part != Part.SINGLE) {
             int left = part.column == 0 ? 1 : 0;

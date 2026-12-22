@@ -172,3 +172,15 @@ P1のコミット `2ecff0c` の上に、浴槽（湯口・排水口）と入浴�
 - P3で放熱・汚れ・細菌・残留塩素を加えるときは、湯の記録（注いだ量＝湯量＋抜いた量＋溢れた量）に消毒液の投入量を加え、`aBathAccountsForEveryMillibucket` を広げる。
 - 浴槽の `THERMAL_NODE` は未公開。Kombinatの加熱器で直接温めるならP3で確かめる。
 - 二酸化炭素泉の遊離二酸化炭素は湯温で減らしていない。成分の老化（P3）で扱う。
+
+## 0.6.127 Cold Sweatとの連携
+
+ユーザー指定：「湯船に長く浸かるほど「保温」バフが付き、寒くても凍えることがなくなる。長さは最大10分」（依頼の「ColdSweet」はCold Sweatと解釈した）。
+
+- Cold Sweat 2.4.5（2026-12-22時点のNeoForge 1.21.1用の最新版）のソースで仕組みを確かめた。`cold_dampening` が1以上だと寒さによる体温の変化が0になり、冷えた体温は0へ戻る。`cold_resistance` が1だと寒さのダメージと症状が0になる。Cold Sweatの「温もり」は気温を和らげるだけで、厳しい寒さでは凍えるため使わなかった。
+- 効果に属性を付ける方法なので、本体はCold Sweatのクラスを参照しない。参照するのはGameTestだけで、Cold Sweatがあるときだけ登録する。
+- 最大が10分という指定に合わせ、Cold Sweat導入時は塩化物泉の保温も10分で止める。
+- 確認：GameTestは通常278件、`-Pstandalone` 260件、`-PcoldSweat` 280件、`-Pstandalone -PcoldSweat` 262件がすべて合格。配布JARとCold Sweat 2.4.5だけを入れた専用サーバーが起動することも確かめた。`aBathAwardsTheAdvancementsOfItsKind` は、偽の接続へCold Sweatの通信を送れないため、Create導入時と同じくCold Sweat導入時も中身を実行しない（進捗の判定は `-Pstandalone` だけで確かめる）。
+- 実画面（サバイバルの実プレイヤー、気温-1）：保温があると体温は0のまま、保温を消すと約500 tickで-100まで下がった。
+- 撮影の気温は、属性 `cold_sweat:world_temperature` で固定した。平坦ワールドで `fillbiome` を使って寒いバイオームに変えても、Cold Sweatの気温は下がらなかった（原因は調べていない）。
+- 未確認：マルチプレイ。寒さを強める装備（`cold_dampening` を負にするもの）と併用すると、体温の低下は完全には止まらないことがある。

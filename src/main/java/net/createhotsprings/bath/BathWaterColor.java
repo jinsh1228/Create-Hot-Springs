@@ -38,7 +38,7 @@ public final class BathWaterColor {
     }
 
     public static int of(BathWater water) {
-        return of(water.analysis().orElse(null), water.quality());
+        return water.colour();
     }
 
     public static int of(FluidStack stack) {
@@ -59,6 +59,10 @@ public final class BathWaterColor {
             var treatment = stack.get(HSComponents.TREATMENT.get());
             var condition = treatment == null ? BathHygiene.Quality.of(0, 0)
                 : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
+            return of(analysis, condition);
+        }
+
+        int of(SpringData analysis, BathHygiene.Quality condition) {
             if (condition != quality || !Objects.equals(analysis, spring)) {
                 spring = analysis;
                 quality = condition;

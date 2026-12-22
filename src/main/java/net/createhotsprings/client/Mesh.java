@@ -1,0 +1,95 @@
+package net.createhotsprings.client;
+
+import java.util.Arrays;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import net.minecraft.client.renderer.texture.OverlayTexture;
+
+/** Vertices that stay the same from frame to frame, kept in the space of their block. The light is given when they are drawn. */
+final class Mesh implements VertexConsumer {
+    private static final int STRIDE = 8;
+    private static final Vector3f AT = new Vector3f();
+    private static final Vector3f NORMAL = new Vector3f();
+
+    private float[] values = new float[64 * STRIDE];
+    private int[] colors = new int[64];
+    private int count;
+
+    @Override
+    public VertexConsumer addVertex(float x, float y, float z) {
+        if (count == colors.length) {
+            colors = Arrays.copyOf(colors, count * 2);
+            values = Arrays.copyOf(values, count * 2 * STRIDE);
+        }
+        put(0, x, y, z);
+        count++;
+        return this;
+    }
+
+    private void put(int offset, float a, float b, float c) {
+        int at = count * STRIDE + offset;
+        values[at] = a;
+        values[at + 1] = b;
+        values[at + 2] = c;
+    }
+
+    @Override
+    public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+        colors[count - 1] = alpha << 24 | red << 16 | green << 8 | blue;
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setUv(float u, float v) {
+        int at = (count - 1) * STRIDE;
+        values[at + 3] = u;
+        values[at + 4] = v;
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setUv1(int u, int v) {
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setUv2(int u, int v) {
+        return this;
+    }
+
+    @Override
+    public VertexConsumer setNormal(float x, float y, float z) {
+        int at = (count - 1) * STRIDE;
+        values[at + 5] = x;
+        values[at + 6] = y;
+        values[at + 7] = z;
+        return this;
+    }
+
+    void draw(PoseStack.Pose pose, VertexConsumer out, int light) {
+        var matrix = pose.pose();
+        float nx = Float.NaN;
+        float ny = 0;
+        float nz = 0;
+        for (int i = 0, at = 0; i < count; i++, at += STRIDE) {
+            if (values[at + 5] != nx || values[at + 6] != ny || values[at + 7] != nz) {
+                nx = values[at + 5];
+                ny = values[at + 6];
+                nz = values[at + 7];
+                pose.transformNormal(nx, ny, nz, NORMAL);
+            }
+            vertex(matrix, out, values[at], values[at + 1], values[at + 2], colors[i], values[at + 3], values[at + 4], light, NORMAL);
+        }
+    }
+
+    /** One vertex in a single call, which the game writes straight into its buffer. Only on the render thread. */
+    static void vertex(Matrix4f matrix, VertexConsumer out, float x, float y, float z, int color, float u, float v, int light, Vector3f normal) {
+        matrix.transformPosition(x, y, z, AT);
+        out.addVertex(AT.x(), AT.y(), AT.z(), color, u, v, OverlayTexture.NO_OVERLAY, light, normal.x(), normal.y(), normal.z());
+    }
+}

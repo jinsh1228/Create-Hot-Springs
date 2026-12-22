@@ -45,7 +45,10 @@ public class HotSpringsClient {
         net.createhotsprings.flow.PipeStream.viewer = PipeStreams::see;
         NeoForge.EVENT_BUS.addListener(PipeStreams::tick);
         NeoForge.EVENT_BUS.addListener(PipeStreams::render);
-        DocShots.register();
+        // The distributed JAR is built without it.
+        if (!net.neoforged.fml.loading.FMLEnvironment.production) {
+            DocShots.register();
+        }
         LyingPose.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);

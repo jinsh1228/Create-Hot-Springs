@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Direction;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 
@@ -17,10 +18,31 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
     private static final float PIECE = .12f;
     private static final float INSIDE = .04f;
 
-    /** The place in the sprite, in shares of it, for a place so far across the water and so far along it beyond the edge. */
-    @FunctionalInterface
-    interface Skin {
-        float[] at(float across, float beyond);
+    /**
+     * The place in the sprite, in shares of it: where the middle of the edge lies, and how far a step across the water and a step along it
+     * beyond the edge lead. Compared by value, so that a fall that stays as it is need not be built again.
+     */
+    record Skin(float u, float v, float acrossU, float acrossV, float beyondU, float beyondV) {
+        /** For a sprite laid over a block by its x and z from the middle: u = .5 + xu·x + zu·z, and v likewise. */
+        static Skin block(Direction toward, float xu, float zu, float xv, float zv) {
+            var right = toward.getClockWise();
+            float beyondU = xu * toward.getStepX() + zu * toward.getStepZ();
+            float beyondV = xv * toward.getStepX() + zv * toward.getStepZ();
+            return new Skin(.5f + beyondU / 2, .5f + beyondV / 2, xu * right.getStepX() + zu * right.getStepZ(),
+                xv * right.getStepX() + zv * right.getStepZ(), beyondU, beyondV);
+        }
+
+        /** For water that leaves the left end of the edge at an angle to it. */
+        Skin turned(float angle) {
+            float sin = Mth.sin(angle);
+            float cos = Mth.cos(angle);
+            return new Skin(u - acrossU / 2, v - acrossV / 2, acrossU * cos + beyondU * sin, acrossV * cos + beyondV * sin,
+                beyondU * cos - acrossU * sin, beyondV * cos - acrossV * sin);
+        }
+    }
+
+    FallLip lit(int light) {
+        return new FallLip(sprite, skin, color, light);
     }
 
     /** The outline of a fall: it leaves the edge at a height and place, falling grade·reach·t + bend·t² over its reach. */
@@ -87,8 +109,9 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
         float x = left ? strip.left - strip.spread * t : strip.right + strip.spread * t;
         // Any difference in height at the edge is made up by the bottom.
         float y = (left ? strip.leftY : strip.rightY) - fall.grade * fall.reach * t - fall.bend * t * t;
-        var uv = skin.at(x, way);
+        float u = skin.u + skin.acrossU * x + skin.beyondU * way;
+        float v = skin.v + skin.acrossV * x + skin.beyondV * way;
         out.addVertex(p, x, y, fall.z - fall.reach * t).setColor(faded(color, 1 - shown(way, arc)))
-            .setUv(sprite.getU(folded(uv[0])), sprite.getV(folded(uv[1]))).setLight(light).setNormal(p, 0, 1, 0);
+            .setUv(sprite.getU(folded(u)), sprite.getV(folded(v))).setLight(light).setNormal(p, 0, 1, 0);
     }
 }

@@ -102,10 +102,7 @@ final class StreamFall {
                     float turn = Mth.HALF_PI * (lane + .5f) / CORNER_LANES;
                     float spread = (float) Math.tan(Math.PI / 4 / CORNER_LANES);
                     pose.mulPose(Axis.YP.rotation(turn));
-                    float sin = Mth.sin(turn);
-                    float cos = Mth.cos(turn);
-                    var bent = new FallLip(film.sprite(), (across, beyond) -> film.skin().at(-.5f + across * cos - beyond * sin,
-                        beyond * cos + across * sin), film.color(), film.light());
+                    var bent = new FallLip(film.sprite(), film.skin().turned(turn), film.color(), film.light());
                     fallen.strand(pose.last(), LANES + lane, 0, 0, .01f, spread, bent, new FallLip.Outline(0, outline.reach(), 0, height),
                         new FallLip.Strip(0, 0, spread * outline.reach(), leftY, leftY));
                     pose.popPose();
@@ -142,12 +139,7 @@ final class StreamFall {
         float angle = direction * Mth.PI / 4 - Mth.HALF_PI;
         float sin = Mth.sin(angle) / 2;
         float cos = Mth.cos(angle) / 2;
-        var right = toward.getClockWise();
-        FallLip.Skin skin = (across, beyond) -> {
-            float x = toward.getStepX() * (.5f + beyond) + right.getStepX() * across;
-            float z = toward.getStepZ() * (.5f + beyond) + right.getStepZ() * across;
-            return still ? new float[] {.5f + x, .5f + z} : new float[] {.5f + cos * x + sin * z, .5f - sin * x + cos * z};
-        };
+        var skin = still ? FallLip.Skin.block(toward, 1, 0, 0, 1) : FallLip.Skin.block(toward, cos, sin, -sin, cos);
         int below = LevelRenderer.getLightColor(level, edge);
         int above = LevelRenderer.getLightColor(level, edge.above());
         int light = Math.max(below & 0xffff, above & 0xffff) | Math.max(below >>> 16, above >>> 16) << 16;

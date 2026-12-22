@@ -128,8 +128,7 @@ final class PipeStreams {
                 FallLip over = null;
                 if (stream.side() == Direction.UP) {
                     well(pose.last(), out, atlas.apply(FLOW), light, color, lip);
-                    over = new FallLip(atlas.apply(FLOW), (across, beyond) -> new float[] {.25f + across / PipeStream.HALF_WIDTH / 4, .5f + beyond / 2},
-                        color, light);
+                    over = new FallLip(atlas.apply(FLOW), new FallLip.Skin(.25f, .5f, .25f / PipeStream.HALF_WIDTH, 0, 0, .5f), color, light);
                 }
                 ChannelRenderer.cascade(pose.last(), out, water, light, color, lip, bottom, 0, PipeStream.HALF_WIDTH,
                     Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), over);

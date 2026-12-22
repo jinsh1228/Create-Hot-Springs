@@ -12,6 +12,8 @@ abstract class WaterParticle extends TextureSheetParticle {
     private static final long[] TICKS = new long[SIZE];
     private static final int[] LEVELS = new int[SIZE];
     private static final int[] LIGHT = new int[SIZE];
+    /** Particles move on the render thread alone. */
+    private static final BlockPos.MutableBlockPos CELL = new BlockPos.MutableBlockPos();
     private boolean touched;
 
     WaterParticle(ClientLevel level, double x, double y, double z) {
@@ -36,26 +38,37 @@ abstract class WaterParticle extends TextureSheetParticle {
     @Override
     public void move(double dx, double dy, double dz) {
         var box = getBoundingBox();
-        // Skip the collision iterator only if the entire swept box stays in a single
-        // empty cell. Check below for tall shapes (fences and sloped troughs).
-        if (!touched) {
-            int bx = Mth.floor(box.minX);
-            int by = Mth.floor(box.minY);
-            int bz = Mth.floor(box.minZ);
-            if (box.maxX + Math.max(dx, 0) < bx + 1 && box.minX + dx > bx
-                    && box.maxY + Math.max(dy, 0) < by + 1 && box.minY + dy > by
-                    && box.maxZ + Math.max(dz, 0) < bz + 1 && box.minZ + dz > bz) {
-                var cell = new BlockPos(bx, by, bz);
-                if (level.isEmptyBlock(cell) && level.isEmptyBlock(cell.below())) {
-                    setBoundingBox(box.move(dx, dy, dz));
-                    setLocationFromBoundingbox();
-                    return;
-                }
-            }
+        // Skip the collision iterator only if the entire swept box holds nothing to run into, and the
+        // cells below it no tall shape (fences and sloped troughs).
+        if (!touched && clear(Mth.floor(box.minX + Math.min(dx, 0)), Mth.floor(box.minY + Math.min(dy, 0)) - 1, Mth.floor(box.minZ + Math.min(dz, 0)),
+                Mth.floor(box.maxX + Math.max(dx, 0)), Mth.floor(box.maxY + Math.max(dy, 0)), Mth.floor(box.maxZ + Math.max(dz, 0)))) {
+            setBoundingBox(box.move(dx, dy, dz));
+            setLocationFromBoundingbox();
+            return;
         }
         super.move(dx, dy, dz);
         if (onGround || Math.abs(getBoundingBox().minY - box.minY - dy) > 1.0e-6) {
             touched = true;
         }
+    }
+
+    private boolean clear(int x0, int y0, int z0, int x1, int y1, int z1) {
+        if (x1 - x0 > 1 || y1 - y0 > 2 || z1 - z0 > 1) {
+            return false;
+        }
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = y0; y <= y1; y++) {
+                    var state = level.getBlockState(CELL.set(x, y, z));
+                    if (state.isAir()) {
+                        continue;
+                    }
+                    if (y == y0 ? state.hasLargeCollisionShape() : !state.getCollisionShape(level, CELL).isEmpty()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 }

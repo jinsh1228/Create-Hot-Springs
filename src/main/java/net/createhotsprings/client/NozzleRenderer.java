@@ -73,7 +73,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, half, y, back).setColor(color).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
-            lip = new FallLip(flow, (across, beyond) -> new float[] {.25f + across / half / 4, brink + beyond / 2}, color, light);
+            lip = new FallLip(flow, new FallLip.Skin(.25f, brink, .25f / half, 0, 0, .5f), color, light);
         }
         ChannelRenderer.cascade(pose.last(), out, atlas.apply(CASCADE), light,
             color, y, bottom, 0, kind.streamHalf(), Math.max(2, nozzle.flow() / 3), lip);

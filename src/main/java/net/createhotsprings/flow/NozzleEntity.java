@@ -154,6 +154,14 @@ public class NozzleEntity extends BlockEntity {
         return accepted;
     }
 
+    /** Nothing reads a nozzle with a comparator, so its neighbours are not told of every batch. */
+    @Override
+    public void setChanged() {
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
+    }
+
     public void serverTick(Level level) {
         if (!(level instanceof ServerLevel server) || server.getGameTime() % INTERVAL != Math.floorMod(worldPosition.asLong(), INTERVAL)) {
             return;

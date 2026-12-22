@@ -65,18 +65,13 @@ public final class BathWater {
             if (stack.is(DISINFECTANTS)) {
                 return Optional.of(new Incoming(Optional.empty(), kelvin, 1, 0, false, 0, 0, CHLORINE_PER_DISINFECTANT, true, 0));
             }
-            for (var fluid : HSFluids.all()) {
-                if (stack.getFluid().isSame(fluid.source().get())) {
-                    var spring = stack.get(HSComponents.SPRING.get());
-                    if (spring == null) {
-                        return Optional.empty();
-                    }
-                    // Warmer than the spring rises at, or than it left a bath at: someone heated it.
-                    double heated = treatment == null ? (kelvin > spring.sourceKelvin() + HEATED_MARGIN ? 1 : 0) : rewarmed(treatment, kelvin);
-                    return Optional.of(carrying(Optional.of(spring), kelvin, treatment == null ? 0 : treatment.addedWater(), heated, treatment));
-                }
+            var spring = stack.get(HSComponents.SPRING.get());
+            if (spring == null || !HSFluids.spring(stack.getFluid())) {
+                return Optional.empty();
             }
-            return Optional.empty();
+            // Warmer than the spring rises at, or than it left a bath at: someone heated it.
+            double heated = treatment == null ? (kelvin > spring.sourceKelvin() + HEATED_MARGIN ? 1 : 0) : rewarmed(treatment, kelvin);
+            return Optional.of(carrying(Optional.of(spring), kelvin, treatment == null ? 0 : treatment.addedWater(), heated, treatment));
         }
 
         private static double rewarmed(Treatment treatment, double kelvin) {
@@ -107,7 +102,9 @@ public final class BathWater {
 
     private int amount;
     private double kelvin = PLAIN_WATER_SOURCE_KELVIN;
-    private final EnumMap<Constituent, Double> constituents = new EnumMap<>(Constituent.class);
+    private static final Constituent[] CONSTITUENTS = Constituent.values();
+    /** By {@link Constituent#ordinal}; 0 for what is not in the water. */
+    private final double[] constituents = new double[CONSTITUENTS.length];
     private final List<Share> springs = new ArrayList<>();
     /** [H⁺] − [OH⁻] in mol/L, which mixes linearly; plain water is 0. */
     private double acidity;
@@ -121,6 +118,9 @@ public final class BathWater {
     private double chlorine;
     /** The share of the water that holds a bath additive (yunohana put in), which is posted as 入浴剤. */
     private double additive;
+    /** What {@link #analysis} gave last, until something it is made of changes. */
+    private Optional<SpringData> analysis;
+    private final BathWaterColor.Sample colour = new BathWaterColor.Sample();
 
     public int amount() {
         return amount;
@@ -136,7 +136,7 @@ public final class BathWater {
 
     /** mg (Bq for radon) per kilogram of the bath water. */
     public double amount(Constituent constituent) {
-        return constituents.getOrDefault(constituent, 0.0);
+        return constituents[constituent.ordinal()];
     }
 
     public double heatedShare() {
@@ -173,7 +173,8 @@ public final class BathWater {
             return;
         }
         double thiosulfate = sulfur * Constituent.THIOSULFATE.molarMass() / (2 * SULFUR_MOLAR_MASS);
-        constituents.put(Constituent.THIOSULFATE, amount(Constituent.THIOSULFATE) + thiosulfate * 1000.0 / amount);
+        constituents[Constituent.THIOSULFATE.ordinal()] += thiosulfate * 1000.0 / amount;
+        analysis = null;
         additive = 1;
     }
 
@@ -224,10 +225,10 @@ public final class BathWater {
     /** Multiplies the amount of {@code constituent} by {@code factor} (aging, reactions). */
     void scale(Constituent constituent, double factor) {
         double value = amount(constituent) * factor;
-        if (value > 1e-6) {
-            constituents.put(constituent, value);
-        } else {
-            constituents.remove(constituent);
+        double kept = value > 1e-6 ? value : 0;
+        if (constituents[constituent.ordinal()] != kept) {
+            constituents[constituent.ordinal()] = kept;
+            analysis = null;
         }
     }
 
@@ -238,7 +239,8 @@ public final class BathWater {
             return;
         }
         scale(from, 1 - share);
-        constituents.put(to, amount(to) + moved);
+        constituents[to.ordinal()] += moved;
+        analysis = null;
     }
 
     public List<Share> springs() {
@@ -272,18 +274,34 @@ public final class BathWater {
      * rise at, named after its main spring. Empty when no spring water is in the bath.
      */
     public Optional<SpringData> analysis() {
-        var main = mainSpring();
-        if (main.isEmpty() || amount <= 0) {
+        if (springs.isEmpty() || amount <= 0) {
             return Optional.empty();
         }
+        if (analysis == null) {
+            analysis = Optional.of(analyse());
+        }
+        return analysis;
+    }
+
+    /** The colour of the water, worked out anew only when its analysis or its quality has changed. */
+    int colour() {
+        return colour.of(analysis().orElse(null), quality());
+    }
+
+    private SpringData analyse() {
         double source = addedWaterShare() * PLAIN_WATER_SOURCE_KELVIN;
         for (var share : springs) {
             source += share.share() * share.spring().sourceKelvin();
         }
         var amounts = new EnumMap<Constituent, Float>(Constituent.class);
-        constituents.forEach((constituent, value) -> amounts.put(constituent, value.floatValue()));
-        var spring = main.get();
-        return Optional.of(new SpringData(spring.dimension(), spring.chunkX(), spring.chunkZ(), (float) source, (float) ph(), amounts));
+        for (var constituent : CONSTITUENTS) {
+            double value = constituents[constituent.ordinal()];
+            if (value != 0) {
+                amounts.put(constituent, (float) value);
+            }
+        }
+        var spring = springs.getFirst().spring();
+        return new SpringData(spring.dimension(), spring.chunkX(), spring.chunkZ(), (float) source, (float) ph(), amounts);
     }
 
     /**
@@ -297,16 +315,15 @@ public final class BathWater {
         int total = amount + added;
         double weight = added / (double) total;
         kelvin = kelvin * (1 - weight) + incoming.kelvin() * weight;
+        analysis = null;
         var spring = incoming.spring();
-        for (var constituent : Constituent.values()) {
-            double inside = amount(constituent) * (1 - weight) + spring.map(data -> data.amount(constituent)).orElse(0f) * weight;
-            if (inside > 0) {
-                constituents.put(constituent, inside);
-            } else {
-                constituents.remove(constituent);
-            }
+        var data = spring.orElse(null);
+        for (var constituent : CONSTITUENTS) {
+            int index = constituent.ordinal();
+            double inside = constituents[index] * (1 - weight) + (data == null ? 0f : data.amount(constituent)) * weight;
+            constituents[index] = inside > 0 ? inside : 0;
         }
-        acidity = acidity * (1 - weight) + spring.map(data -> acidity(data.ph())).orElse(0.0) * weight;
+        acidity = acidity * (1 - weight) + (data == null ? 0.0 : acidity(data.ph())) * weight;
         heated = heated * (1 - weight) + incoming.heated() * weight;
         circulated = circulated * (1 - weight) + (incoming.circulated() ? 1 : 0) * weight;
         dirt = dirt * (1 - weight) + incoming.dirt() * weight;
@@ -348,8 +365,9 @@ public final class BathWater {
     public void clear() {
         amount = 0;
         kelvin = PLAIN_WATER_SOURCE_KELVIN;
-        constituents.clear();
+        java.util.Arrays.fill(constituents, 0);
         springs.clear();
+        analysis = null;
         acidity = 0;
         heated = 0;
         circulated = 0;
@@ -394,7 +412,12 @@ public final class BathWater {
         tag.putDouble("chlorine", chlorine);
         tag.putDouble("additive", additive);
         var dissolved = new CompoundTag();
-        constituents.forEach((constituent, value) -> dissolved.putDouble(constituent.getSerializedName(), value));
+        for (var constituent : CONSTITUENTS) {
+            double value = constituents[constituent.ordinal()];
+            if (value != 0) {
+                dissolved.putDouble(constituent.getSerializedName(), value);
+            }
+        }
         tag.put("constituents", dissolved);
         Share.CODEC.listOf().encodeStart(NbtOps.INSTANCE, springs).result().ifPresent(list -> tag.put("springs", list));
         return tag;
@@ -412,11 +435,9 @@ public final class BathWater {
         chlorine = tag.getDouble("chlorine");
         additive = tag.getDouble("additive");
         var dissolved = tag.getCompound("constituents");
-        for (var constituent : Constituent.values()) {
+        for (var constituent : CONSTITUENTS) {
             double value = dissolved.getDouble(constituent.getSerializedName());
-            if (value > 0) {
-                constituents.put(constituent, value);
-            }
+            constituents[constituent.ordinal()] = value > 0 ? value : 0;
         }
         Share.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("springs")).result().ifPresent(this::setShares);
         if (amount == 0) {
@@ -435,6 +456,7 @@ public final class BathWater {
         }
         springs.clear();
         springs.addAll(sorted);
+        analysis = null;
     }
 
     /** One spring is one place; water drained from a bath carries the bath's mixed analysis under its main spring's place. */
@@ -448,6 +470,12 @@ public final class BathWater {
 
     /** For tests: the dissolved matter as it stands. */
     Map<Constituent, Double> constituents() {
-        return Map.copyOf(constituents);
+        var present = new EnumMap<Constituent, Double>(Constituent.class);
+        for (var constituent : CONSTITUENTS) {
+            if (constituents[constituent.ordinal()] != 0) {
+                present.put(constituent, constituents[constituent.ordinal()]);
+            }
+        }
+        return present;
     }
 }

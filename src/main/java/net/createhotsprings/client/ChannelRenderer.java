@@ -1,5 +1,8 @@
 package net.createhotsprings.client;
 
+import net.minecraft.world.level.block.state.BlockState;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import org.joml.Vector3f;
 import java.util.function.Function;
 
 import javax.annotation.Nullable;
@@ -49,7 +52,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
         }
         if (channel.depositFraction() > 0 && !channel.slope()) {
-            deposit(channel, pose.last(), buffers.getBuffer(RenderType.solid()), atlas.apply(DEPOSIT), light);
+            crust(channel, atlas.apply(DEPOSIT)).draw(pose.last(), buffers.getBuffer(RenderType.solid()), light);
         }
         if (channel.amount() == 0 && channel.flow() == 0) {
             return;
@@ -86,7 +89,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(-90 * sign));
                 var toward = sign < 0 ? facing.getCounterClockWise() : sign > 0 ? facing.getClockWise() : facing;
-                float drop = ChannelEntity.spillDrop(channel.getLevel(), channel.getBlockPos(), toward, channel.getBlockPos().getY() + y + .02);
+                float drop = channel.spillDrop(toward, channel.getBlockPos().getY() + y + .02);
                 overflow(pose.last(), out, water, atlas.apply(FOAM), light, color, y, phase, sign, channel.spillRate(), drop);
                 pose.popPose();
             }
@@ -179,6 +182,19 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 .5f, y1 + lift, z1, .5f, y0 + lift, z0, .5f, y0, z0, .5f, y1, z1);
         }
         pose.popPose();
+    }
+
+    private record Crust(BlockState state, float grown, TextureAtlasSprite sprite, Mesh mesh) { }
+
+    private static Mesh crust(ChannelEntity channel, TextureAtlasSprite sprite) {
+        if (channel.drawnCrust instanceof Crust known && known.state() == channel.getBlockState() && known.grown() == channel.depositFraction()
+                && known.sprite() == sprite) {
+            return known.mesh();
+        }
+        var mesh = new Mesh();
+        deposit(channel, new PoseStack().last(), mesh, sprite, 0);
+        channel.drawnCrust = new Crust(channel.getBlockState(), channel.depositFraction(), sprite, mesh);
+        return mesh;
     }
 
     /**
@@ -436,11 +452,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         int rows = steps + 3;
         // Thin enough to see the wall through it while it runs down.
         int baseAlpha = (int) Mth.lerp(film, 105, 225);
-        float[][] px = new float[rows][columns + 1];
-        float[][] py = new float[rows][columns + 1];
-        float[][] pz = new float[rows][columns + 1];
-        float[][] pa = new float[rows][columns + 1];
-        float[][] dist = new float[rows][columns + 1];
+        var px = SHEET_X;
+        var py = SHEET_Y;
+        var pz = SHEET_Z;
+        var pa = SHEET_ALPHA;
+        var dist = SHEET_ALONG;
         for (int r = 0; r < rows; r++) {
             // Over the top of the wall (rows 0 to 2), then out and down.
             float s = r < 3 ? 0 : (float) (r - 2) / steps;
@@ -467,21 +483,25 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 pa[r][c] = strength * (1 - .9f * fade) * (r < 3 ? Math.min(1, .6f + strength) : 1);
             }
         }
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c <= columns; c++) {
+                SHEET_COLOR[r][c] = (color & 0xffffff) | (int) (baseAlpha * pa[r][c]) << 24;
+                SHEET_U[r][c] = sprite.getU((px[r][c] + .5f) / dist[rows - 1][c]);
+                SHEET_V[r][c] = sprite.getV(dist[r][c] / dist[rows - 1][c]);
+            }
+        }
+        pose.transformNormal(0, 1, 0, UP);
         for (int r = 0; r + 1 < rows; r++) {
             for (int c = 0; c < columns; c++) {
-                int[] cr = {r, r, r + 1, r + 1};
-                int[] cc = {c, c + 1, c + 1, c};
-                for (int pass = 0; pass < 2; pass++) {
-                    for (int k = 0; k < 4; k++) {
-                        int kk = pass == 0 ? k : 3 - k;
-                        int rr = cr[kk];
-                        int c2 = cc[kk];
-                        out.addVertex(pose, px[rr][c2], py[rr][c2], pz[rr][c2])
-                            .setColor((color & 0xffffff) | (int) (baseAlpha * pa[rr][c2]) << 24)
-                            .setUv(sprite.getU((px[rr][c2] + .5f) / dist[rows - 1][c2]), sprite.getV(dist[rr][c2] / dist[rows - 1][c2]))
-                            .setLight(light).setNormal(pose, 0, 1, 0);
-                    }
-                }
+                // Seen from both sides.
+                sheetCorner(pose, out, light, r, c);
+                sheetCorner(pose, out, light, r, c + 1);
+                sheetCorner(pose, out, light, r + 1, c + 1);
+                sheetCorner(pose, out, light, r + 1, c);
+                sheetCorner(pose, out, light, r + 1, c);
+                sheetCorner(pose, out, light, r + 1, c + 1);
+                sheetCorner(pose, out, light, r, c + 1);
+                sheetCorner(pose, out, light, r, c);
             }
         }
         // Where a fall lands.
@@ -496,6 +516,22 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 pose.pose().translate(-k * .3f, 0, 0);
             }
         }
+    }
+
+    /** The most rows a sheet has. Reused on the render thread. */
+    private static final int SHEET_ROWS = 43;
+    private static final float[][] SHEET_X = new float[SHEET_ROWS][9];
+    private static final float[][] SHEET_Y = new float[SHEET_ROWS][9];
+    private static final float[][] SHEET_Z = new float[SHEET_ROWS][9];
+    private static final float[][] SHEET_ALPHA = new float[SHEET_ROWS][9];
+    private static final float[][] SHEET_ALONG = new float[SHEET_ROWS][9];
+    private static final float[][] SHEET_U = new float[SHEET_ROWS][9];
+    private static final float[][] SHEET_V = new float[SHEET_ROWS][9];
+    private static final int[][] SHEET_COLOR = new int[SHEET_ROWS][9];
+    private static final Vector3f UP = new Vector3f();
+
+    private static void sheetCorner(PoseStack.Pose pose, VertexConsumer out, int light, int r, int c) {
+        Mesh.vertex(pose.pose(), out, SHEET_X[r][c], SHEET_Y[r][c], SHEET_Z[r][c], SHEET_COLOR[r][c], SHEET_U[r][c], SHEET_V[r][c], light, UP);
     }
 
     private static void overflowStrip(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam, int light,
@@ -595,17 +631,12 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         if (channel.slope()) {
             // As the slope is drawn in run().
             float length = Mth.sqrt(1 + Mth.square(channel.inletOffset() - channel.outletOffset()));
-            return new FallLip(atlas.apply(CASCADE), (across, beyond) -> new float[] {.5f + across * .5f, .5f - length * .25f - beyond * .5f},
-                color, light);
+            return new FallLip(atlas.apply(CASCADE), new FallLip.Skin(.5f, .5f - length * .25f, .5f, 0, 0, -.5f), color, light);
         }
         var pos = channel.getBlockPos();
         int u = (pos.getX() & 1) == 0 ? 1 : -1;
         int v = (pos.getZ() & 1) == 0 ? 1 : -1;
-        var right = side.getClockWise();
-        return new FallLip(atlas.apply(FOAM), (across, beyond) -> new float[] {
-            .5f + u * (side.getStepX() * (.5f + beyond) + right.getStepX() * across),
-            .5f + v * (side.getStepZ() * (.5f + beyond) + right.getStepZ() * across)
-        }, channel.waterColor(), light);
+        return new FallLip(atlas.apply(FOAM), FallLip.Skin.block(side, u, 0, 0, v), channel.waterColor(), light);
     }
 
     // Mirror alternate tiles. Neighbours sample exactly the same atlas edge in either axis.
@@ -658,6 +689,28 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
      */
     static void ribbon(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height, float reach,
         float grade, float width, @Nullable FallLip lip) {
+        // Only its texture moves.
+        var key = new Ribbon(water, color, y, height, reach, grade, width, lip == null ? null : lip.lit(0));
+        var mesh = RIBBONS.getAndMoveToLast(key);
+        if (mesh == null) {
+            mesh = new Mesh();
+            weave(new PoseStack().last(), mesh, water, 0, color, y, height, reach, grade, width, lip);
+            RIBBONS.putAndMoveToLast(key, mesh);
+            if (RIBBONS.size() > MOST_RIBBONS) {
+                RIBBONS.removeFirst();
+            }
+        }
+        mesh.draw(p, out, light);
+    }
+
+    private record Ribbon(TextureAtlasSprite water, int color, float y, float height, float reach, float grade, float width,
+            @Nullable FallLip lip) { }
+
+    private static final int MOST_RIBBONS = 256;
+    private static final Object2ObjectLinkedOpenHashMap<Ribbon, Mesh> RIBBONS = new Object2ObjectLinkedOpenHashMap<>();
+
+    private static void weave(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height,
+        float reach, float grade, float width, @Nullable FallLip lip) {
         float bend = height - grade * reach;
         // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
         // tiles covers the stream, so no tile is cut short and no seam shows between them.
@@ -756,18 +809,32 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return alpha << 24 | r << 16 | g << 8 | b;
     }
 
+    private static final float[] CIRCLE_COS = new float[37];
+    private static final float[] CIRCLE_SIN = new float[37];
+
+    static {
+        for (int i = 0; i < CIRCLE_COS.length; i++) {
+            CIRCLE_COS[i] = Mth.cos(i * Mth.TWO_PI / 36);
+            CIRCLE_SIN[i] = Mth.sin(i * Mth.TWO_PI / 36);
+        }
+    }
+
     // Fast, broken crowns of aerated water around the point of impact.
     static void impact(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite foam, int light, int color,
         float y, float z, float time, int flow, float fall) {
+        p.transformNormal(0, 1, 0, UP);
         float energy = Mth.clamp(.22f + .09f * Mth.sqrt(flow) + .12f * Mth.sqrt(fall), .28f, 1);
         for (int band = 0; band < 2; band++) {
             float cycle = time * 2.9f + band * .5f;
             float age = Mth.frac(cycle);
             float crest = 4 * age * (1 - age);
             float radius = .16f + age * (.13f + .19f * energy);
+            float u = foam.getU(.47f);
+            float v = foam.getV(.42f);
+            float u1 = foam.getU(.58f);
+            float v1 = foam.getV(.63f);
             for (int segment = 0; segment < 36; segment++) {
                 float a = segment * Mth.TWO_PI / 36;
-                float b = (segment + 1) * Mth.TWO_PI / 36;
                 float ripple = Mth.sin(a * 7 + time * 6) * Mth.cos(a * 11 - time * 3);
                 float lift = (.21f + .27f * ripple) * energy * crest;
                 if (lift < .015f) {
@@ -777,12 +844,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 float edge = r + .1f * crest;
                 float base = y + .07f;
                 int top = 0xeaffff | (int) (204 * crest) << 24;
-                float u = foam.getU(.47f);
-                float v = foam.getV(.42f);
-                out.addVertex(p, r * Mth.cos(a), base, z + r * Mth.sin(a)).setColor(color).setUv(u, v).setLight(light).setNormal(p, 0, 1, 0);
-                out.addVertex(p, edge * Mth.cos(a), base + lift, z + edge * Mth.sin(a)).setColor(top).setUv(u, foam.getV(.63f)).setLight(light).setNormal(p, 0, 1, 0);
-                out.addVertex(p, edge * Mth.cos(b), base + .73f * lift, z + edge * Mth.sin(b)).setColor(top).setUv(foam.getU(.58f), foam.getV(.63f)).setLight(light).setNormal(p, 0, 1, 0);
-                out.addVertex(p, r * Mth.cos(b), base, z + r * Mth.sin(b)).setColor(color).setUv(foam.getU(.58f), v).setLight(light).setNormal(p, 0, 1, 0);
+                float ca = CIRCLE_COS[segment];
+                float sa = CIRCLE_SIN[segment];
+                float cb = CIRCLE_COS[segment + 1];
+                float sb = CIRCLE_SIN[segment + 1];
+                Mesh.vertex(p.pose(), out, r * ca, base, z + r * sa, color, u, v, light, UP);
+                Mesh.vertex(p.pose(), out, edge * ca, base + lift, z + edge * sa, top, u, v1, light, UP);
+                Mesh.vertex(p.pose(), out, edge * cb, base + .73f * lift, z + edge * sb, top, u1, v1, light, UP);
+                Mesh.vertex(p.pose(), out, r * cb, base, z + r * sb, color, u1, v, light, UP);
             }
         }
     }

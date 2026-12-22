@@ -26,6 +26,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class HSFluids {
     public record Entry(String name, int color, DeferredHolder<FluidType, FluidType> type, DeferredHolder<Fluid, BaseFlowingFluid.Source> source,
         DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing) {
+        boolean is(Fluid fluid) {
+            return fluid == source.get() || fluid == flowing.get();
+        }
+
         public List<Fluid> forms() {
             return List.of(source.get(), flowing.get());
         }
@@ -40,6 +44,11 @@ public final class HSFluids {
 
     public static List<Entry> all() {
         return List.of(HOT_SPRING_WATER, ACIDIC_HOT_SPRING_WATER);
+    }
+
+    /** Whether this is hot spring water, standing or flowing. */
+    public static boolean spring(Fluid fluid) {
+        return HOT_SPRING_WATER.is(fluid) || ACIDIC_HOT_SPRING_WATER.is(fluid);
     }
 
     private static Entry liquid(String name, int color) {
