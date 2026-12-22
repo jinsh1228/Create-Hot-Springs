@@ -120,16 +120,18 @@ final class PipeStreams {
                     pose.pushPose();
                     pose.mulPose(Axis.YP.rotationDegrees(45 + 90 * turn));
                     pose.translate(0, 0, .5 + .06);
-                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, Math.max(.05f, lip - bottom), .02f, 0, PipeStream.HALF_WIDTH);
+                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, Math.max(.05f, lip - bottom), .02f, 0, PipeStream.HALF_WIDTH, null);
                     pose.popPose();
                 }
             } else {
                 pose.mulPose(Axis.YP.rotationDegrees(180 - stream.runs().toYRot()));
+                FallLip over = null;
                 if (stream.side() == Direction.UP) {
-                    well(pose.last(), out, atlas.apply(FLOW), light, color, lip, time);
+                    well(pose.last(), out, atlas.apply(FLOW), light, color, lip);
+                    over = new FallLip(atlas.apply(FLOW), new FallLip.Skin(.25f, .5f, .25f / PipeStream.HALF_WIDTH, 0, 0, .5f), color, light);
                 }
                 ChannelRenderer.cascade(pose.last(), out, water, light, color, lip, bottom, 0, PipeStream.HALF_WIDTH,
-                    Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3));
+                    Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), over);
             }
             pose.popPose();
         }
@@ -139,24 +141,23 @@ final class PipeStreams {
 
     /** The water standing over the mouth of an upright pipe and running to the edge it spills over, toward local -Z. */
     private static void well(PoseStack.Pose p, VertexConsumer out, net.minecraft.client.renderer.texture.TextureAtlasSprite water, int light, int color,
-        float y, float time) {
-        float scroll = -time * .5f % 1;
+        float y) {
         float back = .25f;
         float w = PipeStream.HALF_WIDTH + .03f;
         float base = 1.001f;
         float swell = y + .05f;
-        quad(p, out, water, light, color, scroll, new float[] {-w, swell, back, w, swell, back, w, y, -.5f, -w, y, -.5f}, 0, 1, 0);
-        quad(p, out, water, light, color, scroll, new float[] {-w, base, back, w, base, back, w, swell, back, -w, swell, back}, 0, 0, 1);
-        quad(p, out, water, light, color, scroll, new float[] {-w, base, -.5f, -w, base, back, -w, swell, back, -w, y, -.5f}, -1, 0, 0);
-        quad(p, out, water, light, color, scroll, new float[] {w, base, back, w, base, -.5f, w, y, -.5f, w, swell, back}, 1, 0, 0);
+        quad(p, out, water, light, color, new float[] {-w, swell, back, w, swell, back, w, y, -.5f, -w, y, -.5f}, 0, 1, 0);
+        quad(p, out, water, light, color, new float[] {-w, base, back, w, base, back, w, swell, back, -w, swell, back}, 0, 0, 1);
+        quad(p, out, water, light, color, new float[] {-w, base, -.5f, -w, base, back, -w, swell, back, -w, y, -.5f}, -1, 0, 0);
+        quad(p, out, water, light, color, new float[] {w, base, back, w, base, -.5f, w, y, -.5f, w, swell, back}, 1, 0, 0);
     }
 
     private static void quad(PoseStack.Pose p, VertexConsumer out, net.minecraft.client.renderer.texture.TextureAtlasSprite water, int light, int color,
-        float scroll, float[] at, float nx, float ny, float nz) {
+        float[] at, float nx, float ny, float nz) {
         float[] u = {0, .5f, .5f, 0};
-        float[] v = {.5f, .5f, 0, 0};
+        float[] v = {0, 0, .5f, .5f};
         for (int i = 0; i < 4; i++) {
-            out.addVertex(p, at[i * 3], at[i * 3 + 1], at[i * 3 + 2]).setColor(color).setUv(water.getU(u[i]), water.getV(v[i] - scroll * .5f))
+            out.addVertex(p, at[i * 3], at[i * 3 + 1], at[i * 3 + 2]).setColor(color).setUv(water.getU(u[i]), water.getV(v[i]))
                 .setLight(light).setNormal(p, nx, ny, nz);
         }
     }

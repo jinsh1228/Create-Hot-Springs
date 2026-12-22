@@ -25,12 +25,17 @@ GRAIN = {
     'steamer_band': ('planks', .07), 'steamer_slats': ('wood', .07),
     # straw, cloth and paper
     'tatami_top': ('cloth', .07), 'ryukyu_tatami_top': ('cloth', .07), 'ryukyu_tatami_cross': ('cloth', .07), 'wicker': ('cloth', .06),
-    'noren': ('cloth', .15), 'men_noren': ('cloth', .15), 'women_noren': ('cloth', .12), 'futon_quilt': ('cloth', .10), 'futon_cotton': ('cloth', .04),
+    'futon_quilt': ('cloth', .10), 'futon_cotton': ('cloth', .04),
     'crimson_zabuton': ('cloth', .12), 'indigo_zabuton': ('cloth', .14), 'moss_zabuton': ('cloth', .12), 'mustard_zabuton': ('cloth', .10),
     'red_wagasa': ('stone', .08), 'indigo_wagasa': ('stone', .11), 'red_chochin': ('planks', .07), 'white_chochin': ('planks', .05),
     'andon_paper': ('stone', .03), 'washi': ('stone', .03), 'fusuma_top': ('stone', .035), 'fusuma_bottom': ('stone', .05),
     'pine_fusuma_top': ('stone', .07), 'pine_fusuma_bottom': ('stone', .07), 'onsen_sign_panel': ('stone', .035), 'onsen_sign_panel_off': ('stone', .035),
     'large_onsen_sign_panel': ('stone', .035), 'large_onsen_sign_panel_off': ('stone', .035),
+    # the noren
+    **{f'{long}{name}{half}': ('cloth', .15 if 'women' not in name and 'red' not in name else .12)
+       for long, halves in (('', ('',)), ('long_', ('_upper', '_lower'))) for half in halves
+       for name in ('blue_noren_plain', 'red_noren_plain', *(f'{noren}_{part}' for noren in ('noren', 'men_noren', 'women_noren', 'red_noren')
+                                                             for part in ('whole', 'left', 'right')))},
     # the bath attractions
     'stone_bath_foot': ('stone', .10), 'stone_bath_head': ('stone', .10), 'yumomi_board_upper': ('wood', .05), 'yumomi_board_lower': ('wood', .06),
     'jet_nozzle': ('stone', .05), 'jet_nozzle_off': ('stone', .05), 'bath_electrode_rim': ('wood', .06),

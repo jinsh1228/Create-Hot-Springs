@@ -83,6 +83,11 @@
     "create_hot_springs:shop_counter",
     "create_hot_springs:food_steamer",
     "create_hot_springs:hinoki_sitting_bath",
-    "create_hot_springs:yumomi_rack"
+    "create_hot_springs:yumomi_rack",
+    "create_hot_springs:red_noren",
+    "create_hot_springs:long_men_noren",
+    "create_hot_springs:long_noren",
+    "create_hot_springs:long_women_noren",
+    "create_hot_springs:long_red_noren"
   ]
 }

@@ -169,55 +169,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 }
             }
         }
-        spill(spout, partialTick, poseStack, buffers);
+        Overflow.bath(spout, poseStack, buffers);
         JetFoot.bath(spout, poseStack, buffers);
         LakeSteam.draw(spout, surface, partialTick, poseStack);
-    }
-
-    /** What a full bath cannot hold runs over the wall as thin sheets of water and falls to whatever is below. */
-    private void spill(BathSpoutBlockEntity spout, float partial, PoseStack pose, MultiBufferSource buffers) {
-        int rate = spout.spillRate();
-        if (rate <= 0) {
-            return;
-        }
-        var level = spout.getLevel();
-        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
-        var water = atlas.apply(ResourceLocation.withDefaultNamespace("block/water_flow"));
-        var foam = atlas.apply(STILL);
-        var out = level == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent()) : translucent(buffers);
-        int color = spout.shape().muddy() ? 0xED967E69 : BathWaterColor.of(spout.water());
-        var origin = spout.getBlockPos();
-        double rim = spout.rimY();
-        float time = (level.getGameTime() % 2000 + partial) / 20f;
-        var edges = spout.spillEdges();
-        if (edges.isEmpty()) {
-            return;
-        }
-        // The surplus is shared among the sheets, so a long rim shows many thin ones and a short rim a few thick ones.
-        int share = Math.max(2, rate / Math.max(1, edges.size()) * 3);
-        // Where the floor lies close below the rim the water spreads over it as one film; where it falls, a sheet falls from each wall cell.
-        BathSpill.draw(spout, level, pose, out, foam, color, rate, edges.size(), time);
-        var drops = spout.spillDrops(edges, .02, 0);
-        for (int i = 0; i < edges.size(); i++) {
-            var edge = edges.get(i);
-            var wall = edge.wall();
-            float drop = drops[i];
-            if (drop < 1.0f) {
-                continue;
-            }
-            int light = LevelRenderer.getLightColor(level, wall.above());
-            // Round an outside corner it hangs down both outer faces of the corner cell, so that it meets the sheets of the walls beside it.
-            var sides = edge.other() == null ? java.util.List.of(edge.side()) : java.util.List.of(edge.side(), edge.other());
-            for (var side : sides) {
-                pose.pushPose();
-                pose.translate(wall.getX() + .5 - origin.getX(), 0, wall.getZ() + .5 - origin.getZ());
-                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - side.toYRot()));
-                var across = side.getClockWise();
-                float anchor = (wall.getX() + .5f) * across.getStepX() + (wall.getZ() + .5f) * across.getStepZ() + side.ordinal() * 7.3f;
-                ChannelRenderer.sheet(pose.last(), out, foam, water, light, color, (float) (rim - origin.getY()), time, share, drop, anchor);
-                pose.popPose();
-            }
-        }
     }
 
     /** Red light attenuates faster than blue. Preserve the mineral tint at every depth. */

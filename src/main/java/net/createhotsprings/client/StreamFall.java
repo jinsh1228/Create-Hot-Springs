@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
 import net.createhotsprings.client.ChannelRenderer.Section;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.StreamChunk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -75,10 +77,20 @@ final class StreamFall {
             pose.translate(x + side.getStepX() - origin.getX() + .5f, lip - origin.getY(), z + side.getStepZ() - origin.getZ() + .5f);
             pose.mulPose(Axis.YP.rotationDegrees(180 - side.getOpposite().toYRot()));
             float height = LIP - (fall.surface() + 1 - lip) + .03f;
+            var toward = side.getOpposite();
+            var edge = new BlockPos(x + side.getStepX(), lip, z + side.getStepZ());
+            var right = toward.getClockWise();
+            float leftY = brim(level, edge, toward, right.getOpposite());
+            float rightY = brim(level, edge, toward, right);
             var fallen = new Fall(level, out, x, z, lip, height, side, color, from, to);
+            var outline = new FallLip.Outline(-.5f, reach(height), 0, height);
+            var film = film(level, edge, toward, columns.at(edge.getX(), edge.getZ()).direction());
             for (int lane = 0; lane < LANES; lane++) {
                 float centre = (lane + .5f) / LANES * 2 - 1;
-                fallen.strand(pose.last(), lane, .5f * centre, -.5f, .5f / LANES, 0);
+                float a = (float) lane / LANES;
+                float b = (lane + 1f) / LANES;
+                var strip = new FallLip.Strip(a - .5f, b - .5f, 0, Mth.lerp(a, leftY, rightY), Mth.lerp(b, leftY, rightY));
+                fallen.strand(pose.last(), lane, .5f * centre, -.5f, .5f / LANES, 0, film, outline, strip);
             }
             // Where the lip turns a corner the water leaves it in all directions between, or a slit would open down the whole fall.
             var turned = side.getClockWise();
@@ -87,8 +99,12 @@ final class StreamFall {
                 pose.translate(-.5f, 0, -.5f);
                 for (int lane = 0; lane < CORNER_LANES; lane++) {
                     pose.pushPose();
-                    pose.mulPose(Axis.YP.rotationDegrees(90 * (lane + .5f) / CORNER_LANES));
-                    fallen.strand(pose.last(), LANES + lane, 0, 0, .01f, (float) Math.tan(Math.PI / 4 / CORNER_LANES));
+                    float turn = Mth.HALF_PI * (lane + .5f) / CORNER_LANES;
+                    float spread = (float) Math.tan(Math.PI / 4 / CORNER_LANES);
+                    pose.mulPose(Axis.YP.rotation(turn));
+                    var bent = new FallLip(film.sprite(), film.skin().turned(turn), film.color(), film.light());
+                    fallen.strand(pose.last(), LANES + lane, 0, 0, .01f, spread, bent, new FallLip.Outline(0, outline.reach(), 0, height),
+                        new FallLip.Strip(0, 0, spread * outline.reach(), leftY, leftY));
                     pose.popPose();
                 }
             }
@@ -96,11 +112,46 @@ final class StreamFall {
         }
     }
 
+    /** The height of the river at one end of an edge it falls over, as the game draws it: the mean of the four blocks that meet there. */
+    private static float brim(BlockAndTintGetter level, BlockPos edge, Direction toward, Direction end) {
+        float sum = 0;
+        float weight = 0;
+        for (var at : new BlockPos[] { edge, edge.relative(toward), edge.relative(end), edge.relative(toward).relative(end) }) {
+            var state = level.getBlockState(at);
+            boolean water = state.is(HSBlocks.HOT_STREAM.get());
+            if (water && level.getBlockState(at.above()).is(HSBlocks.HOT_STREAM.get())) {
+                return 1;
+            }
+            if (!water && state.isSolid()) {
+                continue;
+            }
+            float counts = water ? 10 : 1;
+            sum += water ? counts * state.getFluidState().getOwnHeight() : 0;
+            weight += counts;
+        }
+        return sum / weight - .001f;
+    }
+
+    /** The surface of the river, running on over the edge as the game would draw it if it went on. */
+    private static FallLip film(BlockAndTintGetter level, BlockPos edge, Direction toward, int direction) {
+        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        boolean still = direction == HotStreamBlock.STILL;
+        float angle = direction * Mth.PI / 4 - Mth.HALF_PI;
+        float sin = Mth.sin(angle) / 2;
+        float cos = Mth.cos(angle) / 2;
+        var skin = still ? FallLip.Skin.block(toward, 1, 0, 0, 1) : FallLip.Skin.block(toward, cos, sin, -sin, cos);
+        int below = LevelRenderer.getLightColor(level, edge);
+        int above = LevelRenderer.getLightColor(level, edge.above());
+        int light = Math.max(below & 0xffff, above & 0xffff) | Math.max(below >>> 16, above >>> 16) << 16;
+        return new FallLip(atlas.apply(still ? ChannelRenderer.FOAM : ChannelRenderer.FLOW), skin, HotStreamClient.color(level, edge), light);
+    }
+
     /** The water going over one side of one block. */
     private record Fall(BlockAndTintGetter level, VertexConsumer out, int x, int z, int lip, float height, Direction side, int color, int from,
             int to) {
         /** One strand from a place on the lip straight away from it, its half width growing with the way it has gone. */
-        void strand(PoseStack.Pose p, int lane, float startX, float startZ, float width, float spread) {
+        void strand(PoseStack.Pose p, int lane, float startX, float startZ, float width, float spread, FallLip film,
+                FallLip.Outline outline, FallLip.Strip strip) {
             var water = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ChannelRenderer.CASCADE);
             float reach = reach(height);
             float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;
@@ -111,38 +162,55 @@ final class StreamFall {
             int shift = (int) (h * 31) % perTile;
             // Tiles of a slightly different length in every strand keep their ends from lining up across a tall fall.
             int steps = Math.max(1, Math.round(arc * (.85f + .3f * Mth.frac(h * 3.7f)))) * perTile;
-            var a = section(0, startX, startZ, reach, width, spread, h);
-            int colorA = whitened(color, 0, arc);
+            float brim = (strip.leftY() + strip.rightY()) / 2;
+            var a = section(0, startX, startZ, reach, width, spread, h, brim, 0, arc);
+            float t = 0;
+            float way = 0;
+            int colorA = FallLip.faded(whitened(color, 0, arc), 0);
+            int innerA = colorA;
             for (int i = 1; i <= steps; i++) {
-                float along = (float) i / steps;
-                var b = section(along, startX, startZ, reach, width, spread, h);
-                int colorB = whitened(color, along * along * height, arc);
-                int y = lip + Mth.floor((a.y() + b.y()) / 2);
-                if (y >= from && y < to) {
-                    int light = LevelRenderer.getLightColor(level, cursor.set(x, y, z));
-                    int j = (i - 1 + shift) % perTile;
-                    float v = Mth.lerp(j / (float) perTile, 1 - 1 / 32f, 1 / 32f);
-                    float next = Mth.lerp((j + 1) / (float) perTile, 1 - 1 / 32f, 1 / 32f);
-                    ChannelRenderer.strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, next);
-                    ChannelRenderer.strip(p, out, water, light, colorA, colorB, a, b, 1, 0, 1, -2, v, next);
-                    ChannelRenderer.strip(p, out, water, light, colorA, colorB, a, b, 1, -2, -1, -2, v, next);
-                    ChannelRenderer.strip(p, out, water, light, colorA, colorB, a, b, -1, -2, -1, 0, v, next);
+                int j = (i - 1 + shift) % perTile;
+                float stretch = Mth.sqrt(Mth.square(reach / steps) + Mth.square(height * (2 * i - 1) / steps / steps));
+                int pieces = FallLip.pieces(way, stretch, arc);
+                for (int piece = 1; piece <= pieces; piece++) {
+                    float next = (i - 1 + (float) piece / pieces) / steps;
+                    float after = way + Mth.sqrt(Mth.square(reach * (next - t)) + Mth.square(height * (next * next - t * t)));
+                    var b = section(next, startX, startZ, reach, width, spread, h, brim, after, arc);
+                    int colorB = FallLip.faded(whitened(color, next * next * height, arc), FallLip.shown(after, arc));
+                    int innerB = FallLip.faded(colorB, FallLip.inner(after, arc));
+                    int y = lip + Mth.floor((a.y() + b.y()) / 2);
+                    if (y >= from && y < to) {
+                        film.draw(p, out, outline, strip, t, way, next, after);
+                        int light = LevelRenderer.getLightColor(level, cursor.set(x, y, z));
+                        float v = Mth.lerp((j + (piece - 1f) / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
+                        float w = Mth.lerp((j + (float) piece / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
+                        ChannelRenderer.strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, w);
+                        ChannelRenderer.strip(p, out, water, light, innerA, innerB, a, b, 1, 0, 1, -2, v, w);
+                        ChannelRenderer.strip(p, out, water, light, innerA, innerB, a, b, 1, -2, -1, -2, v, w);
+                        ChannelRenderer.strip(p, out, water, light, innerA, innerB, a, b, -1, -2, -1, 0, v, w);
+                    }
+                    t = next;
+                    way = after;
+                    a = b;
+                    colorA = colorB;
+                    innerA = innerB;
                 }
-                a = b;
-                colorA = colorB;
             }
         }
 
-        /** A cut through a strand. All strands leave the lip as one sheet as deep as the river, then thin out and part. */
-        private Section section(float t, float startX, float startZ, float reach, float width, float spread, float h) {
+    /** A cut through a strand. All strands leave the lip as one sheet as deep as the river, then thin out and part. */
+        private Section section(float t, float startX, float startZ, float reach, float width, float spread, float h, float brim, float way,
+                float arc) {
             float fallen = height * t * t;
             float tangent = 2 * height * t / reach;
+            float slope = Mth.sqrt(1 + tangent * tangent);
             float loose = 1 - (float) Math.exp(-fallen * 1.6f);
             float thin = Mth.lerp(loose, .42f, .12f * (.6f + .4f * Mth.frac(h * 7.3f)));
-            float thickness = thin / Mth.sqrt(1 + tangent * tangent);
+            float thickness = thin / slope;
             float half = (width + spread * reach * t) * (1.3f + .6f * h * loose);
-            float depth = (Mth.frac(h * 13.1f) - .5f) * .3f * loose;
-            return new Section(startX * (1 + .08f * t), LIP - fallen, startZ - reach * t + depth, half, thickness, -tangent * thickness);
+            float depth = (Mth.frac(h * 13.1f) - .5f) * .3f * loose * FallLip.shown(way, arc);
+            float inside = FallLip.inside(way, arc, h) / slope;
+            return new Section(startX * (1 + .08f * t), brim - fallen - inside, startZ - reach * t + depth + tangent * inside, half, thickness, -tangent * thickness);
         }
     }
 

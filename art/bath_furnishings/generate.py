@@ -15,42 +15,6 @@ art = Art(HERE)
 WOOD, BOARDS, PALE, BLACK, BRASS, PAPER = 'aged_wood', 'aged_boards', 'pale_wood', 'black_lacquer', 'brass', 'washi'
 
 
-# ---- Cloth ---------------------------------------------------------------------------------------------------------------------------
-YU = ('......##...', '##....##...', '##..######.', '##.##.##.##', '####..##.##', '###...##.##', '##..######.', '##...##....', '....##.....')
-MEN = ('111111111', '100010001', '111111111', '100010001', '111111111', '000100000', '111111111', '000100001', '001000001', '110000110')
-WOMEN = ('000010000', '000100000', '000100000', '111111111', '001000100', '010001000', '011001000', '000110000', '001001100', '110000011')
-
-
-def curtain(palette, glyph, left, top, seed):
-    """Hand-dyed hemp: deep at the pole, washed out at the hem, with loops over the pole and a slit between the two halves."""
-    rng = random.Random(seed)
-    c = pal(palette)
-    t = Tile(w=16)
-    for x in range(16):
-        thread = rng.choice((0, 0, 0, 1, -1))
-        for y in range(16):
-            depth = 1.3 + y / 15 * 2 + thread * .5 + (.6 if (x + y) % 2 and rng.random() < .3 else 0)
-            t[x, y] = c[max(0, min(4, int(depth)))]
-        if x % 4 == 3:
-            for y in range(2):
-                t[x, y] = (0, 0, 0, 0)
-    for y, row in enumerate(glyph):
-        for x, bit in enumerate(row):
-            if bit in '#1':
-                t[left + x, top + y] = rgb('f3ead2')
-    for x in range(16):
-        t[x, 14] = c[5]
-        t[x, 15] = c[1]
-    for y in range(13, 16):
-        t[7, y] = (0, 0, 0, 0)
-    return t
-
-
-art.texture('noren', curtain('indigo', YU, 2, 4, 1))
-art.texture('men_noren', curtain(('10202f', '17324a', '1f4560', '2c5c78', '46799a', '7ba3b8'), MEN, 3, 3, 2))
-art.texture('women_noren', curtain('vermilion', WOMEN, 3, 3, 3))
-
-
 # ---- Bamboo and basketwork -----------------------------------------------------------------------------------------------------------
 def culms(palette, seed):
     """Upright bamboo, two pixels to the culm, with a pale lit side and a ring at every joint."""
@@ -247,26 +211,6 @@ def post(x1, y1, z1, x2, y2, z2, tex=WOOD):
 def deep(x1, y1, z1, x2, y2, z2, tex=WOOD):
     return box(tex, x1, y1, z1, x2, y2, z2, along='z')
 
-
-POLE = [rail(0, 13.5, 13.7, 16, 15.2, 15.3, 'bamboo_culms'), box(BLACK, 1.5, 13.3, 13.5, 2.3, 15.4, 16), box(BLACK, 13.7, 13.3, 13.5, 14.5, 15.4, 16)]
-
-
-def cloth(tex, parted=False):
-    """The curtain hangs from loops over the pole. Parted, its halves are pushed aside and forward."""
-    if not parted:
-        return [box(tex, 0, 0, 14.2, 16, 16, 14.8, skip=('up', 'down', 'east', 'west'))]
-    out = []
-    for low, high, at in ((8, 16, 0), (0, 8, 11)):
-        # Each half shows all of its own pixels, gathered into five.
-        out.append(box(tex, at, 0, 13 if low else 13.4, at + 5, 16, 13.6 if low else 14, skip=('up', 'down', 'east', 'west'),
-                       uv={'north': (16 - at - 5, 0, 16 - at, 16), 'south': (at, 0, at + 5, 16)}))
-    return out
-
-
-for name, jp, en, recipe in (('noren', '湯のれん', 'Bathhouse Noren', 'blue_wool white_dye stick'),
-                             ('men_noren', '男湯のれん', "Men's Bath Noren", 'blue_wool white_dye blue_dye'),
-                             ('women_noren', '女湯のれん', "Women's Bath Noren", 'red_wool white_dye red_dye')):
-    add(name, jp, en, recipe, POLE + cloth(name), 2, POLE + cloth(name, True), 'cutout', 6.5)
 
 add('bamboo_blind', 'すだれ', 'Bamboo Blind', 'bamboo bamboo string',
     [rail(0, 15, 14, 16, 16, 15.5, WOOD), box('bamboo_reeds', 0, 0, 14.5, 16, 15, 15, uv={'north': (0, 0, 16, 15), 'south': (0, 0, 16, 15)}),

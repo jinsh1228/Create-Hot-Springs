@@ -167,8 +167,8 @@ public class TownGameTests {
                 if (state.is(HSDecor.get("tatami")) || state.is(HSDecor.get("ryukyu_tatami"))) {
                     // A guest standing anywhere on the mats, up to the windows.
                     eyes.add(Vec3.atBottomCenterOf(cell).add(0, 2.62, 0));
-                } else if (state.is(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.MEN_NOREN)) || state.is(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.WOMEN_NOREN))) {
-                    curtains.computeIfAbsent(storey - 3, key -> new int[2])[state.is(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.MEN_NOREN)) ? 0 : 1]++;
+                } else if (state.is(HSBlocks.NOREN.get("men_noren")) || state.is(HSBlocks.NOREN.get("women_noren"))) {
+                    curtains.computeIfAbsent(storey - 3, key -> new int[2])[state.is(HSBlocks.NOREN.get("men_noren")) ? 0 : 1]++;
                 } else if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity spout) {
                     spout.refreshShape();
                     tubs.merge(storey == 1 ? 1 : storey - 1, 1, Integer::sum);

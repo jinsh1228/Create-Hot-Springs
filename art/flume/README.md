@@ -23,4 +23,6 @@ ID `create_hot_springs:flume`（トウヒ材）。ほかの10種の木材は `<�
 
 木材違いのモデルは、トウヒのモデルを親にして、板・皮をはいだ原木・その木口・皮付きの原木の4つのバニラテクスチャだけを差し替えます。ゲーム用の写しはトウヒだけをこのフォルダーに置き、ほかは `src/main/resources/assets/create_hot_springs/models/block/<木材>_flume*.json` を `python3 tools/generate_flumes.py` で再生成します。
 
+水面は先端で曲がり、[温泉の川の滝の縁](../hot_stream/README.md)と同じ膜（`client/FallLip.java`）で筋につながる。
+
 着水点の盛り上がりと泡は[温泉の川の滝つぼ](../hot_stream/README.md)と同じ `stream_foam` を使う。盛り上がりは高さ約1ブロックまで、泡は着水点から約3ブロックまで。湯どいで受けるときは壁の内側に収め、高さ0.3ブロックまでに抑える。

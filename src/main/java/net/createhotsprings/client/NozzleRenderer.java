@@ -49,7 +49,6 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         float y = kind.waterY();
         float half = kind.channelHalf();
         int color = nozzle.waterColor();
-        float scroll = -time * .5f % 1;
         var p = pose.last();
         float back = .5f;
         if (kind == NozzleBlock.Kind.SEAT) {
@@ -66,14 +65,18 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, -half, y, z).setColor(color).setUv(flow.getU(.5f), flow.getV(v0 + length)).setLight(light).setNormal(p, 0, 0, -1);
             out.addVertex(p, -half, top, z).setColor(color).setUv(flow.getU(.5f), flow.getV(v0)).setLight(light).setNormal(p, 0, 0, -1);
         }
+        // The sprite runs by itself, down the way its v grows.
+        float brink = (back + .5f) / 2;
+        FallLip lip = null;
         if (!kind.diagonal()) {
-            out.addVertex(p, -half, y, back).setColor(color).setUv(flow.getU(0), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, half, y, back).setColor(color).setUv(flow.getU(.5f), flow.getV(.5f - scroll)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(-scroll)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -half, y, back).setColor(color).setUv(flow.getU(0), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, half, y, back).setColor(color).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
+            lip = new FallLip(flow, new FallLip.Skin(.25f, brink, .25f / half, 0, 0, .5f), color, light);
         }
         ChannelRenderer.cascade(pose.last(), out, atlas.apply(CASCADE), light,
-            color, y, bottom, 0, kind.streamHalf(), Math.max(2, nozzle.flow() / 3));
+            color, y, bottom, 0, kind.streamHalf(), Math.max(2, nozzle.flow() / 3), lip);
         pose.popPose();
         float away = .5f + ChannelEntity.fallReach(Math.max(2, nozzle.flow() / 3), y - bottom, 0);
         var front = nozzle.facing();

@@ -62,11 +62,12 @@ def furnishings():
         for y in range(1,5):
             s.block(x, y, 7, "create_hot_springs:sugi_planks" if x%4 else "minecraft:spruce_log")
     for name,x,y,z in [
-        ("noren",2,3,2), ("bamboo_blind",3,3,2), ("fuji_mural",5,3,2), ("bath_clock",6,3,2),
+        ("bamboo_blind",3,3,2), ("fuji_mural",5,3,2), ("bath_clock",6,3,2),
         ("bath_counter",2,1,5), ("bath_stool",5,1,5), ("dressing_basket",4,1,4), ("yumori_basket",3,1,6),
         ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
         ("shishi_odoshi",7,1,7), ("bamboo_fence",7,1,3)]:
         s.block(x, y, 8-z, "create_hot_springs:"+name, facing="north", open="false")
+    s.block(2, 3, 6, "create_hot_springs:noren", facing="north", part="whole", swing="none")
     s.block(1, 1, 5, "create_hot_springs:sauna_stove", facing="north", lit="false")
     s.block(6, 1, 1, "create_hot_springs:rest_chair", facing="west")
     return s
@@ -80,6 +81,25 @@ def plate(size_y, floor=HS + "hinoki_planks"):
     for x in range(9):
         for z in range(9):
             s.block(x, 0, z, floor)
+    return s
+
+
+def noren():
+    """A frame with a row of three short noren in the middle and two long ones on either side. Seen from the front, the left is the higher x."""
+    s = plate(6)
+    for y in range(1, 5):
+        for x in (0, 8):
+            s.block(x, y, 5, HS + "sugi_log", axis="y")
+    for x in range(9):
+        s.block(x, 5, 5, HS + "sugi_log", axis="x")
+    for x in range(1, 8):
+        s.block(x, 4, 5, HS + "shikkui")
+    for x, part in ((3, "none"), (4, "whole"), (5, "none")):
+        s.block(x, 3, 4, HS + "noren", facing="north", part=part, swing="none")
+    for name, right in (("long_women_noren", 1), ("long_men_noren", 6)):
+        for x, part in ((right, "right"), (right + 1, "left")):
+            for y, half in ((3, "upper"), (2, "lower")):
+                s.block(x, y, 4, HS + name, facing="north", half=half, part=part, swing="none")
     return s
 
 
@@ -940,7 +960,7 @@ def stone_bath():
     return s
 
 
-STORYBOARDS = {"yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

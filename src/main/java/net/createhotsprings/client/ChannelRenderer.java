@@ -2,8 +2,9 @@ package net.createhotsprings.client;
 
 import net.minecraft.world.level.block.state.BlockState;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import org.joml.Vector3f;
 import java.util.function.Function;
+
+import javax.annotation.Nullable;
 
 import net.createhotsprings.flow.FlumePorts;
 import net.createhotsprings.flow.FlumeWood;
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Local -Z is downstream. A vanilla flowing-water sprite spans two metres in each direction. */
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
-    private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
+    static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
     private static final ResourceLocation DEPOSIT = net.createhotsprings.CreateHotSprings.id("block/yunohana_crust");
     static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
@@ -73,26 +74,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         } else if (!channel.covered()) {
             surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y);
         }
-        if (channel.spillRate() > 0) {
-            pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
-            float phase = time + (channel.getBlockPos().asLong() & 255) * .17f;
-            // Over both side walls, and over the end wall too where the front is closed.
-            // A sloped flume spills only over its lower (front) end.
-            boolean closedFront = !channel.slope() && !FlumePorts.open(channel.getBlockState(), 1);
-            for (int sign = -1; sign <= 1; sign++) {
-                if (channel.slope() ? sign != 0 : sign == 0 && !closedFront) {
-                    continue;
-                }
-                pose.pushPose();
-                pose.mulPose(Axis.YP.rotationDegrees(-90 * sign));
-                var toward = sign < 0 ? facing.getCounterClockWise() : sign > 0 ? facing.getClockWise() : facing;
-                float drop = channel.spillDrop(toward, channel.getBlockPos().getY() + y + .02);
-                overflow(pose.last(), out, water, atlas.apply(FOAM), light, color, y, phase, sign, channel.spillRate(), drop);
-                pose.popPose();
-            }
-            pose.popPose();
-        }
+        pose.pushPose();
+        pose.translate(-.5, 0, -.5);
+        Overflow.flume(channel, pose, buffers, y, color);
+        pose.popPose();
         for (int i = 0; i < 3; i++) {
             int drop = channel.fall(i);
             if (drop < 0 || !FlumePorts.open(channel.getBlockState(), 1 << i)) {
@@ -116,7 +101,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
                 cascade(pose.last(), out, atlas.apply(CASCADE), light, channel.outgoingColor(), y, bottom,
-                    channel.inletOffset() - channel.outletOffset(), width, channel.flow());
+                    channel.inletOffset() - channel.outletOffset(), width, channel.flow(), lip(channel, side, light, color, atlas));
                 pose.popPose();
                 float away = .5f + ChannelEntity.fallReach(channel.flow(), y - bottom, channel.inletOffset() - channel.outletOffset());
                 var at = channel.getBlockPos();
@@ -350,197 +335,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return 0xff000000 | level << 16 | level << 8 | level;
     }
 
-    static float spillReach(float volume, float drop) {
-        return ChannelEntity.spillReach(volume, drop);
-    }
-
-    /**
-     * Water running over the rim of the wall as a thin sheet: it swells at the lip, slides over the edge, then falls in a parabola, its width
-     * broken into ribbons that surge and thin out the longer the fall, until it hits whatever lies {@code drop} blocks below and splashes.
-     */
-    static void overflow(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
-        int light, int color, float y, float time, int side, int rate, float drop) {
-        overflow(pose, out, water, foam, light, color, y, time, side, rate, drop, 0, false);
-    }
-
-    /** How strongly the surplus runs at {@code along} metres along a rim: smooth in the position, so neighbouring blocks join up, and uneven. */
-    static float runoff(float along, float time) {
-        // Waves that slosh along the rim at different speeds: the places where it spills glide smoothly, merge and part.
-        float g = .5f * Mth.sin(along * 1.5f - time * .9f) + .3f * Mth.sin(along * 3.1f + time * .7f + 1.7f) + .2f * Mth.sin(along * 5.3f - time * 1.3f);
-        return Mth.clamp(.75f + .9f * g, 0, 1.2f);
-    }
-
-    /**
-     * With {@code varied}, the sheet's strength follows {@link #runoff} of {@code anchor} (the position along the rim in the world), so water
-     * runs thicker in some stretches and thin or not at all in others, with no seam at the block edges.
-     */
-    static void overflow(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam,
-        int light, int color, float y, float time, int side, int rate, float drop, float anchor, boolean varied) {
-        float baseVolume = Mth.sqrt(Math.min(1, rate / 50f));
-        float volume = baseVolume;
-        float reach = spillReach(volume, drop);
-        int lanes = 15;
-        float film = 1 - Mth.clamp(drop / 1.5f, 0, 1);
-        int steps = Math.max(film > 0 ? 16 : 0, Math.min(48, 8 + Mth.ceil(drop * 3)));
-        for (int lane = 0; lane < lanes; lane++) {
-            float across = (lane - (lanes - 1) / 2f) * .066f;
-            float strength = varied ? runoff(anchor + across, time) : 1;
-            if (strength < .08f) {
-                continue;
-            }
-            if (varied) {
-                volume = baseVolume * Math.min(1, strength);
-                reach = spillReach(volume, drop);
-            }
-            float edge = 1 - Math.abs(across) / .5f;
-            // One wave travels smoothly across the whole width, so neighbouring lanes rise and fall together and the sheet reads as a single flow.
-            float phase = time * 3.4f + (anchor + across) * 4.5f + side * 1.1f;
-            float surge = .5f + .5f * Mth.sin(phase);
-            float half = .04f * (varied ? .55f + .45f * Math.min(1, strength) : 1);
-            float thick = (.012f + .022f * volume) * (.75f + .25f * edge) * (.88f + .12f * surge);
-            // The sheet swells just before the rim, then runs flat over the wall's top face.
-            // A bath's water lies right up to the inner edge of the wall, so the sheet runs across the whole top of the wall without a gap.
-            var a = new Section(across, y + .03f, varied ? .5f : -.27f, half, thick, 0);
-            var lip = new Section(across, y + .02f, -.5f, half, thick, 0);
-            overflowStrip(pose, out, water, foam, light, color, a, lip, 1, 0, 0);
-            a = lip;
-            for (int n = 1; n <= steps; n++) {
-                float s = (float) n / steps;
-                float pulse = Mth.sin(phase - s * 6);
-                float y1 = y + .02f - drop * s * s;
-                float tangent = 2 * drop * s / Math.max(.05f, reach);
-                float inv = 1 / Mth.sqrt(1 + tangent * tangent);
-                float fade = Math.max(drop > 3 ? Mth.clamp((s - .7f) / .3f, 0, 1) : 0, film * Mth.clamp((s - .45f) / .55f, 0, 1));
-                float w = half * (1 + (.12f + .9f * film) * s) * (1 + .06f * pulse * s);
-                var b = new Section(across * (1 + .5f * film * s) + (.012f + .03f * film) * Mth.sin(phase * .6f - s * 4) * s, y1, -.5f - reach * s, w, thick * (1 - .4f * s) * inv, -tangent * thick * inv);
-                int tint = (color & 0xffffff) | (int) (Math.min(255, (color >>> 24) * (1 + .8f * film)) * (1 - .85f * fade)) << 24;
-                overflowStrip(pose, out, water, foam, light, tint, a, b, 1 - s, pulse, fade);
-                a = b;
-            }
+    /** The walls the surplus runs over: both sides, and the end where the front is closed; a sloped flume only over its lower (front) end. */
+    static java.util.List<Direction> spillSides(ChannelEntity channel) {
+        var facing = channel.facing();
+        if (channel.slope()) {
+            return java.util.List.of(facing);
         }
-        // Where it lands.
-        reach = spillReach(baseVolume, drop);
-        for (int k = -1; k <= 1; k++) {
-            if (varied && runoff(anchor + k * .33f, time) < .3f) {
-                continue;
-            }
-            pose.pose().translate(k * .22f, 0, 0);
-            impact(pose, out, foam, light, color, y + .02f - drop, -.5f - reach, time + k * .37f, Math.max(2, rate / 3), drop);
-            pose.pose().translate(-k * .22f, 0, 0);
-        }
-    }
-
-    /**
-     * The surplus of a brimful bath as one continuous, single-sided sheet of water, one block wide so neighbouring cells join up with no seam:
-     * it lies flush over the whole top of the wall at the water level, rolls over the outer edge and either spreads over the floor close
-     * below as a film or falls to the one deep below. Its height ripples with waves that depend on the position in the world, and it thins
-     * out where the surplus runs less ({@link #runoff}) and towards its far end.
-     */
-    static void sheet(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite still, TextureAtlasSprite flow, int light, int color,
-        float y, float time, int rate, float drop, float anchor) {
-        float volume = Mth.sqrt(Math.min(1, rate / 50f));
-        float reach = spillReach(volume, drop);
-        float film = 1 - Mth.clamp(drop / 1.5f, 0, 1);
-        // A deep fall does not leave the wall: the water clings to its outer face and runs down it, bulging a little, and spreads out only where it lands.
-        float cling = Mth.clamp((drop - .5f) / .5f, 0, 1);
-        float landing = .15f + .35f * volume;
-        var sprite = film > .5f ? still : flow;
-        int columns = 8;
-        int steps = Math.max(film > 0 ? 18 : 0, Math.min(40, 10 + Mth.ceil(drop * 3)));
-        int rows = steps + 3;
-        // Thin enough to see the wall through it while it runs down.
-        int baseAlpha = (int) Mth.lerp(film, 105, 225);
-        var px = SHEET_X;
-        var py = SHEET_Y;
-        var pz = SHEET_Z;
-        var pa = SHEET_ALPHA;
-        var dist = SHEET_ALONG;
-        for (int r = 0; r < rows; r++) {
-            // Over the top of the wall (rows 0 to 2), then out and down.
-            float s = r < 3 ? 0 : (float) (r - 2) / steps;
-            // Lifted above the wall and the floor by more than the ripples are high, so that they never poke through it.
-            float base = y + .03f - (r < 3 ? 0 : drop * Mth.lerp(cling, s * s, s));
-            for (int c = 0; c <= columns; c++) {
-                float x = -.5f + (float) c / columns;
-                float world = anchor + x;
-                float raw = Mth.clamp((runoff(world, time) - .02f) / .2f, 0, 1);
-                // A film on the floor never breaks up: it only reaches farther where more runs and less where less does.
-                float strength = Mth.lerp(film, raw, .7f + .3f * raw);
-                float away = reach * s * Mth.lerp(film, 1, .85f + .15f * raw);
-                float along = .03f + .05f * Mth.sin(Mth.PI * s) + landing * Mth.clamp((s - .88f) / .12f, 0, 1);
-                float z = r < 3 ? .5f - r * .5f : -.5f - Mth.lerp(cling, away, along);
-                dist[r][c] = .5f - z;
-                float ripple = (.004f + .012f * film) * Mth.sin(world * 7 + dist[r][c] * 5 - time * 3.2f) * (r < 3 ? .5f : Math.min(1, s * 4));
-                px[r][c] = x;
-                py[r][c] = base + ripple * strength;
-                pz[r][c] = z;
-                float fade = film * Mth.clamp((s - .35f) / .65f, 0, 1);
-                if (drop > 3) {
-                    fade = Math.max(fade, Mth.clamp((s - .7f) / .3f, 0, 1));
-                }
-                pa[r][c] = strength * (1 - .9f * fade) * (r < 3 ? Math.min(1, .6f + strength) : 1);
-            }
-        }
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c <= columns; c++) {
-                SHEET_COLOR[r][c] = (color & 0xffffff) | (int) (baseAlpha * pa[r][c]) << 24;
-                SHEET_U[r][c] = sprite.getU((px[r][c] + .5f) / dist[rows - 1][c]);
-                SHEET_V[r][c] = sprite.getV(dist[r][c] / dist[rows - 1][c]);
-            }
-        }
-        pose.transformNormal(0, 1, 0, UP);
-        for (int r = 0; r + 1 < rows; r++) {
-            for (int c = 0; c < columns; c++) {
-                // Seen from both sides.
-                sheetCorner(pose, out, light, r, c);
-                sheetCorner(pose, out, light, r, c + 1);
-                sheetCorner(pose, out, light, r + 1, c + 1);
-                sheetCorner(pose, out, light, r + 1, c);
-                sheetCorner(pose, out, light, r + 1, c);
-                sheetCorner(pose, out, light, r + 1, c + 1);
-                sheetCorner(pose, out, light, r, c + 1);
-                sheetCorner(pose, out, light, r, c);
-            }
-        }
-        // Where a fall lands.
-        if (film < .5f) {
-            reach = Mth.lerp(cling, spillReach(volume, drop), .03f + landing);
-            for (int k = -1; k <= 1; k++) {
-                if (runoff(anchor + k * .33f, time) < .3f) {
-                    continue;
-                }
-                pose.pose().translate(k * .3f, 0, 0);
-                impact(pose, out, still, light, color, y + .02f - drop, -.5f - reach, time + k * .37f, Math.max(2, rate / 3), drop);
-                pose.pose().translate(-k * .3f, 0, 0);
-            }
-        }
-    }
-
-    /** The most rows a sheet has. Reused on the render thread. */
-    private static final int SHEET_ROWS = 43;
-    private static final float[][] SHEET_X = new float[SHEET_ROWS][9];
-    private static final float[][] SHEET_Y = new float[SHEET_ROWS][9];
-    private static final float[][] SHEET_Z = new float[SHEET_ROWS][9];
-    private static final float[][] SHEET_ALPHA = new float[SHEET_ROWS][9];
-    private static final float[][] SHEET_ALONG = new float[SHEET_ROWS][9];
-    private static final float[][] SHEET_U = new float[SHEET_ROWS][9];
-    private static final float[][] SHEET_V = new float[SHEET_ROWS][9];
-    private static final int[][] SHEET_COLOR = new int[SHEET_ROWS][9];
-    private static final Vector3f UP = new Vector3f();
-
-    private static void sheetCorner(PoseStack.Pose pose, VertexConsumer out, int light, int r, int c) {
-        Mesh.vertex(pose.pose(), out, SHEET_X[r][c], SHEET_Y[r][c], SHEET_Z[r][c], SHEET_COLOR[r][c], SHEET_U[r][c], SHEET_V[r][c], light, UP);
-    }
-
-    private static void overflowStrip(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite water, TextureAtlasSprite foam, int light,
-        int tint, Section a, Section b, float v, float pulse, float fade) {
-        float to = v - .08f;
-        strip(pose, out, water, light, tint, a, b, -1, 0, 1, 0, v, to);
-        strip(pose, out, water, light, tint, a, b, 1, 0, 1, -2, v, to);
-        strip(pose, out, water, light, tint, a, b, 1, -2, -1, -2, v, to);
-        strip(pose, out, water, light, tint, a, b, -1, -2, -1, 0, v, to);
-        int glint = 0xe8ffff | (int) ((40 + 36 * pulse) * (1 - fade)) << 24;
-        strip(pose, out, foam, light, glint, a, b, -.9f, .08f, -.4f + .25f * pulse, .08f, v, to);
+        var left = facing.getCounterClockWise();
+        var right = facing.getClockWise();
+        return FlumePorts.open(channel.getBlockState(), 1) ? java.util.List.of(left, right) : java.util.List.of(left, right, facing);
     }
 
     static float width(ChannelEntity part) {
@@ -620,6 +423,23 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return (a & b) + (((a ^ b) & 0xfefefefe) >>> 1);
     }
 
+    /** The surface of the water in a flume, running on over one of its ends. */
+    @Nullable
+    private static FallLip lip(ChannelEntity channel, Direction side, int light, int color, Function<ResourceLocation, TextureAtlasSprite> atlas) {
+        if (channel.covered()) {
+            return null;
+        }
+        if (channel.slope()) {
+            // As the slope is drawn in run().
+            float length = Mth.sqrt(1 + Mth.square(channel.inletOffset() - channel.outletOffset()));
+            return new FallLip(atlas.apply(CASCADE), new FallLip.Skin(.5f, .5f - length * .25f, .5f, 0, 0, -.5f), color, light);
+        }
+        var pos = channel.getBlockPos();
+        int u = (pos.getX() & 1) == 0 ? 1 : -1;
+        int v = (pos.getZ() & 1) == 0 ? 1 : -1;
+        return new FallLip(atlas.apply(FOAM), FallLip.Skin.block(side, u, 0, 0, v), channel.waterColor(), light);
+    }
+
     // Mirror alternate tiles. Neighbours sample exactly the same atlas edge in either axis.
     private record Tile(TextureAtlasSprite sprite, int u, int v) { }
 
@@ -659,20 +479,23 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     /** The falling water itself; what it does where it lands is drawn by {@link JetFoot}. */
     static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water,
-        int light, int color, float y, float bottom, float grade, float width, int flow) {
+        int light, int color, float y, float bottom, float grade, float width, int flow, @Nullable FallLip lip) {
         float height = Math.max(.05f, y - bottom);
-        ribbon(p, out, water, light, color, y, height, ChannelEntity.fallReach(flow, height, grade), grade, width);
+        ribbon(p, out, water, light, color, y, height, ChannelEntity.fallReach(flow, height, grade), grade, width, lip);
     }
 
-    /** The falling water of {@link #cascade}, landing {@code reach} beyond the lip. */
+    /**
+     * The falling water of {@link #cascade}, landing {@code reach} beyond the lip. Where the surface of the water above can be seen it runs on
+     * over the lip; water out of a pipe or from under a lid has none.
+     */
     static void ribbon(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height, float reach,
-        float grade, float width) {
+        float grade, float width, @Nullable FallLip lip) {
         // Only its texture moves.
-        var key = new Ribbon(water, color, y, height, reach, grade, width);
+        var key = new Ribbon(water, color, y, height, reach, grade, width, lip == null ? null : lip.lit(0));
         var mesh = RIBBONS.getAndMoveToLast(key);
         if (mesh == null) {
             mesh = new Mesh();
-            weave(new PoseStack().last(), mesh, water, 0, color, y, height, reach, grade, width);
+            weave(new PoseStack().last(), mesh, water, 0, color, y, height, reach, grade, width, lip);
             RIBBONS.putAndMoveToLast(key, mesh);
             if (RIBBONS.size() > MOST_RIBBONS) {
                 RIBBONS.removeFirst();
@@ -681,13 +504,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         mesh.draw(p, out, light);
     }
 
-    private record Ribbon(TextureAtlasSprite water, int color, float y, float height, float reach, float grade, float width) { }
+    private record Ribbon(TextureAtlasSprite water, int color, float y, float height, float reach, float grade, float width,
+            @Nullable FallLip lip) { }
 
     private static final int MOST_RIBBONS = 256;
     private static final Object2ObjectLinkedOpenHashMap<Ribbon, Mesh> RIBBONS = new Object2ObjectLinkedOpenHashMap<>();
 
     private static void weave(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height,
-        float reach, float grade, float width) {
+        float reach, float grade, float width, @Nullable FallLip lip) {
         float bend = height - grade * reach;
         // The ribbon's texture is one block of falling water that repeats seamlessly top to bottom and scrolls down fast. A whole number of
         // tiles covers the stream, so no tile is cut short and no seam shows between them.
@@ -707,22 +531,43 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             float fraction = 2f / lanes * (1.35f + .6f * h);
             float thin = .6f + .4f * Mth.frac(h * 7.3f);
             int shift = (int) (h * 31) % perTile;
-            var a = laneSection(section(0, y, reach, grade, bend, width), 0, centre, fraction, thin, h);
-            int colorA = aerated(color, 0, arc);
+            var outline = new FallLip.Outline(-.5f, reach, grade, bend);
+            var strip = new FallLip.Strip(width * (2f * lane / lanes - 1), width * (2f * (lane + 1) / lanes - 1), 0, y, y);
+            float t = 0;
+            float way = 0;
+            var a = laneSection(section(0, y, reach, grade, bend, width), 0, centre, fraction, thin, h, lip == null ? 0 : FallLip.inside(0, arc, h),
+                lip == null ? 1 : 0);
+            int colorA = lip == null ? aerated(color, 0, arc) : FallLip.faded(aerated(color, 0, arc), 0);
             for (int i = 1; i <= steps; i++) {
-                float along = (float) i / steps;
-                var b = laneSection(section(along, y, reach, grade, bend, width), along, centre, fraction, thin, h);
-                int colorB = aerated(color, along * arc * rate, arc);
                 int j = (i - 1 + shift) % perTile;
-                // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
-                float v = Mth.lerp(j / (float) perTile, 1 - 1 / 32f, 1 / 32f);
-                float next = Mth.lerp((j + 1) / (float) perTile, 1 - 1 / 32f, 1 / 32f);
-                strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, next);
-                strip(p, out, water, light, colorA, colorB, a, b, 1, 0, 1, -2, v, next);
-                strip(p, out, water, light, colorA, colorB, a, b, 1, -2, -1, -2, v, next);
-                strip(p, out, water, light, colorA, colorB, a, b, -1, -2, -1, 0, v, next);
-                a = b;
-                colorA = colorB;
+                int pieces = lip == null ? 1 : FallLip.pieces(way, arc / steps, arc);
+                for (int piece = 1; piece <= pieces; piece++) {
+                    float next = (i - 1 + (float) piece / pieces) / steps;
+                    var plain = section(next, y, reach, grade, bend, width);
+                    int colorB = aerated(color, next * arc * rate, arc);
+                    float after = way;
+                    Section b;
+                    if (lip == null) {
+                        b = laneSection(plain, next, centre, fraction, thin, h, 0, 1);
+                    } else {
+                        var before = section(t, y, reach, grade, bend, width);
+                        after += Mth.sqrt(Mth.square(plain.y() - before.y()) + Mth.square(plain.z() - before.z()));
+                        lip.draw(p, out, outline, strip, t, way, next, after);
+                        b = laneSection(plain, next, centre, fraction, thin, h, FallLip.inside(after, arc, h), FallLip.shown(after, arc));
+                        colorB = FallLip.faded(colorB, FallLip.shown(after, arc));
+                    }
+                    // Half a texel in from each end, so the tile edges sample the rows that wrap into each other.
+                    float v = Mth.lerp((j + (piece - 1f) / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
+                    float w = Mth.lerp((j + (float) piece / pieces) / perTile, 1 - 1 / 32f, 1 / 32f);
+                    strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, w);
+                    strip(p, out, water, light, colorA, colorB, a, b, 1, 0, 1, -2, v, w);
+                    strip(p, out, water, light, colorA, colorB, a, b, 1, -2, -1, -2, v, w);
+                    strip(p, out, water, light, colorA, colorB, a, b, -1, -2, -1, 0, v, w);
+                    t = next;
+                    way = after;
+                    a = b;
+                    colorA = colorB;
+                }
             }
         }
     }
@@ -731,11 +576,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
      * One strand of the sheet: centred a fraction of the way across it, a fraction of its width, and thinner than the sheet. Strands sit at
      * different depths and fan out sideways as they fall, so the stream has a body and ragged edges and does not read as one slab.
      */
-    private static Section laneSection(Section s, float t, float centre, float fraction, float thin, float h) {
-        float depth = (Mth.frac(h * 13.1f) - .5f) * (.1f + .26f * t);
-        float lift = (Mth.frac(h * 5.7f) - .5f) * .05f * t;
+    private static Section laneSection(Section s, float t, float centre, float fraction, float thin, float h, float inside,
+            float loose) {
+        float depth = (Mth.frac(h * 13.1f) - .5f) * (.1f + .26f * t) * loose;
+        float lift = (Mth.frac(h * 5.7f) - .5f) * .05f * t * loose;
         float fan = 1 + .45f * t;
-        return new Section(s.x() + centre * s.w() * fan, s.y() + lift, s.z() + depth, s.w() * fraction * fan, s.dy() * thin, s.dz() * thin);
+        // Inward is across the sheet, the way its thickness lies.
+        float across = inside / Mth.sqrt(Mth.square(s.dy()) + Mth.square(s.dz()));
+        return new Section(s.x() + centre * s.w() * fan, s.y() + lift - s.dy() * across, s.z() + depth - s.dz() * across, s.w() * fraction * fan, s.dy() * thin, s.dz() * thin);
     }
 
     /** Water running fast or down a slope takes in air and goes whitish; standing water keeps its own colour. */
@@ -762,57 +610,12 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return alpha << 24 | r << 16 | g << 8 | b;
     }
 
-    private static final float[] CIRCLE_COS = new float[37];
-    private static final float[] CIRCLE_SIN = new float[37];
-
-    static {
-        for (int i = 0; i < CIRCLE_COS.length; i++) {
-            CIRCLE_COS[i] = Mth.cos(i * Mth.TWO_PI / 36);
-            CIRCLE_SIN[i] = Mth.sin(i * Mth.TWO_PI / 36);
-        }
-    }
-
-    // Fast, broken crowns of aerated water around the point of impact.
-    static void impact(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite foam, int light, int color,
-        float y, float z, float time, int flow, float fall) {
-        p.transformNormal(0, 1, 0, UP);
-        float energy = Mth.clamp(.22f + .09f * Mth.sqrt(flow) + .12f * Mth.sqrt(fall), .28f, 1);
-        for (int band = 0; band < 2; band++) {
-            float cycle = time * 2.9f + band * .5f;
-            float age = Mth.frac(cycle);
-            float crest = 4 * age * (1 - age);
-            float radius = .16f + age * (.13f + .19f * energy);
-            float u = foam.getU(.47f);
-            float v = foam.getV(.42f);
-            float u1 = foam.getU(.58f);
-            float v1 = foam.getV(.63f);
-            for (int segment = 0; segment < 36; segment++) {
-                float a = segment * Mth.TWO_PI / 36;
-                float ripple = Mth.sin(a * 7 + time * 6) * Mth.cos(a * 11 - time * 3);
-                float lift = (.21f + .27f * ripple) * energy * crest;
-                if (lift < .015f) {
-                    continue;
-                }
-                float r = radius + .05f * ripple;
-                float edge = r + .1f * crest;
-                float base = y + .07f;
-                int top = 0xeaffff | (int) (204 * crest) << 24;
-                float ca = CIRCLE_COS[segment];
-                float sa = CIRCLE_SIN[segment];
-                float cb = CIRCLE_COS[segment + 1];
-                float sb = CIRCLE_SIN[segment + 1];
-                Mesh.vertex(p.pose(), out, r * ca, base, z + r * sa, color, u, v, light, UP);
-                Mesh.vertex(p.pose(), out, edge * ca, base + lift, z + edge * sa, top, u, v1, light, UP);
-                Mesh.vertex(p.pose(), out, edge * cb, base + .73f * lift, z + edge * sb, top, u1, v1, light, UP);
-                Mesh.vertex(p.pose(), out, r * cb, base, z + r * sb, color, u1, v, light, UP);
-            }
-        }
-    }
-
     private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int color,
         Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
         strip(p, out, sprite, light, color, color, a, b, x0, h0, x1, h1, from, to);
     }
+
+    private static final int CLEAR = 16;
 
     static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int colorA, int colorB,
         Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
@@ -823,6 +626,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             float tilt = Math.max(.001f, Mth.sqrt(Mth.square(a.dy) + Mth.square(a.dz)));
             nz = Math.signum(ny) * a.dz / tilt;
             ny = Math.signum(ny) * a.dy / tilt;
+        }
+        if (colorA >>> 24 < CLEAR && colorB >>> 24 < CLEAR) {
+            // It could not be seen, but would hide the water behind it.
+            return;
         }
         float v0 = sprite.getV(Mth.clamp(from, 0, 1));
         float v1 = sprite.getV(Mth.clamp(to, 0, 1));
@@ -843,8 +650,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     public AABB getRenderBoundingBox(ChannelEntity channel) {
         int drop = Math.max(0, Math.max(channel.fall(0), Math.max(channel.fall(1), channel.fall(2))));
         var pos = channel.getBlockPos();
-        int pad = drop > 0 || channel.spillRate() > 0 ? 2 : 0;
-        return new AABB(pos.getX() - pad, pos.getY() - Math.max(drop, pad), pos.getZ() - pad,
+        int pad = channel.spillRate() > 0 ? 3 : drop > 0 ? 2 : 0;
+        return new AABB(pos.getX() - pad, pos.getY() - (channel.spillRate() > 0 ? 24 : Math.max(drop, pad)), pos.getZ() - pad,
             pos.getX() + 1 + pad, pos.getY() + 1 + channel.inletOffset(), pos.getZ() + 1 + pad);
     }
 }

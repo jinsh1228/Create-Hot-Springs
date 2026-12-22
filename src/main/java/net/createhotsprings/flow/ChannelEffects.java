@@ -59,15 +59,15 @@ public final class ChannelEffects {
     public static java.util.function.ToDoubleFunction<BlockPos> distanceSquared = pos -> 0;
     private ChannelEffects() { }
 
-    /** Use the same lip and landing as the rendered spray. A film on a flush floor has no impact. */
-    private static void spillSound(Level level, BlockPos wall, net.minecraft.core.Direction side,
-            double rim, float drop, double x, double z, float rate) {
+    /** At the lip and the foot of the water as it is drawn. A film on a flush floor has no impact. */
+    private static void spillSound(Level level, BlockPos wall, net.minecraft.core.Direction side, double rim, float drop, float rate) {
         var lip = new Vec3(wall.getX() + .5 + side.getStepX() * .48, rim,
             wall.getZ() + .5 + side.getStepZ() * .48);
         audio.emit(level, lip, WaterSound.OVERFLOW, rate, 0);
         // 24 is the spill ray's no-floor sentinel.
         if (drop > .09f && drop < 24) {
-            audio.emit(level, new Vec3(x, rim - drop + .05, z), WaterSound.SPILL_IMPACT, rate, drop);
+            audio.emit(level, new Vec3(wall.getX() + .5 + side.getStepX() * .6, rim - drop + .05,
+                wall.getZ() + .5 + side.getStepZ() * .6), WaterSound.SPILL_IMPACT, rate, drop);
         }
     }
 
@@ -77,7 +77,6 @@ public final class ChannelEffects {
         if (spill <= 0) {
             return;
         }
-        var rng = level.random;
         double rim = bath.rimY() + .05;
         var edges = bath.spillEdges();
         float rate = spill / (float) ChannelEntity.INTERVAL / Math.max(1, edges.size());
@@ -85,33 +84,35 @@ public final class ChannelEffects {
         for (int index = 0; index < drops.length; index++) {
             var edge = edges.get(index);
             var toward = edge.side();
-            var along = toward.getClockWise();
             var wall = edge.wall();
             float drop = drops[index];
-            float volume = (float) Math.sqrt(Math.min(1, spill / 50f));
-            // Over a deep drop it clings to the wall: the splash lies at the foot of it, and little is thrown off the lip.
-            float cling = Math.min(1, Math.max(0, (drop - .5f) / .5f));
-            double reach = cling * (.18 + .35 * volume) + (1 - cling) * ChannelEntity.spillReach(volume, drop);
-            for (int i = 0; i < (2 + Math.min(4, spill / 8)) * (drop < .6f ? .3f : drop >= 1 ? .4f : 1); i++) {
-                double offset = (rng.nextDouble() - .5) * .7;
-                double speed = .02 + rng.nextDouble() * .04;
-                level.addParticle(SPRAY.get(), wall.getX() + .5 + along.getStepX() * offset + toward.getStepX() * .5, rim,
-                    wall.getZ() + .5 + along.getStepZ() * offset + toward.getStepZ() * .5,
-                    toward.getStepX() * speed, .01 + rng.nextDouble() * .05, toward.getStepZ() * speed);
-            }
-            double gx = wall.getX() + .5 + toward.getStepX() * (.5 + reach);
-            double gz = wall.getZ() + .5 + toward.getStepZ() * (.5 + reach);
+            droplets(level, wall, toward, rim, drop, spill / (float) Math.max(1, edges.size()) * 3);
             if (level.getGameTime() % 4 == 0) {
-                spillSound(level, wall, toward, rim, drop, gx, gz, rate);
+                spillSound(level, wall, toward, rim, drop, rate);
             }
-            // Spreading over a floor close below, it only ripples and foams at the edge; the big splashes are for a real fall.
-            float calm = 1 - Math.min(1, drop / 1.5f);
-            for (int i = 0; i < (int) ((2 + Math.min(4, spill / 10)) * (1 - .8f * calm)); i++) {
-                double angle = rng.nextDouble() * Math.PI * 2;
-                double spread = rng.nextDouble() * .3 - .15;
-                level.addParticle(SPRAY.get(), gx + along.getStepX() * spread, rim - drop + .05, gz + along.getStepZ() * spread,
-                    Math.cos(angle) * .05, .06 + rng.nextDouble() * .1, Math.sin(angle) * .05);
-            }
+        }
+    }
+
+    /**
+     * The few drops that jump from the foot of surplus water that has run down a wall. Water that only slides over a rim onto a floor beside
+     * it throws none.
+     */
+    private static void droplets(Level level, BlockPos wall, net.minecraft.core.Direction toward, double rim, float drop, float rate) {
+        if (drop < .3f || drop >= 24) {
+            return;
+        }
+        var rng = level.random;
+        var along = toward.getClockWise();
+        float force = Math.min(1, drop / 3);
+        float count = (.25f + 1.6f * force) * Math.min(1, (float) Math.sqrt(rate / 50));
+        for (float left = count; left > rng.nextFloat(); left--) {
+            double offset = rng.nextDouble() - .5;
+            double out = .56 + rng.nextDouble() * (.06 + .12 * force);
+            double speed = .01 + rng.nextDouble() * (.02 + .03 * force);
+            level.addParticle(SPRAY.get(), wall.getX() + .5 + along.getStepX() * offset + toward.getStepX() * out, rim - drop + .04,
+                wall.getZ() + .5 + along.getStepZ() * offset + toward.getStepZ() * out,
+                toward.getStepX() * speed + along.getStepX() * (rng.nextDouble() - .5) * .04, .03 + rng.nextDouble() * (.04 + .08 * force),
+                toward.getStepZ() * speed + along.getStepZ() * (rng.nextDouble() - .5) * .04);
         }
     }
 
@@ -301,8 +302,7 @@ public final class ChannelEffects {
         if (spill > 0 && distance <= 32 * 32 && now % 2 == 0) {
             var front = channel.facing();
             var side = front.getClockWise();
-            var rng = level.random;
-            // Droplets thrown off the lip and the edges of the sheet, and a splash where each sheet lands, over both side walls and the closed end.
+            // Over both side walls and the closed end.
             var sides = new java.util.ArrayList<net.minecraft.core.Direction>();
             if (channel.slope()) {
                 sides.add(front);
@@ -313,32 +313,13 @@ public final class ChannelEffects {
                     sides.add(front);
                 }
             }
-            for (int i = 0; i < 4 + Math.min(10, spill / 3); i++) {
-                var toward = sides.get(rng.nextInt(sides.size()));
-                var along = toward.getClockWise();
-                double offset = (rng.nextDouble() - .5) * .7;
-                double x = pos.getX() + .5 + along.getStepX() * offset + toward.getStepX() * .5;
-                double z = pos.getZ() + .5 + along.getStepZ() * offset + toward.getStepZ() * .5;
-                double speed = .02 + rng.nextDouble() * .05;
-                level.addParticle(SPRAY.get(), x, pos.getY() + .58 + channel.outletOffset(), z,
-                    toward.getStepX() * speed, .01 + rng.nextDouble() * .06, toward.getStepZ() * speed);
-            }
             for (var toward : sides) {
                 double rim = pos.getY() + .58 + channel.outletOffset();
-                float drop = ChannelEntity.spillDrop(level, pos, toward, rim);
-                double out = ChannelEntity.spillReach((float) Math.sqrt(Math.min(1, spill / 50f)), drop);
-                double gx = pos.getX() + .5 + toward.getStepX() * (.5 + out);
-                double gz = pos.getZ() + .5 + toward.getStepZ() * (.5 + out);
+                float drop = channel.spillDrop(toward, rim);
                 if (now % 4 == 0) {
-                    spillSound(level, pos, toward, rim, drop, gx, gz, spill / (float) ChannelEntity.INTERVAL / sides.size());
+                    spillSound(level, pos, toward, rim, drop, spill / (float) ChannelEntity.INTERVAL / sides.size());
                 }
-                var along = toward.getClockWise();
-                for (int i = 0; i < 3 + Math.min(5, spill / 8); i++) {
-                    double angle = rng.nextDouble() * Math.PI * 2;
-                    double spread = rng.nextDouble() * .3 - .15;
-                    level.addParticle(SPRAY.get(), gx + along.getStepX() * spread + Math.cos(angle) * .03, rim - drop + .05,
-                        gz + along.getStepZ() * spread + Math.sin(angle) * .03, Math.cos(angle) * .05, .06 + rng.nextDouble() * .1, Math.sin(angle) * .05);
-                }
+                droplets(level, pos, toward, rim, drop, 2 * spill);
             }
         }
         if (channel.flow() == 0) {

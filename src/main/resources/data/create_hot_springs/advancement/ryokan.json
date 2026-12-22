@@ -50,7 +50,16 @@
       "conditions": {
         "items": [
           {
-            "items": "create_hot_springs:noren"
+            "items": [
+              "create_hot_springs:men_noren",
+              "create_hot_springs:noren",
+              "create_hot_springs:women_noren",
+              "create_hot_springs:red_noren",
+              "create_hot_springs:long_men_noren",
+              "create_hot_springs:long_noren",
+              "create_hot_springs:long_women_noren",
+              "create_hot_springs:long_red_noren"
+            ]
           }
         ]
       }

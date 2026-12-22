@@ -22,6 +22,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class HSItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateHotSprings.MOD_ID);
     static {
+        HSBlocks.NOREN.values().forEach(block -> ITEMS.registerSimpleBlockItem(block));
         HSBlocks.FURNISHINGS.values().forEach(block -> ITEMS.registerSimpleBlockItem(block));
         HSDecor.all().forEach((name, block) -> {
             if (name.equals("futon")) {
