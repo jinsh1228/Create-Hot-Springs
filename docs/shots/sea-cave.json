@@ -21,7 +21,7 @@
       "width": 800
     },
     {
-      "name": "sea-cave-b",
+      "name": "go",
       "commands": [
         "tp @p 328 66 118"
       ],
@@ -36,26 +36,9 @@
         "high": 4
       },
       "commandWait": 160,
-      "wait": 120
-    },
-    {
-      "name": "sea-cave-c",
-      "commands": [
-        "tp @p 296 66 39"
-      ],
-      "commandWait": 100,
-      "wait": 5
-    },
-    {
-      "name": "sea-cave-hall",
-      "caveCamera": {
-        "sea": true,
-        "low": 2,
-        "high": 5,
-        "columns": 140
-      },
-      "commandWait": 160,
-      "wait": 120
+      "wait": 120,
+      "output": "docs/images/sea-cave-passage.png",
+      "width": 800
     }
   ]
 }
