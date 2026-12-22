@@ -43,10 +43,10 @@ final class WaterAudio {
                 layer(pos, kind, near, (.045f + .55f * flow) * (.45f + energy), 1.07f - energy * .14f);
                 layer(pos, WaterSound.TRICKLE, near, .19f * (1 - flow), 1);
             }
-            case OVERFLOW -> layer(pos, kind, near, .055f + .35f * flow, .95f + .11f * flow);
-            case SPILL_IMPACT -> layer(pos, kind, near, (.075f + .45f * flow) * (.35f + energy), 1.09f - .18f * energy);
-            case DRAIN -> layer(pos, kind, near, .06f + .28f * flow, 1.06f - .12f * flow);
-            case OUTLET -> layer(pos, kind, near, .06f + .37f * flow, .94f + .12f * flow);
+            case OVERFLOW -> layer(pos, kind, near, .055f + .35f * flow, 1);
+            case SPILL_IMPACT -> layer(pos, kind, near, (.075f + .45f * flow) * (.35f + energy), 1);
+            case DRAIN -> layer(pos, kind, near, .06f + .28f * flow, 1);
+            case OUTLET -> layer(pos, kind, near, .06f + .37f * flow, 1);
             case SHOWER -> layer(pos, kind, near, (.10f + .61f * flow) * (.78f + energy), 1.04f - energy * .08f);
             case BUBBLES -> layer(pos, kind, near, .38f, 1);
             default -> { }

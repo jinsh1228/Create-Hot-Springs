@@ -1,66 +1,72 @@
-"""Synthesize original seamless water loops for overflow, impact and outlets.
+"""Generate seamless spill and drain loops from kurt's Stream Sounds (CC BY 3.0).
 
-Usage: python3 -B tools/generate_spill_sounds.py
+Usage: python3 -B tools/generate_spill_sounds.py [path/to/stream-waterfall.zip]
 Requires NumPy, SciPy and libsndfile with Vorbis and MP3 support.
-No recordings or existing sound files are used as input.
+Recordings: https://opengameart.org/content/stream-sounds
+License: https://creativecommons.org/licenses/by/3.0/
 """
 
+import argparse
+import zipfile
+from pathlib import Path
 
 import numpy as np
+from scipy import signal
 
-from generate_flow_sounds import TARGET_RMS, rms, RATE, ROOT, make_loop, preview_clip, verify, write_mp3, write_ogg
+from generate_flow_sounds import TARGET_RMS, rms, RATE, ROOT, field, preview_clip, verify, write_mp3, write_ogg
 
 
 PREVIEW = ROOT.parents[5] / "docs/audio/spills.mp3"
 
-# Same profile format as generate_flow_sounds: duration, turbulence bands,
-# spray grains, and entrained bubbles (frequencies in Hz, durations in seconds).
+# Recording, start (s), loop duration (s), and filter passband (Hz).
+# These four takes are independent of the other continuous water sounds.
 PROFILES = {
-    # A thin sheet sliding over the rim: soft, fine rippling with few bubbles.
-    "overflow": (
-        11.3,
-        [(150, 850, -0.3, 0.38), (700, 4100, -0.35, 0.46), (3500, 9800, -0.4, 0.16)],
-        (85, 0.012, 0.085, 800, 9200, 0.48),
-        (22, 520, 2500, 0.004, 0.014, 0.45),
-    ),
-    # Water striking the floor or pool: fuller splash and scattered droplets.
-    "spill_impact": (
-        10.8,
-        [(100, 720, -0.05, 0.45), (550, 3300, 0.0, 0.39), (2400, 12500, -0.1, 0.40)],
-        (128, 0.025, 0.145, 500, 12500, 0.82),
-        (86, 240, 1900, 0.005, 0.027, 0.63),
-    ),
-    # A concentrated stream from a bath spout: clear, steady, watery burbling.
-    "outlet": (
-        11.7,
-        [(180, 1000, -0.1, 0.37), (650, 3200, -0.25, 0.48), (2800, 9200, -0.35, 0.20)],
-        (105, 0.009, 0.063, 950, 9000, 0.49),
-        (110, 350, 2300, 0.004, 0.024, 0.76),
-    ),
-    # A drain alternately swallowing water and pockets of air.
-    "bath_drain": (
-        12.1,
-        [(80, 510, -0.45, 0.38), (320, 1600, -0.5, 0.25), (1400, 5000, -0.4, 0.08)],
-        (36, 0.018, 0.098, 260, 4200, 0.36),
-        (62, 140, 860, 0.009, 0.036, 0.92),
-    ),
+    "overflow": ("stream2", 0.4, 7.5, 100, 4500),
+    "spill_impact": ("waterfall1", 8.0, 10.8, 200, 14000),
+    "outlet": ("stream3", 0.2, 8.8, 100, 12000),
+    "bath_drain": ("stream4", 0.2, 8.8, 50, 1800),
 }
 
 
+def recorded_loop(archive, profile):
+    take, start, duration, low, high = profile
+    source = field(archive, take)
+    source = signal.sosfiltfilt(
+        signal.butter(3, [low, high], "bandpass", fs=RATE, output="sos"), source
+    )
+    start = round(start * RATE)
+    length = round(duration * RATE)
+    overlap = RATE
+    assert start + length + overlap <= len(source)
+    samples = source[start:start + length].copy()
+
+    # Blend the continuation of the excerpt into its beginning. At the wrap,
+    # the following sample comes from immediately after the last loop sample.
+    angle = np.linspace(0, np.pi / 2, overlap)
+    samples[:overlap] = (
+        samples[:overlap] * np.sin(angle)
+        + source[start + length:start + length + overlap] * np.cos(angle)
+    )
+
+    # Keep the level consistent with the other water assets and limit peaks.
+    samples = 0.8 * np.tanh(samples * TARGET_RMS / (0.8 * rms(samples)))
+    return samples * TARGET_RMS / rms(samples)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", nargs="?", type=Path, default=Path("/tmp/stream-waterfall.zip"))
+    args = parser.parse_args()
+
     ROOT.mkdir(parents=True, exist_ok=True)
     clips = []
-    for seed, (name, profile) in enumerate(PROFILES.items(), 7421):
-        samples = make_loop(np.random.default_rng(seed), profile)
-        if name == "bath_drain":
-            # Irregular intake surges modulate the low hollow bubbles with a cyclic envelope.
-            phase = np.arange(len(samples)) * (2 * np.pi / len(samples))
-            samples *= .78 + .14 * np.sin(7*phase + np.sin(11*phase)) + .11 * np.sin(17*phase)
-            samples *= TARGET_RMS / rms(samples)
-        path = ROOT / f"{name}.ogg"
-        write_ogg(path, samples)
-        decoded = verify(path, len(samples), loop=True)
-        clips.append(preview_clip(decoded[:6 * RATE], 0.15))
+    with zipfile.ZipFile(args.archive) as archive:
+        for name, profile in PROFILES.items():
+            samples = recorded_loop(archive, profile)
+            path = ROOT / f"{name}.ogg"
+            write_ogg(path, samples)
+            decoded = verify(path, len(samples), loop=True)
+            clips.append(preview_clip(decoded[:6 * RATE], 0.15))
 
     # Six seconds of each decoded asset, separated by one second of silence.
     gap = np.zeros(RATE, dtype=np.float32)
