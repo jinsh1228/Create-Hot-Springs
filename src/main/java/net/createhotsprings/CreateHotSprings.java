@@ -70,6 +70,10 @@ public class CreateHotSprings {
                 });
             }
         }
+        if (net.createhotsprings.compat.ColdSweat.isLoaded() && !net.neoforged.fml.loading.FMLEnvironment.production) {
+            modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) ->
+                event.register(net.createhotsprings.gametest.ColdSweatGameTests.class));
+        }
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.spa.StoneBathEntity::onDrink);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onPlayerTick);

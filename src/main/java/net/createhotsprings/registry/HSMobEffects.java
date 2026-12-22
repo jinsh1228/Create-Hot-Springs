@@ -22,7 +22,7 @@ public final class HSMobEffects {
     public static final DeferredHolder<MobEffect, MobEffect> AFTERGLOW = EFFECTS.register("afterglow",
         () -> new BathEffect(BathEffect.Kind.AFTERGLOW, MobEffectCategory.BENEFICIAL, 0xF2B06B));
     public static final DeferredHolder<MobEffect, MobEffect> WARMTH = EFFECTS.register("warmth",
-        () -> new BathEffect(BathEffect.Kind.WARMTH, MobEffectCategory.BENEFICIAL, 0xE86A3A));
+        () -> net.createhotsprings.compat.ColdSweat.protect(new BathEffect(BathEffect.Kind.WARMTH, MobEffectCategory.BENEFICIAL, 0xE86A3A)));
     public static final DeferredHolder<MobEffect, MobEffect> REFRESHED = EFFECTS.register("refreshed",
         () -> new BathEffect(BathEffect.Kind.REFRESHED, MobEffectCategory.BENEFICIAL, 0x7CD6E0));
     public static final DeferredHolder<MobEffect, MobEffect> OVERHEATED = EFFECTS.register("overheated",

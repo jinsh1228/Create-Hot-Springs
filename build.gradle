@@ -76,6 +76,14 @@ configurations {
     if (!providers.gradleProperty("standalone").isPresent()) {
         runtimeOnly.extendsFrom(createDistribution)
     }
+    coldSweatDistribution {
+        canBeConsumed = false
+    }
+    compileOnly.extendsFrom(coldSweatDistribution)
+    // -PcoldSweat runs the game with Cold Sweat, which changes how long Warmth lasts.
+    if (providers.gradleProperty("coldSweat").isPresent()) {
+        runtimeOnly.extendsFrom(coldSweatDistribution)
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -84,6 +92,7 @@ tasks.withType(JavaCompile).configureEach {
 
 dependencies {
     createDistribution("maven.modrinth:create:${create_version_id}") { transitive = false }
+    coldSweatDistribution("maven.modrinth:cold-sweat:${cold_sweat_version_id}") { transitive = false }
     // Compile against the same Ponder, Flywheel and Registrate bundled at runtime.
     compileOnly(files(provider {
         zipTree(configurations.createDistribution.singleFile).matching {
@@ -103,6 +112,7 @@ tasks.named("processResources", ProcessResources).configure {
         minecraft_version: minecraft_version,
         neo_version: neo_version,
         create_version: create_version,
+        cold_sweat_version: cold_sweat_version,
     ]
     inputs.properties replaceProperties
     filesMatching("META-INF/neoforge.mods.toml") {

@@ -30,6 +30,13 @@ versionRange = "[${create_version},)"
 ordering = "AFTER"
 side = "BOTH"
 
+[[dependencies."${mod_id}"]]
+modId = "cold_sweat"
+type = "optional"
+versionRange = "[${cold_sweat_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
 [[mixins]]
 config = "create_hot_springs.mixins.json"
 
