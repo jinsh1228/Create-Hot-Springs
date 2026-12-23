@@ -82,7 +82,14 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         }
         var shape = spout.shape();
         var water = spout.water();
-        if (!shape.whole() || spout.getLevel() == null) {
+        if (spout.getLevel() == null) {
+            return;
+        }
+        // Hot gravel open to the river has no pool, yet its water shows on the river.
+        if (spout.riverbed()) {
+            RiverWaterRenderer.draw(spout, poseStack, buffers);
+        }
+        if (!shape.whole()) {
             return;
         }
         if (!far) {
@@ -92,7 +99,6 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             return;
         }
         if (spout.riverbed()) {
-            RiverWaterRenderer.draw(spout, poseStack, buffers);
             LakeSteam.draw(spout, shape.surface(water.amount()), partialTick, poseStack);
             JetFoot.bath(spout, poseStack, buffers);
             return;

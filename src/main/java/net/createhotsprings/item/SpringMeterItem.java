@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.spring.SpringClassification;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -88,6 +90,9 @@ public final class SpringMeterItem extends Item {
         SpringTooltips.components(water.spring(), lines);
         SpringTooltips.summary(water.spring(), lines, true);
         lines.add(temperature);
+        // The river thins a pool's water, often past the standards a spring is named by: what rises into it is told as well.
+        water.source().ifPresent(source -> lines.add(Component.translatable(KEY + "source", SpringClassification.of(source).fullName(),
+            SpringTooltips.format(source.sourceKelvin() - 273.15)).withStyle(ChatFormatting.AQUA)));
         for (var line : lines) {
             player.displayClientMessage(line, false);
         }

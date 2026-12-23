@@ -7,16 +7,19 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.createhotsprings.bath.BathShape;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SignBlock;
@@ -53,7 +56,7 @@ public record RiverPool(BathShape shape, int inlet, List<BlockPos> seeps, List<B
     }
 
     /** Water, air and anything water washes away. Ice over the river counts as the water it froze from. */
-    static boolean open(BlockState state) {
+    public static boolean open(BlockState state) {
         if (state.getFluidState().is(Fluids.WATER) || state.getFluidState().is(Fluids.FLOWING_WATER) || state.is(Blocks.ICE)) {
             return true;
         }
@@ -112,8 +115,10 @@ public record RiverPool(BathShape shape, int inlet, List<BlockPos> seeps, List<B
             return none(BathShape.Problem.NO_ROOM, above, false);
         }
         int top = above.getY();
-        while (top < seep.getY() + MAX_DEPTH && (riverLevel == UNKNOWN_LEVEL ? wet(level.getBlockState(above.atY(top + 1)))
-                : top < riverLevel && open(level.getBlockState(above.atY(top + 1))))) {
+        // As high as water stands, and up to the river's level where the hole is still dry. The level kept from when the hole was dug says
+        // nothing of water that has risen over it since.
+        while (top < seep.getY() + MAX_DEPTH && (wet(level.getBlockState(above.atY(top + 1)))
+                || riverLevel != UNKNOWN_LEVEL && top < riverLevel && open(level.getBlockState(above.atY(top + 1))))) {
             top++;
         }
         RiverPool result = null;
@@ -123,7 +128,11 @@ public record RiverPool(BathShape shape, int inlet, List<BlockPos> seeps, List<B
                 // A hole one block wide beside the river is a pool of its own, with the river coming in at its mouth.
                 var hole = new Survey(level, above.atY(y));
                 if (hole.passage(hole.start)) {
-                    found = hole.run(seep, true);
+                    var narrow = hole.run(seep, true);
+                    // With the river at both ends it is no hole but a way the river runs through.
+                    if (hole.mouths <= 1) {
+                        found = narrow;
+                    }
                 }
             }
             if (found.shape().whole() || found.river()) {
@@ -144,6 +153,30 @@ public record RiverPool(BathShape shape, int inlet, List<BlockPos> seeps, List<B
         return !(level instanceof ServerLevel server) || server.hasChunkAt(pos);
     }
 
+    /** The hot gravel block that keeps the water of the pool {@code cell} lies in, looked for among the blocks of the chunks round it. */
+    public static Optional<BathSpoutBlockEntity> at(Level level, BlockPos cell) {
+        int reach = (MAX_WIDTH + 15) / 16;
+        for (int x = (cell.getX() >> 4) - reach; x <= (cell.getX() >> 4) + reach; x++) {
+            for (int z = (cell.getZ() >> 4) - reach; z <= (cell.getZ() >> 4) + reach; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (entity instanceof BathSpoutBlockEntity pool && pool.riverbed() && holds(pool.shape(), cell)) {
+                        return Optional.of(pool);
+                    }
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean holds(BathShape shape, BlockPos cell) {
+        return shape.whole() && shape.contains(cell.getX(), cell.getZ()) && cell.getY() >= shape.bottomY(cell)
+            && cell.getY() <= shape.columns().getFirst().getY();
+    }
+
     /** How warm the river is just over hot gravel that is open to it: the rising water is soon lost in the current. */
     public static double plume(double spring, double river, double distance) {
         return river + (spring - river) * 0.45 * Math.max(0, 1 - distance / PLUME_RANGE);
@@ -162,6 +195,8 @@ public record RiverPool(BathShape shape, int inlet, List<BlockPos> seeps, List<B
         private final Set<BlockPos> columns = new LinkedHashSet<>();
         private final Long2IntOpenHashMap depths = new Long2IntOpenHashMap();
         private final Map<BlockPos, Beyond> outside = new HashMap<>();
+        /** The narrow gaps with the river beyond them. */
+        private int mouths;
 
         Survey(BlockGetter level, BlockPos start) {
             this.level = level;
@@ -216,6 +251,10 @@ public record RiverPool(BathShape shape, int inlet, List<BlockPos> seeps, List<B
             while (!gates.isEmpty()) {
                 var gate = gates.remove();
                 if (columns.contains(gate) || outside.containsKey(gate)) {
+                    // A second gap onto water already found to be the river is a second mouth of it.
+                    if (!columns.contains(gate) && outside.get(gate) == Beyond.RIVER) {
+                        mouths++;
+                    }
                     continue;
                 }
                 var beyond = beyond(gate);
@@ -227,6 +266,8 @@ public record RiverPool(BathShape shape, int inlet, List<BlockPos> seeps, List<B
                 }
                 if (beyond == Beyond.POCKET) {
                     addPocket(gate);
+                } else {
+                    mouths++;
                 }
             }
             int minX = Integer.MAX_VALUE;

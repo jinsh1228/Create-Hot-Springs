@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -36,8 +37,47 @@ public final class RiverDigging {
 
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level && RiverSprings.at(level, event.getPos()).isPresent()) {
-            DUG.computeIfAbsent(level, ignored -> new ArrayList<>())
-                .add(new Dug(event.getPos().immutable(), event.getPlayer() instanceof ServerPlayer player ? player : null));
+            changed(level, event.getPos());
+            if (digging(level, event.getPos(), event.getState())) {
+                DUG.computeIfAbsent(level, ignored -> new ArrayList<>())
+                    .add(new Dug(event.getPos().immutable(), event.getPlayer() instanceof ServerPlayer player ? player : null));
+            }
+        }
+    }
+
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level && RiverSprings.at(level, event.getPos()).isPresent()) {
+            changed(level, event.getPos());
+        }
+    }
+
+    /**
+     * Whether breaking {@code state} there is digging the ground. Picking a flower or taking a torch down is not, nor is taking a stone out
+     * of a dam, which has water on both its sides.
+     */
+    private static boolean digging(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!SpringPool.ground(state) && !state.is(HSBlocks.HOT_SPRING_GRAVEL.get())) {
+            return false;
+        }
+        return !(RiverPool.wet(level.getBlockState(pos.north())) && RiverPool.wet(level.getBlockState(pos.south()))
+            || RiverPool.wet(level.getBlockState(pos.east())) && RiverPool.wet(level.getBlockState(pos.west())));
+    }
+
+    /** Has the hot gravel round a changed block look again at once, so that a dam holds as soon as it is closed. */
+    private static void changed(ServerLevel level, BlockPos pos) {
+        for (int x = (pos.getX() - RiverPool.MAX_WIDTH) >> 4; x <= (pos.getX() + RiverPool.MAX_WIDTH) >> 4; x++) {
+            for (int z = (pos.getZ() - RiverPool.MAX_WIDTH) >> 4; z <= (pos.getZ() + RiverPool.MAX_WIDTH) >> 4; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (entity instanceof BathSpoutBlockEntity seep && seep.riverbed()
+                            && Math.abs(entity.getBlockPos().getY() - pos.getY()) <= RiverPool.MAX_DEPTH) {
+                        seep.riverChanged();
+                    }
+                }
+            }
         }
     }
 

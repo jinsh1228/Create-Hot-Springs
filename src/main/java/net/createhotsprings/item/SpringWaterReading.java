@@ -16,6 +16,7 @@ import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.createhotsprings.worldgen.AlpinePool;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -25,8 +26,16 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** A read-only measurement of water. Virtual bath surfaces are tested before the first vanilla ray obstruction. */
-public record SpringWaterReading(double kelvin, SpringData spring) {
+/**
+ * A read-only measurement of water. Virtual bath surfaces are tested before the first vanilla ray obstruction.
+ *
+ * @param source for a river pool, the spring that wells up into it; {@code spring} is that water as the river has thinned it
+ */
+public record SpringWaterReading(double kelvin, SpringData spring, Optional<SpringData> source) {
+    public SpringWaterReading(double kelvin, SpringData spring) {
+        this(kelvin, spring, Optional.empty());
+    }
+
     public static Optional<SpringWaterReading> find(ServerLevel level, Player player) {
         var start = player.getEyePosition();
         var end = start.add(player.getViewVector(1).scale(player.blockInteractionRange()));
@@ -71,7 +80,8 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
                     if ((!shape.bounds().contains(start) && shape.bounds().clip(start, end).isEmpty()) || !shape.loaded(level)) {
                         continue;
                     }
-                    double surface = shape.surface(water.amount());
+                    // A river pool is real water: its surface is where the water blocks are, however full the account is.
+                    double surface = bath.riverbed() ? shape.columns().getFirst().getY() + 1 : shape.surface(water.amount());
                     for (var column : shape.columns()) {
                         if (column.getX() < minX || column.getX() > maxX || column.getZ() < minZ || column.getZ() > maxZ) {
                             continue;
@@ -97,7 +107,11 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
     public static Optional<SpringWaterReading> find(ServerLevel level, Vec3 start, Vec3 end, BlockPos hitBlock) {
         var seen = bath(level, start, end, bath -> bath.water().analysis().isPresent());
         if (seen.isPresent()) {
-            var water = seen.get().bath().water();
+            var bath = seen.get().bath();
+            if (bath.riverbed()) {
+                return Optional.of(pool(level, bath));
+            }
+            var water = bath.water();
             return water.analysis().map(spring -> new SpringWaterReading(water.kelvin(), spring));
         }
         var falling = ColdSpring.pointed(level, start, end);
@@ -106,6 +120,10 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
             return Optional.of(new SpringWaterReading(spring.sourceKelvin(), spring));
         }
         if (hitBlock != null && level.hasChunkAt(hitBlock)) {
+            var river = level.getFluidState(hitBlock).is(Fluids.WATER) ? RiverPool.at(level, hitBlock) : Optional.<BathSpoutBlockEntity>empty();
+            if (river.isPresent()) {
+                return Optional.of(pool(level, river.get()));
+            }
             if (level.getBlockState(hitBlock).is(HSBlocks.HOT_STREAM.get())) {
                 return StreamChunk.at(level, hitBlock).flatMap(water -> water.reach(hitBlock))
                     .map(reach -> new SpringWaterReading(reach.kelvin(), reach.water()));
@@ -115,6 +133,9 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
                 entity = seep.lead();
             }
             if (entity instanceof BathSpoutBlockEntity bath && bath.shape().whole() && bath.shape().loaded(level)) {
+                if (bath.riverbed()) {
+                    return Optional.of(pool(level, bath));
+                }
                 return bath.water().analysis().map(spring -> new SpringWaterReading(bath.water().kelvin(), spring));
             }
             if (entity instanceof ChannelEntity channel && !channel.covered()) {
@@ -132,25 +153,56 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
         return Optional.empty();
     }
 
-    /** River water over or beside hot gravel that nothing holds back: warmer the nearer the gravel. */
+    /** The water of a river pool. Just after it has been dammed it is still the river's, with the spring yet to rise into it. */
+    private static SpringWaterReading pool(ServerLevel level, BathSpoutBlockEntity pool) {
+        var source = RiverSprings.spring(level, pool.getBlockPos());
+        var water = pool.water();
+        return new SpringWaterReading(water.isEmpty() ? RiverSprings.riverKelvin(level, pool.getBlockPos()) : water.kelvin(),
+            water.analysis().orElse(source), Optional.of(source));
+    }
+
+    /**
+     * Water that no pool holds, over or beside hot gravel, or just outside the gap of a pool: warmer the nearer. Hot gravel that lies bare in a
+     * hole with no pool to it, too large or too deep to be one, is read as the spring itself.
+     */
     private static Optional<SpringWaterReading> river(ServerLevel level, BlockPos at) {
-        if (!level.getFluidState(at).is(Fluids.WATER) && !level.getBlockState(at).is(HSBlocks.HOT_SPRING_GRAVEL.get())) {
+        boolean gravel = level.getBlockState(at).is(HSBlocks.HOT_SPRING_GRAVEL.get());
+        if (!level.getFluidState(at).is(Fluids.WATER) && !gravel) {
             return Optional.empty();
         }
-        double nearest = Double.MAX_VALUE;
-        BlockPos seep = null;
         int range = RiverPool.PLUME_RANGE;
+        double river = RiverSprings.riverKelvin(level, at);
+        SpringWaterReading warmest = null;
         for (var pos : BlockPos.betweenClosed(at.offset(-range, -range, -range), at.offset(range, 0, range))) {
-            if (pos.distSqr(at) < nearest && level.hasChunkAt(pos) && level.getBlockState(pos).is(HSBlocks.HOT_SPRING_GRAVEL.get())
-                && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath && bath.openToRiver()) {
-                nearest = pos.distSqr(at);
-                seep = pos.immutable();
+            if (pos.distSqr(at) >= range * range || !level.hasChunkAt(pos) || !level.getBlockState(pos).is(HSBlocks.HOT_SPRING_GRAVEL.get())
+                || !(level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) || !(bath.openToRiver() || pos.equals(at))) {
+                continue;
+            }
+            var spring = RiverSprings.spring(level, pos);
+            double kelvin = gravel && !bath.openToRiver() ? spring.sourceKelvin() : RiverPool.plume(spring.sourceKelvin(), river, Math.sqrt(pos.distSqr(at)));
+            if (warmest == null || kelvin > warmest.kelvin()) {
+                warmest = new SpringWaterReading(kelvin, spring);
             }
         }
-        if (seep == null || nearest >= range * range) {
-            return Optional.empty();
+        // What runs out of a pool through its gap warms the river outside it.
+        for (var side : Direction.Plane.HORIZONTAL) {
+            for (int distance = 1; distance < range; distance++) {
+                var next = at.relative(side, distance);
+                if (!level.hasChunkAt(next) || !level.getFluidState(next).is(Fluids.WATER)) {
+                    break;
+                }
+                var pool = RiverPool.at(level, next).filter(found -> found.riverInlet() > 0 && !found.water().isEmpty());
+                if (pool.isEmpty()) {
+                    continue;
+                }
+                double kelvin = RiverPool.plume(pool.get().water().kelvin(), river, distance);
+                if (kelvin > river && (warmest == null || kelvin > warmest.kelvin())) {
+                    warmest = new SpringWaterReading(kelvin, pool.get().water().analysis()
+                        .orElseGet(() -> RiverSprings.spring(level, pool.get().getBlockPos())));
+                }
+                break;
+            }
         }
-        var spring = RiverSprings.spring(level, seep);
-        return Optional.of(new SpringWaterReading(RiverPool.plume(spring.sourceKelvin(), RiverSprings.riverKelvin(level, seep), Math.sqrt(nearest)), spring));
+        return Optional.ofNullable(warmest);
     }
 }
