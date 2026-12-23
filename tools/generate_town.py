@@ -178,6 +178,11 @@ class Build:
         for part, h in (("lower", y), ("upper", y + 1)):
             self.put(x, h, z, MOD + kind, half=part, facing=facing, hinge=hinge, open=open, powered=False, rear=rear)
 
+    def curtain(self, x, y, z, kind, facing="north"):
+        """The long noren in front of a changing room, two blocks high, hung from layer y."""
+        for half, h in (("upper", y), ("lower", y - 1)):
+            self.put(x, h, z, f"{MOD}long_{kind}noren", half=half, facing=facing)
+
     def tatami(self, x0, y0, z0, x1, y1, z1, borderless=False):
         """Mats of one block by two over a floor, laid so that four corners seldom meet; a cell left over gets a half mat."""
         free = {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)}
@@ -945,6 +950,7 @@ class Build:
         for (x, y, z), (name, state) in self.cells.items():
             if not name.endswith("noren"):
                 continue
+            assert name not in (MOD + "men_noren", MOD + "women_noren"), (self.name, "changing rooms have long curtains", (x, y, z))
             dx, dz = SIDES[RIGHT[state["facing"]]]
 
             def count(sign):
@@ -1098,7 +1104,8 @@ def guest_bath(b, a, wall, y, kind, row, height, plaster, door):
         column(u, 0, 1, height, plaster)
     for u in (0, 1):
         column(u, 0, 1, 2, AIR)
-        column(u, 0, 3, 3, MOD + kind + "_noren", facing=side)
+        x, z = at(u, 0)
+        b.curtain(x, y + 3, z, kind + "_", side)
     for u in range(5):
         column(u, 2, 1, height, MOD + "sugi_planks")
     for u in (1, 2, 3):
@@ -1541,7 +1548,8 @@ def garden_baths(b, x0, x1, wall, house, plaster, tile):
 
         # The curtain, and behind it a screen that is open at its far end.
         b.box(X(2), 2, wall, X(3), 3, wall, AIR)
-        b.box(X(2), 4, wall, X(3), 4, wall, MOD + kind + "_noren", facing="north")
+        for u in (2, 3):
+            b.curtain(X(u), 4, wall, kind + "_")
         b.box(X(1), 1, wall + 1, X(11), 1, house - 1, MOD + "hinoki_planks")
         b.box(X(1), 2, wall + 2, X(6), 5, wall + 2, MOD + "sugi_planks")
         b.report((X(2), wall + 3), (X(5), wall + 3), 3, "south")
@@ -1744,7 +1752,7 @@ def palace_inn():
         for dx in (0, 4):
             b.table(x + dx, 2, front + 2, x + dx)
         b.hang(x + 2, top, front + 2)
-    for sgn, curtain, tiles, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
+    for sgn, curtain, tiles, mosaic in ((-1, "men_", "hexagon_tile", "mosaic_tile"), (1, "women_", "rose_hexagon_tile", "rose_mosaic_tile")):
         tiles, mosaic = MOD + tiles, MOD + mosaic
         inward = "east" if sgn < 0 else "west"
 
@@ -1754,7 +1762,7 @@ def palace_inn():
 
         for u in (3, 4):
             b.box(X(u), 2, front + 4, X(u), 3, front + 4, AIR)
-            b.put(X(u), 4, front + 4, MOD + curtain, facing="north")
+            b.curtain(X(u), 4, front + 4, curtain)
         b.box(X(1), 1, front + 5, X(15), 1, front + 8, MOD + "hinoki_planks")
         # A screen behind the curtain, open at its far end.
         b.box(X(1), 2, front + 6, X(5), 5, front + 6, MOD + "sugi_planks")
@@ -1795,7 +1803,7 @@ def palace_inn():
             for z in (front + 7, front + 12, back - 3):
                 b.hang(X(u), top, z)
         near, far = sorted((X(1), X(15)))
-        b.seclude(curtain[:-6], [(near, front + 5, far, back - 1, 2)], [(near, front + 10, far, back - 1, 2)])
+        b.seclude(curtain[:-1], [(near, front + 5, far, back - 1, 2)], [(near, front + 10, far, back - 1, 2)])
         b.targets += [(X(10), 2, front + 12), (X(4), 2, back - 6), (X(12), 2, back - 5), (X(13), 2, front + 8), (X(12), 2, front + 1)]
     b.ceiling(a, front, c, back, HALL + 2)
     b.box(cx - 3, 6, z1 + 1, cx + 3, 6, front - 3, tile[0])
@@ -1900,7 +1908,7 @@ def public_bath(name, tile, plaster, seed):
     b.box(x1 - 1, 2, z0 + 6, x1 - 1, 3, z0 + 6, "barrel", facing="north")
     b.person(x1 - 4, 2, z0 + 6, MOD + "shopkeeper")
     b.targets.append((x0 + 3, 2, z0 + 5))
-    for sgn, curtain, floor, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
+    for sgn, curtain, floor, mosaic in ((-1, "men_", "hexagon_tile", "mosaic_tile"), (1, "women_", "rose_hexagon_tile", "rose_mosaic_tile")):
         floor, mosaic = MOD + floor, MOD + mosaic
         outward, inward = ("west", "east") if sgn < 0 else ("east", "west")
 
@@ -1914,7 +1922,7 @@ def public_bath(name, tile, plaster, seed):
 
         for u in (4, 5):
             b.box(X(u), 2, z0 + 7, X(u), 3, z0 + 7, AIR)
-            b.put(X(u), 4, z0 + 7, MOD + curtain, facing="north")
+            b.curtain(X(u), 4, z0 + 7, curtain)
         # Changing room with lockers, baskets on shelves, benches and a chair or two.
         b.box(X(1), 1, z0 + 8, X(18), 1, z0 + 12, MOD + "hinoki_planks")
         for spring, u in ((0, 8), (1, 13)):
@@ -2050,7 +2058,7 @@ def hillside_bath():
     for u in (4, 5):
         b.locker(cx - u, 2, z0 + 1, "south", "shoe_locker")
         b.locker(cx + u, 2, z0 + 1, "south", "shoe_locker")
-    for sgn, curtain, floor, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
+    for sgn, curtain, floor, mosaic in ((-1, "men_", "hexagon_tile", "mosaic_tile"), (1, "women_", "rose_hexagon_tile", "rose_mosaic_tile")):
         floor, mosaic = MOD + floor, MOD + mosaic
         inward = "east" if sgn < 0 else "west"
 
@@ -2064,7 +2072,7 @@ def hillside_bath():
 
         for u in (3, 4):
             b.box(X(u), 2, z0 + 6, X(u), 3, z0 + 6, AIR)
-            b.put(X(u), 4, z0 + 6, MOD + curtain, facing="north")
+            b.curtain(X(u), 4, z0 + 6, curtain)
         b.box(X(1), 1, z0 + 7, X(12), 1, z0 + 10, MOD + "hinoki_planks")
         for spring, u in ((0, 5), (1, 9)):
             b.report((X(u), z0 + 7), (X(u + 3), z0 + 7), 4, "south", spring)
@@ -2277,7 +2285,7 @@ def grand_bath():
     b.cells.update(front)
     b.box(cx, 2, 14, cx, high + 1, 35, plaster)
     b.ceiling(hx0, 14, hx1, 36, high + 2)
-    for sgn, curtain, tiles, mosaic in ((-1, "men_noren", "hexagon_tile", "mosaic_tile"), (1, "women_noren", "rose_hexagon_tile", "rose_mosaic_tile")):
+    for sgn, curtain, tiles, mosaic in ((-1, "men_", "hexagon_tile", "mosaic_tile"), (1, "women_", "rose_hexagon_tile", "rose_mosaic_tile")):
         tiles, mosaic = MOD + tiles, MOD + mosaic
         def X(u):
             """Cells counted outward from the wall between the two sides."""
@@ -2290,7 +2298,7 @@ def grand_bath():
         outward, inward = ("west", "east") if sgn < 0 else ("east", "west")
         for u in (5, 6):
             b.clear_box(X(u), 2, 13, X(u), 3, 13)
-            b.put(X(u), 4, 13, MOD + curtain, facing="north")
+            b.curtain(X(u), 4, 13, curtain)
         # Changing room.
         b.box(X(1), 1, 14, X(17), 1, 20, MOD + "hinoki_planks")
         b.box(X(1), 2, 21, X(17), high + 1, 21, MOD + "sugi_planks")
@@ -2479,7 +2487,7 @@ def changing_room(b, X, sgn, kind, wall, last, width, top, mosaic, screen=True, 
     inward = "east" if sgn < 0 else "west"
     for u in (3, 4):
         b.box(X(u), 2, wall, X(u), 3, wall, AIR)
-        b.put(X(u), 4, wall, MOD + kind + "_noren", facing="north")
+        b.curtain(X(u), 4, wall, kind + "_")
     b.box(X(1), 1, wall + 1, X(width), 1, last - 1, MOD + "hinoki_planks")
     if screen:
         b.box(X(1), 2, wall + 2, X(5), 5, wall + 2, MOD + "sugi_planks")
@@ -3127,8 +3135,9 @@ def private_bath():
             return cx + sgn * u
 
         b.leaf(X(3), 2, z0, "north", "left", "sliding_door")
-        b.put(X(3), 4, z0, MOD + "noren", facing="north")
-        b.put(X(3), 5, z0, SHIKKUI)
+        b.box(X(3), 4, z0, X(3), 5, z0, SHIKKUI)
+        # The entrance is where one undresses, so its long curtain hangs in front of the door.
+        b.curtain(X(3), 4, z0 - 1, "")
         # The entrance, and a wall with a door out of line of the first.
         b.box(X(1), 2, z0 + 4, X(6), 5, z0 + 4, MOD + "sugi_planks")
         b.leaf(X(1), 2, z0 + 4, "south", "left", "sliding_door")
@@ -3210,7 +3219,7 @@ def steam_bath():
         # Round the steam room to the curtains.
         for u in (6, 7):
             b.box(X(u), 2, z0 + 12, X(u), 3, z0 + 12, AIR)
-            b.put(X(u), 4, z0 + 12, MOD + kind + "_noren", facing="north")
+            b.curtain(X(u), 4, z0 + 12, kind + "_")
         for u in (1, 2, 3, 4):
             b.locker(X(u), 2, z0 + 13, "south")
             b.locker(X(u), 3, z0 + 13, "south")

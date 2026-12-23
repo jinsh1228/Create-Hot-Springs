@@ -51,6 +51,7 @@ Japanese Hot Springs（CHS）はNeoForge単体で動く温泉MODです。Create�
 - 温泉街の宿の浴場は、すべて男湯と女湯に分け、客室・廊下・回廊・ロビーから湯船が見えないようにする。ロビーと浴場の天井は高く取る（6ブロック以上。各階の内湯は4ブロック）（ユーザー指定 2026-12-22）。`tools/generate_town.py` の `seclude`・`look` と GameTest `innsKeepTheirBathsApart` が確かめる。[男湯と女湯](docs/town.md#男湯と女湯)
 - 温泉のある施設には、脱衣所などに、浴槽に引いている源泉の温泉成分掲示表を源泉ごとに掲げる。表は横型を基本にする。男女別の浴場では両方に掲げる（ユーザー指定 2026-12-23）。新しい浴場を加えたら `tools/generate_town.py` の `report` で置く。同じファイルの `posted` と GameTest `townBathsPostTheirAnalyses` が確かめる。[成分表の掲示](docs/town.md#成分表の掲示)
 - 温泉街のMinecraft標準の看板は、浴槽の種類・岩盤浴・サウナを示すものだけにする。宿・店・のれんの入口・成分表の上などには置かない。温泉マークの看板（`onsen_sign`・`large_onsen_sign`）は標準の看板ではないので、消さずに残す（ユーザー指定 2026-12-23）。`tools/generate_town.py` の `SIGNS` が、置ける標準の看板の一覧。[看板](docs/town.md#看板)
+- 温泉街の脱衣所の前（男湯・女湯と貸切風呂の入口）ののれんは、すべて高さ2ブロックの長のれんにする（ユーザー指定 2026-12-23）。`tools/generate_town.py` の `curtain` で掛ける。[のれん](docs/town.md#のれん)
 - 湧出口がある所には必ず湯を張る。新しい湯だまりを掘る処理は、掘った形（`BasinPlan`）を湧出口に渡す（ユーザー指定 2026-12-22）。[湧出口](docs/springs.md#湧出口)
 - 例外として、山肌の冷鉱泉の湧き水（`cold_spring`）は湯だまりを作らず、吐水口のように水が流れ落ちるだけにする（ユーザー指定 2026-12-23）。[山肌の湧き水](docs/springs.md#山肌の湧き水)
 - Maiji フルーツとMaiji コーヒーは番頭からだけ買えるようにする。レシピ・売店・戦利品に入れない（ユーザー指定 2026-12-23）。[番頭](docs/town.md#番頭)
