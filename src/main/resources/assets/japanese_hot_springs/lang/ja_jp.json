@@ -733,7 +733,7 @@
   "japanese_hot_springs.ponder.hell_valley.text_3": "湯だまりはそのまま入れる野湯だが、湯は沸騰に近い熱さ。噴気孔は絶えず蒸気を上げ、間欠泉はときどき噴き出す。",
   "japanese_hot_springs.ponder.bath_herbs.header": "ハーブ湯と湯の花のペースト",
   "japanese_hot_springs.ponder.bath_herbs.text_1": "糸・白色の羊毛・シダ・タンポポでハーブ袋を作り、温泉を張った湯船の内側の床に置く。1袋で湯船全体がハーブ湯になり、緑色の粒子が目印。壊すと回収できる。",
-  "japanese_hot_springs.ponder.bath_herbs.text_2": "5秒間浸かると「良い香り」が付く。湯から上がっても約10分続き、10ブロック以内の友好的なモブが寄ってくる。",
+  "japanese_hot_springs.ponder.bath_herbs.text_2": "5秒間浸かると「良い香り」が付く。湯から上がっても約10分続き、10ブロック以内の村人以外の友好的なモブが寄ってくる。",
   "japanese_hot_springs.ponder.bath_herbs.text_3": "湯の花・ハチミツ入りの瓶・粘土玉で作る湯の花のペーストは、空中に向けて右クリックすると顔に塗れ、10分間「美肌」が付く。",
   "block.japanese_hot_springs.vibra": "バイブラ",
   "japanese_hot_springs.ponder.vibra.header": "バイブラ",

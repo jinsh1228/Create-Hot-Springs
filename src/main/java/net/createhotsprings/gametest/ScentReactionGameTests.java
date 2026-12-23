@@ -201,6 +201,19 @@ public class ScentReactionGameTests {
     }
 
     @GameTest(template = "empty", batch = "scent_fragrance")
+    public static void fragranceLeavesVillagersAlone(GameTestHelper h) {
+        var villager = h.spawn(EntityType.VILLAGER, new BlockPos(4, 1, 2));
+        Player scented = player(h, new BlockPos(10, 1, 2));
+        scented.addEffect(new MobEffectInstance(HSMobEffects.FRAGRANCE, 200));
+        int normal = goals(villager);
+        var path = villager.getNavigation().getPath();
+        ScentReactions.react(villager, List.of(scented));
+        h.assertTrue(goals(villager) == normal && villager.getNavigation().getPath() == path,
+            "Fragrance leaves villager goals and navigation unchanged");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "scent_fragrance")
     public static void fragranceStillAttractsPassiveMobs(GameTestHelper h) {
         var cow = h.spawn(EntityType.COW, new BlockPos(6, 2, 2));
         Player fragrance = player(h, new BlockPos(12, 2, 2));

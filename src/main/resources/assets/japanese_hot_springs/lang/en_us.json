@@ -733,7 +733,7 @@
   "japanese_hot_springs.ponder.hell_valley.text_3": "The ponds are natural baths, but their water is close to boiling. Fumaroles hiss without pause, and geysers erupt from time to time.",
   "japanese_hot_springs.ponder.bath_herbs.header": "Herb baths and yunohana paste",
   "japanese_hot_springs.ponder.bath_herbs.text_1": "Craft a Herb Bag from string, white wool, a fern and a dandelion, and set it on the floor inside a bath of spring water. One bag scents the whole bath; green particles show it works. Break it to take it back.",
-  "japanese_hot_springs.ponder.bath_herbs.text_2": "Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs within ten blocks.",
+  "japanese_hot_springs.ponder.bath_herbs.text_2": "Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs except villagers within ten blocks.",
   "japanese_hot_springs.ponder.bath_herbs.text_3": "Yunohana Paste, crafted from a yunohana, a honey bottle and a clay ball, is used on its own in the air: it goes on your face for ten minutes of Radiant Skin.",
   "block.japanese_hot_springs.vibra": "Bubble Jet",
   "japanese_hot_springs.ponder.vibra.header": "Bubble Jet",

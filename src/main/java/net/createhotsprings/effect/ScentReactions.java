@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -32,7 +33,7 @@ public final class ScentReactions {
     @SubscribeEvent
     public static void onMobTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)
-            || !mob.getType().getCategory().isFriendly()) {
+            || !respondsToFragrance(mob)) {
             return;
         }
         if ((mob.tickCount + mob.getId()) % INTERVAL == 0) {
@@ -48,7 +49,7 @@ public final class ScentReactions {
 
     /** Runs one reaction update. The supplied players must belong to the mob's level. */
     public static void react(Mob mob, Iterable<? extends Player> players) {
-        if (!mob.getType().getCategory().isFriendly()) {
+        if (!respondsToFragrance(mob)) {
             return;
         }
         ScentGoal goal = currentGoal(mob);
@@ -84,6 +85,10 @@ public final class ScentReactions {
         }
         // Update after vanilla AI, including mobs whose movement is driven by brain activities.
         goal.move(fragrance);
+    }
+
+    private static boolean respondsToFragrance(Mob mob) {
+        return !(mob instanceof Villager) && mob.getType().getCategory().isFriendly();
     }
 
     private static boolean usesCustomMovement(Mob mob) {

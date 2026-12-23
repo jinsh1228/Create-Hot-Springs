@@ -606,7 +606,7 @@ public final class ExtrasPonderScenes {
             .pointAt(util.vector().topOf(bag)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(120)
-            .text("Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs within ten blocks.")
+            .text("Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs except villagers within ten blocks.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 50).rightClick()
