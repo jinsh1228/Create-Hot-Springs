@@ -48,6 +48,8 @@ final class RiverWaterRenderer {
     private static final double PATCH = 4.5;
     /** Ticks between looks at the water round the pools; what stands in the way of the colour may change at any time. */
     private static final int LOOK = 20;
+    /** How much thicker the colour is laid on than in a bath. */
+    private static final int THICKER = 72;
     private static final RenderType TINT = RenderType.create("hot_spring_river_tint", DefaultVertexFormat.BLOCK,
         VertexFormat.Mode.QUADS, 65536, false, true, RenderType.CompositeState.builder()
             .setShaderState(RenderType.RENDERTYPE_TRANSLUCENT_MOVING_BLOCK_SHADER)
@@ -69,7 +71,11 @@ final class RiverWaterRenderer {
     /** A cell of the sheet, with the colour of each corner: north-west, south-west, south-east and north-east. */
     private record Quad(BlockPos cell, int c00, int c01, int c11, int c10, int light) { }
 
+    /** What shader packs show of a patch. */
+    private record Body(Patch of, List<Quad> quads) { }
+
     private static final Map<BathSpoutBlockEntity, Patch> PATCHES = new WeakHashMap<>();
+    private static final Map<BathSpoutBlockEntity, Body> BODIES = new WeakHashMap<>();
     private static List<Patch> sheetOf = List.of();
     private static List<Quad> sheet = List.of();
 
@@ -82,7 +88,11 @@ final class RiverWaterRenderer {
             return;
         }
         if (pool.getLevel() == Minecraft.getInstance().level) {
-            WAITING.add(pool);
+            if (ShaderPacks.active()) {
+                body(pool, pose.last(), buffers);
+            } else {
+                WAITING.add(pool);
+            }
         } else {
             // A scene is small and its time stands still: nothing is kept.
             var out = BathSpoutRenderer.translucent(buffers);
@@ -97,6 +107,68 @@ final class RiverWaterRenderer {
         }
     }
 
+    /**
+     * Shader packs draw the river as water of their own and a tint on it as glass, so there the colour lies in the water: a cloudy body, close
+     * below the surface where the colour is full, which sinks to the bed of the river as it thins.
+     */
+    private static void body(BathSpoutBlockEntity pool, PoseStack.Pose pose, MultiBufferSource buffers) {
+        if (ShaderPacks.shadows()) {
+            return;
+        }
+        var level = pool.getLevel();
+        var patch = patch(pool, level);
+        var body = BODIES.get(pool);
+        if (body == null || body.of() != patch) {
+            body = new Body(patch, mesh(level, List.of(patch)).stream().filter(quad -> cloudy(level, quad)).toList());
+            BODIES.put(pool, body);
+        }
+        if (body.quads().isEmpty()) {
+            return;
+        }
+        var out = buffers.getBuffer(RenderType.solid());
+        var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(BathSpoutRenderer.CLOUD);
+        var origin = pool.getBlockPos();
+        for (var quad : body.quads()) {
+            var cell = quad.cell();
+            float x = cell.getX() - origin.getX();
+            float y = cell.getY() - origin.getY() + SURFACE - .02f;
+            float z = cell.getZ() - origin.getZ();
+            int[] colors = {quad.c00(), quad.c01(), quad.c11(), quad.c10()};
+            // A corner without colour has none to give, only the depth to which the body sinks there.
+            int full = Integer.compareUnsigned(quad.c00(), quad.c11()) > 0 ? quad.c00() : quad.c11();
+            int other = Integer.compareUnsigned(quad.c01(), quad.c10()) > 0 ? quad.c01() : quad.c10();
+            full = Integer.compareUnsigned(full, other) > 0 ? full : other;
+            for (int i = 0; i < 4; i++) {
+                ShaderWater.body(pose.pose(), out, sprite, cell, i, x, y - depth(colors[i]), z, colors[i] >>> 24 == 0 ? full : colors[i], quad.light());
+            }
+        }
+    }
+
+    /** How far below the surface the cloudy body lies under a corner of the sheet, whose colour was laid on thicker. */
+    private static float depth(int color) {
+        return ShaderWater.cloudDepth(Math.max(0, (color >>> 24) - THICKER));
+    }
+
+    /** Whether any of the body is above the bed of the river. */
+    private static boolean cloudy(Level level, Quad quad) {
+        float depth = Math.min(Math.min(depth(quad.c00()), depth(quad.c01())), Math.min(depth(quad.c11()), depth(quad.c10())));
+        int down = 0;
+        while (down < depth - SURFACE && level.getFluidState(quad.cell().below(down + 1)).is(FluidTags.WATER)) {
+            down++;
+        }
+        return depth < SURFACE + down;
+    }
+
+    private static Patch patch(BathSpoutBlockEntity pool, Level level) {
+        var key = List.of(level.getGameTime() / LOOK, pool.shape(), pool.openToRiver(), pool.riverInlet(), pool.riverSeeps(), color(pool));
+        var patch = PATCHES.get(pool);
+        if (patch == null || !key.equals(patch.key())) {
+            patch = new Patch(key, cells(pool));
+            PATCHES.put(pool, patch);
+        }
+        return patch;
+    }
+
     static void finish(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || WAITING.isEmpty()) {
             return;
@@ -105,13 +177,7 @@ final class RiverWaterRenderer {
         var patches = new ArrayList<Patch>(WAITING.size());
         WAITING.removeIf(pool -> pool.isRemoved() || pool.getLevel() != level);
         for (var pool : WAITING) {
-            var key = List.of(level.getGameTime() / LOOK, pool.shape(), pool.openToRiver(), pool.riverInlet(), pool.riverSeeps(), color(pool));
-            var patch = PATCHES.get(pool);
-            if (patch == null || !key.equals(patch.key())) {
-                patch = new Patch(key, cells(pool));
-                PATCHES.put(pool, patch);
-            }
-            patches.add(patch);
+            patches.add(patch(pool, level));
         }
         if (!same(patches, sheetOf)) {
             sheetOf = patches;
@@ -155,7 +221,7 @@ final class RiverWaterRenderer {
     /** The colour at full strength. The blue of the river below would swallow the thin tint of a bath, so it is laid on thicker. */
     private static int color(BathSpoutBlockEntity pool) {
         int tint = pool.water().isEmpty() ? pool.seepColor() : BathWaterColor.of(pool.water());
-        return Math.min(230, (tint >>> 24) + 72) << 24 | tint & 0xFFFFFF;
+        return Math.min(230, (tint >>> 24) + THICKER) << 24 | tint & 0xFFFFFF;
     }
 
     /** Water whose surface is at the top of this block, with nothing lying on it. */

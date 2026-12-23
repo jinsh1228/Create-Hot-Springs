@@ -9,7 +9,6 @@ import net.createhotsprings.flow.NozzleBlock;
 import net.createhotsprings.flow.NozzleEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -43,8 +42,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(180 - nozzle.facing().toYRot() - (nozzle.kind().diagonal() ? 45 : 0)));
         // The water in the open channel, seen from above, running out through the cut front into the arc.
         var flow = atlas.apply(FLOW);
-        var out = nozzle.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent())
-            : BathSpoutRenderer.translucent(buffers);
+        var out = ShaderWater.surface(nozzle.getLevel(), buffers);
         var kind = nozzle.kind();
         float y = kind.waterY();
         float half = kind.channelHalf();
@@ -75,7 +73,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
             lip = new FallLip(flow, new FallLip.Skin(.25f, brink, .25f / half, 0, 0, .5f), color, light);
         }
-        ChannelRenderer.cascade(pose.last(), out, atlas.apply(CASCADE), light,
+        ChannelRenderer.cascade(pose.last(), ShaderWater.falling(nozzle.getLevel(), buffers), atlas.apply(CASCADE), light,
             color, y, bottom, 0, kind.streamHalf(), Math.max(2, nozzle.flow() / 3), lip);
         pose.popPose();
         float away = .5f + ChannelEntity.fallReach(Math.max(2, nozzle.flow() / 3), y - bottom, 0);

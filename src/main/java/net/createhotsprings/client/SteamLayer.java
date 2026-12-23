@@ -5,8 +5,9 @@ import java.util.List;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.createhotsprings.CreateHotSprings;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -14,8 +15,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
@@ -49,14 +48,9 @@ final class SteamLayer {
         PARTICLES.add(particle);
     }
 
-    static TextureAtlasSprite sprite(int index) {
-        // The particle atlas belongs to the particle engine, not the model manager, so it is looked up as a texture.
-        return ((TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES))
-            .getSprite(ResourceLocation.fromNamespaceAndPath(CreateHotSprings.MOD_ID, "steam_" + (index & 3)));
-    }
-
-    static com.mojang.blaze3d.vertex.VertexConsumer buffer() {
-        return BUFFER.getBuffer(QUADS);
+    /** Where to put vapour while a shader pack is in use, with a place in {@link Vapour} and full opacity. */
+    static VertexConsumer buffer() {
+        return Vapour.buffer(BUFFER);
     }
 
     static void finish(RenderLevelStageEvent event) {
@@ -71,19 +65,22 @@ final class SteamLayer {
         if (!PARTICLES.isEmpty()) {
             var camera = mc.gameRenderer.getMainCamera();
             float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-            var out = BUFFER.getBuffer(QUADS);
+            boolean packs = ShaderPacks.active();
+            var out = packs ? buffer() : BUFFER.getBuffer(QUADS);
             var it = PARTICLES.iterator();
             while (it.hasNext()) {
                 var particle = it.next();
                 if (!particle.isAlive()) {
                     it.remove();
                 } else {
+                    particle.soft = packs;
                     particle.render(out, camera, partial);
                 }
             }
         }
         LakeSteam.localCloud(event);
         BUFFER.endBatch(QUADS);
+        Vapour.finish(BUFFER);
         LakeSteam.finish();
     }
 }

@@ -38,8 +38,8 @@ final class MineralFilm {
     private boolean mirrored;
     private final int color;
 
-    private MineralFilm(MineralDeposit deposit, MultiBufferSource buffers, int light) {
-        this.out = BathSpoutRenderer.translucent(buffers);
+    private MineralFilm(net.minecraft.world.level.Level level, MineralDeposit deposit, MultiBufferSource buffers, int light) {
+        this.out = ShaderWater.crust(level, buffers);
         this.sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(mask(deposit.stage()));
         this.stain = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STAIN);
         this.spread = deposit.stage() / 3f;
@@ -161,7 +161,7 @@ final class MineralFilm {
         if (bath.deposit().stage() == 0 || bath.getLevel() == null || !bath.shape().whole()) {
             return;
         }
-        var film = new MineralFilm(bath.deposit(), buffers, light);
+        var film = new MineralFilm(bath.getLevel(), bath.deposit(), buffers, light);
         var origin = bath.getBlockPos();
         var camera = bath.getLevel() == Minecraft.getInstance().level ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition() : null;
         var view = BathView.of(bath);
@@ -225,7 +225,7 @@ final class MineralFilm {
         if (channel.deposit().stage() == 0 || channel.gate() || channel.covered()) {
             return;
         }
-        var film = new MineralFilm(channel.deposit(), buffers, light);
+        var film = new MineralFilm(channel.getLevel(), channel.deposit(), buffers, light);
         pose.pushPose();
         align(pose, channel.facing());
         for (int sign = -1; sign <= 1; sign += 2) {
@@ -250,7 +250,7 @@ final class MineralFilm {
         if (nozzle.deposit().stage() == 0 || nozzle.kind() == NozzleBlock.Kind.SEAT) {
             return;
         }
-        var film = new MineralFilm(nozzle.deposit(), buffers, light);
+        var film = new MineralFilm(nozzle.getLevel(), nozzle.deposit(), buffers, light);
         pose.pushPose();
         align(pose, nozzle.facing());
         if (nozzle.kind().diagonal()) {

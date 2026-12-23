@@ -59,6 +59,14 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - ゲームの時刻は正午に固定し、天候・昼夜・モブの湧きを止めて撮ります。
 - `crop` は `[x, y, 幅, 高さ]`、`width` は縮小後の幅です。拡張子が `.jpg` なら品質90で保存します。
 
+### 影MODでの撮影
+
+`shaderPack` に `run/shaderpacks/` のファイル名を指定すると、その場面からシェーダーパックを切り替えます。空の文字列（`""`）はシェーダーなしです。
+
+1. IrisとSodiumのJARを `run/mods/` に置きます。Sodiumはクラスパスからは読み込めないため、`build.gradle` では実行時に加えません。版は `gradle.properties` の `iris_version_id` の注記に合わせます。
+2. シェーダーパックのZIPを `run/shaderpacks/` に、撮影設定の `shaderPack` と同じ名前で置きます。パックはリポジトリに入れません。
+3. 撮影が終わったら `run/mods/` のJARを外します。残すと、ほかの撮影やGameTestにもIrisが入ります。
+
 撮影処理は `net.createhotsprings.client.DocShots` で、`-PdocShots` を付けたときだけ動きます。
 
 | 撮影設定 | 撮るもの |
@@ -117,7 +125,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/meter-flume.json` | 井戸から湯どいへ流れる温泉水の測定（`-Pstandalone`） |
 | `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。（`-Pstandalone`） |
 | `docs/shots/pressure.json` | 異なる泉質の落水（`handPump` で井戸頭を10 tickごとに手押し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
-| `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
+| `docs/shots/shaders.json` | 影MODでの湯気と落水。Complementary Reimagined・BSL・SEUS Renewedを切り替えて撮影（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |
 | `docs/shots/kawayu.json` | 平坦ワールドに川を作り、熱い地面を置いた[川湯](kawayu.md)。せき止める前と後、ゴーグル、Ponder。`kawayu` に中心・半径・湧く温度・模様の番号（`salt`）・泉質を指定する |

@@ -4,6 +4,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.bath.MineralDeposit;
@@ -15,11 +18,13 @@ import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.StreamChunk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -42,7 +47,7 @@ final class HotStreamClient {
     private static final int BLEND = 3;
 
     /** A chunk's water with the colour of each stretch and what it leaves on the rock. Read by the threads that build chunk meshes. */
-    private record Tinted(StreamChunk water, int[] colors, List<MineralDeposit> deposits, int low, int high, List<StreamChunk.Water> falls) { }
+    private record Tinted(StreamChunk water, int[] colors, float[] clearness, List<MineralDeposit> deposits, int low, int high, List<StreamChunk.Water> falls) { }
 
     /** How many chunks away the feet of falls are drawn. */
     private static final int FEET = 5;
@@ -55,10 +60,14 @@ final class HotStreamClient {
             int color = BathWaterColor.of(reach.water(), BathHygiene.Quality.FRESH);
             return lighten(FastColor.ARGB32.color(Math.max(LEAST_ALPHA, FastColor.ARGB32.alpha(color)), color), RUNNING_LIGHT);
         }).toArray();
+        float[] clearness = new float[colors.length];
+        for (int i = 0; i < clearness.length; i++) {
+            clearness[i] = ShaderWater.clearness(BathWaterColor.of(water.reaches().get(i).water(), BathHygiene.Quality.FRESH));
+        }
         int low = water.columns().stream().mapToInt(StreamChunk.Water::floor).min().orElse(0);
         int high = water.columns().stream().mapToInt(StreamChunk.Water::top).max().orElse(-1);
         var deposits = water.reaches().stream().map(reach -> MineralDeposit.lasting(reach.water())).toList();
-        CHUNKS.put(chunk.getPos().toLong(), new Tinted(water, colors, deposits, low, high,
+        CHUNKS.put(chunk.getPos().toLong(), new Tinted(water, colors, clearness, deposits, low, high,
             water.columns().stream().filter(StreamChunk.Water::falls).toList()));
         FallCurtains.changedAround(chunk.getPos());
         changed = true;
@@ -121,19 +130,39 @@ final class HotStreamClient {
         }
         event.addRenderer(context -> {
             var out = context.getOrCreateChunkBuffer(RenderType.translucent());
-            var film = new StreamFilm(context.getRegion(), context.getPoseStack().last(), out, origin, HotStreamClient::source,
+            boolean packs = ShaderPacks.active();
+            var solid = here != null && packs ? context.getOrCreateChunkBuffer(RenderType.solid()) : null;
+            var film = new StreamFilm(context.getRegion(), context.getPoseStack().last(), packs ? ShaderWater.faint(out) : out, origin, HotStreamClient::source,
                 pos -> true);
             for (int x = origin.getX(); x < origin.getX() + 16; x++) {
                 for (int z = origin.getZ(); z < origin.getZ() + 16; z++) {
                     film.column(x, z, origin.getY(), origin.getY() + 16);
                     var column = column(x, z);
-                    if (column != null && column.falls()) {
+                    if (solid != null && column != null && column.surface() >= origin.getY() && column.surface() < origin.getY() + 16) {
+                        body(context.getRegion(), context.getPoseStack().last(), solid, origin, x, z, column, here.clearness()[column.reach()]);
+                    }
+                    // Shader packs light the quads of a chunk mesh as planks, so for them FallCurtains has the low falls too.
+                    if (column != null && column.falls() && !packs) {
                         StreamFall.draw(context.getRegion(), context.getPoseStack(), out, origin, FALL_COLUMNS, x, z, column,
                             blended(new BlockPos(x, column.surface(), z)), origin.getY(), origin.getY() + 16);
                     }
                 }
             }
         });
+    }
+
+    /** What clouds the water, for shader packs. */
+    private static void body(BlockAndTintGetter level, PoseStack.Pose pose, VertexConsumer out, BlockPos origin, int x, int z, StreamChunk.Water column,
+            float clearness) {
+        var pos = new BlockPos(x, column.surface(), z);
+        var fluid = level.getFluidState(pos);
+        float y = column.surface() + fluid.getOwnHeight() - .03f - clearness;
+        if (y < column.floor() + 1.02f || !level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
+            return;
+        }
+        var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(BathSpoutRenderer.CLOUD);
+        ShaderWater.body(pose.pose(), out, sprite, pos, x - origin.getX(), y - origin.getY(), z - origin.getZ(), blended(pos),
+            LevelRenderer.getLightColor(level, pos.above()));
     }
 
     /** Whether river water is near enough to a section to mark its rock. */
@@ -192,23 +221,27 @@ final class HotStreamClient {
     /** The feet of the falls move and so are no part of a mesh. They lie on the water, which has to be drawn before them. */
     static void onRender(RenderLevelStageEvent event) {
         var mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || ShaderPacks.shadows()) {
             return;
         }
         FallCurtains.update(mc.level, HotStreamClient::falls, FALL_COLUMNS, HotStreamClient::blended);
         var eye = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
         JetFoot.finish(event.getPoseStack(), buffers, eye);
+        if (ShaderPacks.active()) {
+            // The froth of the baths waits there too.
+            ShaderWater.finishFoam(buffers);
+        }
         float time = (mc.level.getGameTime() % 24000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
         // None of these write any depth: foam on the water, the falls that come down in front of it, the white water heaped up before them.
         if (!feet.landings().isEmpty()) {
-            feet.drawFoam(mc.level, event.getPoseStack(), buffers.getBuffer(StreamFoot.LAYER), eye, eye, FEET * 16, time);
-            buffers.endBatch(StreamFoot.LAYER);
+            feet.drawFoam(mc.level, event.getPoseStack(), ShaderWater.foam(buffers), eye, eye, FEET * 16, time);
+            ShaderWater.finishFoam(buffers);
         }
         FallCurtains.draw(event);
         if (!feet.landings().isEmpty()) {
-            feet.drawHeaps(mc.level, event.getPoseStack(), buffers.getBuffer(StreamFoot.LAYER), eye, eye, FEET * 16, time);
-            buffers.endBatch(StreamFoot.LAYER);
+            feet.drawHeaps(mc.level, event.getPoseStack(), ShaderWater.foam(buffers), eye, eye, FEET * 16, time);
+            ShaderWater.finishFoam(buffers);
         }
     }
 

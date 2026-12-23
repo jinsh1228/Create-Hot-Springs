@@ -29,6 +29,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 @Mod(value = CreateHotSprings.MOD_ID, dist = Dist.CLIENT)
 public class HotSpringsClient {
     public HotSpringsClient(IEventBus modEventBus) {
+        modEventBus.addListener(FaintSprites::onRegister);
         modEventBus.addListener(HotSpringsClient::fluids);
         modEventBus.addListener(SlopeDebris::register);
         modEventBus.addListener(HotSpringsClient::setup);

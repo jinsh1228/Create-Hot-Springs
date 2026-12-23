@@ -8,9 +8,9 @@
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
-Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.159.jar) ・ [SHA-256](dist/SHA256SUMS)
+Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.160.jar) ・ [SHA-256](dist/SHA256SUMS)
 
-> **開発中（0.6.159）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
+> **開発中（0.6.160）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
 
 **v1.0をCurseForgeで公開するまで、新機能の追加を休止します。** 既存機能の不具合修正や使い勝手の改善に集中し、公開後に新機能の開発を再開します。
 
@@ -46,6 +46,7 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-sp
 - **任意**　Create 6.0.10以上を入れると、配管・ポンプ・ゴーグル・ディスプレイリンク・Ponderが使えます。Kombinatは不要です。旧版から移行するときはタンク内の流体や他MODのブロックが失われる可能性があるため、先にワールドをバックアップしてください。
 
 - **地形MODの任意連携**　[TerralithとTectonic](docs/springs.md#terrain)に対応しています。片方だけでも併用でも使えます。
+- **影MODの任意連携**　IrisとSodiumでシェーダーパックを使うと、湯の波や反射、にごり湯、湯気が[シェーダー向けの描画](docs/flumes.md#shaders)になります。Complementary、BSL、SEUS Renewedなどで確かめています。
 - **体温MODの任意連携**　[Cold Sweat](docs/bathing.md#cold-sweatとの連携) 2.4.5以上を入れると、温かい湯に浸かるほど「保温」が長く付き（最大10分）、寒い場所でも凍えなくなります。ミネラルウォーターと四ツ矢サイダーは、暑さによる体温の上昇を防ぎます。
 - **生成の高速化MOD**　[C2ME](docs/springs.md#c2me)と併用できます。
 
@@ -130,7 +131,7 @@ Createがあればポンプで自動的に、なければ井戸頭に乗せた�
 
 ## ビルド
 
-Java 21を使用します。コンパイル時には任意連携のためにGradleがCreateとCold Sweatを取得します。実行時にCreateを外す場合は `-Pstandalone`、Cold Sweatを加える場合は `-PcoldSweat` を付けます。
+Java 21を使用します。コンパイル時には任意連携のためにGradleがCreate、Cold Sweat、Irisを取得します。実行時にCreateを外す場合は `-Pstandalone`、Cold Sweatを加える場合は `-PcoldSweat` を付けます。
 
 ```bash
 ./gradlew build

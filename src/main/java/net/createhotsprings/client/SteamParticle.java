@@ -1,5 +1,8 @@
 package net.createhotsprings.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -10,8 +13,10 @@ final class SteamParticle extends WaterParticle {
     private final float radius;
     private final float opacity;
     private final float spin;
-    /** Drawn by SteamLayer after the clouds. With a shader pack the pack's own particle pipeline draws it. */
-    private final boolean deferred = !ShaderPacks.active();
+    private final int look = random.nextInt(Vapour.LOOKS);
+    /** Whether to draw {@link Vapour} and not a puff of the game's own pixels. */
+    boolean soft;
+    private float strength;
 
     SteamParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, boolean plume) {
         super(level, x, y, z);
@@ -30,9 +35,40 @@ final class SteamParticle extends WaterParticle {
         friction = plume ? .987f : .991f;
         alpha = 0;
         setSize(.08f, .08f);
-        if (deferred) {
-            SteamLayer.add(this);
+        SteamLayer.add(this);
+    }
+
+    @Override
+    public void render(VertexConsumer out, Camera camera, float partial) {
+        if (!soft) {
+            super.render(out, camera, partial);
+        } else if (Vapour.shows(alpha)) {
+            float shown = alpha;
+            strength = shown;
+            alpha = 1;
+            super.render(out, camera, partial);
+            alpha = shown;
         }
+    }
+
+    @Override
+    protected float getU0() {
+        return soft ? Vapour.u(look, 0) : super.getU0();
+    }
+
+    @Override
+    protected float getU1() {
+        return soft ? Vapour.u(look, 1) : super.getU1();
+    }
+
+    @Override
+    protected float getV0() {
+        return soft ? Vapour.v(strength, 0) : super.getV0();
+    }
+
+    @Override
+    protected float getV1() {
+        return soft ? Vapour.v(strength, 1) : super.getV1();
     }
 
     @Override
@@ -53,6 +89,7 @@ final class SteamParticle extends WaterParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return deferred ? ParticleRenderType.NO_RENDER : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        // SteamLayer draws it after the clouds.
+        return ParticleRenderType.NO_RENDER;
     }
 }

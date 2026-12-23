@@ -20,7 +20,6 @@ import net.createhotsprings.flow.ChannelEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -600,7 +599,7 @@ final class Overflow {
             }
             work(owner, level, color, flume, inner);
         }
-        var out = level == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent()) : BathSpoutRenderer.translucent(buffers);
+        var out = ShaderWater.falling(level, buffers);
         for (var entry : Int2ObjectMaps.fastIterable(meshes)) {
             entry.getValue().draw(pose.last(), out, entry.getIntKey());
         }

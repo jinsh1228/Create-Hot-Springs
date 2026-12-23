@@ -8,7 +8,6 @@ import net.createhotsprings.flow.ChannelEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,7 +44,7 @@ final class GateWater {
             }
             var look = IClientFluidTypeExtensions.of(fluid);
             var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(look.getStillTexture(fluid, level, next));
-            var out = level == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent()) : BathSpoutRenderer.translucent(buffers);
+            var out = ShaderWater.surface(level, buffers);
             half(level, gate.getBlockPos(), state, side == gate.facing(), pose, out, sprite, 0, 0, 0, fluid.getHeight(level, next),
                 look.getTintColor(fluid, level, next), light);
         }

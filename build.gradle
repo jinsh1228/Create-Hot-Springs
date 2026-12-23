@@ -84,6 +84,11 @@ configurations {
     if (providers.gradleProperty("coldSweat").isPresent()) {
         runtimeOnly.extendsFrom(coldSweatDistribution)
     }
+    // To run the game with it, put its JAR and that of Sodium in run/mods (docs/screenshots.md): Sodium does not load from the class path.
+    irisDistribution {
+        canBeConsumed = false
+    }
+    compileOnly.extendsFrom(irisDistribution)
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -93,6 +98,7 @@ tasks.withType(JavaCompile).configureEach {
 dependencies {
     createDistribution("maven.modrinth:create:${create_version_id}") { transitive = false }
     coldSweatDistribution("maven.modrinth:cold-sweat:${cold_sweat_version_id}") { transitive = false }
+    irisDistribution("maven.modrinth:iris:${iris_version_id}") { transitive = false }
     // Compile against the same Ponder, Flywheel and Registrate bundled at runtime.
     compileOnly(files(provider {
         zipTree(configurations.createDistribution.singleFile).matching {

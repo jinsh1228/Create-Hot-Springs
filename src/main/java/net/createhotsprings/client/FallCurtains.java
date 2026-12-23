@@ -121,6 +121,9 @@ final class FallCurtains {
     /** Chunks whose falls have to be built again. Also filled by the threads that build chunk meshes. */
     private static final Set<Long> CHANGED = ConcurrentHashMap.newKeySet();
 
+    /** Whether the meshes are made for a shader pack. */
+    private static boolean packs;
+
     private FallCurtains() { }
 
     /** The falls of a chunk may look different now. */
@@ -150,6 +153,16 @@ final class FallCurtains {
      * looked up by its key and empty where it is not loaded.
      */
     static void update(ClientLevel level, LongFunction<List<StreamChunk.Water>> falls, FallFan.Columns columns, Colors colors) {
+        if (packs != ShaderPacks.active()) {
+            // The meshes hold what the programs of a shader pack read, or do not.
+            var known = new java.util.HashSet<>(CURTAINS.keySet());
+            known.addAll(BUILDING.keySet());
+            known.addAll(CHANGED);
+            clear();
+            CHANGED.addAll(known);
+            packs = !packs;
+        }
+        boolean even = packs;
         for (var each = BUILDING.entrySet().iterator(); each.hasNext();) {
             var building = each.next();
             if (building.getValue().isDone()) {
@@ -164,10 +177,10 @@ final class FallCurtains {
             }
             each.remove();
             var here = falls.apply(key);
-            if (here.stream().noneMatch(f -> f.reach() == -1 || StreamFall.tears(f))) {
+            if (here.stream().noneMatch(f -> even || f.reach() == -1 || StreamFall.tears(f))) {
                 replace(key, null);
             } else {
-                BUILDING.put(key, CompletableFuture.supplyAsync(() -> build(level, new ChunkPos(key), here, columns, colors), Util.backgroundExecutor()));
+                BUILDING.put(key, CompletableFuture.supplyAsync(() -> build(level, new ChunkPos(key), here, columns, colors, even), Util.backgroundExecutor()));
             }
         }
     }
@@ -179,7 +192,7 @@ final class FallCurtains {
         }
     }
 
-    private static Built build(ClientLevel level, ChunkPos chunk, List<StreamChunk.Water> here, FallFan.Columns columns, Colors colors) {
+    private static Built build(ClientLevel level, ChunkPos chunk, List<StreamChunk.Water> here, FallFan.Columns columns, Colors colors, boolean even) {
         int low = here.stream().mapToInt(StreamChunk.Water::surface).min().orElseThrow();
         int high = here.stream().mapToInt(StreamChunk.Water::top).max().orElseThrow();
         var origin = new BlockPos(chunk.getMinBlockX(), low, chunk.getMinBlockZ());
@@ -188,9 +201,10 @@ final class FallCurtains {
         var bytes = new ByteBufferBuilder(LAYER.bufferSize());
         var more = new ByteBufferBuilder(DEPTH.bufferSize());
         try {
-            var out = new BufferBuilder(bytes, LAYER.mode(), LAYER.format());
+            var mesh = new BufferBuilder(bytes, even ? VertexFormat.Mode.TRIANGLES : LAYER.mode(), LAYER.format());
+            var out = even ? ShaderWater.even(mesh) : mesh;
             var solid = new BufferBuilder(more, DEPTH.mode(), DEPTH.format());
-            var hiding = new Hiding(solid);
+            var hiding = new Hiding(even ? ShaderWater.faint(solid) : solid);
             var pose = new PoseStack();
             for (var fall : here) {
                 int x = chunk.getBlockX(fall.x());
@@ -198,15 +212,15 @@ final class FallCurtains {
                 if (fall.reach() == -1) {
                     if (fall.equals(ordinary.columns().at(x, z))) {
                         int tint = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, new BlockPos(x, fall.top(), z));
-                        StreamFall.tear(level, pose, out, hiding, origin, ordinary, x, z, fall, 0xdf000000 | tint);
+                        StreamFall.tear(level, pose, out, hiding, origin, ordinary, x, z, fall, 0xdf000000 | tint, true);
                     }
                     continue;
                 }
-                StreamFall.tear(level, pose, out, hiding, origin, fans, x, z, fall, colors.at(new BlockPos(x, fall.surface(), z)));
+                StreamFall.tear(level, pose, out, hiding, origin, fans, x, z, fall, colors.at(new BlockPos(x, fall.surface(), z)), even);
             }
             float wide = FallFan.WIDEST + 6;
             var box = new AABB(origin.getX() - wide, low, origin.getZ() - wide, origin.getX() + 16 + wide, high + 1, origin.getZ() + 16 + wide);
-            return new Built(bytes, more, out.build(), solid.build(), origin, box);
+            return new Built(bytes, more, mesh.build(), solid.build(), origin, box);
         } catch (RuntimeException e) {
             bytes.close();
             more.close();

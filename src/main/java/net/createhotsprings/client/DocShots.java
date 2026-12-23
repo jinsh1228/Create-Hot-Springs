@@ -1001,6 +1001,9 @@ public final class DocShots {
                 if (current.has("slot")) {
                     mc.player.getInventory().selected = current.get("slot").getAsInt();
                 }
+                if (current.has("shaderPack")) {
+                    DocShotsShaders.use(current.get("shaderPack").getAsString());
+                }
                 run(mc, current.getAsJsonArray("commands"));
                 if (current.has("digKawayu")) {
                     digKawayu(mc, current.getAsJsonArray("digKawayu"));

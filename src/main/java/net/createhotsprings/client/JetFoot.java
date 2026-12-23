@@ -108,7 +108,7 @@ final class JetFoot {
         if (QUEUE.isEmpty()) {
             return;
         }
-        var out = buffers.getBuffer(StreamFoot.LAYER);
+        var out = ShaderWater.foam(buffers);
         for (var known : QUEUE) {
             draw(known, pose, out, eye, eye, true, false);
         }
@@ -116,7 +116,7 @@ final class JetFoot {
             draw(known, pose, out, eye, eye, false, true);
         }
         QUEUE.clear();
-        buffers.endBatch(StreamFoot.LAYER);
+        ShaderWater.finishFoam(buffers);
     }
 
     private static void draw(Known known, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, boolean foam, boolean heaps) {

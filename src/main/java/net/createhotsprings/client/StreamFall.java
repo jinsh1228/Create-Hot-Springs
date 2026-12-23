@@ -57,6 +57,8 @@ final class StreamFall {
     private static final float RUN = 1.6f;
     private static final int PIECES = 8;
 
+    private static final ResourceLocation[] MOVING = { MASS, DROPS, MIST, ChannelRenderer.CASCADE, ChannelRenderer.FLOW, ChannelRenderer.FOAM };
+
     private StreamFall() { }
 
     /**
@@ -65,8 +67,11 @@ final class StreamFall {
      */
     static void keepMoving() {
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
-        for (var sprite : new ResourceLocation[] { MASS, DROPS, MIST, ChannelRenderer.CASCADE, ChannelRenderer.FLOW, ChannelRenderer.FOAM }) {
+        for (var sprite : MOVING) {
             atlas.apply(sprite);
+        }
+        if (ShaderPacks.active()) {
+            FaintSprites.keepMoving(MOVING);
         }
     }
 
@@ -80,20 +85,8 @@ final class StreamFall {
         if (!fall.falls()) {
             return;
         }
-        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         if (fall.surface() >= from && fall.surface() < to) {
-            // The pool under a fall has water above it, so the game leaves out its surface.
-            var foam = atlas.apply(ChannelRenderer.FOAM);
-            int light = LevelRenderer.getLightColor(level, new BlockPos(x, fall.surface(), z));
-            int tint = ChannelRenderer.aerated(color, .9f, 1);
-            float px = x - origin.getX();
-            float py = fall.surface() + 1 - origin.getY();
-            float pz = z - origin.getZ();
-            var p = pose.last();
-            for (int[] corner : new int[][] { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 0 } }) {
-                out.addVertex(p, px + corner[0], py, pz + corner[1]).setColor(FastColor.ARGB32.color(FastColor.ARGB32.alpha(color), tint))
-                    .setUv(foam.getU(corner[0]), foam.getV(corner[1])).setLight(light).setNormal(p, 0, 1, 0);
-            }
+            pool(level, pose.last(), out, origin, x, z, fall, color);
         }
         for (var side : Direction.Plane.HORIZONTAL) {
             var lip = FallFan.lip(columns, x, z, fall, side);
@@ -104,6 +97,21 @@ final class StreamFall {
             if (over.torn() == 0) {
                 over.strands(pose, origin, columns, null, true);
             }
+        }
+    }
+
+    /** The pool under a fall has water above it, so the game leaves out its surface. */
+    private static void pool(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, BlockPos origin, int x, int z, StreamChunk.Water fall,
+            int color) {
+        var foam = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ChannelRenderer.FOAM);
+        int light = LevelRenderer.getLightColor(level, new BlockPos(x, fall.surface(), z));
+        int tint = ChannelRenderer.aerated(color, .9f, 1);
+        float px = x - origin.getX();
+        float py = fall.surface() + 1 - origin.getY();
+        float pz = z - origin.getZ();
+        for (int[] corner : new int[][] { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 0 } }) {
+            out.addVertex(p, px + corner[0], py, pz + corner[1]).setColor(FastColor.ARGB32.color(FastColor.ARGB32.alpha(color), tint))
+                .setUv(foam.getU(corner[0]), foam.getV(corner[1])).setLight(light).setNormal(p, 0, 1, 0);
         }
     }
 
@@ -121,16 +129,20 @@ final class StreamFall {
      * The parts of a column's falls that break up, from the lip to the pool, relative to origin.
      *
      * @param solid takes what is dense enough to hide the things behind the fall
+     * @param low whether to draw the falls that stay whole as well
      */
     static void tear(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, VertexConsumer solid, BlockPos origin, FallFan.Falls falls, int x, int z,
-            StreamChunk.Water fall, int color) {
+            StreamChunk.Water fall, int color, boolean low) {
+        if (low && fall.reach() != -1) {
+            pool(level, pose.last(), out, origin, x, z, fall, color);
+        }
         for (var side : Direction.Plane.HORIZONTAL) {
             var lip = FallFan.lip(falls.columns(), x, z, fall, side);
             if (lip == null) {
                 continue;
             }
             var over = over(level, out, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE);
-            if (fall.reach() == -1 && over.torn() == 0) {
+            if (low && over.torn() == 0) {
                 over.strands(pose, origin, falls.columns(), null, true);
                 over(level, solid, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE)
                     .strands(pose, origin, falls.columns(), null, false);

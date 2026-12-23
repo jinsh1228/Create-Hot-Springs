@@ -51,14 +51,13 @@ final class LakeSteam {
             var buffer = SteamLayer.buffer();
             float alpha = water == 0 ? density : .6f;
             for (int i = 0; i < 3; i++) {
-                var sprite = SteamLayer.sprite(i);
                 float offset = .08f * Mth.sin(i * 2 + Minecraft.getInstance().level.getGameTime() * .015f);
                 for (int k = 0; k < 4; k++) {
                     float x = k == 0 || k == 3 ? -1 : 1;
                     float y = k < 2 ? -1 : 1;
                     buffer.addVertex(pose.last(), x * .72f + offset, y * .46f, -.17f)
-                        .setUv(sprite.getU(.5f + x * .24f), sprite.getV(.5f + y * .24f))
-                        .setColor(water == 0 ? 244 : 82, water == 0 ? 248 : 155, 252, (int) (155 * alpha))
+                        .setUv(Vapour.u(i, .5f + x * .24f), Vapour.v(alpha * .36f, .5f + y * .24f))
+                        .setColor(water == 0 ? 244 : 82, water == 0 ? 248 : 155, 252, 255)
                         .setLight(net.minecraft.client.renderer.LevelRenderer.getLightColor(Minecraft.getInstance().level, camera.getBlockPosition()));
                 }
             }
@@ -136,7 +135,7 @@ final class LakeSteam {
         var view = Minecraft.getInstance().gameRenderer.getMainCamera();
         var right = view.getLeftVector();
         var up = view.getUpVector();
-        var frustum = packs ? null : frustum();
+        var frustum = frustum();
         var matrix = pose.last().pose();
         for (int i = 0; i < columns.size(); i += 24) {
             var cell = columns.get(i);
@@ -182,11 +181,13 @@ final class LakeSteam {
                     continue;
                 }
                 opacity *= filter;
-                if (packs) {
-                    billboard(out, pose, level, origin, right, up, cx, cy, cz, span, height, opacity / 255 * .85f, i + age);
+                if (frustum != null && hidden(frustum, cx + origin.getX(), cy + origin.getY(), cz + origin.getZ(), span, height, camera)) {
                     continue;
                 }
-                if (frustum != null && hidden(frustum, cx + origin.getX(), cy + origin.getY(), cz + origin.getZ(), span, height, camera)) {
+                if (packs) {
+                    // Packs add light as the eye does, in which white covers more. Right before the eye a puff would fill the picture.
+                    float near = Mth.clamp(((float) forward - 1) / (1.5f * span), 0, 1);
+                    billboard(out, pose, level, origin, right, up, cx, cy, cz, span, height, opacity / 255 * .62f * near, i + age);
                     continue;
                 }
                 for (int col = 0; col <= 10; col++) {
@@ -237,19 +238,17 @@ final class LakeSteam {
 
     private static void billboard(VertexConsumer out, PoseStack pose, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos origin,
             org.joml.Vector3f right, org.joml.Vector3f up, float cx, float cy, float cz, float span, float height, float alpha, int variant) {
-        int a = Mth.clamp((int) (alpha * 255), 0, 255);
-        if (a < 28) {
+        if (!Vapour.shows(alpha)) {
             return;
         }
-        var sprite = SteamLayer.sprite(variant);
         int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, net.minecraft.core.BlockPos.containing(origin.getX() + cx, origin.getY() + cy, origin.getZ() + cz));
         float rx = right.x() * span, ry = right.y() * span, rz = right.z() * span;
         float ux = up.x() * height, uy = up.y() * height, uz = up.z() * height;
         float[][] corner = {{-1, -1, 0, 1}, {-1, 1, 0, 0}, {1, 1, 1, 0}, {1, -1, 1, 1}};
         for (var c : corner) {
             out.addVertex(pose.last(), cx + rx * c[0] + ux * c[1], cy + ry * c[0] + uy * c[1], cz + rz * c[0] + uz * c[1])
-                .setUv(c[2] == 0 ? sprite.getU0() : sprite.getU1(), c[3] == 0 ? sprite.getV0() : sprite.getV1())
-                .setColor(240, 244, 248, a).setLight(light);
+                .setUv(Vapour.u(variant, c[2]), Vapour.v(alpha, c[3]))
+                .setColor(240, 244, 248, 255).setLight(light);
         }
     }
 

@@ -100,6 +100,49 @@
   "shots": [
     {
       "name": "shader-falls",
+      "shaderPack": "ComplementaryReimagined.zip",
+      "camera": [
+        15.5,
+        -57,
+        7.8,
+        135,
+        15
+      ],
+      "wait": 160,
+      "width": 960,
+      "output": "docs/images/shader-falls.png"
+    },
+    {
+      "name": "shader-steam",
+      "shaderPack": "ComplementaryReimagined.zip",
+      "camera": [
+        8.7,
+        -53.4,
+        9,
+        128,
+        23
+      ],
+      "wait": 120,
+      "width": 960,
+      "output": "docs/images/shader-steam.png"
+    },
+    {
+      "name": "shader-bsl",
+      "shaderPack": "BSL.zip",
+      "camera": [
+        8.7,
+        -53.4,
+        9,
+        128,
+        23
+      ],
+      "wait": 120,
+      "width": 960,
+      "output": "docs/images/shader-bsl.png"
+    },
+    {
+      "name": "shader-seus",
+      "shaderPack": "SEUS-Renewed.zip",
       "camera": [
         15.5,
         -57,
@@ -109,20 +152,7 @@
       ],
       "wait": 120,
       "width": 960,
-      "output": "docs/images/shader-falls.png"
-    },
-    {
-      "name": "shader-steam",
-      "camera": [
-        8.7,
-        -53.4,
-        9,
-        128,
-        23
-      ],
-      "wait": 90,
-      "width": 960,
-      "output": "docs/images/shader-steam.png"
+      "output": "docs/images/shader-seus.png"
     }
   ]
 }
