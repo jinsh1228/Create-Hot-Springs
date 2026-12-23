@@ -130,7 +130,11 @@ final class StreamFall {
                 continue;
             }
             var over = over(level, out, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE);
-            if (over.torn() > 0) {
+            if (fall.reach() == -1 && over.torn() == 0) {
+                over.strands(pose, origin, falls.columns(), null, true);
+                over(level, solid, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE)
+                    .strands(pose, origin, falls.columns(), null, false);
+            } else if (over.torn() > 0) {
                 var fan = falls.at(x, z);
                 over.strands(pose, origin, falls.columns(), fan, true);
                 over.masses(pose.last(), origin, falls.columns(), fan);
@@ -172,7 +176,8 @@ final class StreamFall {
         int below = LevelRenderer.getLightColor(level, edge);
         int above = LevelRenderer.getLightColor(level, edge.above());
         int light = Math.max(below & 0xffff, above & 0xffff) | Math.max(below >>> 16, above >>> 16) << 16;
-        return new FallLip(atlas.apply(still ? ChannelRenderer.FOAM : ChannelRenderer.FLOW), skin, FallLip.broken(HotStreamClient.color(level, edge)), light);
+        return new FallLip(atlas.apply(still ? ChannelRenderer.FOAM : ChannelRenderer.FLOW), skin, FallLip.broken(level.getBlockState(edge).is(net.minecraft.world.level.block.Blocks.WATER)
+            ? 0xdf000000 | net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, edge) : HotStreamClient.color(level, edge)), light);
     }
 
     /** A place at the lip and the way its water goes: that is -Z, with X to the right of it. */

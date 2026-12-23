@@ -164,7 +164,7 @@ final class FallCurtains {
             }
             each.remove();
             var here = falls.apply(key);
-            if (here.stream().noneMatch(StreamFall::tears)) {
+            if (here.stream().noneMatch(f -> f.reach() == -1 || StreamFall.tears(f))) {
                 replace(key, null);
             } else {
                 BUILDING.put(key, CompletableFuture.supplyAsync(() -> build(level, new ChunkPos(key), here, columns, colors), Util.backgroundExecutor()));
@@ -184,6 +184,7 @@ final class FallCurtains {
         int high = here.stream().mapToInt(StreamChunk.Water::top).max().orElseThrow();
         var origin = new BlockPos(chunk.getMinBlockX(), low, chunk.getMinBlockZ());
         var fans = new FallFan.Falls(columns);
+        var ordinary = OrdinaryFalls.fans();
         var bytes = new ByteBufferBuilder(LAYER.bufferSize());
         var more = new ByteBufferBuilder(DEPTH.bufferSize());
         try {
@@ -194,6 +195,13 @@ final class FallCurtains {
             for (var fall : here) {
                 int x = chunk.getBlockX(fall.x());
                 int z = chunk.getBlockZ(fall.z());
+                if (fall.reach() == -1) {
+                    if (fall.equals(ordinary.columns().at(x, z))) {
+                        int tint = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, new BlockPos(x, fall.top(), z));
+                        StreamFall.tear(level, pose, out, hiding, origin, ordinary, x, z, fall, 0xdf000000 | tint);
+                    }
+                    continue;
+                }
                 StreamFall.tear(level, pose, out, hiding, origin, fans, x, z, fall, colors.at(new BlockPos(x, fall.surface(), z)));
             }
             float wide = FallFan.WIDEST + 6;

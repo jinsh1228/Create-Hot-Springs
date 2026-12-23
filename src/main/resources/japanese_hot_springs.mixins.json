@@ -2,6 +2,7 @@
   "required": true,
   "package": "net.createhotsprings.mixin",
   "compatibilityLevel": "JAVA_21",
+  "client": ["WaterFallMixin"],
   "mixins": [
     "BiomeSourceMixin",
     "MultiNoiseBiomeSourceMixin"

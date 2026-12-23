@@ -84,6 +84,7 @@ final class HotStreamClient {
 
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         CHUNKS.clear();
+        OrdinaryFalls.clear();
         FallCurtains.clear();
         JetFoot.clear();
         RiverMouth.clear();
@@ -99,7 +100,7 @@ final class HotStreamClient {
 
     private static List<StreamChunk.Water> falls(long key) {
         var chunk = CHUNKS.get(key);
-        return chunk == null ? List.of() : chunk.falls();
+        return OrdinaryFalls.append(key, chunk == null ? List.of() : chunk.falls());
     }
 
     private static StreamChunk.Water column(int x, int z) {
@@ -184,6 +185,7 @@ final class HotStreamClient {
                 }
             }
         }
+        OrdinaryFalls.feet(Minecraft.getInstance().level, found, centre, FEET);
         return found;
     }
 
@@ -214,7 +216,7 @@ final class HotStreamClient {
     private static boolean lands(ClientLevel level, StreamFoot.Landing landing) {
         var at = landing.strike();
         var state = level.getBlockState(BlockPos.containing(at.x, at.y - 0.5, at.z));
-        return state.is(HSBlocks.HOT_STREAM.get()) || landing.free() && !state.isAir();
+        return state.is(net.minecraft.world.level.block.Blocks.WATER) || state.is(HSBlocks.HOT_STREAM.get()) || landing.free() && !state.isAir();
     }
 
     /** Spray thrown from the foot of a fall, and its mist. */
@@ -314,10 +316,11 @@ final class HotStreamClient {
 
     static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
-        if (mc.level == null || mc.isPaused() || CHUNKS.isEmpty()) {
+        if (mc.level == null || mc.isPaused()) {
             return;
         }
         long now = mc.level.getGameTime();
+        if (now % 5 == 0 && OrdinaryFalls.tick(mc.level)) changed = true;
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         var centre = new ChunkPos(BlockPos.containing(eye));
         if (now % 20 == 0 && (changed || !centre.equals(feetCentre))) {
@@ -328,6 +331,8 @@ final class HotStreamClient {
         for (var landing : feet.landings()) {
             spray(mc.level, landing, eye);
         }
+        if (now % 4 == 0) OrdinaryFalls.sound(mc.level, eye);
+        if (CHUNKS.isEmpty()) return;
         for (int x = centre.x - 2; x <= centre.x + 2; x++) {
             for (int z = centre.z - 2; z <= centre.z + 2; z++) {
                 var chunk = CHUNKS.get(ChunkPos.asLong(x, z));

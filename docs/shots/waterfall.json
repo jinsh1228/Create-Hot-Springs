@@ -1,0 +1,14 @@
+{
+  "language": "ja_jp", "guiScale": 2,
+  "setup": [
+    "time set 1800", "weather clear", "gamemode spectator @p", "tp @p 0 80 10",
+    "fill -15 60 -12 15 72 -1 minecraft:stone",
+    "fill -15 60 0 15 60 14 minecraft:stone",
+    "fill -15 61 0 15 62 14 minecraft:water",
+    "fill -15 73 -12 15 73 -1 minecraft:stone",
+    "fill -2 73 -5 2 73 -1 minecraft:air",
+    "fill -2 73 -5 2 73 -2 minecraft:water"
+  ],
+  "setupWait": 300,
+  "shots": [{"name":"waterfall","camera":[1,68,15,180,0],"commandWait":60,"wait":60,"width":1080,"output":"docs/images/waterfall.png"}]
+}
