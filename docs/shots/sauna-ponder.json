@@ -8,7 +8,7 @@
         "id": "japanese_hot_springs:sauna_stove"
       },
       "openWait": 40,
-      "wait": 250,
+      "wait": 480,
       "width": 900,
       "output": "docs/images/ponder-sauna.png"
     },

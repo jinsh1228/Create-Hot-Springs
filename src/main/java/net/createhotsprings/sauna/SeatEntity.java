@@ -88,7 +88,7 @@ public class SeatEntity extends Entity {
 
     private boolean seat() {
         var block = level().getBlockState(blockPosition());
-        return onRestChair() || lying() || block.getBlock() instanceof net.createhotsprings.decor.ZabutonBlock
+        return onRestChair() || lying() || block.is(HSBlocks.SAUNA_BENCH.get()) || block.getBlock() instanceof net.createhotsprings.decor.ZabutonBlock
             || block.getBlock() instanceof net.createhotsprings.flow.NozzleBlock nozzle && nozzle.kind() == net.createhotsprings.flow.NozzleBlock.Kind.SEAT;
     }
 

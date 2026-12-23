@@ -15,7 +15,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
-/** The towel: wipes a wet body dry, and is wet itself afterwards until it has dried in the sun or by a fire. Either can be set down on a block. */
+/** The towel: wipes a wet body dry, and is wet itself afterwards until it has dried in the sun or by a fire. Either can be set down on a block. In a sauna a dry
+ * one fans the steam. */
 public class TowelItem extends ItemNameBlockItem {
     private final boolean wet;
 
@@ -28,6 +29,9 @@ public class TowelItem extends ItemNameBlockItem {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         var player = context.getPlayer();
+        if (!wet && player != null && !player.isShiftKeyDown() && net.createhotsprings.sauna.Sauna.inside(player)) {
+            return InteractionResult.PASS;
+        }
         if (!wet && player != null && !player.isShiftKeyDown() && player.hasEffect(net.createhotsprings.registry.HSMobEffects.WET)) {
             return InteractionResult.PASS;
         }
@@ -44,6 +48,12 @@ public class TowelItem extends ItemNameBlockItem {
             return InteractionResultHolder.fail(stack);
         }
         if (!player.hasEffect(net.createhotsprings.registry.HSMobEffects.WET)) {
+            if (net.createhotsprings.sauna.Sauna.inside(player)) {
+                if (!level.isClientSide) {
+                    net.createhotsprings.sauna.Sauna.fan(player, hand);
+                }
+                return InteractionResultHolder.consume(stack);
+            }
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.translatable("japanese_hot_springs.towel.not_wet"), true);
             }

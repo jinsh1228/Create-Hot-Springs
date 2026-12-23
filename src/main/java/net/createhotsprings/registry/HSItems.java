@@ -56,6 +56,9 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> STEAM_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.STEAM_VENT);
     public static final DeferredItem<BlockItem> REST_CHAIR = ITEMS.registerSimpleBlockItem(HSBlocks.REST_CHAIR);
     public static final DeferredItem<BlockItem> SAUNA_STOVE = ITEMS.registerSimpleBlockItem(HSBlocks.SAUNA_STOVE);
+    public static final DeferredItem<BlockItem> SAUNA_BENCH = ITEMS.registerSimpleBlockItem(HSBlocks.SAUNA_BENCH);
+    public static final DeferredItem<net.createhotsprings.sauna.SaunaLadleItem> SAUNA_LADLE =
+        ITEMS.registerItem("sauna_ladle", net.createhotsprings.sauna.SaunaLadleItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> SAUNA_THERMOMETER = ITEMS.registerSimpleBlockItem(HSBlocks.SAUNA_THERMOMETER);
     public static final DeferredItem<BlockItem> VENTILATION_FAN = ITEMS.registerSimpleBlockItem(HSBlocks.VENTILATION_FAN);
     public static final DeferredItem<BlockItem> VIBRA = ITEMS.registerSimpleBlockItem(HSBlocks.VIBRA);

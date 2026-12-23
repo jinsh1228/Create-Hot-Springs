@@ -76,11 +76,11 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::pleasures);
         helper.forComponents(CreateHotSprings.id("bath_filter"), CreateHotSprings.id("bath_drain"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::filter);
-        helper.forComponents(CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_thermometer"))
+        helper.forComponents(CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_thermometer"), CreateHotSprings.id("sauna_bench"), CreateHotSprings.id("sauna_ladle"))
             .addStoryBoard("sauna", SaunaPonderScenes::sauna);
         helper.forComponents(CreateHotSprings.id("ventilation_fan"), CreateHotSprings.id("sauna_thermometer"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("condensation", BathPonderScenes::condensation);
-        helper.forComponents(CreateHotSprings.id("rest_chair"), CreateHotSprings.id("sauna_stove"))
+        helper.forComponents(CreateHotSprings.id("rest_chair"), CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_bench"))
             .addStoryBoard("sauna", SaunaPonderScenes::totonou);
         helper.forComponents(CreateHotSprings.id("vibra"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("vibra", ExtrasPonderScenes::vibra);

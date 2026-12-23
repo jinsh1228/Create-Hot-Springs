@@ -36,6 +36,7 @@ public class HotSpringsClient {
         modEventBus.addListener(HotSpringsClient::particles);
         modEventBus.addListener(SlopeModel::wrap);
         modEventBus.addListener(WellHandleRenderer::register);
+        modEventBus.addListener(SaunaHud::register);
         net.createhotsprings.flow.ChannelEffects.distanceSquared = pos -> {
             var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
@@ -97,6 +98,8 @@ public class HotSpringsClient {
     }
 
     private static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(net.createhotsprings.registry.HSItems.SAUNA_LADLE.get(),
+            CreateHotSprings.id("filled"), (stack, level, entity, seed) -> net.createhotsprings.sauna.SaunaLadleItem.ladles(stack) > 0 ? 1 : 0));
         event.enqueueWork(() -> {
             for (var fluid : HSFluids.all()) {
                 fluid.forms().forEach(form -> ItemBlockRenderTypes.setRenderLayer(form, RenderType.translucent()));

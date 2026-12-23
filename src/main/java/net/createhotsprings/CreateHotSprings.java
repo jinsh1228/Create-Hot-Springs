@@ -81,6 +81,8 @@ public class CreateHotSprings {
                 event.register(net.createhotsprings.gametest.ColdSweatGameTests.class));
         }
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Sauna::onDrink);
+        modEventBus.addListener(net.createhotsprings.sauna.SaunaStoveBlockEntity::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.spa.StoneBathEntity::onDrink);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onExpired);

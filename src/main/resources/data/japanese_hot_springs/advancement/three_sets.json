@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:sauna_bench"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.three_sets.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.three_sets.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:totonou"
+}
