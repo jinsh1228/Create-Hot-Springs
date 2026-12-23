@@ -10,7 +10,7 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-/** A bather's soak in progress. It is not saved: leaving the game ends a soak without its effects. */
+/** What bathers and chunks carry. A soak in progress is not saved: leaving the game ends it without its effects. */
 public final class HSAttachments {
     private static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, CreateHotSprings.MOD_ID);
 
@@ -18,7 +18,11 @@ public final class HSAttachments {
         () -> AttachmentType.builder(() -> new Bathing.State()).build());
 
     public static final Supplier<AttachmentType<net.createhotsprings.sauna.Sauna.State>> SAUNA = TYPES.register("sauna",
-        () -> AttachmentType.builder(net.createhotsprings.sauna.Sauna.State::new).build());
+        () -> AttachmentType.builder(net.createhotsprings.sauna.Sauna.State::new).serialize(net.createhotsprings.sauna.Sauna.State.CODEC).build());
+    /** The step of the sauna round a bather is at, for the gauge on their own screen. */
+    public static final Supplier<AttachmentType<net.createhotsprings.sauna.SaunaGauge>> SAUNA_GAUGE = TYPES.register("sauna_gauge",
+        () -> AttachmentType.builder(() -> net.createhotsprings.sauna.SaunaGauge.NONE)
+            .sync((holder, viewer) -> holder == viewer, net.createhotsprings.sauna.SaunaGauge.STREAM_CODEC).build());
 
     public static final Supplier<AttachmentType<net.createhotsprings.spa.SpaState>> SPA = TYPES.register("spa",
         () -> AttachmentType.builder(net.createhotsprings.spa.SpaState::new).build());

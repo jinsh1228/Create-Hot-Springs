@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "B  ",
+    " T ",
+    "  T"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bowl"
+    },
+    "T": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:sauna_ladle",
+    "count": 1
+  }
+}

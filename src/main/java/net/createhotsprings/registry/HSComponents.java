@@ -41,6 +41,10 @@ public final class HSComponents {
     public static final Supplier<DataComponentType<DyeColor>> REPORT_INK = COMPONENTS.registerComponentType("report_ink",
         builder -> builder.persistent(DyeColor.CODEC).networkSynchronized(DyeColor.STREAM_CODEC));
 
+    /** Pours of water left in a sauna ladle. */
+    public static final Supplier<DataComponentType<Integer>> LADLES = COMPONENTS.registerComponentType("ladles",
+        builder -> builder.persistent(Codec.intRange(0, net.createhotsprings.sauna.SaunaLadleItem.CAPACITY)).networkSynchronized(ByteBufCodecs.VAR_INT));
+
     private HSComponents() { }
 
     public static void register(IEventBus bus) {

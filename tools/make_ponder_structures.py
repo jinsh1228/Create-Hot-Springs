@@ -850,21 +850,25 @@ def timber():
 
 
 def sauna():
-    """A 3x3 sauna of spruce planks with a stove, a thermometer on its west wall and a doorway on the east, and a rest chair outside."""
-    s = Structure(10, 5, 7)
-    for x in range(10):
+    """A sauna of spruce planks with two tiers of benches along its west wall, a stove and a thermometer on the north, a doorway on the east, a rest chair outside."""
+    s = Structure(11, 6, 7)
+    for x in range(11):
         for z in range(7):
             s.block(x, 0, z, "minecraft:smooth_stone")
-    for x in range(1, 6):
+    for x in range(1, 7):
         for z in range(1, 6):
-            for y in (1, 2):
-                edge = x in (1, 5) or z in (1, 5)
-                if edge and not (x == 5 and z == 3):
+            for y in (1, 2, 3):
+                edge = x in (1, 6) or z in (1, 5)
+                if edge and not (x == 6 and z == 3 and y < 3):
                     s.block(x, y, z, "minecraft:spruce_planks")
-            s.block(x, 3, z, "minecraft:spruce_planks")
-    s.block(3, 1, 4, "japanese_hot_springs:sauna_stove", facing="north", lit="false")
-    s.block(2, 2, 3, "japanese_hot_springs:sauna_thermometer", facing="east", level="0")
-    s.block(8, 1, 3, "japanese_hot_springs:rest_chair", facing="west")
+            s.block(x, 4, z, "minecraft:spruce_planks")
+    for z in (2, 3, 4):
+        s.block(2, 1, z, "minecraft:spruce_planks")
+        s.block(2, 2, z, "japanese_hot_springs:sauna_bench", facing="east")
+        s.block(3, 1, z, "japanese_hot_springs:sauna_bench", facing="east")
+    s.block(5, 1, 2, "japanese_hot_springs:sauna_stove", facing="south", lit="false", heat="0")
+    s.block(4, 3, 2, "japanese_hot_springs:sauna_thermometer", facing="south", level="0")
+    s.block(9, 1, 3, "japanese_hot_springs:rest_chair", facing="west")
     return s
 
 

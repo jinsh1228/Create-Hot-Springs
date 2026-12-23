@@ -373,7 +373,7 @@ public class BathExtrasGameTests {
         var manager = h.getLevel().getServer().getAdvancements();
         for (var name : java.util.List.of("root", "survey", "well", "hand_pump", "sample", "analysis", "drink", "bad_water", "lightness",
             "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "steamed_food", "vibra", "warmth", "refreshed",
-            "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou", "towel", "chill", "bad_manners",
+            "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou", "aufguss", "three_sets", "towel", "chill", "bad_manners",
             "river_spring", "river_bath",
             "onsen_town", "hillside_town", "river_town", "all_towns", "banto_trade", "shopkeeper_trade", "yumori_trade", "town_regular",
             "hell_valley", "ryokan", "steam_feast", "yunohana_block", "spring_analyzer", "notice_board", "geyser", "steam_vent",
