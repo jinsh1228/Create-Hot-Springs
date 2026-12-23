@@ -41,6 +41,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -506,6 +507,42 @@ public class HotRiverGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void aFallIsAsBroadAsItsRiver(GameTestHelper h) {
+        int falls = 0;
+        for (long seed = 1; seed <= 6; seed++) {
+            var plan = HotRiverPlan.survey(seed, 0, 0, SIZE, HotRiverGameTests::ground, SEA_LEVEL, (x, z) -> 273.15, List.of(LAKE), List.of(lakeHead(h)));
+            var surfaces = new HashMap<Long, Integer>();
+            for (var chunk : chunks()) {
+                for (var column : plan.columns(chunk)) {
+                    if (column.kind() == HotRiverPlan.Kind.WATER) {
+                        surfaces.put(ChunkPos.asLong(column.x(), column.z()), column.surface());
+                    }
+                }
+            }
+            var course = plan.rivers().getFirst().course();
+            for (int i = 3; i + 2 < course.size(); i++) {
+                var lip = course.get(i - 1);
+                if (lip.getY() - course.get(i).getY() < 3 || course.get(i - 3).getY() != lip.getY()) {
+                    continue;
+                }
+                falls++;
+                double alongX = course.get(i + 2).getX() - course.get(i - 3).getX();
+                double alongZ = course.get(i + 2).getZ() - course.get(i - 3).getZ();
+                double length = Math.hypot(alongX, alongZ);
+                for (int side = -1; side <= 1; side++) {
+                    // A block before the lip there is water of the upper reach, or dry bank where the river is narrow, but never the pool below.
+                    int x = Mth.floor(lip.getX() + .5 - alongX / length - side * 1.5 * alongZ / length);
+                    int z = Mth.floor(lip.getZ() + .5 - alongZ / length + side * 1.5 * alongX / length);
+                    h.assertTrue(surfaces.getOrDefault(ChunkPos.asLong(x, z), Integer.MAX_VALUE) >= lip.getY(),
+                        "The pool under the fall at " + lip + " eats into its lip at " + x + ", " + z + ", seed " + seed);
+                }
+            }
+        }
+        h.assertTrue(falls >= 6, "Every river falls over the cliff: " + falls);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void aTallFallOpensOnItsWayDown(GameTestHelper h) {
         int top = 43;
         // A river four blocks broad runs south over a cliff.
@@ -519,16 +556,19 @@ public class HotRiverGameTests {
                 && fan.out().equals(same.out()), "Every column finds the same fall: " + x + ", " + same);
         }
         h.assertTrue(fan.half() == 2 && fan.out().y == 1, "The fall is as broad as the river and faces away from it: " + fan);
-        h.assertTrue(fan.opened(0) == 0 && fan.breadth(2) == 1, "The water leaves the lip as broad as the river");
-        for (int fallen = 3; fallen <= 300; fallen++) {
-            h.assertTrue(fan.opened(fallen) > fan.opened(fallen - 1), "Ever broader on the way down: " + fallen);
-            h.assertTrue(fan.opened(fallen) < FallFan.WIDEST, "Within the chunks around it: " + fallen);
+        h.assertTrue(fan.opened(0, top) == 0, "The water leaves the lip as broad as the river");
+        for (int fallen = 1; fallen <= 300; fallen++) {
+            float step = fan.opened(fallen, 300) - fan.opened(fallen - 1, 300);
+            h.assertTrue(step > 0, "Ever broader on the way down: " + fallen);
+            h.assertTrue(step > fan.opened(fallen + 1, 300) - fan.opened(fallen, 300), "Steeper and steeper, without a kink: " + fallen);
+            h.assertTrue(fan.opened(fallen, 300) < FallFan.WIDEST, "Within the chunks around it: " + fallen);
         }
-        h.assertTrue(fan.breadth(5) < 1.2f && fan.breadth(top) > 2, "Low falls stay narrow, tall ones open: " + fan.breadth(5) + ", " + fan.breadth(top));
-        var left = fan.drift(0, 0, top, .5f);
-        var right = fan.drift(4, 0, top, .5f);
+        h.assertTrue(fan.opened(2, top) > .15f * fan.opened(top, top), "It opens from the lip on: " + fan.opened(2, top));
+        h.assertTrue(fan.breadth(4, 4) == 1 && fan.breadth(top, top) > 2.5f, "Low falls stay narrow, tall ones open: " + fan.breadth(top, top));
+        var left = fan.drift(0, 0, top, top, .5f);
+        var right = fan.drift(4, 0, top, top, .5f);
         h.assertTrue(left.x < -2 && Math.abs(left.x + right.x) < 1e-3 && left.y > 0 && left.y == right.y, "To both sides and away from the rock");
-        h.assertTrue(fan.drift(2, 0, top, .5f).x == 0, "The middle falls straight");
+        h.assertTrue(fan.drift(2, 0, top, top, .5f).x == 0, "The middle falls straight");
         h.succeed();
     }
 }

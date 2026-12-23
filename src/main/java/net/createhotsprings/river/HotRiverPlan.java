@@ -44,6 +44,8 @@ public final class HotRiverPlan {
     /** A block of fall cools the water as much as this many blocks of course. */
     private static final double FALL_COOLING = 3;
     public static final int LAKE_FLOW = 30;
+    /** So many points of a course below a fall belong to the pool that it scours. */
+    private static final int PLUNGE = 6;
     /** Width of the rim round the water. */
     private static final double LIP = 1.45;
     /** A town spreads this far from its middle. */
@@ -953,7 +955,11 @@ public final class HotRiverPlan {
 
     private void bed(Long2ObjectOpenHashMap<Cell> cells, int c) {
         var course = courses.get(c);
+        int fall = -PLUNGE;
         for (int i = 0; i < course.length(); i++) {
+            if (i > 0 && course.levels[i] < course.levels[i - 1]) {
+                fall = i;
+            }
             double reach = course.radii[i] + BANK;
             int x0 = Mth.floor(course.xs[i] - reach);
             int x1 = Mth.ceil(course.xs[i] + reach);
@@ -962,7 +968,7 @@ public final class HotRiverPlan {
             for (int x = x0; x <= x1; x++) {
                 for (int z = z0; z <= z1; z++) {
                     double edge = Math.hypot(x + 0.5 - course.xs[i], z + 0.5 - course.zs[i]) - course.radii[i];
-                    if (edge > BANK) {
+                    if (edge > BANK || i - fall < PLUNGE && above(course, fall, x + 0.5, z + 0.5)) {
                         continue;
                     }
                     long key = ChunkPos.asLong(x, z);
@@ -987,6 +993,18 @@ public final class HotRiverPlan {
                 }
             }
         }
+    }
+
+    /**
+     * Whether a place lies upstream of the lip of a fall. The broad pool under it would otherwise eat into both ends of the lip and leave only a
+     * narrow tongue of the river to fall.
+     */
+    private static boolean above(Course course, int fall, double x, double z) {
+        int a = Math.max(0, fall - 3);
+        int b = Math.min(course.length() - 1, fall + 2);
+        double beyondX = x - (course.xs[fall - 1] + course.xs[fall]) / 2;
+        double beyondZ = z - (course.zs[fall - 1] + course.zs[fall]) / 2;
+        return beyondX * (course.xs[b] - course.xs[a]) + beyondZ * (course.zs[b] - course.zs[a]) < 0;
     }
 
     private boolean lake(int x, int z) {
