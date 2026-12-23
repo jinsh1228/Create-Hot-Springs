@@ -272,6 +272,17 @@ public final class HSBlocks {
         () -> new net.createhotsprings.food.FoodSteamerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND)
             .strength(.8f).sound(SoundType.BAMBOO_WOOD).noOcclusion()));
 
+    /** The folded towel set down on top of a block, and the wet one set out to dry. */
+    public static final DeferredBlock<net.createhotsprings.block.TowelBlock> TOWEL = BLOCKS.register("towel",
+        () -> new net.createhotsprings.block.TowelBlock(towel(MapColor.SNOW)));
+    public static final DeferredBlock<net.createhotsprings.block.WetTowelBlock> WET_TOWEL = BLOCKS.register("wet_towel",
+        () -> new net.createhotsprings.block.WetTowelBlock(towel(MapColor.COLOR_LIGHT_BLUE)));
+
+    private static BlockBehaviour.Properties towel(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).instabreak().sound(SoundType.WOOL).noOcclusion().noCollission()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+    }
+
     private HSBlocks() { }
 
     public static void register(IEventBus bus) {

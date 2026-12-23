@@ -3,15 +3,26 @@ package net.createhotsprings.gametest;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.bath.Chill;
+import net.createhotsprings.block.TowelBlock;
+import net.createhotsprings.block.WetTowelBlock;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSMobEffects;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -85,6 +96,58 @@ public class ChillGameTests {
             byFire = Chill.dryOneSecond(byFire, 40);
         }
         h.assertTrue(byFire.is(HSItems.TOWEL.get()), "Half a minute by a fire dries it");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "chill")
+    public static void aTowelTakenIntoTheBathGetsWet(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HSItems.TOWEL.get(), 3));
+        player.setItemInHand(InteractionHand.OFF_HAND, Chill.wetTowel(400));
+        Chill.dipTowel(player);
+        h.assertTrue(player.getMainHandItem().is(HSItems.WET_TOWEL.get()), "The held towel is wet");
+        h.assertTrue(player.getInventory().countItem(HSItems.TOWEL.get()) == 0 && player.getInventory().countItem(HSItems.WET_TOWEL.get()) == 4,
+            "The whole held stack got wet, and none was lost");
+        h.assertTrue(Chill.damp(player.getOffhandItem()) == 0, "A drying towel is wet through again");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "chill")
+    public static void aLaidTowelKeepsItsDampAndDriesWhereItLies(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var floor = new BlockPos(2, 1, 2);
+        var at = floor.above();
+        player.setItemInHand(InteractionHand.MAIN_HAND, Chill.wetTowel(400));
+        var hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(floor)).add(0, .5, 0), Direction.UP, h.absolutePos(floor), false);
+        var placed = player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        h.assertTrue(placed.consumesAction(), "The wet towel is set down");
+        h.assertTrue(h.getBlockState(at).is(HSBlocks.WET_TOWEL.get()) && h.getBlockState(at).getValue(WetTowelBlock.DAMP) == 20, "as dry as it was");
+        var drops = Block.getDrops(h.getBlockState(at), h.getLevel(), h.absolutePos(at), null);
+        h.assertTrue(drops.size() == 1 && drops.getFirst().is(HSItems.WET_TOWEL.get()) && Chill.damp(drops.getFirst()) == 400,
+            "and is picked up as dry as it was");
+        WetTowelBlock.dry(h.getLevel(), h.absolutePos(at), h.getBlockState(at), 40);
+        h.assertTrue(h.getBlockState(at).getValue(WetTowelBlock.DAMP) == 22, "A second by a fire dries it two steps");
+        var facing = h.getBlockState(at).getValue(TowelBlock.FACING);
+        WetTowelBlock.dry(h.getLevel(), h.absolutePos(at), h.getBlockState(at), Chill.DRY_TICKS);
+        h.assertTrue(h.getBlockState(at).is(HSBlocks.TOWEL.get()) && h.getBlockState(at).getValue(TowelBlock.FACING) == facing,
+            "Dried through, it is a towel lying as before");
+        h.setBlock(floor, Blocks.AIR);
+        h.assertTrue(h.getBlockState(at).isAir(), "A towel falls when its support goes");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "chill")
+    public static void aWetBodyWipesBeforeItSetsTheTowelDown(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var floor = new BlockPos(2, 1, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HSItems.TOWEL.get()));
+        Chill.wet(player);
+        var hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(floor)).add(0, .5, 0), Direction.UP, h.absolutePos(floor), false);
+        var used = player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        h.assertTrue(used == InteractionResult.PASS && h.getBlockState(floor.above()).isAir(), "A wet body does not set the towel down");
+        player.setShiftKeyDown(true);
+        used = player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        h.assertTrue(used.consumesAction() && h.getBlockState(floor.above()).is(HSBlocks.TOWEL.get()), "Sneaking does");
         h.succeed();
     }
 }

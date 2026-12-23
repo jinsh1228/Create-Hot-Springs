@@ -663,7 +663,8 @@ public final class BathShape {
 
     private static boolean open(BlockState state, boolean natural) {
         // Snow settles on the floor of an empty bath in the open. The first warm water melts it.
-        if (state.isAir() || state.is(Blocks.SNOW) || state.is(HSBlocks.HERB_BAG.get())) {
+        if (state.isAir() || state.is(Blocks.SNOW) || state.is(HSBlocks.HERB_BAG.get())
+                || state.getBlock() instanceof net.createhotsprings.block.TowelBlock) {
             return true;
         }
         if (!natural || state.hasBlockEntity()) {

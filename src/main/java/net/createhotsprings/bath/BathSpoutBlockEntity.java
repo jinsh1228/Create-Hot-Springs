@@ -459,6 +459,26 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return shape;
     }
 
+    /** Whether {@code pos} lies under the water of a bath. A bath is no wider than {@link BathShape#MAX_SIZE}, so its spout is a chunk away at most. */
+    public static boolean underWater(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var center = new net.minecraft.world.level.ChunkPos(pos);
+        for (int x = center.x - 1; x <= center.x + 1; x++) {
+            for (int z = center.z - 1; z <= center.z + 1; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (entity instanceof BathSpoutBlockEntity spout && spout.water.amount() > 0
+                            && spout.shape.containsWater(pos.getX(), pos.getY(), pos.getZ(), spout.shape.surface(spout.water.amount()))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     public BathWater water() {
         return water;
     }
@@ -1629,6 +1649,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     }
                     if (!foot) {
                         bathers.add(player);
+                        Chill.dipTowel(player);
                     }
                     if (!fruit.isEmpty() || (!foot && springBath)) {
                         net.createhotsprings.effect.Hygiene.bathe(player, now, SOAK_INTERVAL, herbs || !fruit.isEmpty());

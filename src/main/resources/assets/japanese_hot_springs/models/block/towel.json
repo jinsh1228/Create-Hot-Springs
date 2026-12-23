@@ -1,0 +1,208 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#towel_top",
+    "towel_top": "japanese_hot_springs:block/towel_top",
+    "towel_fold": "japanese_hot_springs:block/towel_fold",
+    "towel_edge_south": "japanese_hot_springs:block/towel_edge_south",
+    "towel_edge_end": "japanese_hot_springs:block/towel_edge_end"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        3
+      ],
+      "to": [
+        14,
+        2,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#towel_top",
+          "uv": [
+            2,
+            3,
+            14,
+            13
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#towel_top",
+          "uv": [
+            2,
+            3,
+            14,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#towel_fold",
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#towel_edge_south",
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#towel_edge_end",
+          "uv": [
+            3,
+            14,
+            13,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#towel_edge_end",
+          "uv": [
+            3,
+            14,
+            13,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        2,
+        3
+      ],
+      "to": [
+        14,
+        4,
+        12.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#towel_top",
+          "uv": [
+            2,
+            3.5,
+            14,
+            13
+          ]
+        },
+        "up": {
+          "texture": "#towel_top",
+          "uv": [
+            2,
+            3,
+            14,
+            12.5
+          ]
+        },
+        "north": {
+          "texture": "#towel_fold",
+          "uv": [
+            2,
+            12,
+            14,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#towel_edge_south",
+          "uv": [
+            2,
+            12,
+            14,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#towel_edge_end",
+          "uv": [
+            3,
+            12,
+            12.5,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#towel_edge_end",
+          "uv": [
+            3.5,
+            12,
+            13,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        0.5,
+        2
+      ],
+      "to": [
+        14,
+        3.5,
+        3
+      ],
+      "faces": {
+        "down": {
+          "texture": "#towel_top",
+          "uv": [
+            2,
+            13,
+            14,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#towel_top",
+          "uv": [
+            2,
+            2,
+            14,
+            3
+          ]
+        },
+        "north": {
+          "texture": "#towel_fold",
+          "uv": [
+            2,
+            12.5,
+            14,
+            15.5
+          ]
+        },
+        "west": {
+          "texture": "#towel_edge_end",
+          "uv": [
+            2,
+            12.5,
+            3,
+            15.5
+          ]
+        },
+        "east": {
+          "texture": "#towel_edge_end",
+          "uv": [
+            13,
+            12.5,
+            14,
+            15.5
+          ]
+        }
+      }
+    }
+  ]
+}

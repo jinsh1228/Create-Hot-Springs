@@ -4,6 +4,7 @@ import java.util.Map;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
+import net.createhotsprings.block.TowelBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.client.PaneSketchScene;
 import net.createhotsprings.registry.HSBlocks;
@@ -250,6 +251,19 @@ public final class BathPonderScenes {
             .text("The towel is wet afterwards. Carry it outdoors in the daytime, or beside a campfire, furnace or sauna stove, and it dries in a minute (half that by a fire).")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
+        var dry = util.grid().at(2, 1, 0);
+        var wet = util.grid().at(4, 1, 0);
+        scene.world().setBlock(dry, HSBlocks.TOWEL.get().defaultBlockState().setValue(TowelBlock.FACING, Direction.NORTH), false);
+        scene.world().setBlock(wet, HSBlocks.WET_TOWEL.get().defaultBlockState().setValue(TowelBlock.FACING, Direction.NORTH), false);
+        scene.overlay().showText(130)
+            .text("A towel can be set down on a block; sneak to do so while you are wet. A wet one dries where it lies, outdoors by day or beside a fire.")
+            .independent(20).attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).withItem(new ItemStack(HSItems.TOWEL.get()));
+        scene.overlay().showText(100)
+            .text("Get into a bath with a towel in your hand and it gets wet. That is bad manners.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
         scene.overlay().showText(130)
             .text("A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit.")
             .independent(20).attachKeyFrame();
