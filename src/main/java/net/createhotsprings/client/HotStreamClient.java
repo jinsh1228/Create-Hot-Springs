@@ -165,7 +165,7 @@ final class HotStreamClient {
                 }
                 for (var column : chunk.falls()) {
                     found.add(falls, (cx << 4) + column.x(), (cz << 4) + column.z(),
-                        chunk.water().reaches().get(column.reach()).flow());
+                        chunk.water().reaches().get(column.reach()).flow(), Minecraft.getInstance().level);
                 }
             }
         }
@@ -229,7 +229,33 @@ final class HotStreamClient {
     /** The colour at a place of the river, blended with the water around it. A Ponder scene is a level of its own and shows plain water. */
     static int color(BlockAndTintGetter level, BlockPos pos) {
         boolean scene = level instanceof Level other && other != Minecraft.getInstance().level;
-        return scene ? lighten(HSFluids.HOT_SPRING_WATER.color(), RUNNING_LIGHT) : blended(pos);
+        if (scene) {
+            return lighten(HSFluids.HOT_SPRING_WATER.color(), RUNNING_LIGHT);
+        }
+        int tint = blended(pos);
+        var water = column(pos.getX(), pos.getZ());
+        if (water == null || water.surface() != pos.getY()) {
+            return tint;
+        }
+        // Search only on the surface, stopping at the first ring touching open water.
+        var sample = new BlockPos.MutableBlockPos();
+        for (int radius = 1; radius <= BLEND; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    sample.setWithOffset(pos, dx, 0, dz);
+                    if (level.getBlockState(sample).is(net.minecraft.world.level.block.Blocks.WATER)
+                            && level.getFluidState(sample).isSource() && level.getBlockState(sample.above()).isAir()) {
+                        int local = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, sample);
+                        float share = (BLEND + 1 - radius) / (float) BLEND;
+                        return FastColor.ARGB32.lerp(share * .9f, tint, local | 0xFF000000);
+                    }
+                }
+            }
+        }
+        return tint;
     }
 
     private static int lighten(int color, float share) {

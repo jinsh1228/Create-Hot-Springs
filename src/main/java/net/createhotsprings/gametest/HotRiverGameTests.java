@@ -186,6 +186,35 @@ public class HotRiverGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void waterUnderAFallDoesNotCutOutItsColumn(GameTestHelper h) {
+        var plan = plan(h);
+        for (var chunk : chunks()) {
+            for (var col : plan.columns(chunk)) {
+                int y = Math.max(ground(col.x(), col.z()) + 2, col.surface() + 1);
+                if (col.kind() != HotRiverPlan.Kind.WATER || y >= col.top()) {
+                    continue;
+                }
+                var pool = new BlockPos(col.x(), y, col.z());
+                var writes = new HashMap<BlockPos, BlockState>();
+                writes.put(pool, Blocks.WATER.defaultBlockState());
+                writes.put(pool.below(), Blocks.WATER.defaultBlockState());
+                var level = terrain(chunk, writes);
+                var river = HotRivers.place(level, chunk, plan, pos -> false).orElseThrow();
+                h.assertTrue(river.at(col.x(), col.z()).surface() == y, "Record the actual landing");
+                h.assertTrue(level.getBlockState(pool.below()).is(Blocks.WATER), "Keep the lake underneath");
+                for (int k = y; k <= col.top(); k++) {
+                    var state = level.getBlockState(pool.atY(k));
+                    h.assertTrue(state.is(HSBlocks.HOT_STREAM.get()) && state.getValue(HotStreamBlock.FALLING) == (k > y),
+                        "Continuous fall down to the water at " + k);
+                }
+                h.succeed();
+                return;
+            }
+        }
+        h.fail("No exposed cliff in the fixture");
+    }
+
+    @GameTest(template = "empty")
     public static void theBedHoldsTheWaterAndTheLakeStaysOneBath(GameTestHelper h) {
         var plan = plan(h);
         var writes = build(plan, chunks());

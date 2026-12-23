@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -63,17 +64,43 @@ public record BasinPlan(List<BlockPos> columns, int[] depths, BlockState lining)
         }
     }
 
-    /** Clears what grew into the basin and closes the holes in its lining. False while a chunk it reaches into is not loaded. */
-    public boolean mend(ServerLevel level) {
-        var depth = new java.util.HashMap<Long, Integer>();
-        for (int i = 0; i < depths.length; i++) {
-            var column = columns.get(i);
-            depth.put(BathShape.columnKey(column.getX(), column.getZ()), depths[i]);
+    /** All water columns and their lining must be available before examining or repairing the basin. */
+    public boolean loaded(ServerLevel level) {
+        for (var column : columns) {
+            if (!level.hasChunkAt(column)) {
+                return false;
+            }
             for (var side : Direction.Plane.HORIZONTAL) {
                 if (!level.hasChunkAt(column.relative(side))) {
                     return false;
                 }
             }
+        }
+        return true;
+    }
+
+    public boolean matches(BathShape shape) {
+        if (!shape.whole() || shape.columns().size() != columns.size() || columns.isEmpty()
+                || shape.columns().getFirst().getY() != columns.getFirst().getY()) {
+            return false;
+        }
+        for (int i = 0; i < depths.length; i++) {
+            if (shape.depthAt(columns.get(i)) != depths[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Clears what grew into the basin and closes the holes in its lining. False while a chunk it reaches into is not loaded. */
+    public boolean mend(ServerLevel level) {
+        if (!loaded(level)) {
+            return false;
+        }
+        var depth = new java.util.HashMap<Long, Integer>();
+        for (int i = 0; i < depths.length; i++) {
+            var column = columns.get(i);
+            depth.put(BathShape.columnKey(column.getX(), column.getZ()), depths[i]);
         }
         // The lining first, or the water behind it would run in.
         for (int i = 0; i < depths.length; i++) {
@@ -90,7 +117,10 @@ public record BasinPlan(List<BlockPos> columns, int[] depths, BlockState lining)
         }
         for (int i = 0; i < depths.length; i++) {
             var column = columns.get(i);
-            for (int up = HEADROOM; up > -depths[i]; up--) {
+            // In stepped volcanic pools the next terrace can be just one
+            // block higher. Its rim also holds back the water above us.
+            int clear = volcanic() ? 0 : HEADROOM;
+            for (int up = clear; up > -depths[i]; up--) {
                 var pos = column.above(up);
                 var state = level.getBlockState(pos);
                 if (cave() ? kept(state) : ours(state)) {
@@ -106,8 +136,25 @@ public record BasinPlan(List<BlockPos> columns, int[] depths, BlockState lining)
         return true;
     }
 
+    boolean volcanic() {
+        return lining.is(Blocks.BLACKSTONE) || lining.is(Blocks.YELLOW_TERRACOTTA);
+    }
+
     private void line(ServerLevel level, BlockPos pos) {
         if (!BathShape.naturalWall(level, pos) && !kept(level.getBlockState(pos))) {
+            // A neighbouring pool may already have been repaired and filled.
+            // Its rendered water occupies air in the world.
+            if (volcanic() && pos.getY() == columns.getFirst().getY()) {
+                for (var side : Direction.Plane.HORIZONTAL) {
+                    var next = pos.relative(side);
+                    if (level.hasChunkAt(next)) {
+                        var state = level.getBlockState(next);
+                        if (state.is(HSBlocks.SPRING_VENT.get()) && state.getValue(BathSpoutBlock.FACING) == side.getOpposite()) {
+                            return;
+                        }
+                    }
+                }
+            }
             level.setBlock(pos, lining, Block.UPDATE_ALL);
         }
     }

@@ -76,7 +76,7 @@ public final class YellowstonePools {
                     continue;
                 }
                 var body = flood(level, pos, seen, minX, maxX, minZ, maxZ, inBiome);
-                if (body != null && make(level, body, random, springChunk, caldera.test(body.cells().iterator().next()))) {
+                if (body != null && make(level, body, random, springChunk, caldera.test(pos))) {
                     made++;
                 }
             }
@@ -102,7 +102,7 @@ public final class YellowstonePools {
             var cell = queue.poll();
             if (whole && (cell.getX() < minX + CONVERSION_MARGIN || cell.getX() > maxX - CONVERSION_MARGIN
                 || cell.getZ() < minZ + CONVERSION_MARGIN || cell.getZ() > maxZ - CONVERSION_MARGIN
-                || cells.size() > MAX_CELLS || !inBiome.test(cell))) {
+                || cells.size() > MAX_CELLS)) {
                 whole = false;
             }
             // Finish visiting rejected water so later surface columns do not flood the same body again.
@@ -123,6 +123,9 @@ public final class YellowstonePools {
                 }
                 if (direction == Direction.UP) {
                     surface = Math.max(surface, cell.getY());
+                    if (whole && !inBiome.test(cell)) {
+                        whole = false;
+                    }
                 }
             }
         }
@@ -143,7 +146,7 @@ public final class YellowstonePools {
         Set<BlockPos> pool = new HashSet<>();
         for (var column : columns.values()) {
             int highest = column.stream().mapToInt(BlockPos::getY).max().orElseThrow();
-            if (highest < top || column.size() > net.createhotsprings.worldgen.AlpinePool.MAX_DEPTH - 1) {
+            if (highest < top || column.size() > AlpinePool.MAX_DEPTH) {
                 // A column whose water stands lower than the rest cannot be part of one flat pool: it is filled in to the surface instead.
                 if (highest < top) {
                     sealed.addAll(column);
@@ -162,6 +165,22 @@ public final class YellowstonePools {
         // A vent in the wall at the surface, on solid ground, over a shaft that reaches bedrock, in a chunk with a spring.
         var candidates = new ArrayList<BlockPos>(pool.stream().filter(cell -> cell.getY() == top).toList());
         candidates.sort((a, b) -> Long.compare(a.asLong(), b.asLong()));
+        Set<BlockPos> connected = new HashSet<>();
+        var queue = new ArrayDeque<BlockPos>();
+        queue.add(candidates.getFirst());
+        connected.add(candidates.getFirst());
+        while (!queue.isEmpty()) {
+            var cell = queue.removeFirst();
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var next = cell.relative(side);
+                if (pool.contains(next) && connected.add(next)) {
+                    queue.add(next);
+                }
+            }
+        }
+        if (connected.size() != candidates.size()) {
+            return false;
+        }
         // A previously generated vent can be reused only if it faces this pool and is its sole controller.
         BlockPos existing = null;
         for (var cell : pool) {
@@ -198,7 +217,8 @@ public final class YellowstonePools {
                     continue;
                 }
                 var state = level.getBlockState(next);
-                if (!SpringPool.ground(state) || !level.getBlockState(next.above()).isAir()) {
+                boolean bank = SpringPool.ground(state) || state.isAir() && SpringPool.ground(level.getBlockState(next.below()));
+                if (!bank || !level.getBlockState(next.above()).isAir()) {
                     continue;
                 }
                 var depth = SpringColumn.bottom(level, next);
@@ -257,16 +277,16 @@ public final class YellowstonePools {
         }
         if (vent != null) {
             level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, towards), Block.UPDATE_CLIENTS);
-            BasinPlan.of(pool, top, floor).keep(level, vent);
             SpringColumn.fill(level, vent, bottom);
         }
+        BasinPlan.of(pool, top, floor).keep(level, vent != null ? vent : existing);
         scatter(level, pool, top, random, caldera);
         return true;
     }
 
     /** Generated lining must stay in place even if a datapack includes falling blocks in bath_walls. */
     private static boolean lining(BlockState state) {
-        return BathShape.wall(state) && !(state.getBlock() instanceof FallingBlock);
+        return state.is(HSBlocks.HOT_STREAM.get()) || BathShape.wall(state) && !(state.getBlock() instanceof FallingBlock);
     }
 
     /** Yunohana on the yellow ground round the pool, with clusters on some of it, as a sulfur spring leaves. */

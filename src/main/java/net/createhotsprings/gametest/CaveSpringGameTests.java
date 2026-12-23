@@ -349,6 +349,46 @@ public final class CaveSpringGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "open_vent_partial_basin", timeoutTicks = 100)
+    public static void aPartiallyFilledBasinRetainsItsPlannedShape(GameTestHelper h) {
+        SpringPool.build(h.getLevel(), new SpringPool.Site(h.absolutePos(CENTRE), Direction.WEST),
+            SpringRegion.LOWLAND, RandomSource.create(7));
+        var vent = (BathSpoutBlockEntity) h.getBlockEntity(CENTRE.relative(Direction.WEST, 2));
+        // A strip of sediment closes off a third of the pool, leaving a valid 2 by 3 bath.
+        for (int dz = -1; dz <= 1; dz++) {
+            h.setBlock(CENTRE.offset(1, 0, dz), Blocks.RED_SAND);
+            h.setBlock(CENTRE.offset(1, -1, dz), Blocks.STONE);
+        }
+        h.assertTrue(BathShape.find(h.getLevel(), vent.getBlockPos(), Direction.EAST).capacity() == 6000,
+            "The damaged pool still surveys as a whole smaller bath");
+        h.succeedWhen(() -> {
+            h.assertTrue(vent.shape().whole() && vent.capacity() == 9000, "The planned nine columns are restored");
+            h.assertTrue(vent.water().amount() == 9000, "The whole repaired pool fills");
+            h.assertBlockPresent(Blocks.AIR, CENTRE.east());
+        });
+    }
+
+    @GameTest(template = "empty", batch = "caldera_shared_rim", timeoutTicks = 120)
+    public static void adjacentVolcanicMouthsShareOnePool(GameTestHelper h) {
+        for (var cell : List.of(CENTRE, CENTRE.east())) {
+            h.setBlock(cell.below(), Blocks.BLACKSTONE);
+            h.setBlock(cell.north(), Blocks.BLACKSTONE);
+            h.setBlock(cell.south(), Blocks.BLACKSTONE);
+        }
+        var vent = HSBlocks.SPRING_VENT.get().defaultBlockState();
+        h.setBlock(CENTRE.west(), vent.setValue(BathSpoutBlock.FACING, Direction.EAST));
+        h.setBlock(CENTRE.east(2), vent.setValue(BathSpoutBlock.FACING, Direction.WEST));
+        var first = (BathSpoutBlockEntity) h.getBlockEntity(CENTRE.west());
+        var second = (BathSpoutBlockEntity) h.getBlockEntity(CENTRE.east(2));
+        second.plan(BasinPlan.of(List.of(h.absolutePos(CENTRE.east())), second.getBlockPos().getY(), Blocks.BLACKSTONE));
+        second.fillFromAfar(h.getLevel());
+        h.assertBlockPresent(Blocks.BLACKSTONE, CENTRE.east(2));
+        h.succeedWhen(() -> {
+            h.assertTrue(first.shape().whole() && first.capacity() == 2000, "Both adjacent mouths remain open");
+            h.assertTrue(first.water().amount() == 2000, "One spring fills both cells");
+        });
+    }
+
     /** The hollow of an older world that somebody has made a cellar of stays a cellar. */
     @GameTest(template = "empty")
     public static void aBasinSomebodyBuiltInIsTold(GameTestHelper h) {

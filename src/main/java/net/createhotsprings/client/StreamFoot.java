@@ -116,12 +116,17 @@ final class StreamFoot {
     private final Long2ObjectOpenHashMap<Foam> foam = new Long2ObjectOpenHashMap<>();
 
     /** Looks at one falling column. */
-    void add(FallFan.Falls falls, int x, int z, int flow) {
-        add(falls, x, z, flow, (cx, cz) -> true);
+    void add(FallFan.Falls falls, int x, int z, int flow, net.minecraft.client.multiplayer.ClientLevel level) {
+        add(falls, x, z, flow, (cx, cz) -> true, level);
     }
 
     /** The same where only part of the water around it can be seen. */
     void add(FallFan.Falls falls, int x, int z, int flow, BiPredicate<Integer, Integer> seen) {
+        add(falls, x, z, flow, seen, null);
+    }
+
+    private void add(FallFan.Falls falls, int x, int z, int flow, BiPredicate<Integer, Integer> seen,
+            net.minecraft.client.multiplayer.ClientLevel level) {
         var columns = falls.columns();
         var fall = columns.at(x, z);
         if (fall == null || !fall.falls()) {
@@ -139,7 +144,16 @@ final class StreamFoot {
                 !joins(columns, x, z, fall.surface(), side, along), !joins(columns, x, z, fall.surface(), side, along.getOpposite()), fan);
             add(landing, pool.getY(), (cx, cz) -> {
                 var water = columns.at(cx, cz);
-                return water == null || water.surface() != pool.getY() || !seen.test(cx, cz) ? null : Cell.whole(heights(columns, new BlockPos(cx, pool.getY(), cz)));
+                var pos = new BlockPos(cx, pool.getY(), cz);
+                if (water != null) {
+                    return water.surface() == pool.getY() && seen.test(cx, cz) ? Cell.whole(heights(columns, pos)) : null;
+                }
+                // Continue the same foam across exposed, level sea and river water.
+                if (level == null || !level.hasChunkAt(pos) || !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.WATER)
+                        || !level.getFluidState(pos).isSource() || !level.getBlockState(pos.above()).isAir()) {
+                    return null;
+                }
+                return Cell.whole(.902f, .902f, .902f, .902f);
             });
         }
     }

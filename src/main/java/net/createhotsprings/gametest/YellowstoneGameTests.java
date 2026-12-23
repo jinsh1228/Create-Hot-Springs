@@ -138,6 +138,33 @@ public final class YellowstoneGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void narrowCalderaPoolIsConvertedAboveUndergroundBiome(GameTestHelper h) {
+        var chunk = new ChunkPos(2, -3);
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var level = terrain(writes, chunk, Blocks.COBBLED_DEEPSLATE,
+            pos -> pos.getX() == chunk.getMinBlockX() + 15
+                && pos.getZ() >= chunk.getMinBlockZ() + 5 && pos.getZ() <= chunk.getMinBlockZ() + 8);
+        var shore = new BlockPos(chunk.getMaxBlockX() - 1, 62, chunk.getMinBlockZ() + 6);
+        writes.put(shore, Blocks.RED_SAND.defaultBlockState());
+        h.assertTrue(YellowstonePools.convert(level, chunk, RandomSource.create(5), pos -> pos.getY() == 62,
+            pos -> pos.getY() == 62, c -> true) == 1, "The surface biome determines eligibility");
+        var vent = writes.entrySet().stream().filter(e -> e.getValue().is(HSBlocks.SPRING_VENT.get())).findFirst().orElseThrow();
+        var shape = BathShape.find(level, vent.getKey(), vent.getValue().getValue(BathSpoutBlock.FACING));
+        h.assertTrue(shape.whole() && shape.columns().size() == 4 && shape.capacity() == 8000,
+            "The one-wide pool at the chunk edge retains all four columns: " + shape);
+        h.assertTrue(!level.getBlockState(shore).is(Blocks.RED_SAND), "The falling red sand rim is stabilised");
+        var shared = shore.east(2);
+        var other = HSBlocks.SPRING_VENT.get().defaultBlockState();
+        writes.put(shared, other.setValue(BathSpoutBlock.FACING, Direction.EAST));
+        h.assertTrue(BathShape.find(level, vent.getKey(), vent.getValue().getValue(BathSpoutBlock.FACING)).whole(),
+            "The back of the next terrace's vent seals the rim");
+        writes.put(shared, other.setValue(BathSpoutBlock.FACING, Direction.WEST));
+        h.assertTrue(BathShape.find(level, vent.getKey(), vent.getValue().getValue(BathSpoutBlock.FACING)).problem() == BathShape.Problem.SECOND_SPOUT,
+            "Two vents feeding the same pool are still rejected");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void existingVentIsReusedOnlyWhenFacingPool(GameTestHelper h) {
         var chunk = new ChunkPos(2, -3);
         var pos = new BlockPos(chunk.getMinBlockX() + 3, 62, chunk.getMinBlockZ() + 6);

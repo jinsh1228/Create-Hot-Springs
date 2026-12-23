@@ -328,6 +328,16 @@ public final class HotRivers {
             }
             var ground = level.getBlockState(surface.atY(original));
             boolean flooded = !ground.getFluidState().isEmpty() && !ground.is(HSBlocks.HOT_STREAM.get());
+            // A lake may stand higher than the surveyed pool. Keep the lake below the
+            // impact, but never cut a vertical slit through the curtain above it.
+            if (ground.is(Blocks.WATER) && column.kind() == Kind.WATER && column.falls()
+                    && original >= column.surface() && original < column.top()) {
+                for (int y = original; y <= column.top(); y++) {
+                    set(level, surface.atY(y), HotStreamBlock.water(y, original, column.top(), column.direction(), 8));
+                }
+                record.add(column, original - 1, original);
+                continue;
+            }
             if (flooded && (column.kind() == Kind.BANK || original >= column.surface())) {
                 continue;
             }
@@ -393,6 +403,7 @@ public final class HotRivers {
         int bottom = SpringColumn.reach(level, pos);
         set(level, pos, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, facing(plan, pos)));
         SpringColumn.fill(level, pos, bottom);
+        net.createhotsprings.worldgen.PlannedBasins.head(plan, new ChunkPos(pos), pos).ifPresent(basin -> basin.keep(level, pos));
     }
 
     private static Direction facing(HotRiverPlan plan, BlockPos vent) {

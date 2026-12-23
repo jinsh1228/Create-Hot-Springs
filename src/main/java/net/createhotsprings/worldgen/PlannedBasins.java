@@ -70,7 +70,7 @@ public final class PlannedBasins {
         return new BasinPlan(columns, depths.stream().mapToInt(Integer::intValue).toArray(), lining.defaultBlockState());
     }
 
-    private static Optional<BasinPlan> head(HotRiverPlan rivers, ChunkPos chunk, BlockPos vent) {
+    public static Optional<BasinPlan> head(HotRiverPlan rivers, ChunkPos chunk, BlockPos vent) {
         var columns = new ArrayList<BlockPos>();
         var depths = new ArrayList<Integer>();
         for (int cx = -HEAD_REACH; cx <= HEAD_REACH; cx++) {

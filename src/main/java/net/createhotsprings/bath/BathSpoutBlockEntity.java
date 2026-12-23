@@ -822,25 +822,29 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return false;
         }
         var basin = plan;
-        if (shape.whole()) {
+        if (basin == null && !shape.whole()) {
+            basin = PlannedBasins.at(server, worldPosition).orElse(null);
+        }
+        if (basin != null && !basin.loaded(server)) {
+            reshape(BathShape.NONE);
+            return false;
+        }
+        boolean repaired = false;
+        if (basin == null || !basin.cave() && basin.matches(shape)
+                || server.getChunkAt(worldPosition).getInhabitedTime() > NEW_GROUND && (shape.whole() || basin.settled(server))) {
             mends = MOST_MENDS;
-        } else {
-            if (basin == null) {
-                basin = PlannedBasins.at(server, worldPosition).orElse(null);
-            }
-            if (basin == null || mends == 0 && basin.settled(server) && server.getChunkAt(worldPosition).getInhabitedTime() > NEW_GROUND) {
+        } else if (basin.mend(server)) {
+            repaired = true;
+            mends++;
+            if (basin.cave()) {
                 mends = MOST_MENDS;
-            } else if (basin.mend(server)) {
-                mends++;
-            } else {
-                return false;
             }
         }
         if (plan != null && mends >= MOST_MENDS) {
             plan = null;
             setChanged();
         }
-        return !shape.whole() && basin != null && mends > 0;
+        return repaired;
     }
 
     void serverTick() {
@@ -855,6 +859,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         if (checkRequested || now >= nextCheck) {
             lookRound(server, now);
+            if (isRemoved()) {
+                return;
+            }
         }
         if (now % 100 == Math.floorMod(worldPosition.asLong(), 100) && shape.whole() && !vent()
                 && !water.isEmpty() && shape.surface(water.amount()) > rimY() - .25) {
@@ -915,14 +922,28 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (riverbed()) {
             checkRiver(server);
         } else {
-            if (plan != null && plan.cave() && plan.mend(server)) {
-                plan = null;
-                setChanged();
+            if (!ventFilled && plan != null && !plan.loaded(server)) {
+                reshape(BathShape.NONE);
+                return;
             }
             meltSnow(server);
             reshape(BathShape.find(server, worldPosition, facing(), shape));
-            if (quenchLava(server) || mendPlanned(server)) {
+            boolean quenched = quenchLava(server);
+            if (mendPlanned(server) || quenched) {
                 reshape(BathShape.find(server, worldPosition, facing(), shape));
+            }
+            // Two separately decorated chunks can open onto the same terrace.
+            // Retire only our own newly generated, still empty volcanic vent.
+            if (!ventFilled && vent() && plan != null && plan.volcanic() && shape.problem() == BathShape.Problem.SECOND_SPOUT
+                    && shape.at().getY() == worldPosition.getY() && server.getChunkAt(worldPosition).getInhabitedTime() <= NEW_GROUND
+                    && server.getBlockEntity(shape.at()) instanceof BathSpoutBlockEntity other && other.vent() && other != this) {
+                server.setBlockAndUpdate(worldPosition, plan.lining());
+                other.requestCheck();
+                return;
+            }
+            if (plan != null && plan.matches(shape)) {
+                plan = null;
+                setChanged();
             }
         }
         lookAtSky();
@@ -951,6 +972,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** Fills the pool as its first ticks would, for one that is seen from too far away to tick. */
     public void fillFromAfar(ServerLevel server) {
         lookRound(server, server.getGameTime());
+        if (isRemoved()) {
+            return;
+        }
         if (shape.whole()) {
             wellUp(server);
         }
@@ -1316,6 +1340,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return pour(stack, IFluidHandler.FluidAction.EXECUTE);
     }
 
+    boolean townBath() {
+        return townFlume || townIntake != 0;
+    }
+
     /** Whether a town's troughs have brought water here lately. */
     public boolean townFed() {
         return townFlume && level != null && lastTownFeed != Long.MIN_VALUE && level.getGameTime() - lastTownFeed <= TOWN_FLUME_MEMORY;
@@ -1363,10 +1391,13 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         var spring = source.get();
         if (!ventFilled || unlimitedVent() && water.amount() < capacity()) {
-            ventFilled = true;
             int room = capacity() - water.amount();
             if (room > 0) {
                 pour(ventWater(spring, room), IFluidHandler.FluidAction.EXECUTE);
+            }
+            ventFilled = water.amount() >= capacity();
+            if (ventFilled) {
+                setChanged();
             }
             return;
         }

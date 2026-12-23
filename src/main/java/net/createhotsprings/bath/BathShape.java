@@ -414,7 +414,10 @@ public final class BathShape {
         private final BlockState[] kinds = new BlockState[KINDS];
         private final int[] traits = new int[KINDS];
 
-        Reader(BlockGetter level, boolean natural) {
+        private final boolean town;
+
+        Reader(BlockGetter level, boolean natural, boolean town) {
+            this.town = town;
             blocks = new BlockCache(level);
             this.natural = natural;
         }
@@ -424,9 +427,19 @@ public final class BathShape {
             int slot = System.identityHashCode(state) >>> 3 & KINDS - 1;
             if (kinds[slot] != state) {
                 kinds[slot] = state;
-                traits[slot] = BathShape.traits(state, natural);
+                traits[slot] = town && state.is(Blocks.RED_SAND) ? LOOSE : BathShape.traits(state, natural);
             }
             return traits[slot];
+        }
+
+        // Adjacent terraces can share a rim. Only the opening of another
+        // natural vent, not its back, side or top, feeds this basin.
+        boolean secondSpout(int found, int x, int y, int z, Direction towardPool) {
+            if ((found & SPOUT) == 0) {
+                return false;
+            }
+            var state = blocks.state(x, y, z);
+            return !natural || !state.is(HSBlocks.SPRING_VENT.get()) || state.getValue(BathSpoutBlock.FACING) == towardPool;
         }
 
         boolean wall(int found, int x, int y, int z) {
@@ -481,7 +494,9 @@ public final class BathShape {
         }
         var spoutState = level.getBlockState(spout);
         boolean natural = !catchment && spoutState.is(HSBlocks.SPRING_VENT.get());
-        var reader = new Reader(level, natural);
+        boolean town = !natural && !catchment && level instanceof net.minecraft.world.level.Level
+            && level.getBlockEntity(spout) instanceof BathSpoutBlockEntity bath && bath.townBath();
+        var reader = new Reader(level, natural, town);
         int top = start.getY();
         if (!catchment && (reader.at(start.getX(), top, start.getZ()) & OPEN) == 0) {
             return failed(Problem.NO_ROOM, start);
@@ -519,7 +534,7 @@ public final class BathShape {
                     seen.add(nx, nz);
                     xs.add(nx);
                     zs.add(nz);
-                } else if ((found & SPOUT) != 0 && !(nx == spout.getX() && top == spout.getY() && nz == spout.getZ())) {
+                } else if (reader.secondSpout(found, nx, top, nz, direction.getOpposite()) && !(nx == spout.getX() && top == spout.getY() && nz == spout.getZ())) {
                     return failed(Problem.SECOND_SPOUT, new BlockPos(nx, top, nz));
                 } else if (!reader.wall(found, nx, top, nz)) {
                     return failed(Problem.OPEN, new BlockPos(nx, top, nz));
@@ -544,7 +559,7 @@ public final class BathShape {
         if (maxX - minX + 1 > maxSize || maxZ - minZ + 1 > maxSize) {
             return failed(Problem.TOO_LARGE, start);
         }
-        if (!catchment && (maxX - minX + 1 < MIN_SIZE || maxZ - minZ + 1 < MIN_SIZE)) {
+        if (!natural && !catchment && (maxX - minX + 1 < MIN_SIZE || maxZ - minZ + 1 < MIN_SIZE)) {
             return failed(Problem.TOO_SMALL, start);
         }
 
@@ -552,9 +567,9 @@ public final class BathShape {
         var below = level.getBlockState(start.below());
         if (natural) {
             depth = 0;
-        } else if (wall(below)) {
+        } else if (reader.wall(reader.at(start.getX(), top - 1, start.getZ()), start.getX(), top - 1, start.getZ())) {
             depth = 1;
-        } else if (open(below, natural) && wall(level.getBlockState(start.below(2)))) {
+        } else if (open(below, natural) && reader.wall(reader.at(start.getX(), top - 2, start.getZ()), start.getX(), top - 2, start.getZ())) {
             depth = 2;
         } else {
             return failed(Problem.FLOOR, below.isAir() ? start.below(2) : start.below());
@@ -601,7 +616,7 @@ public final class BathShape {
                         continue;
                     }
                     int found = reader.at(nx, y, nz);
-                    if ((found & SPOUT) != 0) {
+                    if (reader.secondSpout(found, nx, y, nz, direction.getOpposite())) {
                         return failed(Problem.SECOND_SPOUT, new BlockPos(nx, y, nz));
                     }
                     if (!reader.wall(found, nx, y, nz)) {
@@ -617,7 +632,7 @@ public final class BathShape {
             int floor = top - localDepth;
             int found = reader.at(x, floor, z);
             muddy &= (found & MUD) != 0;
-            if ((found & SPOUT) != 0) {
+            if (reader.secondSpout(found, x, floor, z, Direction.UP)) {
                 return failed(Problem.SECOND_SPOUT, new BlockPos(x, floor, z));
             }
             if (!reader.wall(found, x, floor, z)) {

@@ -175,12 +175,16 @@ public final class StreamChunk {
         }
 
         void add(HotRiverPlan.Column column) {
+            add(column, column.floor(), column.surface());
+        }
+
+        void add(HotRiverPlan.Column column, int floor, int surface) {
             int reach = indices.computeIfAbsent(column.reach(), index -> {
                 var source = plan.reaches().get(index);
                 reaches.add(new Reach(source.kelvin(), source.flow(), source.water()));
                 return reaches.size() - 1;
             });
-            columns.add(new Water(column.x(), column.z(), column.floor(), column.surface(), column.top(), column.direction(), column.amount(),
+            columns.add(new Water(column.x(), column.z(), floor, surface, column.top(), column.direction(), column.amount(),
                 reach).packed());
         }
 

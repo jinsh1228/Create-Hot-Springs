@@ -84,6 +84,15 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class TownGameTests {
     private static final long SEED = 12345L;
 
+    @GameTest(template = "empty")
+    public static void redSandstoneCanSealTownBaths(GameTestHelper h) {
+        for (var block : new net.minecraft.world.level.block.Block[] {Blocks.RED_SANDSTONE, Blocks.SMOOTH_RED_SANDSTONE, Blocks.CUT_RED_SANDSTONE}) {
+            h.assertTrue(BathShape.wall(block.defaultBlockState()), "A solid red sandstone foundation is a bath wall: " + block);
+        }
+        h.assertTrue(!BathShape.wall(Blocks.RED_SAND.defaultBlockState()), "Loose red sand cannot seal an artificial bath");
+        h.succeed();
+    }
+
     /** Every tub of every building closes round its water, also when snow has settled in it, and the great baths have many of them. */
     @GameTest(template = "empty")
     public static void townTubsAreWhole(GameTestHelper h) {
@@ -106,6 +115,14 @@ public class TownGameTests {
                     var floor = cell.relative(facing).atY(shape.bottomY());
                     level.setBlock(floor, Blocks.SNOW.defaultBlockState(), 2 | 16);
                     h.assertTrue(BathShape.find(level, cell, facing).whole(), "Snow on the floor leaves a tub whole");
+                    var base = floor.below();
+                    var saved = level.getBlockState(base);
+                    var support = level.getBlockState(base.below());
+                    level.setBlock(base.below(), Blocks.STONE.defaultBlockState(), 2);
+                    level.setBlock(base, Blocks.RED_SAND.defaultBlockState(), 2);
+                    h.assertTrue(BathShape.find(level, cell, facing).whole(), building + " holds water over supported red sand");
+                    level.setBlock(base, saved, 2);
+                    level.setBlock(base.below(), support, 2);
                     tubs++;
                 }
             }

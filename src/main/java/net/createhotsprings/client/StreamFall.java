@@ -329,7 +329,7 @@ final class StreamFall {
             float loose = 1 - (float) Math.exp(-fallen * 1.6f);
             float thin = Mth.lerp(loose, .42f, .12f * (.6f + .4f * Mth.frac(h * 7.3f)));
             float thickness = thin / slope;
-            float half = (width + spread * reach * t) * (1.3f + .6f * h * loose);
+            float half = (width + spread * reach * t) * (1.48f + .6f * h * loose);
             float depth = (Mth.frac(h * 13.1f) - .5f) * .3f * loose * FallLip.shown(way, arc);
             float inside = FallLip.inside(way, arc, h) / slope;
             return new Section(startX * (1 + .08f * t), brim - fallen - inside, startZ - reach * t + depth + tangent * inside, half, thickness, -tangent * thickness);
@@ -420,7 +420,7 @@ final class StreamFall {
             // Only a little beyond the sides, where a ribbon on its own would stand out like a fin.
             float furthest = Mth.lerp(Math.abs(fan.sideways(from.x, from.y)), 1.25f, 1.05f);
             float thrown = of >= 50 && fringe == 0 ? Mth.lerp(Mth.frac(h * 5.9f), .75f, furthest) : 1;
-            var a = edge(fan, frame, from, 0, depth, broad, h, turn, thrown, fringe);
+            var a = edge(fan, frame, from, 0, depth, broad, h, turn, thrown, fringe, of);
             float alphaA = 0;
             float fallen = 0;
             while (fallen < until) {
@@ -429,7 +429,7 @@ final class StreamFall {
                 float step = speed * RUN / PIECES * slower;
                 float share = Math.min(1, (height - fallen) / step);
                 fallen = share < 1 ? height : fallen + step;
-                var b = edge(fan, frame, from, fallen, depth, broad, h, turn, thrown, fringe);
+                var b = edge(fan, frame, from, fallen, depth, broad, h, turn, thrown, fringe, of);
                 float alphaB = dense * torn() * Mth.clamp((fallen - .2f) / 1.6f, 0, 1) * Mth.lerp(Mth.clamp((height - fallen) / 1.5f, 0, 1), .55f, 1);
                 int y = lip + Mth.floor(LIP - (before + fallen) / 2);
                 int bright = light(y);
@@ -466,7 +466,7 @@ final class StreamFall {
 
         /** A cut through a ribbon where it has fallen a distance. Inside the fall it is bent, so that from nowhere it shrinks to a line. */
         private Edge edge(FallFan fan, Frame frame, Vec2 from, float fallen, float depth, float broad, float h, float turn, float thrown,
-                float fringe) {
+                float fringe, int of) {
             float opened = fan.opened(fallen, height);
             float loose = Math.min(1, fallen / 5);
             var way = frame.way();
@@ -478,11 +478,17 @@ final class StreamFall {
                 + fringe * fan.sideways(from.x, from.y) * (.6f * loose + opened * .25f);
             double x = from.x + drift.x + way.x * reach - way.y * sway;
             double z = from.y + drift.y + way.y * reach + way.x * sway;
-            float half = broad * (.62f + (.2f + .12f * h) * opened) * (1 + .16f * loose * Mth.sin(fallen * .61f + turn * 23));
+            float half = broad * (.71f + (.2f + .12f * h) * opened) * (1 + .16f * loose * Mth.sin(fallen * .61f + turn * 23));
             // Not at the sides, where the thick middle of a bent ribbon would draw a sharp outline, and one turned edge-on would hang there as a line.
             float inside = 1 - Math.abs(fan.sideways(from.x, from.y));
             // Towards its sides the fall turns away, so that it is as full seen from there.
             float angle = Math.min(1, opened) * (fan.sideways(from.x, from.y) * 1.1f + (turn - .5f) * (.3f + .9f * inside));
+            // The lip stretches with the fan. Keep a continuous core behind the
+            // twisting outer ribbons, even where narrow falls fan out quickly.
+            if (of >= 30 && of < 30 + HEARTS) {
+                angle *= .42f;
+                half = Math.max(half, .83f * fan.breadth(fallen, height) + .42f * loose);
+            }
             double acrossX = -way.y * Mth.cos(angle) - way.x * Mth.sin(angle);
             double acrossZ = way.x * Mth.cos(angle) - way.y * Mth.sin(angle);
             double bend = fringe > 0 ? 0 : .4 * half * Math.min(1, fallen / 3) * inside;
