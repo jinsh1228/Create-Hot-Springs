@@ -62,6 +62,11 @@ public final class HSConfig {
         .comment("Highest source temperature of cold mineral springs in °C (below 25, the least a hot spring rises at).")
         .defineInRange("springs.coldMaxCelsius", SpringGenerator.COLD_MAX_CELSIUS, 1.0, 24.9);
 
+    public static final ModConfigSpec.DoubleValue MOUNTAIN_COLD_CHANCE = BUILDER
+        .comment("Share of the candidate chunks (about one in 49) whose mountainsides, away from snow, are searched for a place where a cold mineral",
+            "spring of 10 °C or less can run out; 0 turns these springs off.")
+        .defineInRange("springs.mountainColdChance", SpringGenerator.MOUNTAIN_COLD_CHANCE, 0.0, 1.0);
+
     public static final ModConfigSpec.DoubleValue RIVER_CHANCE = BUILDER
         .comment("Chance of a patch of hot ground (kawayu) per 128x128 block cell with a river or lake in it, before the geothermal strength. 0 for none.")
         .defineInRange("river.chance", RiverSprings.DEFAULT_CHANCE, 0.0, 1.0);
@@ -102,6 +107,11 @@ public final class HSConfig {
         var cave = REGIONS.get(SpringRegion.SEA_CAVE);
         double min = cave.minCelsius().get();
         return new RiverSprings.Settings(cave.chance().get() * CHANCE_MULTIPLIER.get(), min, Math.max(min, cave.maxCelsius().get()));
+    }
+
+    /** The share of the candidate chunks searched for a cold spring in a mountainside. */
+    public static double mountainColdChance() {
+        return SPEC.isLoaded() ? MOUNTAIN_COLD_CHANCE.get() * CHANCE_MULTIPLIER.get() : SpringGenerator.MOUNTAIN_COLD_CHANCE;
     }
 
     public static boolean hotRivers() {

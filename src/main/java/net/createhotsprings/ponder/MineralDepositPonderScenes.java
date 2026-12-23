@@ -1,14 +1,21 @@
 package net.createhotsprings.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import java.util.function.Function;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.MineralDeposit;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.NozzleEntity;
+import net.createhotsprings.registry.HSItems;
+import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 
 /** Mineral deposits as seen after prolonged exposure to three example spring waters. */
 public final class MineralDepositPonderScenes {
@@ -37,6 +44,16 @@ public final class MineralDepositPonderScenes {
         for (int z = 1; z <= 5; z++) {
             scene.world().modifyBlockEntity(new BlockPos(6, 2, z), ChannelEntity.class, flume -> flume.deposit().load(tag));
         }
+    }
+
+    /** Three strokes, a stage each. */
+    private static <T extends BlockEntity> void scrape(CreateSceneBuilder scene, Vec3 at, BlockPos pos, Class<T> type, Function<T, MineralDeposit> deposit) {
+        scene.overlay().showControls(at, Pointing.DOWN, 70).rightClick().withItem(new ItemStack(HSItems.MINERAL_SCRAPER.get()));
+        for (int stroke = 0; stroke < 3; stroke++) {
+            scene.idle(20);
+            scene.world().modifyBlockEntity(pos, type, holder -> deposit.apply(holder).scrape());
+        }
+        scene.idle(20);
     }
 
     private static void grow(CreateSceneBuilder scene, int color) {
@@ -90,6 +107,21 @@ public final class MineralDepositPonderScenes {
             .text("These coatings are purely visual. Water flow, bath properties and collectible yunohana are unaffected.")
             .pointAt(util.vector().topOf(new BlockPos(3, 2, 5))).placeNearTarget().attachKeyFrame();
         scene.idle(120);
+
+        var flume = new BlockPos(6, 2, 3);
+        scene.overlay().showText(120)
+            .text("Scrape them off with a Mineral Scraper. Each right-click takes off one of the three stages and wears the scraper by one.")
+            .pointAt(util.vector().topOf(flume)).placeNearTarget().attachKeyFrame();
+        scene.idle(30);
+        scrape(scene, util.vector().topOf(flume), flume, ChannelEntity.class, ChannelEntity::deposit);
+        scene.idle(20);
+
+        scene.overlay().showText(140)
+            .text("A bath is scraped as a whole, from its spout or from any stained wall. With more use, deposits build up again. The ancient crust around natural springs does not come off.")
+            .pointAt(util.vector().topOf(SPOUT)).placeNearTarget().attachKeyFrame();
+        scene.idle(30);
+        scrape(scene, util.vector().topOf(SPOUT), SPOUT, BathSpoutBlockEntity.class, BathSpoutBlockEntity::deposit);
+        scene.idle(40);
         scene.markAsFinished();
     }
 }

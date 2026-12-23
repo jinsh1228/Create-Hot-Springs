@@ -32,7 +32,7 @@ public class AnalysisSheetRecipe extends CustomRecipe {
             if (stack.isEmpty()) {
                 continue;
             }
-            if (stack.is(HSItems.HOT_SPRING_SAMPLE.get()) && stack.has(HSComponents.SPRING.get()) && sample == null) {
+            if ((stack.is(HSItems.HOT_SPRING_SAMPLE.get()) || stack.is(HSItems.MINERAL_WATER.get())) && stack.has(HSComponents.SPRING.get()) && sample == null) {
                 sample = stack;
             } else if (stack.is(Items.PAPER)) {
                 papers++;
@@ -52,6 +52,18 @@ public class AnalysisSheetRecipe extends CustomRecipe {
         var sheet = new ItemStack(HSItems.ANALYSIS_SHEET.get());
         sheet.set(HSComponents.SPRING.get(), sample.get(HSComponents.SPRING.get()));
         return sheet;
+    }
+
+    /** Mineral water names no remainder, since its bottle goes into the cider, so its bottle is given back here. */
+    @Override
+    public net.minecraft.core.NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+        var left = super.getRemainingItems(input);
+        for (int index = 0; index < input.size(); index++) {
+            if (input.getItem(index).is(HSItems.MINERAL_WATER.get())) {
+                left.set(index, new ItemStack(Items.GLASS_BOTTLE));
+            }
+        }
+        return left;
     }
 
     @Override

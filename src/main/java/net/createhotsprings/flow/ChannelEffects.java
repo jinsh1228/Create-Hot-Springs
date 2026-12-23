@@ -213,8 +213,12 @@ public final class ChannelEffects {
                     dx * speed, .05 + .1 * rng.nextDouble(), dz * speed);
             }
         }
+        if (kelvin <= 0) {
+            // A cold spring: a haze over its little fall would pass for steam.
+            return;
+        }
         billow(level, at, ax, az, half, force, rng);
-        if (now % 10 == 0 && kelvin > 0) {
+        if (now % 10 == 0) {
             mist(level, BlockPos.containing(at), at.y, kelvin, .18, rng);
         }
     }
@@ -272,7 +276,8 @@ public final class ChannelEffects {
         double cx = pos.getX() + .5 + ax * span;
         double cz = pos.getZ() + .5 + az * span;
         splash(level, now, new Vec3(cx, surface, cz), ax, az, nozzle.kind().streamHalf(),
-            jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), nozzle.kind().streamHalf()), nozzle.flow(), nozzle.kelvin());
+            jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), nozzle.kind().streamHalf()), nozzle.flow(),
+            nozzle.kind() == NozzleBlock.Kind.SPRING ? 0 : nozzle.kelvin());
         if (now % 4 == 0) {
             float rate = nozzle.flow() / (float) NozzleEntity.INTERVAL;
             double lipY = pos.getY() + nozzle.kind().waterY();

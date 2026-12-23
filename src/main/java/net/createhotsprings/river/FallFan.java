@@ -13,8 +13,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 
 /**
- * How a whole fall opens on its way down. The water of a tall fall breaks up in the air and drifts apart, so it lands several times as broad as
- * the lip it left and well clear of the rock. How far a strand has gone depends only on where it left the lip and how far it has fallen, so all
+ * How a whole fall opens on its way down. The water of a tall fall is thrown apart as it leaves the lip and keeps drifting while it falls ever
+ * faster, so each strand follows a parabola and the fall lands several times as broad as the lip and well clear of the rock. How far a strand has gone depends only on where it left the lip and how far it has fallen, so all
  * columns of a fall open together and leave no slits. What lies below is not looked at: the edges may come down on the banks.
  *
  * @param x        the middle of the lip
@@ -24,8 +24,12 @@ import net.minecraft.world.phys.Vec2;
  * @param strength a broad river opens further than a brook
  */
 public record FallFan(double x, double z, Vec2 out, float half, float strength) {
-    /** Lower falls stay as narrow as their lip. */
-    private static final float CLOSED = 2;
+    /** Falls no taller than this stay as narrow as their lip, those taller by {@link #OPENING} open as far as they can. */
+    private static final float CLOSED = 4;
+    private static final float OPENING = 5;
+    /** How far the sides of the broadest fall have drifted after one block, and the head start that keeps the lip itself from opening flat. */
+    private static final float THROW = .88f;
+    private static final float START = .35f;
     /** No fall opens further than this to each side, however tall it is. */
     public static final float WIDEST = 11;
     private static final int MOST_COLUMNS = 1024;
@@ -121,16 +125,23 @@ public record FallFan(double x, double z, Vec2 out, float half, float strength) 
         return fan;
     }
 
-    /** How far the edge of the fall has moved out to the side after falling a distance: slowly at first, then ever more evenly. */
-    public float opened(float fallen) {
-        float free = Math.max(0, fallen - CLOSED);
-        float straight = strength * .16f * free * free / (free + 9);
-        return WIDEST * (1 - (float) Math.exp(-straight / WIDEST));
+    /**
+     * How far the edge of the fall has moved out to the side after falling a distance. It drifts evenly in time, and the way fallen grows with the
+     * square of the time: a parabola from the lip on.
+     *
+     * @param drop the height of the whole fall
+     */
+    public float opened(float fallen, float drop) {
+        float loose = Mth.clamp((drop - CLOSED) / OPENING, 0, 1);
+        float thrown = strength * loose * THROW * (Mth.sqrt(Math.max(0, fallen) + START) - Mth.sqrt(START));
+        // Hardly held back before it comes near the limit.
+        float near = thrown / WIDEST;
+        return thrown / (float) Math.cbrt(1 + near * near * near);
     }
 
     /** How many times as broad as its lip the fall is after falling a distance. */
-    public float breadth(float fallen) {
-        return 1 + opened(fallen) / half;
+    public float breadth(float fallen, float drop) {
+        return 1 + opened(fallen, drop) / half;
     }
 
     /** Where between the left (-1), the middle (0) and the right end (1) of the lip something leaves it, seen the way the fall faces. */
@@ -143,8 +154,8 @@ public record FallFan(double x, double z, Vec2 out, float half, float strength) 
      *
      * @param depth from 0 for the water nearest to the rock to 1 for the furthest
      */
-    public Vec2 drift(double fromX, double fromZ, float fallen, float depth) {
-        float open = opened(fallen);
+    public Vec2 drift(double fromX, double fromZ, float fallen, float drop, float depth) {
+        float open = opened(fallen, drop);
         float dx = (float) (fromX - x) / half;
         float dz = (float) (fromZ - z) / half;
         if (out == Vec2.ZERO) {
@@ -153,7 +164,7 @@ public record FallFan(double x, double z, Vec2 out, float half, float strength) 
         float across = Mth.clamp(dz * out.x - dx * out.y, -1.1f, 1.1f) * open;
         // Seen from above the fall is round: deepest in its middle.
         float side = Mth.clamp(dz * out.x - dx * out.y, -1, 1);
-        float away = (.55f + (depth - .5f) * (1.05f - .4f * side * side)) * open;
+        float away = (.55f + (depth - .5f) * (1.05f - .8f * side * side)) * open;
         return new Vec2(-out.y * across + out.x * away, out.x * across + out.y * away);
     }
 }

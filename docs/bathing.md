@@ -73,9 +73,34 @@
 
 エンチャントされた金のリンゴと同じ強さの**再生能力Ⅱ・耐性Ⅰ・火炎耐性Ⅰ・衝撃吸収Ⅳ**が、すべて5分間続きます。途中で「湯上がり」が切れても持続します。衝撃吸収の追加体力はダメージを受けると減ります。
 
+番頭は、フルーツ味の**Maiji フルーツ**（`japanese_hot_springs:maiji_fruit`）とコーヒー味の**Maiji コーヒー**（`japanese_hot_springs:maiji_coffee`）も1本エメラルド1個で売っています。飲み方・効果・重ねられる数は瓶入り牛乳と同じです。番頭からだけ購入でき、クラフトレシピはなく、売店の店主も扱いません。牛乳の代わりに料理の材料にはできません。
+
 「湯上がり」がないときも飲めますが、「幸せ」は付きません。瓶入り牛乳はほかの効果を消しません。サバイバルでは1本を消費し、空のガラス瓶が1個戻ります。
 
 ![瓶入り牛乳を飲むタイミングを説明するPonder](images/ponder-milk.png)
+
+![Maiji フルーツとMaiji コーヒーでも同じ「幸せ」が付くことを説明するPonder](images/ponder-maiji.png)
+
+## 冷たい飲み物
+
+山肌の[冷鉱泉の湧き水](springs.md#山肌の湧き水)から、2つの飲み物を作れます。どちらも右クリックを1.6秒間続けて飲み、満腹でも飲めます。16本まで重ねられ、サバイバルでは飲むと空のガラス瓶が1個戻ります。
+
+| 飲み物 | 入手 | 飲んだとき | 湯上がりに飲んだとき | [Cold Sweat](#cold-sweatとの連携)を入れているとき |
+| --- | --- | --- | --- | --- |
+| **ミネラルウォーター**（`japanese_hot_springs:mineral_water`） | ガラス瓶を湧き水か、流れ落ちる水に使う | 進捗「キンキンに冷えてやがる！」。湧き水から汲んだものは[飲泉](extras.md#飲泉)の進捗にも数える | 同じ | 「ひんやり」が2分間（2400 tick） |
+| **四ツ矢サイダー**（`japanese_hot_springs:yotsuya_cider`） | ミネラルウォーター1本＋砂糖1個（不定形）で1本。[番頭](town.md#番頭)からエメラルド1個 | 特になし | 「爽快」が5分間（6000 tick）。進捗「悪魔的だぁ...！」 | 「ひんやり」が5分間（6000 tick） |
+
+**爽快**（`japanese_hot_springs:invigorated`）の間は、次のとおりです。
+
+- 移動速度+15 %、採掘速度+10 %。
+- 付いた瞬間に、吐き気・移動速度低下・弱体化・採掘速度低下を消します。続いている間は、新しくかかるのも防ぎます。
+- のぼせなど、長湯が原因の不調には効きません。毒などほかの悪い効果もそのままです。
+
+飲み切った時点で「湯上がり」が残っている必要があります。「湯上がり」は消えません。クラフトでは瓶ごとサイダーになるため、空き瓶は戻りません。
+
+ミネラルウォーターは、汲んだ湧き水の成分を覚えています。紙と合わせると、[温泉分析書](survey.md)を作れます（空き瓶が戻ります）。
+
+![ミネラルウォーターと砂糖から作るサイダーを、湯上がりに飲むことを説明するPonder](images/ponder-yotsuya-cider.png)
 
 ## 檜風呂の幸運
 
@@ -200,9 +225,19 @@
 | 塩化物泉 | 湯上がりと同じ長さの保温が付くが、10分を超えない。湯上がりの長さは変わらない |
 | 風邪・短い入浴 | 風邪のときも、10秒未満の入浴でも付く |
 | 寒さ | 保温が続いている間、Cold Sweatの寒さで体温が下がらない。すでに冷えた身体は元の体温へ戻り、戻るまでの間も寒さのダメージと症状（移動や採掘が遅くなるなど）を受けない |
-| 暑さ | 保温は暑さを強めも弱めもしない |
+| 暑さ | 保温は暑さを強めも弱めもしない。暑さは下の「ひんやり」で防ぐ |
 
 [岩盤浴](bath-attractions.md)などで付く保温も、同じように寒さを防ぎます。保温は、Cold Sweatの属性 `cold_sweat:cold_dampening` と `cold_sweat:cold_resistance` をそれぞれ1増やします。数値は `ColdSweat` にあります。
+
+[冷たい飲み物](#冷たい飲み物)を飲むと**ひんやり**（`japanese_hot_springs:cooled`）が付きます。Cold Sweatを入れていないときは付きません。
+
+| 項目 | 内容 |
+| --- | --- |
+| 長さ | ミネラルウォーターは2分（2400 tick）、四ツ矢サイダーは5分（6000 tick）。湯上がりでなくても付く |
+| 暑さ | 続いている間、暑い場所でも体温が上がらない。既に上がった体温は、その場にいたまま平常へ戻っていき、戻るまでの間も暑さのダメージを受けない |
+| 寒さ | ひんやりは寒さを強めも弱めもしない |
+
+ひんやりは、属性 `cold_sweat:heat_dampening` と `cold_sweat:heat_resistance` をそれぞれ1増やします。
 
 ![湯から上がって雪の上に立ち、保温のアイコンが出ている。体力は満タンで、画面は凍っていない](images/cold-sweat-warmth.png)
 
@@ -300,6 +335,10 @@ GameTest（`./gradlew runGameTestServer`）：
 | `overheatingStagesAtInclusiveBoundaries` | 各段階の直前と開始時、移動速度の二重低下防止、第3段階で温泉由来の再生能力が切れること |
 | `overheatingDamageCrossesElapsedSamplesAndStopsOnExit` | 10 tickごとの判定で40 tick周期のダメージ、湯上がり後の停止 |
 | `overheatingKeepsTemperatureAndTonicityScales` | 湯温区分と高張性による時間の変化 |
+| `milkAfterBath`・`fruitAfterBath`・`coffeeAfterBath` | 瓶入り牛乳・Maiji フルーツ・Maiji コーヒーのどれも、湯上がりのときだけ同じ「幸せ」が付く |
+| `onlyABantoSuppliesMaijiDrinks` | Maiji フルーツとコーヒーにレシピがなく、売店の店主は扱わず、どの段階の番頭も1つずつ売る |
+| `drinksAndWhatTheyDo`（`-Pstandalone` のみ） | ミネラルウォーターと四ツ矢サイダーの進捗、「爽快」は湯上がりのときだけ、消す効果と防ぐ効果、毒は残る |
+| `sugarMakesItCiderAndPaperAnalyzesIt` | サイダーのクラフト、ミネラルウォーターからの分析書と空き瓶 |
 
 Cold Sweatとの連携は `./gradlew runGameTestServer -PcoldSweat` で確かめます。
 
@@ -307,3 +346,4 @@ Cold Sweatとの連携は `./gradlew runGameTestServer -PcoldSweat` で確かめ
 | --- | --- |
 | `aLongerSoakLeavesLongerWarmthUpToTenMinutes` | 泉質のない湯でも浸かった時間に応じて保温が延びる、足湯は半分の速さ、30 ℃の湯では付かない、塩化物泉から上がっても12000 tickを超えない |
 | `warmthKeepsABatherFromFreezing` | 寒さの中で、保温がなければ体温が下がりダメージを受ける、保温があれば体温が下がらず冷えた身体が無傷で戻る、保温が切れると再び冷える、暑さは防がない |
+| `coldDrinksKeepTheHeatOff` | 飲まなければ暑さで体温が上がりダメージを受ける、ミネラルウォーターは2400 tick・四ツ矢サイダーは6000 tick、暑い場所に居ても体温が0まで無傷で下がる、切れると再び上がる、寒さは防がない |

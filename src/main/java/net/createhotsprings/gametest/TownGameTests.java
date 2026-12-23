@@ -13,6 +13,7 @@ import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
+import net.createhotsprings.bath.SteamRoom;
 import net.createhotsprings.decor.LockerBlock;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.FlumeWood;
@@ -32,6 +33,7 @@ import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.town.BasketEntity;
 import net.createhotsprings.town.BathFurniture;
+import net.createhotsprings.town.LongNorenBlock;
 import net.createhotsprings.town.TownBuilding;
 import net.createhotsprings.town.TownLine;
 import net.createhotsprings.town.TownPieces;
@@ -58,6 +60,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -282,8 +285,14 @@ public class TownGameTests {
                 if (state.is(HSDecor.get("tatami")) || state.is(HSDecor.get("ryukyu_tatami"))) {
                     // A guest standing anywhere on the mats, up to the windows.
                     eyes.add(Vec3.atBottomCenterOf(cell).add(0, 2.62, 0));
-                } else if (state.is(HSBlocks.NOREN.get("men_noren")) || state.is(HSBlocks.NOREN.get("women_noren"))) {
-                    curtains.computeIfAbsent(storey - 3, key -> new int[2])[state.is(HSBlocks.NOREN.get("men_noren")) ? 0 : 1]++;
+                } else if (state.is(HSBlocks.NOREN.get("long_men_noren")) || state.is(HSBlocks.NOREN.get("long_women_noren"))) {
+                    boolean upper = state.getValue(LongNorenBlock.HALF) == DoubleBlockHalf.UPPER;
+                    var other = level.getBlockState(upper ? cell.below() : cell.above());
+                    h.assertTrue(other.is(state.getBlock()) && other.getValue(LongNorenBlock.HALF) != state.getValue(LongNorenBlock.HALF),
+                        building + " has half a curtain at " + cell.subtract(origin));
+                    if (upper) {
+                        curtains.computeIfAbsent(storey - 3, key -> new int[2])[state.is(HSBlocks.NOREN.get("long_men_noren")) ? 0 : 1]++;
+                    }
                 } else if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity spout) {
                     spout.refreshShape();
                     tubs.merge(storey == 1 ? 1 : storey - 1, 1, Integer::sum);
@@ -304,6 +313,46 @@ public class TownGameTests {
                         + " to a guest at " + eye.subtract(Vec3.atLowerCornerOf(origin)));
                 }
             }
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                level.removeBlockEntity(cell);
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+        }
+        h.succeed();
+    }
+
+    /** The steam of a bath stays in its own room: it gets neither through the curtains to the corridors and lobbies nor over to the other side. */
+    @GameTest(template = "empty")
+    public static void townBathsKeepTheirSteam(GameTestHelper h) {
+        var level = h.getLevel();
+        for (var building : TownBuilding.values()) {
+            var origin = h.absolutePos(BlockPos.ZERO).atY(180);
+            level.getStructureManager().get(building.template()).orElseThrow().placeInWorld(level, origin, origin, new StructurePlaceSettings()
+                .addProcessor(new TownLine(List.of(0L, 0L, 0L), List.of(0, 0, 0), 7)), level.random, 2);
+            var curtains = new HashSet<BlockPos>();
+            var spouts = new java.util.ArrayList<BathSpoutBlockEntity>();
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                var state = level.getBlockState(cell);
+                if (state.is(HSBlocks.NOREN.get("long_men_noren")) || state.is(HSBlocks.NOREN.get("long_women_noren"))) {
+                    curtains.add(cell.immutable());
+                } else if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity spout) {
+                    spout.refreshShape();
+                    spouts.add(spout);
+                }
+            }
+            int closed = 0;
+            for (var spout : spouts) {
+                for (var water : spout.shape().columns()) {
+                    var room = SteamRoom.survey(level, water.above());
+                    closed += room.cells().length > 0 ? 1 : 0;
+                    for (var curtain : curtains) {
+                        h.assertTrue(!room.contains(curtain), building + " lets the steam of the bath at " + spout.getBlockPos().subtract(origin)
+                            + " out through the curtain at " + curtain.subtract(origin));
+                    }
+                }
+            }
+            h.assertTrue(closed > 0 || !building.name().startsWith("INN_"), building + " has a bath that steams up");
+            h.assertTrue(!curtains.isEmpty() || !building.name().startsWith("INN_"), building + " has curtains to keep the steam behind");
             for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
                 level.removeBlockEntity(cell);
                 level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);

@@ -1,0 +1,44 @@
+{
+  "language": "ja_jp",
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "cold": 1,
+    "radius": 40,
+    "center": [
+      -156,
+      -64
+    ]
+  },
+  "setup": [
+    "gamemode spectator @a",
+    "time set 5000",
+    "weather clear 100000"
+  ],
+  "setupWait": 200,
+  "shots": [
+    {
+      "name": "cold-spring",
+      "poolCamera": [
+        3.4,
+        -2.2,
+        -2.6,
+        -0.9
+      ],
+      "wait": 160,
+      "width": 1120,
+      "output": "docs/images/cold-spring.png"
+    },
+    {
+      "name": "ponder-cold-spring",
+      "ponder": {
+        "id": "japanese_hot_springs:cold_spring",
+        "time": 330
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-cold-spring.png"
+    }
+  ]
+}

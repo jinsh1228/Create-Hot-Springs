@@ -364,7 +364,7 @@ public final class Bathing {
     }
 
     /** Whether cleansing by a bath or drinking should leave a long-soak debuff in place. */
-    static boolean isSoakDebuff(Player player, Holder<MobEffect> effect) {
+    public static boolean isSoakDebuff(Player player, Holder<MobEffect> effect) {
         return player.level().getGameTime() < player.getPersistentData().getLong(SOAK_DEBUFF)
             && (effect.equals(MobEffects.CONFUSION) || effect.equals(MobEffects.WEAKNESS)
                 || effect.equals(MobEffects.MOVEMENT_SLOWDOWN) || effect.equals(MobEffects.DIG_SLOWDOWN));
@@ -404,17 +404,17 @@ public final class Bathing {
         }
         if (stage > 0) {
             refresh(player, HSMobEffects.OVERHEATED, 600, stage - 1, 200);
+            protectSoakDebuffs(player, 700);
             refresh(player, MobEffects.MOVEMENT_SLOWDOWN, 200, 0, 100);
             refresh(player, MobEffects.WEAKNESS, 200, 0, 100);
             refresh(player, MobEffects.DIG_SLOWDOWN, 200, 0, 100);
             if (stage >= 2) {
                 refresh(player, MobEffects.CONFUSION, 200, 0, 100);
             }
-            protectSoakDebuffs(player, 700);
         }
         if ((conditions.has(SpringType.ACIDIC) || conditions.has(SpringType.SULFUR)) && soaked > ROUGH_SKIN_TICKS) {
-            refresh(player, MobEffects.WEAKNESS, 200, 0, 100);
             protectSoakDebuffs(player, 300);
+            refresh(player, MobEffects.WEAKNESS, 200, 0, 100);
         }
         // The first pulse is at the III threshold, then every 40 elapsed soak ticks. Floor keeps fractional thresholds and sampling aligned.
         boolean overheatDamage = stage == 3 && (state.overheatStage != 3

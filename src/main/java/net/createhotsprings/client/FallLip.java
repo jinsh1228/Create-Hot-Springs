@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec2;
 
 /**
  * Where water goes over an edge. The surface of the water above bends over the edge as the same film, with its own texture running on, and
@@ -55,6 +56,14 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
     /** One strip of the film: its sides at the edge, how far they part by the end of the fall, and the height of the water at each. */
     record Strip(float left, float right, float spread, float leftY, float rightY) { }
 
+    /** Where water that left the edge at a place across it has drifted to after falling a distance, across the edge and along z. */
+    @FunctionalInterface
+    interface Drift {
+        Drift NONE = (x, fallen) -> Vec2.ZERO;
+
+        Vec2 at(float x, float fallen);
+    }
+
     private static float length(float arc) {
         return Math.min(LENGTH, .7f * arc);
     }
@@ -95,14 +104,18 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
 
     /** The film between two places on the fall. */
     void draw(PoseStack.Pose p, VertexConsumer out, Outline fall, Strip strip, float t, float way, float next, float after) {
+        draw(p, out, fall, strip, Drift.NONE, t, way, next, after);
+    }
+
+    void draw(PoseStack.Pose p, VertexConsumer out, Outline fall, Strip strip, Drift drift, float t, float way, float next, float after) {
         float arc = fall.arc();
         if (way >= length(arc)) {
             return;
         }
-        vertex(p, out, fall, strip, t, way, arc, true);
-        vertex(p, out, fall, strip, t, way, arc, false);
-        vertex(p, out, fall, strip, next, after, arc, false);
-        vertex(p, out, fall, strip, next, after, arc, true);
+        vertex(p, out, fall, strip, drift, t, way, arc, true);
+        vertex(p, out, fall, strip, drift, t, way, arc, false);
+        vertex(p, out, fall, strip, drift, next, after, arc, false);
+        vertex(p, out, fall, strip, drift, next, after, arc, true);
     }
 
     /** How strongly the water breaks at the edge itself. */
@@ -142,13 +155,16 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
             sprite.getV(folded(v))).setLight(light).setNormal(p, 0, 1, 0);
     }
 
-    private void vertex(PoseStack.Pose p, VertexConsumer out, Outline fall, Strip strip, float t, float way, float arc, boolean left) {
+    private void vertex(PoseStack.Pose p, VertexConsumer out, Outline fall, Strip strip, Drift drift, float t, float way, float arc,
+            boolean left) {
         float x = left ? strip.left - strip.spread * t : strip.right + strip.spread * t;
         // Any difference in height at the edge is made up by the bottom.
-        float y = (left ? strip.leftY : strip.rightY) - fall.grade * fall.reach * t - fall.bend * t * t;
+        float fallen = fall.grade * fall.reach * t + fall.bend * t * t;
+        float y = (left ? strip.leftY : strip.rightY) - fallen;
+        var drifted = drift.at(left ? strip.left : strip.right, fallen);
         float u = skin.u + skin.acrossU * x + skin.beyondU * way;
         float v = skin.v + skin.acrossV * x + skin.beyondV * way;
-        out.addVertex(p, x, y, fall.z - fall.reach * t).setColor(faded(color, 1 - shown(way, arc)))
+        out.addVertex(p, x + drifted.x, y, fall.z - fall.reach * t + drifted.y).setColor(faded(color, 1 - shown(way, arc)))
             .setUv(sprite.getU(folded(u)), sprite.getV(folded(v))).setLight(light).setNormal(p, 0, 1, 0);
     }
 }

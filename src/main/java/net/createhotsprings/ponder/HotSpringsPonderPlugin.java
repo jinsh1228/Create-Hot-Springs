@@ -118,7 +118,14 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(CreateHotSprings.id("sulfur_crystal"), CreateHotSprings.id("dripping_sinter"), CreateHotSprings.id("steam_vent"),
                 CreateHotSprings.id("spring_vent"))
             .addStoryBoard("cave_spring", CaveSpringPonderScenes::cave);
-        helper.forComponents(CreateHotSprings.id("bottled_milk"))
+        // Each opens on its own scene.
+        helper.forComponents(CreateHotSprings.id("yotsuya_cider"))
+            .addStoryBoard("cold_spring", ColdSpringPonderScenes::cider);
+        helper.forComponents(CreateHotSprings.id("cold_spring"), CreateHotSprings.id("mineral_water"), CreateHotSprings.id("yotsuya_cider"))
+            .addStoryBoard("cold_spring", ColdSpringPonderScenes::spring);
+        helper.forComponents(CreateHotSprings.id("mineral_water"))
+            .addStoryBoard("cold_spring", ColdSpringPonderScenes::cider);
+        helper.forComponents(CreateHotSprings.id("bottled_milk"), CreateHotSprings.id("maiji_fruit"), CreateHotSprings.id("maiji_coffee"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::milk);
         helper.forComponents(CreateHotSprings.id("food_steamer"), CreateHotSprings.id("manju_dough"), CreateHotSprings.id("onsen_manju"),
                 CreateHotSprings.id("steamed_egg"), CreateHotSprings.id("steamed_vegetables"), CreateHotSprings.id("custard_mix"),
@@ -139,6 +146,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))
             .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
         var mineralComponents = woods("flume", "sloped_flume", "half_sloped_flume", "shower_spout");
+        mineralComponents.add(CreateHotSprings.id("mineral_scraper"));
         mineralComponents.add(CreateHotSprings.id("bath_spout"));
         mineralComponents.add(CreateHotSprings.id("spring_vent"));
         mineralComponents.add(CreateHotSprings.id("hot_spring_gravel"));

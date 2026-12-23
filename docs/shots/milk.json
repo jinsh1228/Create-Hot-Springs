@@ -6,12 +6,35 @@
     {
       "name": "ponder-milk",
       "ponder": {
-        "id": "japanese_hot_springs:bottled_milk"
+        "id": "japanese_hot_springs:bottled_milk",
+        "time": 130
       },
       "openWait": 25,
       "wait": 55,
       "output": "docs/images/ponder-milk.png",
       "width": 950
+    },
+    {
+      "name": "ponder-maiji",
+      "ponder": {
+        "id": "japanese_hot_springs:maiji_fruit",
+        "time": 455
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-maiji.png"
+    },
+    {
+      "name": "ponder-yotsuya-cider",
+      "ponder": {
+        "id": "japanese_hot_springs:yotsuya_cider",
+        "time": 250
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-yotsuya-cider.png"
     }
   ]
 }

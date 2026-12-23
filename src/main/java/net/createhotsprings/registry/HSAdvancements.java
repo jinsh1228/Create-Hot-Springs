@@ -15,6 +15,9 @@ public final class HSAdvancements {
     public static final String RIVER_SPRING = "river_spring";
     public static final String RIVER_BATH = "river_bath";
 
+    public static final String MINERAL_WATER = "mineral_water";
+    public static final String CIDER = "cider";
+
     public static final String YUMOMI = "yumomi";
     public static final String SITTING_BATH = "sitting_bath";
     public static final String ELECTRIC_BATH = "electric_bath";

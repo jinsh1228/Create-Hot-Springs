@@ -235,7 +235,7 @@ public final class BathPonderScenes {
         pour(scene, 9000);
         scene.idle(20);
         scene.overlay().showText(100)
-            .text("Leaving a bath leaves you Wet for two minutes: your hair, skin and clothes glisten and dry little by little. Left to dry on its own, you cool down and catch a cold with a 10 % chance.")
+            .text("Leaving a bath leaves you Wet for two minutes: your hair, skin and clothes glisten and dry little by little. Left to dry on its own, you cool down and catch a cold with a 10 %% chance.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()

@@ -109,6 +109,8 @@ public class CreateHotSprings {
         NeoForge.EVENT_BUS.addListener(Bathing::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotStreams::onEntityTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotStreams::onUseItem);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.flow.ColdSpring::onUseItem);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.InvigoratedEffect::onApplicable);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Bathing::onRegenerationApplicable);
     }
 

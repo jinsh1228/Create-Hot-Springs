@@ -1,0 +1,17 @@
+{
+  "parent": "japanese_hot_springs:block/cold_spring",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        45,
+        0
+      ],
+      "scale": [
+        0.58,
+        0.58,
+        0.58
+      ]
+    }
+  }
+}

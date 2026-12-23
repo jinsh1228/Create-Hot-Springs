@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:yotsuya_cider"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.cider.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.cider.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "japanese_hot_springs:afterglow",
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ]
+}

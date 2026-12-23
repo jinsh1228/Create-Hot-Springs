@@ -384,6 +384,34 @@ def cave_spring():
     return s
 
 
+def cold_spring():
+    """A step in a mountainside with a cold spring in its rock face, washed stones under the fall and grass around."""
+    s = Structure(7, 6, 7)
+    rock = ("minecraft:stone", "minecraft:mossy_cobblestone", "minecraft:stone", "minecraft:andesite", "minecraft:stone")
+    washed = {(3, 3): "minecraft:mossy_cobblestone", (3, 2): "minecraft:mossy_cobblestone", (2, 3): "minecraft:stone", (4, 3): "minecraft:moss_block",
+              (4, 2): "minecraft:cobblestone", (3, 1): "minecraft:stone", (2, 1): "minecraft:mossy_cobblestone"}
+    for x in range(7):
+        for z in range(7):
+            if (x, z) in washed:
+                s.block(x, 0, z, washed[x, z])
+            else:
+                s.block(x, 0, z, "minecraft:grass_block", snowy="false")
+            if z < 4:
+                continue
+            # The hill rises unevenly behind the face.
+            height = 4 if z > 4 or x in (2, 3, 4) else 3
+            for y in range(1, height):
+                if (x, y, z) == (3, 3, 4):
+                    s.block(x, y, z, "japanese_hot_springs:cold_spring", facing="north")
+                else:
+                    s.block(x, y, z, rock[(x * 3 + y * 5 + z * 2) % 5])
+            s.block(x, height, z, "minecraft:grass_block", snowy="false")
+    for x, y, z, plant in ((0, 1, 2, "fern"), (5, 1, 1, "fern"), (6, 1, 3, "short_grass"), (1, 1, 0, "short_grass"), (5, 5, 5, "fern"), (1, 5, 6, "short_grass")):
+        s.block(x, y, z, "minecraft:" + plant)
+    s.block(4, 1, 1, "minecraft:moss_carpet")
+    return s
+
+
 def hot_river():
     """A hot river: a spring fills an upper reach, falls into a lower one, and a second stream runs in from the side. Snow lies on the banks."""
     s = Structure(9, 7, 9)
@@ -1002,7 +1030,7 @@ def stone_bath():
     return s
 
 
-STORYBOARDS = {"yuzu_bath": yuzu_bath, "yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "condensation": condensation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"yuzu_bath": yuzu_bath, "yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "condensation": condensation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "cold_spring": cold_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

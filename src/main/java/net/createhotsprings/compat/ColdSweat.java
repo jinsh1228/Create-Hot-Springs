@@ -37,13 +37,32 @@ public final class ColdSweat {
      * recover, full resistance takes away the damage and symptoms of a body still cold. Heat is left alone.
      */
     public static MobEffect protect(MobEffect warmth) {
+        return shield(warmth, "cold", "effect.warmth");
+    }
+
+    /**
+     * The same against Cold Sweat's heat: the body temperature stops rising in any heat and falls back to normal, and a body still too hot takes
+     * no damage. Cold is left alone.
+     */
+    public static MobEffect cool(MobEffect cooled) {
+        return shield(cooled, "heat", "effect.cooled");
+    }
+
+    private static MobEffect shield(MobEffect effect, String side, String modifier) {
         if (isLoaded()) {
-            for (var attribute : new String[] {"cold_dampening", "cold_resistance"}) {
-                warmth.addAttributeModifier(DeferredHolder.create(Registries.ATTRIBUTE, ResourceLocation.fromNamespaceAndPath(MOD_ID, attribute)),
-                    CreateHotSprings.id("effect.warmth"), 1, AttributeModifier.Operation.ADD_VALUE);
+            for (var trait : new String[] {"_dampening", "_resistance"}) {
+                effect.addAttributeModifier(DeferredHolder.create(Registries.ATTRIBUTE, ResourceLocation.fromNamespaceAndPath(MOD_ID, side + trait)),
+                    CreateHotSprings.id(modifier), 1, AttributeModifier.Operation.ADD_VALUE);
             }
         }
-        return warmth;
+        return effect;
+    }
+
+    /** {@code player} drank something ice-cold that keeps the heat off for {@code ticks}. Without Cold Sweat there is no heat to keep off. */
+    public static void drinkCold(Player player, int ticks) {
+        if (isLoaded()) {
+            player.addEffect(new MobEffectInstance(HSMobEffects.COOLED, ticks));
+        }
     }
 
     /** {@code player} soaked for {@code ticks} more. Water too cool for the afterglow does not warm; a foot bath warms at its share. */

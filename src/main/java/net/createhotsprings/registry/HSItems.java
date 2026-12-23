@@ -41,6 +41,7 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> BATH_SPOUT = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_SPOUT);
     public static final DeferredItem<BlockItem> HOT_SPRING_GRAVEL = ITEMS.registerSimpleBlockItem(HSBlocks.HOT_SPRING_GRAVEL);
     public static final DeferredItem<BlockItem> SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_VENT);
+    public static final DeferredItem<BlockItem> COLD_SPRING = ITEMS.registerSimpleBlockItem(HSBlocks.COLD_SPRING);
     public static final DeferredItem<BlockItem> SHOWER = ITEMS.registerSimpleBlockItem(HSBlocks.SHOWER);
     public static final DeferredItem<BlockItem> GEYSER = ITEMS.registerSimpleBlockItem(HSBlocks.GEYSER);
     public static final DeferredItem<BlockItem> SILICA_ROCK = ITEMS.registerSimpleBlockItem(HSBlocks.SILICA_ROCK);
@@ -112,6 +113,15 @@ public final class HSItems {
         ITEMS.registerItem("yunohana_paste", net.createhotsprings.item.YunohanaPasteItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<net.createhotsprings.item.BottledMilkItem> BOTTLED_MILK =
         ITEMS.registerItem("bottled_milk", net.createhotsprings.item.BottledMilkItem::new, new Item.Properties().stacksTo(16));
+    /** Water of a cold mineral spring in a bottle, and the cider made of it with sugar. */
+    public static final DeferredItem<net.createhotsprings.item.BottledMilkItem> MAIJI_FRUIT =
+        ITEMS.registerItem("maiji_fruit", net.createhotsprings.item.BottledMilkItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<net.createhotsprings.item.BottledMilkItem> MAIJI_COFFEE =
+        ITEMS.registerItem("maiji_coffee", net.createhotsprings.item.BottledMilkItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<net.createhotsprings.item.MineralWaterItem> MINERAL_WATER =
+        ITEMS.registerItem("mineral_water", net.createhotsprings.item.MineralWaterItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<net.createhotsprings.item.CiderItem> YOTSUYA_CIDER =
+        ITEMS.registerItem("yotsuya_cider", net.createhotsprings.item.CiderItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<net.createhotsprings.item.TowelItem> TOWEL =
         ITEMS.registerItem("towel", properties -> new net.createhotsprings.item.TowelItem(properties, false), new Item.Properties().stacksTo(16));
     public static final DeferredItem<net.createhotsprings.item.TowelItem> WET_TOWEL =
@@ -145,6 +155,9 @@ public final class HSItems {
         () -> new net.createhotsprings.flow.FlumeWrenchItem(new Item.Properties().stacksTo(1)));
     /** The rake that gathers the yunohana off the boards of a flume (128 uses). */
     public static final DeferredItem<Item> YUNOHANA_RAKE = ITEMS.registerSimpleItem("yunohana_rake", new Item.Properties().durability(128));
+    /** Scrapes the mineral crust off flumes, outlets and baths (256 uses, a stage each). */
+    public static final DeferredItem<net.createhotsprings.item.MineralScraperItem> MINERAL_SCRAPER = ITEMS.registerItem("mineral_scraper",
+        net.createhotsprings.item.MineralScraperItem::new, new Item.Properties().durability(256));
     public static final DeferredItem<net.createhotsprings.flow.FlumeLidItem> FLUME_LID = ITEMS.register("flume_lid",
         () -> new net.createhotsprings.flow.FlumeLidItem(new Item.Properties()));
     public static final DeferredItem<BlockItem> FLUME_SUPPORT = ITEMS.registerSimpleBlockItem(HSBlocks.FLUME_SUPPORT);

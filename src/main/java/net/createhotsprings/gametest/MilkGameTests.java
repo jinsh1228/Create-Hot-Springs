@@ -74,8 +74,45 @@ public class MilkGameTests {
 
     @GameTest(template = "empty")
     public static void milkAfterBath(GameTestHelper h) {
+        afterBath(h, HSItems.BOTTLED_MILK.get());
+    }
+
+    @GameTest(template = "empty")
+    public static void fruitAfterBath(GameTestHelper h) {
+        afterBath(h, HSItems.MAIJI_FRUIT.get());
+    }
+
+    @GameTest(template = "empty")
+    public static void coffeeAfterBath(GameTestHelper h) {
+        afterBath(h, HSItems.MAIJI_COFFEE.get());
+    }
+
+    @GameTest(template = "empty")
+    public static void onlyABantoSuppliesMaijiDrinks(GameTestHelper h) {
+        var level = h.getLevel();
+        for (var drink : java.util.List.of(HSItems.MAIJI_FRUIT.get(), HSItems.MAIJI_COFFEE.get())) {
+            h.assertTrue(level.getRecipeManager().getRecipes().stream()
+                .noneMatch(recipe -> recipe.value().getResultItem(level.registryAccess()).is(drink)), "No recipe makes " + drink);
+            for (int grade = 1; grade <= 5; grade++) {
+                var shopkeeper = h.spawn(EntityType.VILLAGER, new BlockPos(grade * 2, 2, 2));
+                shopkeeper.setVillagerData(shopkeeper.getVillagerData().setProfession(BantoTrades.SHOPKEEPER.get()).setLevel(grade));
+                BantoTrades.stockDrinks(shopkeeper);
+                h.assertTrue(shopkeeper.getOffers().stream().noneMatch(offer -> offer.getResult().is(drink)), "Shopkeepers do not sell " + drink);
+                var banto = h.spawn(EntityType.VILLAGER, new BlockPos(grade * 2, 2, 3));
+                banto.setVillagerData(banto.getVillagerData().setProfession(BantoTrades.BANTO.get()).setLevel(grade));
+                BantoTrades.stockDrinks(banto);
+                BantoTrades.stockDrinks(banto);
+                h.assertTrue(banto.getOffers().stream().filter(offer -> offer.getResult().is(drink)).count() == 1, "Every banto sells " + drink);
+                shopkeeper.discard();
+                banto.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    private static void afterBath(GameTestHelper h, net.minecraft.world.item.Item drink) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
-        var milk = new ItemStack(HSItems.BOTTLED_MILK.get(), 2);
+        var milk = new ItemStack(drink, 2);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
         var left = milk.finishUsingItem(h.getLevel(), player);
         h.assertTrue(left.getCount() == 1 && player.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "One bottle per drink");

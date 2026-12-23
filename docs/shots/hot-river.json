@@ -76,12 +76,13 @@
     {
       "name": "hot-river-front",
       "camera": [
-        -1862,
-        82,
-        -2110,
-        -58.0,
-        3.0
+        -1851,
+        80,
+        -2104,
+        -55.0,
+        -2.0
       ],
+      "fov": 105,
       "commandWait": 60,
       "wait": 50,
       "output": "docs/images/hot-river-front.png"

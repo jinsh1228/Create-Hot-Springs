@@ -66,14 +66,14 @@ final class StreamFoot {
             float force = ChannelEffects.force(drop, flow);
             double away = StreamFall.reach(drop) - .5;
             var strike = new Vec3(pool.getX() + .5 - from.getStepX() * away, pool.getY() + 1, pool.getZ() + .5 - from.getStepZ() * away);
-            float opened = fan.opened(drop);
+            float opened = fan.opened(drop, drop);
             if (opened < .3f) {
                 return new Landing(strike, -from.getStepX(), -from.getStepZ(), .5f, force, .12f + .85f * force, .3f + .95f * force,
                     .8f + 5.4f * force, leftEnd, rightEnd, false);
             }
             // A fall that has opened strikes along a longer line and over some depth, with white water on both sides of it.
-            var drift = fan.drift(pool.getX() + .5 + from.getStepX() * .5, pool.getZ() + .5 + from.getStepZ() * .5, drop, .5f);
-            return new Landing(strike.add(drift.x, 0, drift.y), -from.getStepX(), -from.getStepZ(), .5f * fan.breadth(drop), force,
+            var drift = fan.drift(pool.getX() + .5 + from.getStepX() * .5, pool.getZ() + .5 + from.getStepZ() * .5, drop, drop, .5f);
+            return new Landing(strike.add(drift.x, 0, drift.y), -from.getStepX(), -from.getStepZ(), .5f * fan.breadth(drop, drop), force,
                 .12f + .85f * force, .3f + .95f * force + .42f * opened, .8f + 5.4f * force + .45f * opened, leftEnd, rightEnd, true);
         }
 

@@ -98,6 +98,18 @@ public record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade)
         return target == null ? 0 : target.fill(stack, FluidAction.EXECUTE);
     }
 
+    /**
+     * The same for a cold spring that runs down a mountainside by itself. It fills a bath, a flume or a tank set under it, but unlike a flume it
+     * never turns a hollow in the ground into a basin: there it only runs off.
+     */
+    int receiveSpring(ServerLevel level, Direction direction, FluidStack stack) {
+        if (!open) {
+            return receive(level, direction, stack, 0);
+        }
+        var pool = basin(level, pos, false);
+        return pool == null ? stack.getAmount() : pool.arrive(stack);
+    }
+
     private static final int LOOKUP_LIMIT = 1024;
     private static final int RETRY_TICKS = 20;
     private static final Map<ServerLevel, Map<BlockPos, Lookup>> LOOKUPS = new WeakHashMap<>();

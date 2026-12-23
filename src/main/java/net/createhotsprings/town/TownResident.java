@@ -85,6 +85,13 @@ public final class TownResident {
             }
             return;
         }
+        long start = 2500 + Math.floorMod(bed.hashCode(), 4) * 1100L;
+        long offset = Math.floorMod(v.getUUID().hashCode(), 600);
+        boolean outing = time >= 200 + offset && time < start - 600
+            || time >= start + 3900 + offset && time < 11000 + offset;
+        if (TownStroll.tick(world, v, bed, plan, outing)) {
+            return;
+        }
         if (night) {
             if (!state.getValue(BedBlock.OCCUPIED)) {
                 if (v.distanceToSqr(bed.getCenter()) <= 2.56) {
@@ -97,7 +104,6 @@ public final class TownResident {
             return;
         }
         var bath = BlockPos.of(plan.getLong("Bath"));
-        long start = 2500 + Math.floorMod(bed.hashCode(), 4) * 1100L;
         if (time >= start && time < start + 3900 && world.hasChunkAt(bath) && safe(world, bath)) {
             if (v.blockPosition().equals(bath)) {
                 stop(v);
@@ -114,7 +120,7 @@ public final class TownResident {
         }
     }
 
-    private static void walk(Villager v, BlockPos target) {
+    static void walk(Villager v, BlockPos target) {
         var brain = v.getBrain();
         var current = brain.getMemory(MemoryModuleType.WALK_TARGET);
         if (current.isEmpty() || !current.get().getTarget().currentBlockPosition().equals(target)) {
@@ -122,7 +128,7 @@ public final class TownResident {
         }
     }
 
-    private static void stop(Villager v) {
+    static void stop(Villager v) {
         v.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         v.getNavigation().stop();
     }

@@ -51,7 +51,8 @@ public final class HSBlockEntities {
             ? Goggles.makeBathDrain(pos, state) : new BathDrainBlockEntity(pos, state), HSBlocks.BATH_DRAIN.get()).build(null));
 
     public static final Supplier<BlockEntityType<net.createhotsprings.flow.NozzleEntity>> NOZZLE = TYPES.register("shower_spout",
-        () -> BlockEntityType.Builder.of(net.createhotsprings.flow.NozzleEntity::new, java.util.stream.Stream.of(HSBlocks.SHOWER_SPOUTS, HSBlocks.OUTLET_BLOCKS, HSBlocks.SITTING_BATHS).flatMap(blocks -> blocks.values().stream()).map(java.util.function.Supplier::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+        () -> BlockEntityType.Builder.of(net.createhotsprings.flow.NozzleEntity::new, java.util.stream.Stream.of(HSBlocks.SHOWER_SPOUTS, HSBlocks.OUTLET_BLOCKS, HSBlocks.SITTING_BATHS,
+            java.util.Map.of("cold_spring", HSBlocks.COLD_SPRING)).flatMap(blocks -> blocks.values().stream()).map(java.util.function.Supplier::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathFilterBlockEntity>> BATH_FILTER = TYPES.register("bath_filter",

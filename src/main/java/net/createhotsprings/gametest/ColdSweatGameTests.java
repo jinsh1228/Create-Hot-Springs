@@ -11,6 +11,7 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.compat.ColdSweat;
+import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.spring.SpringType;
 import net.minecraft.gametest.framework.GameTest;
@@ -104,6 +105,53 @@ public final class ColdSweatGameTests {
                 temperature.tick(hot);
             }
             h.assertTrue(temperature.getTrait(Temperature.Trait.CORE) > 1, "Warmth does nothing against heat");
+        } finally {
+            server.setDifficulty(difficulty, true);
+        }
+        h.succeed();
+    }
+
+    /** Puts {@code player} in deadly heat and runs Cold Sweat for {@code ticks}. */
+    private static double heat(Player player, double body, int ticks) {
+        player.removeEffect(ModEffects.GRACE);
+        player.getAttribute(ModAttributes.WORLD_TEMPERATURE).setBaseValue(5);
+        var temperature = EntityTempManager.getTemperatureCap(player).orElseThrow();
+        temperature.setTrait(Temperature.Trait.CORE, body);
+        for (int i = 0; i < ticks; i++) {
+            player.tickCount++;
+            player.invulnerableTime = 0;
+            temperature.tick(player);
+        }
+        return temperature.getTrait(Temperature.Trait.CORE);
+    }
+
+    @GameTest(templateNamespace = CreateHotSprings.MOD_ID, template = "empty", batch = "cold_sweat")
+    public static void coldDrinksKeepTheHeatOff(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var difficulty = h.getLevel().getDifficulty();
+        server.setDifficulty(Difficulty.NORMAL, true);
+        try {
+            var thirsty = h.makeMockPlayer(GameType.SURVIVAL);
+            h.assertTrue(heat(thirsty, 0, 200) > 1, "The heat raises the body temperature");
+            heat(thirsty, 120, 200);
+            h.assertTrue(thirsty.getHealth() < thirsty.getMaxHealth(), "and an overheated body is hurt");
+
+            for (var drink : java.util.List.of(HSItems.MINERAL_WATER, HSItems.YOTSUYA_CIDER)) {
+                var player = h.makeMockPlayer(GameType.SURVIVAL);
+                new net.minecraft.world.item.ItemStack(drink.get()).finishUsingItem(h.getLevel(), player);
+                int ticks = player.getEffect(HSMobEffects.COOLED).getDuration();
+                h.assertTrue(ticks == (drink == HSItems.YOTSUYA_CIDER ? 6000 : 2400), drink.getId() + " lasts " + ticks);
+                double body = heat(player, 120, 200);
+                h.assertTrue(body < 110 && player.getHealth() == player.getMaxHealth(), "An overheated body cools down unhurt: " + body);
+                body = heat(player, body, 1500);
+                h.assertTrue(body == 0, "all the way, in the same heat: " + body);
+                player.removeEffect(HSMobEffects.COOLED);
+                h.assertTrue(heat(player, 0, 200) > 1, "and the heat is back once the drink wears off");
+            }
+
+            var cold = h.makeMockPlayer(GameType.SURVIVAL);
+            new net.minecraft.world.item.ItemStack(HSItems.YOTSUYA_CIDER.get()).finishUsingItem(h.getLevel(), cold);
+            h.assertTrue(freeze(h, cold, 0, 200) < -1, "A cold drink does nothing against cold");
         } finally {
             server.setDifficulty(difficulty, true);
         }

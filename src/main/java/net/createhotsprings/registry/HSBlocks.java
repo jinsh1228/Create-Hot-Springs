@@ -87,6 +87,10 @@ public final class HSBlocks {
     /** Placed only by the world generator, at natural pools; drops nothing. */
     public static final DeferredBlock<SpringVentBlock> SPRING_VENT = BLOCKS.register("spring_vent", () -> new SpringVentBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.TERRACOTTA_WHITE).strength(3.0f, 6.0f).sound(SoundType.CALCITE).requiresCorrectToolForDrops()));
+    /** A cold mineral spring in a mountainside (docs/springs.md). Placed only by the world generator; drops nothing. */
+    public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> COLD_SPRING = BLOCKS.register("cold_spring",
+        () -> new net.createhotsprings.flow.NozzleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.0f, 6.0f).sound(SoundType.STONE)
+            .requiresCorrectToolForDrops().noOcclusion(), FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.SPRING));
     /** River gravel that hot water rises through. It comes up where hot ground by a river is dug away; dug itself, it is only gravel. */
     public static final DeferredBlock<net.createhotsprings.river.HotSpringGravelBlock> HOT_SPRING_GRAVEL = BLOCKS.register("hot_spring_gravel",
         () -> new net.createhotsprings.river.HotSpringGravelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE)

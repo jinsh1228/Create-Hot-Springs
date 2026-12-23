@@ -68,11 +68,13 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/well-handle.json` | 井戸頭の上に乗せた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
+| `docs/shots/town-walk.json` | 朝の石畳を散策する宿の住民（単体） |
 | `docs/shots/residents.json` | 宿の村人の入浴と就寝、客室の布団（単体） |
 | `docs/shots/town.json` | 自然生成した温泉街の全景、広場、門、大浴場、宿、足湯、湯どい |
 | `docs/shots/spa-town.json` | 自然生成した大湯御殿のある町。大湯御殿の内外、大浴場の宿、蒸し湯、貸切風呂、足湯茶屋、5階建ての大旅館 |
 | `docs/shots/open-air.json` | 自然生成した露天の湯 |
-| `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説（Createあり） |
+| `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説と析出こそぎの解説（Createあり） |
+| `docs/shots/mineral-scraper.json` | 析出こそぎで湯どいと浴槽の跡を落とした姿（単体） |
 | `docs/shots/hillside.json` | 自然生成した山麓の温泉街の全景、石段、湯どい、共同浴場 |
 | `docs/shots/river-town.json` | 自然生成した温泉の川の流れる町の全景、滝、橋、温泉御殿の内外、売店 |
 | `docs/shots/steaming.json` | 蒸籠と売り台、店主との取引画面、蒸籠のPonder（Createあり） |
@@ -143,9 +145,13 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -PdocShots=docs/shots/bath-attractions.json` の後に `python3 tools/doc_shots.py docs/shots/bath-attractions.json` を実行します。各設備を1列に並べた場所で、全景・近景と、座る・横になる・かき混ぜる場面を撮ります。Ponderは `docs/shots/bath-attractions-ponder.json` です。
 
-### 瓶入り牛乳
+### 冷鉱泉の湧き水と冷たい飲み物
 
-`./gradlew runClient -PdocShots=docs/shots/milk.json` の後に `python3 tools/doc_shots.py docs/shots/milk.json` を実行します。Ponderの「湯上がりの瓶入り牛乳」で飲むタイミングを説明する場面を撮ります。
+`docs/shots/cold-spring.json` で、通常ワールド（シード1）の湧き水と、湧き水のPonderを撮ります。`findPool.cold` は、中心チャンクから近い順に指定した数の湧き水を探してログ（`DOC SHOTS: cold spring at`）に座標を出し、最後に見つけたものを `poolCamera` の対象にします。
+
+### 瓶入り牛乳とMaiji フルーツ・コーヒー
+
+`./gradlew runClient -PdocShots=docs/shots/milk.json` の後に `python3 tools/doc_shots.py docs/shots/milk.json` を実行します。Ponderの「湯上がりの瓶入り牛乳」で飲むタイミングを説明する場面と、Maiji フルーツ・コーヒーの場面、四ツ矢サイダーの場面を撮ります。
 
 ### 温泉街の撮影
 
