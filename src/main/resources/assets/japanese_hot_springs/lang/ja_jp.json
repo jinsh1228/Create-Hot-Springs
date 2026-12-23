@@ -52,7 +52,7 @@
   "japanese_hot_springs.ponder.towel.text_1": "湯から上がると2分間「濡れ」になり、髪や肌、服がしっとり濡れて、少しずつ乾いていく。自然乾燥を待つと湯冷めして、10 %%の確率で風邪を引く。",
   "japanese_hot_springs.ponder.towel.text_2": "タオルを使うと身体を拭け、「濡れ」がすぐに消える。白いカーペットを横に3つ並べて作る。",
   "japanese_hot_springs.ponder.towel.text_3": "使ったタオルは濡れている。昼間の屋外か、焚き火・かまど・サウナストーブのそばへ持ち歩くと1分で乾く（火のそばは半分の時間）。",
-  "japanese_hot_springs.ponder.towel.text_4": "風邪は動きを鈍らせ、疲れやすくする。風邪で湯に入ると悪化する：長引き、弱体化し、入浴の恩恵もない。",
+  "japanese_hot_springs.ponder.towel.text_4": "タオルはブロックの上に置ける。濡れた身体で置くときはスニークする。濡れたタオルは、置いた場所が屋外や火のそばなら乾く。",
   "advancements.japanese_hot_springs.towel.title": "湯上がりの身支度",
   "advancements.japanese_hot_springs.towel.description": "湯上がりにタオルで身体を拭く",
   "advancements.japanese_hot_springs.chill.title": "湯冷め",
@@ -1182,5 +1182,12 @@
   "japanese_hot_springs.ponder.yuzu_bath.header": "香りを楽しむ柚子風呂",
   "japanese_hot_springs.ponder.yuzu_bath.text_1": "黄色い実のついた葉を右クリックして、柚子を収穫しよう。",
   "japanese_hot_springs.ponder.yuzu_bath.text_2": "38℃以上42℃未満の湯面を右クリックすると、柚子を1個ずつ浮かべられる。",
-  "japanese_hot_springs.ponder.yuzu_bath.text_3": "1個でも浮かべれば柚子風呂。しばらく浸かると「良い香り」が付く。"
+  "japanese_hot_springs.ponder.yuzu_bath.text_3": "1個でも浮かべれば柚子風呂。しばらく浸かると「良い香り」が付く。",
+  "block.japanese_hot_springs.towel": "タオル",
+  "block.japanese_hot_springs.wet_towel": "濡れたタオル",
+  "advancements.japanese_hot_springs.bad_manners.title": "マナー違反",
+  "advancements.japanese_hot_springs.bad_manners.description": "タオルを手に持ったまま湯船に浸かる",
+  "japanese_hot_springs.towel.dipped": "タオルを湯に浸けてしまった",
+  "japanese_hot_springs.ponder.towel.text_5": "タオルを手に持ったまま湯に浸かると、タオルが濡れてしまう。マナー違反だ。",
+  "japanese_hot_springs.ponder.towel.text_6": "風邪は動きを鈍らせ、疲れやすくする。風邪で湯に入ると悪化する：長引き、弱体化し、入浴の恩恵もない。"
 }

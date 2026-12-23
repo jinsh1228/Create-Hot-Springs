@@ -52,7 +52,7 @@
   "japanese_hot_springs.ponder.towel.text_1": "Leaving a bath leaves you Wet for two minutes: your hair, skin and clothes glisten and dry little by little. Left to dry on its own, you cool down and catch a cold with a 10 %% chance.",
   "japanese_hot_springs.ponder.towel.text_2": "Use a Towel to wipe yourself dry and the Wet effect ends at once. Three white carpets in a row make one.",
   "japanese_hot_springs.ponder.towel.text_3": "The towel is wet afterwards. Carry it outdoors in the daytime, or beside a campfire, furnace or sauna stove, and it dries in a minute (half that by a fire).",
-  "japanese_hot_springs.ponder.towel.text_4": "A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit.",
+  "japanese_hot_springs.ponder.towel.text_4": "A towel can be set down on a block; sneak to do so while you are wet. A wet one dries where it lies, outdoors by day or beside a fire.",
   "advancements.japanese_hot_springs.towel.title": "Dry Off",
   "advancements.japanese_hot_springs.towel.description": "Wipe yourself with a towel after a bath",
   "advancements.japanese_hot_springs.chill.title": "Catching a Chill",
@@ -1182,5 +1182,12 @@
   "japanese_hot_springs.ponder.yuzu_bath.header": "A fragrant yuzu bath",
   "japanese_hot_springs.ponder.yuzu_bath.text_1": "Right-click ripe leaves to harvest yuzu.",
   "japanese_hot_springs.ponder.yuzu_bath.text_2": "Right-click water from 38°C to under 42°C to float one fruit at a time.",
-  "japanese_hot_springs.ponder.yuzu_bath.text_3": "Even one fruit gives bathers Fragrance after a short soak."
+  "japanese_hot_springs.ponder.yuzu_bath.text_3": "Even one fruit gives bathers Fragrance after a short soak.",
+  "block.japanese_hot_springs.towel": "Towel",
+  "block.japanese_hot_springs.wet_towel": "Wet Towel",
+  "advancements.japanese_hot_springs.bad_manners.title": "Bad Manners",
+  "advancements.japanese_hot_springs.bad_manners.description": "Get into a bath with a towel in your hand",
+  "japanese_hot_springs.towel.dipped": "You dipped the towel in the bath",
+  "japanese_hot_springs.ponder.towel.text_5": "Get into a bath with a towel in your hand and it gets wet. That is bad manners.",
+  "japanese_hot_springs.ponder.towel.text_6": "A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit."
 }

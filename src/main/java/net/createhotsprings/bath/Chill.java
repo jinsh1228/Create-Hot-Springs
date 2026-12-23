@@ -1,16 +1,19 @@
 package net.createhotsprings.bath;
 
+import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSMobEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -18,7 +21,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * After a bath the body is wet ({@link HSMobEffects#WET}). Wiping it with a towel ends it safely; left to dry on its own, the bather is chilled
  * and catches a cold ({@link HSMobEffects#CHILL}) with a chance of {@link #CHANCE}. A cold turns a bath against the bather. A used towel is wet and
- * must be dried outdoors in the daytime or beside a fire before it wipes again.
+ * must be dried outdoors in the daytime or beside a fire before it wipes again. A towel taken into a bath gets wet too.
  */
 public final class Chill {
     public static final int WET_TICKS = 2400;
@@ -81,12 +84,53 @@ public final class Chill {
         return true;
     }
 
+    /**
+     * A towel taken into a bath in the hand gets wet through, which is bad manners. A whole held stack is in the water: one wet towel stays in
+     * the hand and the others go to the inventory.
+     */
+    public static void dipTowel(Player player) {
+        boolean dipped = false;
+        for (var hand : InteractionHand.values()) {
+            var held = player.getItemInHand(hand);
+            if (held.is(HSItems.WET_TOWEL.get())) {
+                if (damp(held) > 0) {
+                    CustomData.update(DataComponents.CUSTOM_DATA, held, tag -> tag.remove(DAMP));
+                }
+            } else if (held.is(HSItems.TOWEL.get())) {
+                int count = held.getCount();
+                player.setItemInHand(hand, wetTowel());
+                for (int i = 1; i < count; i++) {
+                    var more = wetTowel();
+                    if (!player.getInventory().add(more)) {
+                        player.drop(more, false);
+                    }
+                }
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.towel.dipped"), true);
+            } else {
+                continue;
+            }
+            dipped = true;
+        }
+        if (dipped) {
+            HSAdvancements.grant(player, "bad_manners");
+        }
+    }
+
     public static int damp(ItemStack towel) {
         return towel.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt(DAMP);
     }
 
     public static ItemStack wetTowel() {
         return new ItemStack(HSItems.WET_TOWEL.get());
+    }
+
+    /** A wet towel that has already dried by {@code damp} ticks. */
+    public static ItemStack wetTowel(int damp) {
+        var towel = wetTowel();
+        if (damp > 0) {
+            CustomData.update(DataComponents.CUSTOM_DATA, towel, tag -> tag.putInt(DAMP, damp));
+        }
+        return towel;
     }
 
     /** One second of drying for a wet towel, in the sun or by a fire; the dry towel replaces it when done. */
@@ -102,8 +146,10 @@ public final class Chill {
 
     /** 20 ticks of drying: 20 outdoors by day, 40 within {@link #FIRE_RADIUS} blocks of a fire, nothing elsewhere. */
     public static int dryingRate(Player player) {
-        var level = player.level();
-        var pos = player.blockPosition();
+        return dryingRate(player.level(), player.blockPosition());
+    }
+
+    public static int dryingRate(Level level, BlockPos pos) {
         for (var near : BlockPos.betweenClosed(pos.offset(-FIRE_RADIUS, -1, -FIRE_RADIUS), pos.offset(FIRE_RADIUS, 2, FIRE_RADIUS))) {
             var state = level.getBlockState(near);
             if (state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)

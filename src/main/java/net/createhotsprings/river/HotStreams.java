@@ -2,6 +2,7 @@ package net.createhotsprings.river;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.Bathing;
+import net.createhotsprings.bath.Chill;
 import net.createhotsprings.effect.Hygiene;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
@@ -54,6 +55,7 @@ public final class HotStreams {
             Bathing.soak(player, conditions.get(), INTERVAL, now, foot);
             if (!foot) {
                 Hygiene.bathe(player, now, INTERVAL, false);
+                Chill.dipTowel(player);
             }
         } else if (entity instanceof Animal || entity instanceof AbstractVillager) {
             Bathing.soakAnimal(entity, conditions.get(), INTERVAL, now);

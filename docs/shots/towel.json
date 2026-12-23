@@ -1,30 +1,33 @@
 {
   "language": "ja_jp",
-  "guiScale": 2,
+  "guiScale": 3,
   "setup": [
-    "fill -2 -63 -2 8 -62 8 minecraft:dirt",
-    "fill -2 -61 -2 8 -61 8 minecraft:grass_block",
+    "fill -4 -63 -4 10 -62 10 minecraft:dirt",
+    "fill -4 -61 -4 10 -61 10 minecraft:smooth_stone",
+    "setblock 2 -60 0 japanese_hot_springs:towel[facing=south]",
+    "setblock 4 -60 0 japanese_hot_springs:wet_towel[facing=south,damp=0]",
     "effect give @p japanese_hot_springs:wet 120 0 true",
-    "effect give @p japanese_hot_springs:chill 300 0 true",
     "item replace entity @p hotbar.0 with japanese_hot_springs:towel 3",
-    "item replace entity @p hotbar.1 with japanese_hot_springs:wet_towel",
-    "execute as @p run item replace entity @s weapon.mainhand with japanese_hot_springs:towel 3"
+    "item replace entity @p hotbar.1 with japanese_hot_springs:wet_towel"
   ],
   "setupWait": 40,
   "shots": [
     {
       "name": "towel",
-      "camera": [
-        3,
-        -60.4,
-        3,
-        180,
-        20
-      ],
-      "wait": 10,
+      "camera": [3, -60.4, 4, 180, 20],
+      "wait": 20,
       "output": "docs/images/towel.png",
       "width": 960,
       "hud": true
+    },
+    {
+      "name": "towel-placed",
+      "camera": [3.5, -60.8, 2.6, 180, 38],
+      "commands": ["item replace entity @p hotbar.0 with minecraft:air", "item replace entity @p hotbar.1 with minecraft:air", "effect clear @p"],
+      "wait": 20,
+      "output": "docs/images/towel-placed.png",
+      "crop": [240, 180, 800, 450],
+      "width": 800
     }
   ]
 }

@@ -6,19 +6,32 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
-/** The towel: wipes a wet body dry, and is wet itself afterwards until it has dried in the sun or by a fire. */
-public class TowelItem extends Item {
+/** The towel: wipes a wet body dry, and is wet itself afterwards until it has dried in the sun or by a fire. Either can be set down on a block. */
+public class TowelItem extends ItemNameBlockItem {
     private final boolean wet;
 
-    public TowelItem(Properties properties, boolean wet) {
-        super(properties);
+    public TowelItem(Block block, Properties properties, boolean wet) {
+        super(block, properties);
         this.wet = wet;
+    }
+
+    /** A wet body wipes before the towel is set down; sneaking sets it down all the same. */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        var player = context.getPlayer();
+        if (!wet && player != null && !player.isShiftKeyDown() && player.hasEffect(net.createhotsprings.registry.HSMobEffects.WET)) {
+            return InteractionResult.PASS;
+        }
+        return super.useOn(context);
     }
 
     @Override
