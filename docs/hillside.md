@@ -30,7 +30,7 @@
 
 ## 共同浴場
 
-![温泉マークを掲げた共同浴場](images/hill-bath.png)
+![大きな破風を構えた共同浴場](images/hill-bath.png)
 
 ![4つの浴槽が並ぶ浴室](images/hill-tubs.png)
 
