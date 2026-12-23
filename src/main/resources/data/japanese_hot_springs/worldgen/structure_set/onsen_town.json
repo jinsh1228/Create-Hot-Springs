@@ -4,10 +4,11 @@
     { "structure": "japanese_hot_springs:hillside_town", "weight": 1 }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "japanese_hot_springs:town",
     "salt": 124233761,
     "spacing": 16,
     "separation": 13,
+    "apart": 1,
     "exclusion_zone": { "other_set": "minecraft:villages", "chunk_count": 8 }
   }
 }

@@ -66,6 +66,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -457,7 +458,7 @@ public class TownGameTests {
         var world = Overworld.of(h);
         var state = world.generator().createState(access.lookupOrThrow(Registries.STRUCTURE_SET), world.random(), SEED);
         var placement = access.registryOrThrow(Registries.STRUCTURE_SET).get(CreateHotSprings.id("onsen_town")).placement();
-        Map.of("onsen_town", new ChunkPos(177, 128), "hillside_town", new ChunkPos(304, 34)).forEach((name, pos) -> {
+        Map.of("onsen_town", new ChunkPos(-222, 64), "hillside_town", new ChunkPos(338, 386)).forEach((name, pos) -> {
             var town = access.registryOrThrow(Registries.STRUCTURE).get(CreateHotSprings.id(name));
             h.assertTrue(placement.isStructureChunk(state, pos.x, pos.z), "Expected a town site at " + pos);
             var start = town.generate(access, world.generator(), world.generator().getBiomeSource(), world.random(),
@@ -469,6 +470,34 @@ public class TownGameTests {
                     && Math.abs((box.minZ() >> 4) - pos.z) <= 8 && Math.abs((box.maxZ() >> 4) - pos.z) <= 8, "Piece out of reach of its start");
             }
         });
+        h.succeed();
+    }
+
+    /** Of all the places where a town could stand, about one in nine is kept, and never two next to each other. */
+    @GameTest(template = "empty")
+    public static void townsAreRareAndApart(GameTestHelper h) {
+        var sets = h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+        var placement = (RandomSpreadStructurePlacement) sets.get(CreateHotSprings.id("onsen_town")).placement();
+        int spacing = placement.spacing();
+        int squares = 90;
+        for (long seed : new long[] {SEED, 7, -42}) {
+            var kept = new java.util.HashSet<ChunkPos>();
+            for (int x = -squares / 2; x < squares / 2; x++) {
+                for (int z = -squares / 2; z < squares / 2; z++) {
+                    var site = placement.getPotentialStructureChunk(seed, x * spacing, z * spacing);
+                    if (placement.applyAdditionalChunkRestrictions(site.x, site.z, seed)) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            for (int dz = -1; dz <= 1; dz++) {
+                                h.assertTrue(!kept.contains(new ChunkPos(x + dx, z + dz)), "Two towns side by side at " + site);
+                            }
+                        }
+                        kept.add(new ChunkPos(x, z));
+                    }
+                }
+            }
+            double share = kept.size() * 9. / (squares * squares);
+            h.assertTrue(share > .85 && share < 1.15, "Kept " + kept.size() + " sites of " + squares * squares);
+        }
         h.succeed();
     }
 

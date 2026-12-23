@@ -44,7 +44,7 @@ public class CreateHotSprings {
         net.createhotsprings.town.OnsenTown.TYPES.register(modEventBus);
         net.createhotsprings.town.TownLine.TYPES.register(modEventBus);
         net.createhotsprings.town.TownPieces.TYPES.register(modEventBus);
-        net.createhotsprings.town.RiverPlacement.TYPES.register(modEventBus);
+        net.createhotsprings.town.TownPlacement.TYPES.register(modEventBus);
         modEventBus.addListener(net.createhotsprings.flow.ChannelEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.flow.NozzleEntity::registerCapabilities);
         net.createhotsprings.flow.ChannelEffects.SOUNDS.register(modEventBus);

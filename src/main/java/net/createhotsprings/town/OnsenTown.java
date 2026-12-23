@@ -97,7 +97,7 @@ public final class OnsenTown extends Structure {
             .flatMap(river -> SpringSources.generated(level, new ChunkPos(river.head().lake().orElseThrow().vent())));
     }
 
-    /** Two towns must not run into each other. The rarer one by a river goes first. */
+    /** Two towns must not run into each other. A place by a river goes first, whether or not its town is among those kept. */
     private static boolean nearRiverTown(ServerLevel level, ChunkPos chunk) {
         int apart = 2 * (TownGrid.RADIUS / 16) + 1;
         int region = HotRivers.REGION_CHUNKS;
