@@ -49,7 +49,11 @@ public final class ChannelEffects {
     public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, CreateHotSprings.MOD_ID);
     public static final Supplier<SimpleParticleType> STEAM = PARTICLES.register("steam", () -> new SimpleParticleType(false) { });
 
-    public static final Supplier<SimpleParticleType> SHOWER_DROP = PARTICLES.register("shower_drop", () -> new SimpleParticleType(false) { });
+    /**
+     * The jets of a wall shower (client/ShowerStream). The "speed" carries how long a Ponder shower runs (0 for a block), the length of the
+     * fall and whether it lands. Always shown: it is the water of the block, not a sprinkle on top of it.
+     */
+    public static final Supplier<SimpleParticleType> SHOWER_STREAM = PARTICLES.register("shower_stream", () -> new SimpleParticleType(true) { });
     public static final Supplier<SimpleParticleType> SPRAY = PARTICLES.register("spray", () -> new SimpleParticleType(false) { });
     public static final Supplier<SimpleParticleType> PLUME = PARTICLES.register("plume", () -> new SimpleParticleType(false) { });
     public static final Supplier<SimpleParticleType> VIBRA = PARTICLES.register("vibra_bubble", () -> new SimpleParticleType(false) { });

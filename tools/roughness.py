@@ -34,7 +34,7 @@ GRAIN = {
     # the noren
     **{f'{long}{name}{half}': ('cloth', .15 if 'women' not in name and 'red' not in name else .12)
        for long, halves in (('', ('',)), ('long_', ('_upper', '_lower'))) for half in halves
-       for name in ('blue_noren_plain', 'red_noren_plain', *(f'{noren}_{part}' for noren in ('noren', 'men_noren', 'women_noren', 'red_noren')
+       for name in ('blue_noren_plain', 'red_noren_plain', *(f'{noren}_{part}' for noren in ('noren', 'men_noren', 'women_noren', 'red_noren', 'yu_noren', 'red_yu_noren')
                                                              for part in ('whole', 'left', 'right')))},
     # the bath attractions
     'stone_bath_foot': ('stone', .10), 'stone_bath_head': ('stone', .10), 'yumomi_board_upper': ('wood', .05), 'yumomi_board_lower': ('wood', .06),
@@ -43,6 +43,7 @@ GRAIN = {
     **{f'{towel}_{face}': ('cloth', .045) for towel in ('towel', 'wet_towel') for face in ('top', 'fold', 'edge_south', 'edge_end')},
     # metal and enamel
     'copper_hoop': ('stone', .12), 'brass': ('wood', .09), 'old_steel': ('wood', .08), 'locker_enamel': ('stone', .07),
+    'shower': ('wood', .03), 'shower_pipe': ('wood', .03), 'shower_top': ('stone', .03),
     'clothes_locker_front': ('stone', .06), 'clothes_locker_open': ('stone', .06), 'hot_mark': ('stone', .10), 'cold_mark': ('stone', .12),
 }
 

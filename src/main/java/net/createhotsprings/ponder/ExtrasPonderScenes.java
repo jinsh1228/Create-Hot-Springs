@@ -100,7 +100,9 @@ public final class ExtrasPonderScenes {
         });
         scene.idle(45);
         var head = new Vec3(5.5, 3.5, 3.5);
-        scene.effects().emitParticles(head, scene.effects().simpleParticleEmitter(ParticleTypes.FALLING_WATER, new Vec3(0, -.3, 0)), 3, 100);
+        // One particle draws the whole shower for as long as it is asked to; it falls two blocks to the floor of the scene.
+        scene.effects().emitParticles(new Vec3(5.5, 3, 3.5), scene.effects().simpleParticleEmitter(
+                net.createhotsprings.flow.ChannelEffects.SHOWER_STREAM.get(), new Vec3(100, 2 + 9.5 / 16, 1)), 1, 1);
         scene.overlay().showText(100)
             .text("Right-click the tap and stand underneath. No supply is needed. Rinsing removes mud and keeps Beauty.")
             .pointAt(head).placeNearTarget().attachKeyFrame();
@@ -454,7 +456,7 @@ public final class ExtrasPonderScenes {
         scene.world().showSection(util.select().position(middle), Direction.SOUTH);
         scene.idle(10);
         scene.overlay().showText(110)
-            .text("Noren come in blue with the mark for men, in red with the mark for women, and in both colors with the hot spring mark.")
+            .text("Noren come in blue with the mark for men, in red with the mark for women, and in both colors with the hot spring mark or the character yu.")
             .pointAt(util.vector().blockSurface(middle, Direction.NORTH)).attachKeyFrame();
         scene.idle(120);
         scene.world().modifyBlock(middle, state -> state.setValue(NorenBlock.PART, NorenBlock.Part.RIGHT), false);

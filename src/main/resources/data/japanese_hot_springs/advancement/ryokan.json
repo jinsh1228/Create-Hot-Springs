@@ -55,10 +55,14 @@
               "japanese_hot_springs:noren",
               "japanese_hot_springs:women_noren",
               "japanese_hot_springs:red_noren",
+              "japanese_hot_springs:yu_noren",
+              "japanese_hot_springs:red_yu_noren",
               "japanese_hot_springs:long_men_noren",
               "japanese_hot_springs:long_noren",
               "japanese_hot_springs:long_women_noren",
-              "japanese_hot_springs:long_red_noren"
+              "japanese_hot_springs:long_red_noren",
+              "japanese_hot_springs:long_yu_noren",
+              "japanese_hot_springs:long_red_yu_noren"
             ]
           }
         ]

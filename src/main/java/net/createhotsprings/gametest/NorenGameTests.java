@@ -196,7 +196,7 @@ public class NorenGameTests {
     @GameTest(template = "empty")
     public static void everyNorenCanBeMade(GameTestHelper h) {
         var recipes = h.getLevel().getServer().getRecipeManager();
-        h.assertTrue(HSBlocks.NOREN.size() == 8, "Four kinds in two lengths");
+        h.assertTrue(HSBlocks.NOREN.size() == 12, "Six kinds in two lengths");
         for (var name : HSBlocks.NOREN.keySet()) {
             h.assertTrue(recipes.byKey(CreateHotSprings.id(name)).isPresent(), "A recipe for " + name);
         }

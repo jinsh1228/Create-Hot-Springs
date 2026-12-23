@@ -23,7 +23,7 @@
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 
 | 和の建材と調度（78種） | [japanese_materials](japanese_materials/README.md) | 実装済み（0.6.110） |
-| のれん（4種×高さ2種） | [noren](noren/README.md) | 実装済み |
+| のれん（6種×高さ2種） | [noren](noren/README.md) | 実装済み |
 | 浴場の建材（12種） | [bath_furnishings](bath_furnishings/README.md) | 実装済み（0.6.110で描き直し） |
 | 湯の花ブロック | [yunohana_block](yunohana_block/README.md) | 実装済み |
 | 湯の花の塊 | [yunohana_cluster](yunohana_cluster/README.md) | 実装済み |

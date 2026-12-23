@@ -1167,7 +1167,7 @@
   "block.japanese_hot_springs.long_women_noren": "赤の長のれん（女）",
   "block.japanese_hot_springs.long_red_noren": "赤の長のれん（温泉マーク）",
   "japanese_hot_springs.ponder.noren.header": "のれんを並べて掛ける",
-  "japanese_hot_springs.ponder.noren.text_1": "のれんは4種類。青の「男」と赤の「女」、それぞれの色の温泉マークがある。",
+  "japanese_hot_springs.ponder.noren.text_1": "のれんは6種類。青の「男」と赤の「女」、それぞれの色の温泉マークと「ゆ」の字がある。",
   "japanese_hot_springs.ponder.noren.text_2": "同じのれんを横に並べると、列の中央に模様が1つ入る。中央が切れ目なら、左右に半分ずつ描かれる。",
   "japanese_hot_springs.ponder.noren.text_3": "枚数が奇数なら、中央の1枚に模様が入る。",
   "japanese_hot_springs.ponder.noren.text_4": "長のれんは高さ2ブロック。種類や長さの違うのれんを隣に掛けると、別の列になる。",
@@ -1189,5 +1189,9 @@
   "advancements.japanese_hot_springs.bad_manners.description": "タオルを手に持ったまま湯船に浸かる",
   "japanese_hot_springs.towel.dipped": "タオルを湯に浸けてしまった",
   "japanese_hot_springs.ponder.towel.text_5": "タオルを手に持ったまま湯に浸かると、タオルが濡れてしまう。マナー違反だ。",
-  "japanese_hot_springs.ponder.towel.text_6": "風邪は動きを鈍らせ、疲れやすくする。風邪で湯に入ると悪化する：長引き、弱体化し、入浴の恩恵もない。"
+  "japanese_hot_springs.ponder.towel.text_6": "風邪は動きを鈍らせ、疲れやすくする。風邪で湯に入ると悪化する：長引き、弱体化し、入浴の恩恵もない。",
+  "block.japanese_hot_springs.yu_noren": "青のれん（ゆ）",
+  "block.japanese_hot_springs.red_yu_noren": "赤のれん（ゆ）",
+  "block.japanese_hot_springs.long_yu_noren": "青の長のれん（ゆ）",
+  "block.japanese_hot_springs.long_red_yu_noren": "赤の長のれん（ゆ）"
 }

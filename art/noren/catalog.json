@@ -15,6 +15,14 @@
     "赤のれん（温泉マーク）",
     "Red Noren (Hot Spring)"
   ],
+  "yu_noren": [
+    "青のれん（ゆ）",
+    "Blue Noren (Yu)"
+  ],
+  "red_yu_noren": [
+    "赤のれん（ゆ）",
+    "Red Noren (Yu)"
+  ],
   "long_men_noren": [
     "青の長のれん（男）",
     "Blue Long Noren (Men's Bath)"
@@ -30,5 +38,13 @@
   "long_red_noren": [
     "赤の長のれん（温泉マーク）",
     "Red Long Noren (Hot Spring)"
+  ],
+  "long_yu_noren": [
+    "青の長のれん（ゆ）",
+    "Blue Long Noren (Yu)"
+  ],
+  "long_red_yu_noren": [
+    "赤の長のれん（ゆ）",
+    "Red Long Noren (Yu)"
   ]
 }

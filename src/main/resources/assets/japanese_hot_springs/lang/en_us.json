@@ -1167,7 +1167,7 @@
   "block.japanese_hot_springs.long_women_noren": "Red Long Noren (Women's Bath)",
   "block.japanese_hot_springs.long_red_noren": "Red Long Noren (Hot Spring)",
   "japanese_hot_springs.ponder.noren.header": "Hanging noren in a row",
-  "japanese_hot_springs.ponder.noren.text_1": "Noren come in blue with the mark for men, in red with the mark for women, and in both colors with the hot spring mark.",
+  "japanese_hot_springs.ponder.noren.text_1": "Noren come in blue with the mark for men, in red with the mark for women, and in both colors with the hot spring mark or the character yu.",
   "japanese_hot_springs.ponder.noren.text_2": "Hang the same noren side by side and they share one mark in the middle. Over a gap, each side shows half of it.",
   "japanese_hot_springs.ponder.noren.text_3": "With an odd number, the mark is on the middle one.",
   "japanese_hot_springs.ponder.noren.text_4": "Long noren are two blocks high. A different kind or length beside it starts a row of its own.",
@@ -1189,5 +1189,9 @@
   "advancements.japanese_hot_springs.bad_manners.description": "Get into a bath with a towel in your hand",
   "japanese_hot_springs.towel.dipped": "You dipped the towel in the bath",
   "japanese_hot_springs.ponder.towel.text_5": "Get into a bath with a towel in your hand and it gets wet. That is bad manners.",
-  "japanese_hot_springs.ponder.towel.text_6": "A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit."
+  "japanese_hot_springs.ponder.towel.text_6": "A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit.",
+  "block.japanese_hot_springs.yu_noren": "Blue Noren (Yu)",
+  "block.japanese_hot_springs.red_yu_noren": "Red Noren (Yu)",
+  "block.japanese_hot_springs.long_yu_noren": "Blue Long Noren (Yu)",
+  "block.japanese_hot_springs.long_red_yu_noren": "Red Long Noren (Yu)"
 }

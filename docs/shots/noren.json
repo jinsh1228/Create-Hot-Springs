@@ -23,6 +23,29 @@
     "fill 8 -59 -1 8 -56 -1 japanese_hot_springs:sugi_log[axis=y]",
     "fill 11 -59 -1 11 -56 -1 japanese_hot_springs:sugi_log[axis=y]",
     "fill 15 -59 -1 15 -56 -1 japanese_hot_springs:sugi_log[axis=y]",
+    "fill -1 -60 12 17 -60 20 japanese_hot_springs:hinoki_planks",
+    "fill -1 -56 14 14 -55 14 japanese_hot_springs:shikkui",
+    "fill -1 -54 14 14 -54 14 japanese_hot_springs:sugi_log[axis=x]",
+    "setblock 0 -57 15 japanese_hot_springs:yu_noren[facing=south]",
+    "setblock 1 -57 15 japanese_hot_springs:yu_noren[facing=south]",
+    "setblock 2 -57 15 japanese_hot_springs:yu_noren[facing=south]",
+    "setblock 4 -57 15 japanese_hot_springs:red_yu_noren[facing=south]",
+    "setblock 5 -57 15 japanese_hot_springs:red_yu_noren[facing=south]",
+    "setblock 7 -57 15 japanese_hot_springs:long_yu_noren[facing=south,half=upper]",
+    "setblock 7 -58 15 japanese_hot_springs:long_yu_noren[facing=south,half=lower]",
+    "setblock 8 -57 15 japanese_hot_springs:long_yu_noren[facing=south,half=upper]",
+    "setblock 8 -58 15 japanese_hot_springs:long_yu_noren[facing=south,half=lower]",
+    "setblock 9 -57 15 japanese_hot_springs:long_yu_noren[facing=south,half=upper]",
+    "setblock 9 -58 15 japanese_hot_springs:long_yu_noren[facing=south,half=lower]",
+    "setblock 11 -57 15 japanese_hot_springs:long_red_yu_noren[facing=south,half=upper]",
+    "setblock 11 -58 15 japanese_hot_springs:long_red_yu_noren[facing=south,half=lower]",
+    "setblock 12 -57 15 japanese_hot_springs:long_red_yu_noren[facing=south,half=upper]",
+    "setblock 12 -58 15 japanese_hot_springs:long_red_yu_noren[facing=south,half=lower]",
+    "fill -1 -59 14 -1 -56 14 japanese_hot_springs:sugi_log[axis=y]",
+    "fill 3 -59 14 3 -56 14 japanese_hot_springs:sugi_log[axis=y]",
+    "fill 6 -59 14 6 -56 14 japanese_hot_springs:sugi_log[axis=y]",
+    "fill 10 -59 14 10 -56 14 japanese_hot_springs:sugi_log[axis=y]",
+    "fill 13 -59 14 13 -56 14 japanese_hot_springs:sugi_log[axis=y]",
     "fill -1 -60 27 17 -60 36 japanese_hot_springs:hinoki_planks",
     "fill -1 -56 29 17 -55 29 japanese_hot_springs:shikkui",
     "fill -1 -54 29 17 -54 29 japanese_hot_springs:sugi_log[axis=x]",
@@ -93,6 +116,25 @@
         165,
         1090,
         360
+      ]
+    },
+    {
+      "name": "noren-yu",
+      "camera": [
+        6.5,
+        -56.6,
+        22.6,
+        180,
+        8
+      ],
+      "wait": 40,
+      "output": "docs/images/noren-yu.png",
+      "width": 1090,
+      "crop": [
+        100,
+        150,
+        1090,
+        420
       ]
     },
     {

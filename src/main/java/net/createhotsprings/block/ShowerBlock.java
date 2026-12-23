@@ -35,7 +35,7 @@ public final class ShowerBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     private static final int REACH = 4;
-    private static final VoxelShape HEAD = box(3, 9, 3, 13, 15, 13);
+    private static final VoxelShape HEAD = box(4, 9.5, 4, 12, 14.5, 12);
 
     public ShowerBlock(Properties properties) {
         super(properties);
@@ -72,10 +72,10 @@ public final class ShowerBlock extends Block {
 
     private VoxelShape outline(BlockState state) {
         return Shapes.or(HEAD, switch (state.getValue(FACING)) {
-            case SOUTH -> box(5, 0, 0, 11, 15, 6);
-            case WEST -> box(10, 0, 5, 16, 15, 11);
-            case EAST -> box(0, 0, 5, 6, 15, 11);
-            default -> box(5, 0, 10, 11, 15, 16);
+            case SOUTH -> box(2, 2, 0, 14, 14.5, 5);
+            case WEST -> box(11, 2, 2, 16, 14.5, 14);
+            case EAST -> box(0, 2, 2, 5, 14.5, 14);
+            default -> box(2, 2, 11, 14, 14.5, 16);
         });
     }
 
@@ -122,23 +122,14 @@ public final class ShowerBlock extends Block {
         if (level.isClientSide) {
             var head = Vec3.atBottomCenterOf(pos).add(0, .55, 0);
             ChannelEffects.audio.emit(level, head, ChannelEffects.WaterSound.SHOWER, 5, depth + .55f);
-            var random = level.random;
-            for (int i = 0; i < 20; i++) {
-                double angle = i * 2.4;
-                double radius = .05 + random.nextDouble() * .18;
-                double offset = random.nextDouble() * Math.min(1.25, depth + .5);
-                double x = Math.cos(angle) * radius;
-                double z = Math.sin(angle) * radius;
-                level.addParticle(ChannelEffects.SHOWER_DROP.get(), head.x + x, head.y - offset, head.z + z,
-                        x * .07, depth + .55 - offset, z * .07);
-            }
-            if (depth < REACH) {
-                for (int i = 0; i < 5; i++) {
-                    level.addParticle(ChannelEffects.SPRAY.get(), head.x + random.nextDouble() * .5 - .25,
-                            pos.getY() - depth + .04, head.z + random.nextDouble() * .5 - .25,
-                            random.nextGaussian() * .06, .07 + random.nextDouble() * .06, random.nextGaussian() * .06);
-                }
-            }
+            // Down to the top of whatever it lands on: a slab or a carpet reaches less high than a full block.
+            var below = pos.below(depth + 1);
+            var floor = level.getBlockState(below);
+            var shape = floor.getCollisionShape(level, below);
+            boolean lands = !floor.isAir() && !shape.isEmpty();
+            double landing = lands ? below.getY() + shape.max(Direction.Axis.Y) : pos.getY() - depth;
+            level.addParticle(ChannelEffects.SHOWER_STREAM.get(), pos.getX() + .5, pos.getY(), pos.getZ() + .5,
+                    0, pos.getY() + 9.5 / 16 - landing, lands ? 1 : 0);
         }
         return true;
     }

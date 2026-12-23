@@ -95,7 +95,7 @@ def noren():
     for x in range(1, 8):
         s.block(x, 4, 5, HS + "shikkui")
     for x, part in ((3, "none"), (4, "whole"), (5, "none")):
-        s.block(x, 3, 4, HS + "noren", facing="north", part=part, swing="none")
+        s.block(x, 3, 4, HS + "yu_noren", facing="north", part=part, swing="none")
     for name, right in (("long_women_noren", 1), ("long_men_noren", 6)):
         for x, part in ((right, "right"), (right + 1, "left")):
             for y, half in ((3, "upper"), (2, "lower")):

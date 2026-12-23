@@ -57,13 +57,13 @@
     {
       "name": "shower",
       "camera": [
-        18,
-        -60,
-        4.8,
-        -156,
-        -6
+        18.4,
+        -59.9,
+        3.5,
+        -153,
+        -2
       ],
-      "wait": 60,
+      "wait": 62,
       "output": "docs/images/shower.png",
       "width": 1080
     },

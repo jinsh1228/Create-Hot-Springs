@@ -74,6 +74,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> ShowerStream.clear());
     }
 
     private static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
@@ -87,10 +88,10 @@ public class HotSpringsClient {
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, false));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.PLUME.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, true));
-        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SHOWER_DROP.get(), sprites ->
-            (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites, true));
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SHOWER_STREAM.get(), sprites ->
+            (type, level, x, y, z, dx, dy, dz) -> ShowerStream.of(level, x, y, z, (int) dx, (float) dy, dz > 0, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SPRAY.get(), sprites ->
-            (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites, false));
+            (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.DEW.get(), sprites -> (type, level, x, y, z, dx, dy, dz) ->
             dy == DewDrop.RING ? new DewDrop.Ring(level, x, y, z, sprites) : new DewDrop(level, x, y, z, dx, (int) dy, dz, sprites));
     }
