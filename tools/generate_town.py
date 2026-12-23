@@ -1081,7 +1081,7 @@ def lounge(b, x0, z0, y, height, seed):
 
 
 def guest_bath(b, a, wall, y, kind, row, height, plaster, door):
-    """The bath of a guest floor for men or for women, in a slot that starts at x = a, with its curtain at the west or east end named by door. Each has a row of lockers behind the curtain, whose back hides the bath, and an opening at the far end of it. The tub of three cells by two
+    """The bath of a guest floor for men or for women, in a slot that starts at x = a, with its curtain at the west or east end named by door. Each has a row of lockers behind the curtain, whose back hides the bath, and a sliding door at the far end of it. The tub of three cells by two
     uses the walls of the house for two of its sides, and a low rim to step over for the others."""
     into = 1 if row else -1
     side, back = ("north", "south") if row else ("south", "north")
@@ -1105,8 +1105,9 @@ def guest_bath(b, a, wall, y, kind, row, height, plaster, door):
         for h in (1, 2):
             x, z = at(u, 2)
             b.locker(x, y + h, z, side)
-    column(4, 2, 1, 2, AIR)
-    column(4, 2, 3, 3, MOD + kind + "_noren", facing=side)
+    # A door under a solid lintel: over a mere curtain the steam would spread along the corridor, whose ceiling is as low as this one.
+    x, z = at(4, 2)
+    b.leaf(x, y + 1, z, back, "right" if (door == "east") == (back == "south") else "left", "sliding_door")
     b.report(at(3, 1), at(4, 1), y + 2, back)
     # The tub: keep the timbers of the house where it leans on them, but close the lowest course so that it holds water.
     (xa, za), (xb, zb) = at(-1, 3), at(3, 6)
