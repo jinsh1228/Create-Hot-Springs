@@ -24,6 +24,7 @@ public final class SpaTrades {
         }
         for (var villager : player.level().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(16))) {
             if (villager.getTradingPlayer() == player && villager.getOffers() == menu.getOffers()) {
+                net.createhotsprings.town.BantoTrades.stockDrinks(villager);
                 var session = new SpaTrades();
                 session.level = villager.getVillagerData().getLevel();
                 SESSIONS.put(menu, session);

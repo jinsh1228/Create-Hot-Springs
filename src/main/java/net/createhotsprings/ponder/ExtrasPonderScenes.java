@@ -169,7 +169,7 @@ public final class ExtrasPonderScenes {
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showText(120)
-            .text("Clean sand takes out 60% of the dirt in the water passing through. The dirt stays in the sand: the fuller it is, the less it takes out.")
+            .text("Clean sand takes out 60%% of the dirt in the water passing through. The dirt stays in the sand: the fuller it is, the less it takes out.")
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.soil(10, 5));
@@ -555,7 +555,7 @@ public final class ExtrasPonderScenes {
 
     public static void milk(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
-        scene.title("bottled_milk", "Bottled Milk after a bath");
+        scene.title("bottled_milk", "Bottled Milk, Fruit and Coffee after a bath");
         showBath(scene, util);
         for (int x = 4; x <= 6; x++) {
             for (int z = 2; z <= 4; z++) {
@@ -577,6 +577,15 @@ public final class ExtrasPonderScenes {
             .text("Regeneration II, Resistance I, Fire Resistance I and Absorption IV all last five minutes.")
             .independent(20).attachKeyFrame();
         scene.idle(155);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.MAIJI_FRUIT.get()));
+        scene.overlay().showText(125)
+            .text("Maiji Fruit and Maiji Coffee give the same Happiness. Only bath attendants sell them, for one emerald a bottle.")
+            .independent(150).attachKeyFrame();
+        scene.idle(65);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.MAIJI_COFFEE.get()));
+        scene.idle(70);
         scene.markAsFinished();
     }
 

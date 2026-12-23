@@ -26,6 +26,8 @@ public final class HSFeatures {
 
     public static final Supplier<net.createhotsprings.worldgen.CaveSpringFeature> CAVE_SPRING = FEATURES.register("cave_spring",
         net.createhotsprings.worldgen.CaveSpringFeature::new);
+    public static final Supplier<net.createhotsprings.worldgen.ColdSpringFeature> COLD_SPRING = FEATURES.register("cold_spring",
+        net.createhotsprings.worldgen.ColdSpringFeature::new);
     public static final Supplier<net.createhotsprings.river.RiverSpringFeature> RIVER_SPRING = FEATURES.register("river_spring",
         net.createhotsprings.river.RiverSpringFeature::new);
 

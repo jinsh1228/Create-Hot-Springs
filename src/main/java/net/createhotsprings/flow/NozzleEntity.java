@@ -51,6 +51,8 @@ public class NozzleEntity extends BlockEntity {
     private int idle;
     private int sentFlow = -1;
     private float sentBottom;
+    /** What a cold spring pours in an interval; worked out from the seed once, and never saved. */
+    private FluidStack spring;
     /** Set for the sitting baths of a hot spring town: a heat exchanger brings the water to the warmth of a bath, as under the spouts there. */
     private boolean town;
 
@@ -60,7 +62,7 @@ public class NozzleEntity extends BlockEntity {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HSBlockEntities.NOZZLE.get(), (nozzle, side) ->
-            nozzle.kind().needsCreate() && !net.createhotsprings.CreateHotSprings.hasCreate() ? null
+            nozzle.kind() == NozzleBlock.Kind.SPRING || nozzle.kind().needsCreate() && !net.createhotsprings.CreateHotSprings.hasCreate() ? null
             : side == null || nozzle.isInlet(side) ? nozzle.inlet : null);
     }
 
@@ -73,6 +75,9 @@ public class NozzleEntity extends BlockEntity {
      * A pipe may also come up from below into a stone outlet, hidden in the rim of the bath.
      */
     public boolean isInlet(Direction side) {
+        if (kind() == NozzleBlock.Kind.SPRING) {
+            return false;
+        }
         if (side == Direction.DOWN) {
             return kind() != NozzleBlock.Kind.SHOWER && net.createhotsprings.CreateHotSprings.hasCreate();
         }
@@ -169,9 +174,19 @@ public class NozzleEntity extends BlockEntity {
         if (kind() == NozzleBlock.Kind.SEAT) {
             share(server);
         }
+        boolean rises = kind() == NozzleBlock.Kind.SPRING;
+        if (rises) {
+            if (spring == null) {
+                spring = ColdSpring.water(ColdSpring.source(server, worldPosition), kind().rate() * INTERVAL);
+            }
+            held = spring.copy();
+        }
         int before = flow;
         flow = 0;
         boolean mineralChanged = !held.isEmpty() && pour(server);
+        if (rises) {
+            held = FluidStack.EMPTY;
+        }
         if (flow > 0) {
             idle = 0;
         } else if (++idle == 3) {
@@ -194,11 +209,12 @@ public class NozzleEntity extends BlockEntity {
         var ambient = BathHygiene.ambientKelvin(server.getBiome(worldPosition).value().getBaseTemperature());
         double temp = ChannelEntity.cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL, landing.drop(), false);
         var outgoing = WaterTemperature.with(stack, temp);
-        int sent = landing.receive(server, facing(), outgoing, 0);
+        boolean rises = kind() == NozzleBlock.Kind.SPRING;
+        int sent = rises ? landing.receiveSpring(server, facing(), outgoing) : landing.receive(server, facing(), outgoing, 0);
         if (sent <= 0) {
             return false;
         }
-        boolean mineralChanged = minerals.exposeFlow(stack.get(net.createhotsprings.registry.HSComponents.SPRING.get()), INTERVAL);
+        boolean mineralChanged = !rises && minerals.exposeFlow(stack.get(net.createhotsprings.registry.HSComponents.SPRING.get()), INTERVAL);
         held.shrink(sent);
         if (held.isEmpty()) {
             held = FluidStack.EMPTY;
@@ -213,7 +229,9 @@ public class NozzleEntity extends BlockEntity {
         } else if (kind() == NozzleBlock.Kind.SEAT) {
             warm(server, outgoing);
         }
-        setChanged();
+        if (!rises) {
+            setChanged();
+        }
         return mineralChanged;
     }
 

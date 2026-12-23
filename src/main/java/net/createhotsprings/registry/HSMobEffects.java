@@ -69,6 +69,15 @@ public final class HSMobEffects {
             .addAttributeModifier(Attributes.BLOCK_BREAK_SPEED, CreateHotSprings.id("effect.loosened"), 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(Attributes.ATTACK_SPEED, CreateHotSprings.id("effect.loosened"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    /** Cold mineral water or cider in the body, given only with Cold Sweat: it holds off that mod's heat as Warmth holds off its cold. */
+    public static final DeferredHolder<MobEffect, MobEffect> COOLED = EFFECTS.register("cooled",
+        () -> net.createhotsprings.compat.ColdSweat.cool(new MobEffect(MobEffectCategory.BENEFICIAL, 0x9ADCF2) { }));
+    /** 爽快, from a cider after a bath (see {@code CiderItem}): light feet, quick hands and a clear head. */
+    public static final DeferredHolder<MobEffect, MobEffect> INVIGORATED = EFFECTS.register("invigorated",
+        () -> new net.createhotsprings.effect.InvigoratedEffect()
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.invigorated"), 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(Attributes.BLOCK_BREAK_SPEED, CreateHotSprings.id("effect.invigorated"), 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     /** The current of an electric bath set too strong (data/japanese_hot_springs/damage_type/electric_shock.json). */
     public static final ResourceKey<DamageType> ELECTRIC_SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("electric_shock"));
 

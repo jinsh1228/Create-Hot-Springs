@@ -143,9 +143,13 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -PdocShots=docs/shots/bath-attractions.json` の後に `python3 tools/doc_shots.py docs/shots/bath-attractions.json` を実行します。各設備を1列に並べた場所で、全景・近景と、座る・横になる・かき混ぜる場面を撮ります。Ponderは `docs/shots/bath-attractions-ponder.json` です。
 
-### 瓶入り牛乳
+### 冷鉱泉の湧き水と冷たい飲み物
 
-`./gradlew runClient -PdocShots=docs/shots/milk.json` の後に `python3 tools/doc_shots.py docs/shots/milk.json` を実行します。Ponderの「湯上がりの瓶入り牛乳」で飲むタイミングを説明する場面を撮ります。
+`docs/shots/cold-spring.json` で、通常ワールド（シード1）の湧き水と、湧き水のPonderを撮ります。`findPool.cold` は、中心チャンクから近い順に指定した数の湧き水を探してログ（`DOC SHOTS: cold spring at`）に座標を出し、最後に見つけたものを `poolCamera` の対象にします。
+
+### 瓶入り牛乳とMaiji フルーツ・コーヒー
+
+`./gradlew runClient -PdocShots=docs/shots/milk.json` の後に `python3 tools/doc_shots.py docs/shots/milk.json` を実行します。Ponderの「湯上がりの瓶入り牛乳」で飲むタイミングを説明する場面と、Maiji フルーツ・コーヒーの場面、四ツ矢サイダーの場面を撮ります。
 
 ### 温泉街の撮影
 

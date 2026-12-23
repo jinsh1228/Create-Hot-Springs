@@ -77,6 +77,33 @@ public final class BantoTrades {
         NeoForge.EVENT_BUS.addListener(BantoTrades::addTrades);
     }
 
+    /**
+     * Every banto sells Maiji フルーツ, Maiji コーヒー and cider from the start, those who have traded before too. A level takes two offers of its list at random, so
+     * more in the first level's would leave some without milk; they are put on the shelf beside the milk when the shop is opened instead.
+     */
+    public static void stockDrinks(net.minecraft.world.entity.npc.Villager villager) {
+        if (villager.getVillagerData().getProfession() != BANTO.get()) {
+            return;
+        }
+        var offers = villager.getOffers();
+        int beside = 0;
+        for (var drink : java.util.List.of(HSItems.BOTTLED_MILK.get(), HSItems.MAIJI_FRUIT.get(), HSItems.MAIJI_COFFEE.get(),
+                HSItems.YOTSUYA_CIDER.get())) {
+            int shelf = -1;
+            for (int index = 0; index < offers.size() && shelf < 0; index++) {
+                if (offers.get(index).getResult().is(drink)) {
+                    shelf = index;
+                }
+            }
+            if (shelf < 0 && drink != HSItems.BOTTLED_MILK.get()) {
+                shelf = beside;
+                offers.add(shelf, new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD),
+                    new ItemStack(drink), 16, 2, .05f));
+            }
+            beside = shelf + 1;
+        }
+    }
+
     private static void addTrades(VillagerTradesEvent event) {
         if (event.getType() == SHOPKEEPER.get()) {
             // The shopkeepers of the towns start with the offers of the first three levels, which tools/generate_town.py writes into the templates.

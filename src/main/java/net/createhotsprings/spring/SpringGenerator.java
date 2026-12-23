@@ -185,6 +185,12 @@ public final class SpringGenerator {
      */
     public static boolean caveCandidate(long seed, ChunkPos chunk, SpringRegion region, int spacing, Settings settings) {
         long salted = seed ^ CAVE_SALT * (spacing + 1) ^ region.ordinal();
+        return highest(salted, chunk, spacing)
+            && unit(hash(salted ^ CHANCE_SALT, chunk)) < settings.region(region).chance() * settings.chanceMultiplier();
+    }
+
+    /** Whether a chunk's roll beats those of every chunk within {@code spacing}. */
+    private static boolean highest(long salted, ChunkPos chunk, int spacing) {
         long roll = hash(salted, chunk);
         for (int dx = -spacing; dx <= spacing; dx++) {
             for (int dz = -spacing; dz <= spacing; dz++) {
@@ -193,7 +199,34 @@ public final class SpringGenerator {
                 }
             }
         }
-        return unit(hash(salted ^ CHANCE_SALT, chunk)) < settings.region(region).chance() * settings.chanceMultiplier();
+        return true;
+    }
+
+    private static final long MOUNTAIN_COLD_SALT = 0x3C0D_57EA_4C1FL;
+    /** Chunks between the mountainsides that are searched for a cold spring, and the share of those that are. */
+    public static final int MOUNTAIN_COLD_SPACING = 3;
+    public static final double MOUNTAIN_COLD_CHANCE = .5;
+    /** Source temperatures of the cold springs that run out of mountainsides, °C. */
+    public static final double MOUNTAIN_COLD_MIN_CELSIUS = 4;
+    public static final double MOUNTAIN_COLD_MAX_CELSIUS = 10;
+
+    /**
+     * The water that runs out of a mountainside as a cold mineral spring (冷鉱泉の湧き水), from the seed and the chunk alone: carbon dioxide water
+     * at 10 °C at most. It is separate from the spring a wellhead finds under the chunk, so it changes nothing about the other springs of a seed.
+     */
+    public static SpringData mountainColdSpring(long seed, ResourceKey<Level> dimension, ChunkPos chunk) {
+        var random = new XoroshiroRandomSource(hash(seed ^ MOUNTAIN_COLD_SALT ^ VALUE_SALT, chunk));
+        double celsius = Mth.lerp(random.nextDouble(), MOUNTAIN_COLD_MIN_CELSIUS, MOUNTAIN_COLD_MAX_CELSIUS);
+        var composition = SpringArchetype.CARBON_DIOXIDE.compose(random);
+        // Rounded down, so that the temperature a sheet shows never exceeds the highest.
+        float kelvin = (float) (Math.floor((celsius + 273.15) / SpringData.PRECISION) * SpringData.PRECISION);
+        return new SpringData(dimension, chunk.x, chunk.z, kelvin, (float) composition.ph(), composition.constituents());
+    }
+
+    /** Whether a chunk is searched for a mountainside that a cold spring can run out of. */
+    public static boolean mountainColdCandidate(long seed, ChunkPos chunk, double chance) {
+        return highest(seed ^ MOUNTAIN_COLD_SALT, chunk, MOUNTAIN_COLD_SPACING)
+            && unit(hash(seed ^ MOUNTAIN_COLD_SALT ^ CHANCE_SALT, chunk)) < chance;
     }
 
     public static Optional<SpringSource> generate(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, double geothermal,

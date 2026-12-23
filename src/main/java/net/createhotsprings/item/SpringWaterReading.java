@@ -4,6 +4,9 @@ import java.util.Optional;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.ColdSpring;
+import net.createhotsprings.flow.NozzleBlock;
+import net.createhotsprings.flow.NozzleEntity;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.RiverPool;
 import net.createhotsprings.river.RiverSprings;
@@ -97,6 +100,11 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
             var water = seen.get().bath().water();
             return water.analysis().map(spring -> new SpringWaterReading(water.kelvin(), spring));
         }
+        var falling = ColdSpring.pointed(level, start, end);
+        if (falling.isPresent()) {
+            var spring = ColdSpring.source(level, falling.get());
+            return Optional.of(new SpringWaterReading(spring.sourceKelvin(), spring));
+        }
         if (hitBlock != null && level.hasChunkAt(hitBlock)) {
             if (level.getBlockState(hitBlock).is(HSBlocks.HOT_STREAM.get())) {
                 return StreamChunk.at(level, hitBlock).flatMap(water -> water.reach(hitBlock))
@@ -111,6 +119,9 @@ public record SpringWaterReading(double kelvin, SpringData spring) {
             }
             if (entity instanceof ChannelEntity channel && !channel.covered()) {
                 return channel.measuredSpring().map(spring -> new SpringWaterReading(channel.kelvin(), spring));
+            }
+            if (entity instanceof NozzleEntity nozzle && nozzle.kind() == NozzleBlock.Kind.SPRING) {
+                return Optional.of(ColdSpring.source(level, hitBlock)).map(spring -> new SpringWaterReading(spring.sourceKelvin(), spring));
             }
             if (entity instanceof WellheadBlockEntity well) {
                 return well.flowingSource().map(source -> new SpringWaterReading(

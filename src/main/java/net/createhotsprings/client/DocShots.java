@@ -475,6 +475,10 @@ public final class DocShots {
                     findRiver(level, find.getAsJsonArray("river"));
                     return;
                 }
+                if (find.has("cold")) {
+                    findColdSprings(level, cx, cz, radius, find.get("cold").getAsInt());
+                    return;
+                }
                 if (find.has("alpine") && find.get("alpine").getAsBoolean()) {
                     for (int ring = 0; ring <= radius; ring++) {
                         if (ring % 5 == 0) {
@@ -559,6 +563,42 @@ public final class DocShots {
                 searching = false;
             }
         });
+    }
+
+    /** "findPool": {"cold": 3, ...} looks for the cold springs in mountainsides nearest the centre, logs that many of them and keeps the last. */
+    private static void findColdSprings(net.minecraft.server.level.ServerLevel level, int cx, int cz, int radius, int wanted) {
+        int candidates = 0;
+        int searched = 0;
+        int found = 0;
+        double chance = net.createhotsprings.config.HSConfig.mountainColdChance();
+        for (int ring = 0; ring <= radius && found < wanted; ring++) {
+            for (int dx = -ring; dx <= ring && found < wanted; dx++) {
+                for (int dz = -ring; dz <= ring && found < wanted; dz++) {
+                    var chunk = new ChunkPos(cx + dx, cz + dz);
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring
+                        || !net.createhotsprings.spring.SpringGenerator.mountainColdCandidate(level.getSeed(), chunk, chance)) {
+                        continue;
+                    }
+                    candidates++;
+                    if (!net.createhotsprings.worldgen.MountainPool.mountain(SpringSources.get(level).region(chunk))) {
+                        continue;
+                    }
+                    searched++;
+                    // Those of a chunk that does not tick yet are still pending, so their places are asked for.
+                    var places = ChunkPos.rangeClosed(chunk, 1).flatMap(near -> level.getChunk(near.x, near.z).getBlockEntitiesPos().stream()).toList();
+                    for (var place : places) {
+                        var state = level.getBlockState(place);
+                        if (state.is(HSBlocks.COLD_SPRING.get())) {
+                            found++;
+                            poolVent = place;
+                            LOG.info("DOC SHOTS: cold spring at {} facing {} in {}, {} °C", place, state.getValue(BathSpoutBlock.FACING),
+                                level.getBiome(place).unwrapKey(), net.createhotsprings.flow.ColdSpring.source(level, place).sourceKelvin() - 273.15);
+                        }
+                    }
+                }
+            }
+        }
+        LOG.info("DOC SHOTS: {} cold springs in {} mountain chunks of {} candidates", found, searched, candidates);
     }
 
     /**

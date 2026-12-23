@@ -11,7 +11,7 @@
       "openWait": 60,
       "scroll": [
         100,
-        0
+        -6
       ],
       "wait": 40,
       "output": "docs/images/advancements.png",
