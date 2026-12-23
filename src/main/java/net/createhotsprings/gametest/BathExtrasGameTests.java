@@ -60,13 +60,13 @@ public class BathExtrasGameTests {
     private static final int COLUMNS = 9;
     private static final double AIR = 288.15;
     private static final double BATH = 314.15;
-    private static final BlockPos SPOUT = new BlockPos(1, 2, 2);
+    static final BlockPos SPOUT = new BlockPos(1, 2, 2);
 
     private static void near(GameTestHelper h, double actual, double expected, double tolerance, String what) {
         h.assertTrue(Math.abs(actual - expected) <= tolerance, what + ": " + actual + " (expected " + expected + ")");
     }
 
-    private static void buildBath(GameTestHelper h) {
+    static void buildBath(GameTestHelper h) {
         for (int x = 1; x <= 5; x++) {
             for (int z = 0; z <= 4; z++) {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.SMOOTH_STONE);
@@ -77,7 +77,7 @@ public class BathExtrasGameTests {
         h.setBlock(SPOUT, HSBlocks.BATH_SPOUT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, Direction.EAST));
     }
 
-    private static IFluidHandler inlet(GameTestHelper h) {
+    static IFluidHandler inlet(GameTestHelper h) {
         return h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(SPOUT), Direction.WEST);
     }
 

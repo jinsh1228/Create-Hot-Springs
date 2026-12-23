@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "japanese_hot_springs:item/mineral_scraper"
+  }
+}

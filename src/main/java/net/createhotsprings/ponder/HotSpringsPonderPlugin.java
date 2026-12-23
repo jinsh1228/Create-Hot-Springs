@@ -146,6 +146,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))
             .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
         var mineralComponents = woods("flume", "sloped_flume", "half_sloped_flume", "shower_spout");
+        mineralComponents.add(CreateHotSprings.id("mineral_scraper"));
         mineralComponents.add(CreateHotSprings.id("bath_spout"));
         mineralComponents.add(CreateHotSprings.id("spring_vent"));
         mineralComponents.add(CreateHotSprings.id("hot_spring_gravel"));

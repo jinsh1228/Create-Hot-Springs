@@ -30,6 +30,7 @@
 | 硫黄結晶 | [sulfur_crystal](sulfur_crystal/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
 | 滴る珪華 | [dripping_sinter](dripping_sinter/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
 | 蒸気噴出孔 | [steam_vent](steam_vent/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
+| 析出こそぎ | [mineral_scraper](mineral_scraper/README.md) | 実装済み（0.6.147） |
 | 湯の花かき | [yunohana_rake](yunohana_rake/README.md) | 実装済み |
 | 湯どい用へら | [flume_paddle](flume_paddle/README.md) | 実装済み |
 | 湯どい | [flume](flume/README.md) | 全5分岐・11種の木材の仮モデル・形状プレビュー |

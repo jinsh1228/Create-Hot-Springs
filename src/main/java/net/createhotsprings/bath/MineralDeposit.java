@@ -122,6 +122,20 @@ public final class MineralDeposit {
         return true;
     }
 
+    /** Takes the last stage off. What is left has to be exposed as long as before to build it up again; the crust of ages stays. */
+    public boolean scrape() {
+        if (ancient || stage == 0) {
+            return false;
+        }
+        stage--;
+        double left = stage == 0 ? 0 : THRESHOLDS[stage - 1];
+        double most = exposure[strongest(exposure)];
+        for (int i = 0; i < exposure.length; i++) {
+            exposure[i] = most > 0 ? exposure[i] * Math.min(1, left / most) : 0;
+        }
+        return true;
+    }
+
     /** Relative staining strengths of iron, sulfur and carbonate. */
     private static double[] rates(double iron, double gas, double sulfide, double thio, double calcium, double bicarbonate) {
         double sulfur = 32.06 * (gas / Constituent.HYDROGEN_SULFIDE.molarMass()

@@ -13,6 +13,28 @@
       "wait": 40,
       "width": 900,
       "output": "docs/images/ponder-minerals.png"
+    },
+    {
+      "name": "ponder-mineral-scraper",
+      "ponder": {
+        "id": "japanese_hot_springs:mineral_scraper",
+        "scene": 0,
+        "time": 705
+      },
+      "openWait": 40,
+      "wait": 40,
+      "width": 900,
+      "output": "docs/images/ponder-mineral-scraper.png"
+    },
+    {
+      "name": "ponder-mineral-bath",
+      "ponder": {
+        "id": "japanese_hot_springs:mineral_scraper",
+        "scene": 0,
+        "time": 840
+      },
+      "openWait": 40,
+      "wait": 40
     }
   ]
 }

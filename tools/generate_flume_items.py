@@ -107,4 +107,33 @@ write('yunohana_rake', rake_rows(), ['PPP', ' S ', ' S '], {'P': {'tag': 'minecr
 湯の花がたまった平らな湯どいを右クリックすると、湯の花をまとめて取れます（1回で耐久を1使います。耐久は128）。素手では取れません。
 ''')
 
+def scraper_rows():
+    """A flat iron blade that widens to a straight, bright edge, on a wooden handle; drawn along the diagonal."""
+    fill = {}
+    for y in range(16):
+        for x in range(16):
+            along = x + 15 - y
+            across = x - (15 - y)
+            if 3 <= along <= 15 and abs(across) <= 1:
+                fill[x, y] = 'w' if across < 0 else 'b' if across > 0 else 'g'
+            elif 16 <= along <= 24 and abs(across) <= (along - 14) * .75:
+                fill[x, y] = 'c' if along >= 22 else 'i' if along <= 17 or across >= along - 18 else 's'
+    rows = [['.'] * 16 for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            if (x, y) in fill:
+                rows[y][x] = fill[x, y]
+            elif any(near in fill for near in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
+                rows[y][x] = 'k'
+    return [''.join(row) for row in rows]
+
+
+write('mineral_scraper', scraper_rows(), ['II', ' S'], {'I': {'item': 'minecraft:iron_ingot'}, 'S': {'item': 'minecraft:stick'}}, 1,
+'析出こそぎ（鉄のへらと木の柄）',
+'''
+## 使い方
+
+湯どい・吐水口・湯口・浴槽の縁や壁に付いた析出を右クリックすると、1回で1段階こそぎ落とします（1回で耐久を1使います。耐久は256。鉄インゴットで修理できます）。[温泉成分の付着と析出](../../docs/flumes.md#析出をこそぎ落とす)
+''')
+
 # The lid laid on a flume has no texture of its own: ChannelRenderer draws it from the vanilla planks and log textures of the flume's wood.
