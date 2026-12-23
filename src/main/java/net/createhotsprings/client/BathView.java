@@ -89,7 +89,8 @@ final class BathView {
                 var state = level.getBlockState(cursor);
                 if (state.getBlock() instanceof ChannelBlock.Gate) {
                     found |= 1 << side;
-                } else if (state.is(HSBlocks.HOT_STREAM.get()) && !state.getValue(HotStreamBlock.FALLING)) {
+                } else if (state.is(HSBlocks.HOT_STREAM.get()) && (!state.getValue(HotStreamBlock.FALLING)
+                        || !level.getBlockState(cursor.above()).is(HSBlocks.HOT_STREAM.get()))) {
                     river |= 1 << side;
                 }
             }

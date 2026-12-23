@@ -127,7 +127,7 @@ final class HotStreamClient {
                     film.column(x, z, origin.getY(), origin.getY() + 16);
                     var column = column(x, z);
                     if (column != null && column.falls()) {
-                        StreamFall.draw(context.getRegion(), context.getPoseStack(), out, origin, HotStreamClient::column, x, z, column,
+                        StreamFall.draw(context.getRegion(), context.getPoseStack(), out, origin, FALL_COLUMNS, x, z, column,
                             blended(new BlockPos(x, column.surface(), z)), origin.getY(), origin.getY() + 16);
                     }
                 }
@@ -154,9 +154,24 @@ final class HotStreamClient {
     private static ChunkPos feetCentre;
     private static volatile boolean changed;
 
+    static void mouthChanged() {
+        changed = true;
+    }
+
+    // Older saves lack the four upstream bits. Use the visible bath mouths there.
+    private static final FallFan.Columns FALL_COLUMNS = new FallFan.Columns() {
+        public StreamChunk.Water at(int x, int z) {
+            return column(x, z);
+        }
+
+        public boolean pool(int x, int y, int z) {
+            return RiverMouth.pool(x, y, z);
+        }
+    };
+
     private static StreamFoot feet(ChunkPos centre) {
         var found = new StreamFoot();
-        var falls = new FallFan.Falls(HotStreamClient::column);
+        var falls = new FallFan.Falls(FALL_COLUMNS);
         for (int cx = centre.x - FEET; cx <= centre.x + FEET; cx++) {
             for (int cz = centre.z - FEET; cz <= centre.z + FEET; cz++) {
                 var chunk = CHUNKS.get(ChunkPos.asLong(cx, cz));
@@ -178,7 +193,7 @@ final class HotStreamClient {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null) {
             return;
         }
-        FallCurtains.update(mc.level, HotStreamClient::falls, HotStreamClient::column, HotStreamClient::blended);
+        FallCurtains.update(mc.level, HotStreamClient::falls, FALL_COLUMNS, HotStreamClient::blended);
         var eye = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
         JetFoot.finish(event.getPoseStack(), buffers, eye);

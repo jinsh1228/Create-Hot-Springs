@@ -81,7 +81,7 @@ public final class HotRiverPlan {
      * into it; rock reaches down to {@code foot}.
      */
     public record Column(int x, int z, Kind kind, int floor, int cut, int surface, int top, int foot, int direction, int amount, int reach,
-        double edge, SpringRegion region, boolean beside) {
+        double edge, SpringRegion region, boolean beside, int feeds) {
         public boolean falls() {
             return top > surface;
         }
@@ -1149,8 +1149,22 @@ public final class HotRiverPlan {
                 beside |= next != null && next.kind == Kind.BASIN || lake(cell.x + dx, cell.z + dz);
             }
         }
+        // Pools and lakes have no StreamChunk of their own. Remember which
+        // edges feed the highest lip even when the upstream column is absent.
+        int feeds = 0;
+        if (cell.kind == Kind.WATER && cell.top > cell.surface) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                int x = cell.x + side.getStepX();
+                int z = cell.z + side.getStepZ();
+                var next = cells.get(ChunkPos.asLong(x, z));
+                if (next != null && next.wet() && next.surface == cell.top
+                        || lakes.stream().anyMatch(lake -> lake.centre().getY() == cell.top && lake.water(x, z))) {
+                    feeds |= 1 << side.get2DDataValue();
+                }
+            }
+        }
         var column = new Column(cell.x, cell.z, cell.kind, cell.floor, cell.cut, cell.surface, cell.top, cell.foot, direction, amount,
-            course.reach[cell.index], cell.edge, course.head.region(), beside);
+            course.reach[cell.index], cell.edge, course.head.region(), beside, feeds);
         chunks.computeIfAbsent(new ChunkPos(cell.x >> 4, cell.z >> 4).toLong(), ignored -> new ArrayList<>()).add(column);
     }
 

@@ -102,6 +102,34 @@
       "output": "docs/images/hot-river-foot.png"
     },
     {
+      "name": "hot-river-lip",
+      "camera": [
+        -1842,
+        108,
+        -2096,
+        -55,
+        26
+      ],
+      "commandWait": 70,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-lip.png"
+    },
+    {
+      "name": "hot-river-spring-lip",
+      "camera": [
+        -1746,
+        136,
+        -2049,
+        -50,
+        26
+      ],
+      "commandWait": 70,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-spring-lip.png"
+    },
+    {
       "name": "hot-river-overview",
       "camera": [
         -1740,

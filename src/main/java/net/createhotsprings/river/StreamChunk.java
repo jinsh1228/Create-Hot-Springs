@@ -38,7 +38,11 @@ public final class StreamChunk {
     }
 
     /** One column of water: the rock under it, the surface of its pool and the top of the water falling into it. */
-    public record Water(int x, int z, int floor, int surface, int top, int direction, int amount, int reach) {
+    public record Water(int x, int z, int floor, int surface, int top, int direction, int amount, int reach, int feeds) {
+        public Water(int x, int z, int floor, int surface, int top, int direction, int amount, int reach) {
+            this(x, z, floor, surface, top, direction, amount, reach, 0);
+        }
+
         public boolean falls() {
             return top > surface;
         }
@@ -51,12 +55,12 @@ public final class StreamChunk {
         /** The column in one number, as it is saved and sent. */
         public long packed() {
             return x & 15L | (z & 15L) << 4 | (floor + 2048L) << 8 | (surface + 2048L) << 20 | (top + 2048L) << 32 | (long) direction << 44
-                | (long) amount << 48 | (long) reach << 52;
+                | (long) amount << 48 | (long) reach << 52 | (long) feeds << 60;
         }
 
         static Water of(long packed) {
             return new Water((int) (packed & 15), (int) (packed >> 4 & 15), (int) (packed >> 8 & 4095) - 2048, (int) (packed >> 20 & 4095) - 2048,
-                (int) (packed >> 32 & 4095) - 2048, (int) (packed >> 44 & 15), (int) (packed >> 48 & 15), (int) (packed >> 52 & 255));
+                (int) (packed >> 32 & 4095) - 2048, (int) (packed >> 44 & 15), (int) (packed >> 48 & 15), (int) (packed >> 52 & 255), (int) (packed >>> 60));
         }
     }
 
@@ -185,7 +189,7 @@ public final class StreamChunk {
                 return reaches.size() - 1;
             });
             columns.add(new Water(column.x(), column.z(), floor, surface, column.top(), column.direction(), column.amount(),
-                reach).packed());
+                reach, column.feeds()).packed());
         }
 
         Optional<StreamChunk> build() {

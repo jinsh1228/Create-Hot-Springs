@@ -38,6 +38,7 @@ final class RiverMouth {
     private static final int SIDE = PIECES + 1;
     /** The surface of the river over the lower side of its block, just under what the game draws. */
     private static final float RIVER = 8 / 9f - .003f;
+    static final float LIP = RIVER + .001f;
 
     /** Cells of pools that touch a river, read by the threads that build the chunks. */
     private static final Set<Long> CELLS = ConcurrentHashMap.newKeySet();
@@ -50,6 +51,10 @@ final class RiverMouth {
 
     private final Int2ObjectOpenHashMap<Cell> cells = new Int2ObjectOpenHashMap<>();
     private Set<Long> known = Set.of();
+
+    static boolean pool(int x, int y, int z) {
+        return CELLS.contains(BlockPos.asLong(x, y, z));
+    }
 
     static void clear() {
         CELLS.clear();
@@ -83,6 +88,7 @@ final class RiverMouth {
             CELLS.removeAll(known);
             CELLS.addAll(touching);
             known = touching;
+            HotStreamClient.mouthChanged();
             for (long at : changed) {
                 var pos = BlockPos.of(at);
                 for (var side : Direction.Plane.HORIZONTAL) {

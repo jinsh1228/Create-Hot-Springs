@@ -38,6 +38,10 @@ public record FallFan(double x, double z, Vec2 out, float half, float strength) 
     @FunctionalInterface
     public interface Columns {
         StreamChunk.Water at(int x, int z);
+
+        default boolean pool(int x, int y, int z) {
+            return false;
+        }
     }
 
     /** Looks the falls of a river up, each of them only once. For one pass over the water, as chunks may arrive later. */
@@ -62,7 +66,12 @@ public record FallFan(double x, double z, Vec2 out, float half, float strength) 
 
     /** The height of the water that runs into a falling column from a side, or null. */
     public static Integer lip(Columns columns, int x, int z, StreamChunk.Water fall, Direction from) {
-        var above = columns.at(x + from.getStepX(), z + from.getStepZ());
+        int ax = x + from.getStepX();
+        int az = z + from.getStepZ();
+        var above = columns.at(ax, az);
+        if (above == null && ((fall.feeds() & (1 << from.get2DDataValue())) != 0 || columns.pool(ax, fall.top(), az))) {
+            return fall.top();
+        }
         return above != null && above.surface() > fall.surface() && above.surface() <= fall.top() ? above.surface() : null;
     }
 

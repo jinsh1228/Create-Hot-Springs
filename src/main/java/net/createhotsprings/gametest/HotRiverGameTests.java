@@ -295,6 +295,26 @@ public class HotRiverGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void lakeFeedsEachLipEvenWithoutAnUpstreamStreamChunk(GameTestHelper h) {
+        var reaches = List.of(new StreamChunk.Reach(330, 8, BathGameTests.chloride(h, 60)));
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var water = new StreamChunk.Water(0, 0, 60, 62, 97, 3, 8, 0, 1 << side.get2DDataValue());
+            var chunk = new StreamChunk(reaches, new long[] {water.packed()});
+            var fall = chunk.at(0, 0);
+            h.assertTrue(water.equals(fall), "Saving the lip preserves its upstream side and reach");
+            h.assertTrue(Integer.valueOf(97).equals(FallFan.lip(chunk::at, 0, 0, fall, side)), "The pool feeds the lip");
+            h.assertTrue(FallFan.lip(chunk::at, 0, 0, fall, side.getOpposite()) == null, "No flow from the dry bank");
+        }
+        var old = new StreamChunk.Water(0, 0, 60, 62, 97, 3, 8, 0);
+        var visible = new FallFan.Columns() {
+            public StreamChunk.Water at(int x, int z) { return null; }
+            public boolean pool(int x, int y, int z) { return x == -1 && y == 97 && z == 0; }
+        };
+        h.assertTrue(Integer.valueOf(97).equals(FallFan.lip(visible, 0, 0, old, Direction.WEST)), "Visible lake in an old save");
+        h.succeed();
+    }
+
     /** Rivers of older worlds hold lower water before a fall, which made a step at the lip. */
     @GameTest(template = "empty")
     public static void theWaterStandsLevelUpToTheLipOfAFall(GameTestHelper h) {
