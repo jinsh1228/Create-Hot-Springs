@@ -956,7 +956,7 @@
   "japanese_hot_springs.ponder.japanese_room.header": "和室のしつらえ",
   "japanese_hot_springs.ponder.japanese_room.text_1": "提灯は天井に吊るす、壁に掛ける、床に置くの3通り。行灯は部屋の隅をやわらかく照らす。",
   "japanese_hot_springs.ponder.japanese_room.text_2": "ちゃぶ台を座布団で囲み、右クリックで座る。スニークで立ち上がる。",
-  "japanese_hot_springs.ponder.japanese_room.text_3": "布団は2ブロックの長さで、ベッドとして眠れる。村人は使わない。",
+  "japanese_hot_springs.ponder.japanese_room.text_3": "布団は長さ2ブロックの寝床。温泉街の住民は昼に散策や入浴をし、夜は宿の自分の布団で眠る。",
   "japanese_hot_springs.ponder.japanese_room.text_4": "和傘は幅2ブロック、高さ2ブロック。真上の1ブロックは空けておく。",
   "japanese_hot_springs.ponder.washing_place.header": "洗い場と湯船の縁",
   "japanese_hot_springs.ponder.washing_place.text_1": "鏡と蛇口を壁に取り付ける。蛇口は5秒で止まる。水は飾りで、汲めない。",

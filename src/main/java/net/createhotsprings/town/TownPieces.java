@@ -429,6 +429,21 @@ public final class TownPieces {
             return TownBuilding.valueOf(path.substring(path.indexOf('/') + 1).toUpperCase(Locale.ROOT));
         }
 
+        long[] exitRoute(BlockPos bed) {
+            for (var info : template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), HSDecor.get("futon"))) {
+                var p = info.pos();
+                if (info.nbt() != null && cell(p.getX(), p.getY(), p.getZ()).equals(bed)) {
+                    var points = info.nbt().getList("town_exit", net.minecraft.nbt.Tag.TAG_INT);
+                    long[] route = new long[points.size() / 3];
+                    for (int i = 0; i < route.length; i++) {
+                        route[i] = cell(points.getInt(i * 3), points.getInt(i * 3 + 1), points.getInt(i * 3 + 2)).asLong();
+                    }
+                    return route;
+                }
+            }
+            return new long[0];
+        }
+
         private BlockPos cell(int x, int y, int z) {
             return templatePosition.offset(new BlockPos(x, y, z).rotate(placeSettings.getRotation()));
         }

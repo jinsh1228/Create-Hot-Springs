@@ -25,6 +25,36 @@ public class TownResidentGameTests {
     private static final BlockPos BED = new BlockPos(11, 2, 2);
     private static final BlockPos START = new BlockPos(8, 2, 2);
 
+    @GameTest(template = "river", timeoutTicks = 1000)
+    public static void residentStrollsThenReturnsToSleep(GameTestHelper h) {
+        for (int x = 0; x < 32; x++) {
+            for (int z = 0; z < 32; z++) {
+                var floor = new BlockPos(x, 1, z);
+                h.setBlock(floor, x >= 16 ? Blocks.STONE_BRICKS : Blocks.SMOOTH_STONE);
+                if (x == 14 && z != 10) {
+                    h.setBlock(floor.above(), Blocks.STONE);
+                    h.setBlock(floor.above(2), Blocks.STONE);
+                }
+            }
+        }
+        var pillow = new BlockPos(5, 2, 10);
+        var bed = net.createhotsprings.registry.HSDecor.get("futon").defaultBlockState().setValue(BedBlock.FACING, Direction.WEST);
+        h.setBlock(pillow.east(), bed.setValue(BedBlock.PART, BedPart.FOOT));
+        h.setBlock(pillow, bed.setValue(BedBlock.PART, BedPart.HEAD));
+        var v = h.spawn(EntityType.VILLAGER, pillow.east(2));
+        TownResident.assign(v, h.absolutePos(pillow), h.absolutePos(BATH));
+        var plan = v.getPersistentData().getCompound("japanese_hot_springs:lodging");
+        plan.putLongArray("Exit", new long[] {h.absolutePos(pillow.east(2)).asLong(), h.absolutePos(pillow.east(10)).asLong()});
+        TownResident.setDayTimeForTest(v, 1200);
+        h.startSequence()
+            .thenWaitUntil(() -> h.assertTrue(plan.contains("Street") && v.getBlockX() >= h.absolutePos(pillow.east(13)).getX(),
+                "Walk onto the paved street, position " + v.blockPosition() + " plan " + plan))
+            .thenExecute(() -> TownResident.setDayTimeForTest(v, 13000))
+            .thenWaitUntil(() -> h.assertTrue(v.isSleeping() && v.getSleepingPos().filter(h.absolutePos(pillow)::equals).isPresent(),
+                "Return through the doorway to sleep on the assigned futon"))
+            .thenSucceed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 1200)
     public static void residentBathesAndSleepsAfterReload(GameTestHelper h) {
         BathGameTests.buildBath(h);

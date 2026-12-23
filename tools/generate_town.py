@@ -868,7 +868,7 @@ class Build:
                 side = SIDES[RIGHT[state["facing"]]]
                 assert any(self.name_at(x + k * side[0], y, z + k * side[1]) != AIR for k in (-1, 1)), (self.name, "a sign without a bracket", (x, y, z))
 
-    def walk(self, start, levels=None):
+    def walk(self, start, levels=None, parents=None):
         open_to = ("air", "noren", "men_noren", "women_noren", "carpet", "duckboard", "short_grass", "fern", "_door", "_sign", "fusuma", "zabuton", "notice_board")
 
         def clear(x, y, z):
@@ -897,6 +897,8 @@ class Build:
                     if Y < y and not clear(X, Y + 2, Z):
                         continue
                     seen[p] = seen[x, y, z] + 1
+                    if parents is not None:
+                        parents[p] = (x, y, z)
                     queue.append(p)
         return seen
 
@@ -940,8 +942,18 @@ class Build:
                     floor.append((i, side, y, pillow, spawn, bath))
             guests += floor
         # Choose nearby rooms first, spreading guests over the two sides, the floors and individual bathing spots.
+        # Villager navigation cannot plan a whole trip down several storeys at once.
+        parents = {}
+        if guests:
+            self.walk((self.door, 2, 0), parents=parents)
         for order, (_, _, _, pillow, spawn, bath) in enumerate(sorted(guests)):
-            self.tags[pillow] = compound([named(TAG_LIST, "town_resident", int_list([*spawn, *bath, order]))])
+            path = [spawn]
+            while path[-1] in parents:
+                path.append(parents[path[-1]])
+            assert path[-1] == (self.door, 2, 0)
+            route = [n for point in path[:-1:10] + path[-1:] for n in point]
+            self.tags[pillow] = compound([named(TAG_LIST, "town_resident", int_list([*spawn, *bath, order])),
+                                          named(TAG_LIST, "town_exit", int_list(route))])
         if used:
             print(f"{self.name}: {len(used)} guest places, paths {min(lengths)}–{max(lengths)} blocks")
 

@@ -88,7 +88,7 @@ public final class MaterialsPonderScenes {
         scene.idle(15);
         scene.overlay().showControls(util.vector().topOf(3, 1, 3), Pointing.DOWN, 50).rightClick();
         say(scene, "Set zabuton cushions round a chabudai table and right-click one to sit. Sneak to get up.", util.vector().topOf(3, 1, 3));
-        say(scene, "A futon lies two blocks long and works as a bed. Villagers do not claim it.", util.vector().topOf(6, 1, 4));
+        say(scene, "A two-block futon works as a bed. Inn residents stroll and bathe by day, then sleep on their own futons.", util.vector().topOf(6, 1, 4));
         say(scene, "A paper umbrella opens two blocks wide and stands two high. Leave the block above it free.", util.vector().topOf(1, 1, 1));
         scene.markAsFinished();
     }
