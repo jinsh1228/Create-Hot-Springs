@@ -4,7 +4,9 @@ import java.util.ArrayList;
 
 import net.minecraft.locale.Language;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
 
@@ -31,6 +33,8 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
     /** The width of the paper in font pixels. */
     private static final int WIDTH = 76;
     private static final int MAX_LINES = 8;
+    /** Blocks from which the small writing of a composition table can still be told from a grey line. */
+    private static final double READABLE = 16;
     private static final int INK = 0x2A2018;
 
     private final Font font;
@@ -46,7 +50,14 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
             return;
         }
         if (board.report().isPresent()) {
-            report(board, board.report().get(), poseStack, buffers, light);
+            // A board in a Ponder scene is not where the player's eyes are.
+            boolean here = board.getLevel() == Minecraft.getInstance().level;
+            var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            if (here && !facesCamera(board, camera)) {
+                return;
+            }
+            boolean near = !here || camera.distanceToSqr(Vec3.atCenterOf(board.getBlockPos())) < READABLE * READABLE;
+            report(board, near, board.report().get(), poseStack, buffers, light);
             return;
         }
         var lines = new ArrayList<FormattedCharSequence>();
@@ -89,6 +100,12 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         return box;
     }
 
+    /** Whether the camera is on the side of the wall the sheet is on. */
+    private static boolean facesCamera(NoticeBoardBlockEntity board, Vec3 camera) {
+        var facing = board.getBlockState().getValue(NoticeBoardBlock.FACING);
+        return camera.subtract(Vec3.atCenterOf(board.getBlockPos())).dot(Vec3.atLowerCornerOf(facing.getNormal())) > -.375;
+    }
+
     private static void rect(VertexConsumer out, Matrix4f matrix, int light, float x, float y, float endX, float endY,
             float z, int color) {
         out.addVertex(matrix, x, y, z).setColor(color).setUv(0, 0).setLight(light);
@@ -97,7 +114,7 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         out.addVertex(matrix, endX, y, z).setColor(color).setUv(1, 0).setLight(light);
     }
 
-    private void report(NoticeBoardBlockEntity board, SpringWaterReading sample, PoseStack pose, MultiBufferSource buffers, int light) {
+    private void report(NoticeBoardBlockEntity board, boolean near, SpringWaterReading sample, PoseStack pose, MultiBufferSource buffers, int light) {
         var state = board.getBlockState();
         var part = state.getValue(NoticeBoardBlock.PART);
         var cached = pages.get(board);
@@ -142,6 +159,15 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
             case WHITE -> 0xffffffff;
             default -> 0xff000000 | board.ink().getTextColor();
         };
+        if (!near) {
+            // A faint stroke for each line of writing, which from here looks the same and costs one face instead of one for every letter.
+            for (var line : cached.page().lines) {
+                rect(paper, matrix, light, line.x(), line.y() + line.scaleY() * 2, line.x() + font.width(line.value()) * line.scaleX(),
+                    line.y() + line.scaleY() * 6, 1, ink & 0xffffff | 0x60000000);
+            }
+            pose.popPose();
+            return;
+        }
         for (var line : cached.page().lines) {
             pose.pushPose();
             pose.translate(line.x(), line.y(), 1);

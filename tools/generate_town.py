@@ -104,9 +104,11 @@ class Build:
         self.name, self.w, self.h, self.d = name, w, h, d
         self.cells, self.tags, self.people = {}, {}, []
         self.pools, self.targets = [], []
+        self.fed = []
         self.resident_baths = {}
         self.rooms = 0
         self.private = []
+        self.reports = []
         self.door, self.ports = None, []
         self.rng = random.Random(seed)
         self.paper = None
@@ -217,6 +219,23 @@ class Build:
         """A hanging board on a bracket beside a post, or a flat one on the wall behind it."""
         self.put(x, y, z, wood + ("_wall_sign" if wall else "_wall_hanging_sign"), facing=facing)
         self.tags[x, y, z] = text_tag(text)
+
+    def report(self, start, end, y, facing, spring=0, text=None):
+        """The analysis of a spring, as the law has every bath post it, on the wall behind the columns from start to end, from layer y up. The
+        sheet is always the broad kind: four columns hold the large one two high, two the small one, for where there is no room. TownLine writes the figures of the spring the baths are given. text names
+        on a sign above the sheet the bath it belongs to, where a house has more springs than one."""
+        dx, dz = SIDES[RIGHT[OPPOSITE[facing]]]
+        cells = [(x, z) for x in range(min(start[0], end[0]), max(start[0], end[0]) + 1) for z in range(min(start[1], end[1]), max(start[1], end[1]) + 1)]
+        cells.sort(key=lambda c: c[0] * dx + c[1] * dz)
+        height = {2: 1, 4: 2}[len(cells)]
+        for row in range(height):
+            for column, (x, z) in enumerate(cells):
+                assert self.name_at(x, y + row, z) == AIR, (self.name, "no room for the analysis", (x, y + row, z), self.name_at(x, y + row, z))
+                self.put(x, y + row, z, MOD + "notice_board", facing=facing, part=("left", "right")[column] if height == 1 else f"big_{row * 4 + column}")
+        self.tags[cells[0][0], y, cells[0][1]] = compound([named(TAG_BYTE, "town_report", b"\1"), named(TAG_INT, "town_spring", struct.pack(">i", spring))])
+        self.reports.append((cells, y, height, facing, spring))
+        if text:
+            self.sign(cells[1][0], y + height, cells[1][1], facing, text, "birch", wall=True)
 
     def person(self, x, y, z, job):
         self.people.append((x, y, z, job))
@@ -335,6 +354,7 @@ class Build:
         x, z = spout
         facing = "south" if z == z0 else "north" if z == z1 else "east" if x == x0 else "west"
         self.put(x, y, z, MOD + "bath_spout", facing=facing)
+        self.fed.append((x, (y, z), spring))
         self.tags[x, y, z] = compound([named(TAG_BYTE, "town_flume", b"\1"), named(TAG_BYTE, "foot_bath", bytes([int(feet)])),
                                        named(TAG_INT, "town_spring", struct.pack(">i", spring))])
         # The heat exchanger under the spout; TownPiece chooses copper or magma for the water that reaches it.
@@ -707,6 +727,31 @@ class Build:
                 assert self.name_at(x, above, z) == AIR, (self.name, "the fall into the inlet is blocked", (x, above, z))
         self.audit()
         self.look()
+        self.posted()
+
+    def posted(self):
+        """Every spring that feeds a bath of the house has its analysis up, on a whole wall, where people can walk up and read it. On each side of a
+        bath kept apart, and on each floor, there is one of its own."""
+        used = {spring for _, _, spring in self.fed}
+        assert used == {report[-1] for report in self.reports}, (self.name, "springs without an analysis", used, self.reports)
+        if self.door is None or not used:
+            return
+        reached = self.walk((self.door, 2, 0))
+        for cells, y, height, facing, _ in self.reports:
+            (dx, dz), (bx, bz) = SIDES[facing], SIDES[OPPOSITE[facing]]
+            for x, z in cells:
+                for h in range(y, y + height):
+                    assert self.name_at(x, h, z) == MOD + "notice_board", (self.name, "something stands in the analysis", (x, h, z))
+                    name = self.name_at(x + bx, h, z + bz)
+                    assert name.endswith(("_planks", "_log", "shikkui", "sandstone", "terracotta", "mosaic_tile", "yakisugi", "namako_wall")), \
+                        (self.name, "no wall behind the analysis", (x + bx, h, z + bz), name)
+            assert any((x + k * dx, h, z + k * dz) in reached for x, z in cells for k in range(4) for h in range(y - 2, y + 1)), (self.name, "nobody can read", cells)
+        for name, rooms, baths in self.private:
+            springs = {spring for x, z, spring, y in ((x, z, spring, y) for x, (y, z), spring in self.fed)
+                       if any(x0 - 1 <= x <= x1 + 1 and z0 - 1 <= z <= z1 + 1 and abs(y + 1 - layer) <= 1 for x0, z0, x1, z1, layer in baths)}
+            here = {spring for cells, y, _, _, spring in self.reports
+                    if any(x0 <= cells[0][0] <= x1 and z0 <= cells[0][1] <= z1 and 0 <= y - layer <= 2 for x0, z0, x1, z1, layer in rooms)}
+            assert springs and springs <= here, (self.name, name, "bathers find no analysis", springs, here)
 
     def seclude(self, name, rooms, baths):
         """Keep baths, given as boxes of floor cells x0, z0, x1, z1 with the layer a bather stands in, out of sight of everybody outside rooms, the
@@ -720,7 +765,7 @@ class Build:
             return
         clear = ("air", "pane", "lattice_window", "sliding_door", "noren", "fence", "chain", "lantern", "chochin", "flume_support", "leaves", "carpet",
                  "zabuton", "sign", "futon", "andon", "chabudai", "water", "bag", "basket", "tub", "mirror", "faucet", "stool", "chair", "azalea", "fern", "grass",
-                 "boulder", "odoshi", "clock", "counter", "stove", "rack", "electrode", "steamer", "glass", "wall")
+                 "boulder", "odoshi", "clock", "counter", "stove", "rack", "electrode", "steamer", "glass", "wall", "board")
         # Half a block to a cell, so that the slabs and steps of the roofs hide what they hide in the game and no more.
         grid = np.zeros((2 * self.w, 2 * self.h, 2 * self.d), bool)
         for (x, y, z), (name, state) in self.cells.items():
@@ -818,7 +863,7 @@ class Build:
                 assert any(self.name_at(x + k * side[0], y, z + k * side[1]) != AIR for k in (-1, 1)), (self.name, "a sign without a bracket", (x, y, z))
 
     def walk(self, start, levels=None):
-        open_to = ("air", "noren", "men_noren", "women_noren", "carpet", "duckboard", "short_grass", "fern", "_door", "_sign", "fusuma", "zabuton")
+        open_to = ("air", "noren", "men_noren", "women_noren", "carpet", "duckboard", "short_grass", "fern", "_door", "_sign", "fusuma", "zabuton", "notice_board")
 
         def clear(x, y, z):
             return self.name_at(x, y, z).split(":")[1].endswith(open_to)
@@ -916,7 +961,7 @@ class Build:
         mostly above the ceilings, stand lights that nobody sees. Light is taken to pass only what is plainly open, so the game shows no less of it."""
         glow = {"lantern": 15, "sea_lantern": 15, "shroomlight": 15, "red_chochin": 14, "white_chochin": 14, "stone_lantern": 14, "andon": 13}
         thin = ("air", "pane", "lattice_window", "noren", "chain", "lantern", "chochin", "carpet", "zabuton", "sign", "andon", "chabudai", "basket", "faucet",
-                "stool", "chair", "fern", "grass", "light", "fence", "flower_pot", "support")
+                "stool", "chair", "fern", "grass", "light", "fence", "flower_pot", "support", "board")
         spaces = {(x, y, z) for x in range(self.w) for y in range(1, self.h) for z in range(self.d)}
         open_cells = {c for c in spaces if self.name_at(*c).split(":")[1].endswith(thin) and (c[1] > 1 or c in self.cells)}
         roofed = {}
@@ -1063,6 +1108,7 @@ def guest_bath(b, a, wall, y, kind, row, height, plaster, door):
             b.locker(x, y + h, z, side)
     column(4, 2, 1, 2, AIR)
     column(4, 2, 3, 3, MOD + kind + "_noren", facing=side)
+    b.report(at(3, 1), at(4, 1), y + 2, back)
     # The tub: keep the timbers of the house where it leans on them, but close the lowest course so that it holds water.
     (xa, za), (xb, zb) = at(-1, 3), at(3, 6)
     house = {(x, h, zb): b.cells[x, h, zb] for x in range(min(xa, xb), max(xa, xb) + 1) for h in (y, y + 1)}
@@ -1501,6 +1547,7 @@ def garden_baths(b, x0, x1, wall, house, plaster, tile):
         b.sign(X(4), 3, wall - 1, "north", SIDE_NAMES[kind], "spruce", wall=True)
         b.box(X(1), 1, wall + 1, X(11), 1, house - 1, MOD + "hinoki_planks")
         b.box(X(1), 2, wall + 2, X(6), 5, wall + 2, MOD + "sugi_planks")
+        b.report((X(2), wall + 3), (X(5), wall + 3), 3, "south")
         for u in range(8, 12):
             b.locker(X(u), 2, wall + 1, "south")
             b.locker(X(u), 3, wall + 1, "south")
@@ -1715,6 +1762,7 @@ def palace_inn():
         b.box(X(1), 1, front + 5, X(15), 1, front + 8, MOD + "hinoki_planks")
         # A screen behind the curtain, open at its far end.
         b.box(X(1), 2, front + 6, X(5), 5, front + 6, MOD + "sugi_planks")
+        b.report((X(1), front + 7), (X(4), front + 7), 3, "south")
         for u in range(7, 15):
             shelf = u < 10
             b.put(X(u), 2, front + 5, "barrel", facing="south") if shelf else b.locker(X(u), 2, front + 5, "south")
@@ -1873,6 +1921,8 @@ def public_bath(name, tile, plaster, seed):
             b.put(X(u), 4, z0 + 7, MOD + curtain, facing="north")
         # Changing room with lockers, baskets on shelves, benches and a chair or two.
         b.box(X(1), 1, z0 + 8, X(18), 1, z0 + 12, MOD + "hinoki_planks")
+        for spring, u, text in ((0, 8, "一の湯"), (1, 13, "二の湯")):
+            b.report((X(u), z0 + 8), (X(u + 3), z0 + 8), 4, "south", spring, text)
         for u in range(13, 18):
             b.locker(X(u), 2, z0 + 8, "south")
             b.locker(X(u), 3, z0 + 8, "south")
@@ -2020,6 +2070,8 @@ def hillside_bath():
             b.box(X(u), 2, z0 + 6, X(u), 3, z0 + 6, AIR)
             b.put(X(u), 4, z0 + 6, MOD + curtain, facing="north")
         b.box(X(1), 1, z0 + 7, X(12), 1, z0 + 10, MOD + "hinoki_planks")
+        for spring, u, text in ((0, 5, "一の湯"), (1, 9, "二の湯")):
+            b.report((X(u), z0 + 7), (X(u + 3), z0 + 7), 4, "south", spring, text)
         for u in range(8, 12):
             b.locker(X(u), 2, z0 + 7, "south")
             b.locker(X(u), 3, z0 + 7, "south")
@@ -2252,6 +2304,9 @@ def grand_bath():
             b.put(X(u), 4, 21, MOD + "noren", facing="north")
         for u in range(6, 17):
             b.box(X(u), 4, 21, X(u), high, 21, "glass_pane")
+        b.report((X(1), 15), (X(1), 18), 3, outward, 0, "一の湯")
+        for spring, u, text in ((1, 8, "二の湯"), (2, 13, "三の湯")):
+            b.report((X(u), 14), (X(u + 3), 14), 3, "south", spring, text)
         for u in range(11, 17):
             b.locker(X(u), 2, 20, "north")
             b.locker(X(u), 3, 20, "north")
@@ -2397,6 +2452,9 @@ def foot_bath():
     for x in (2, 8):
         b.box(x, 5, 4, x, 5, 7, "stripped_dark_oak_log", axis="z")
     b.box(5, 5, 4, 5, 5, 7, "stripped_dark_oak_log", axis="z")
+    # A screen against the wind at the end of the water carries the analysis.
+    b.box(9, 2, 4, 9, 4, 7, MOD + "sugi_planks")
+    b.report((8, 4), (8, 7), 3, "west")
     b.lamp(5, 4, 5)
     b.lamp(3, 4, 3)
     b.lamp(7, 4, 3)
@@ -2419,9 +2477,9 @@ def foot_bath():
 BATH_SIDES = (("men", -1, "hexagon_tile", "mosaic_tile"), ("women", 1, "rose_hexagon_tile", "rose_mosaic_tile"))
 
 
-def changing_room(b, X, sgn, kind, wall, last, width, top, mosaic, screen=True, doors=(2, 3)):
+def changing_room(b, X, sgn, kind, wall, last, width, top, mosaic, screen=True, doors=(2, 3), springs=None):
     """A changing room between the wall its curtain hangs in and the glazed wall of the bath: lockers along the front, baskets on shelves, benches,
-    chairs and a stall to dry at. X counts cells outward from the wall between the two sides, the room ends at width."""
+    chairs, a stall to dry at and the analysis of the spring, or one for each bath named in springs. X counts cells outward from the wall between the two sides, the room ends at width."""
     inward = "east" if sgn < 0 else "west"
     for u in (3, 4):
         b.box(X(u), 2, wall, X(u), 3, wall, AIR)
@@ -2430,6 +2488,11 @@ def changing_room(b, X, sgn, kind, wall, last, width, top, mosaic, screen=True, 
     b.box(X(1), 1, wall + 1, X(width), 1, last - 1, MOD + "hinoki_planks")
     if screen:
         b.box(X(1), 2, wall + 2, X(5), 5, wall + 2, MOD + "sugi_planks")
+    if springs:
+        for spring, text in enumerate(springs):
+            b.report((X(8 + 5 * spring), wall + 1), (X(11 + 5 * spring), wall + 1), 4, "south", spring, text)
+    else:
+        b.report((X(1), wall + 3), (X(4), wall + 3), 3, "south")
     shelf = 7 + (width - 7) // 3
     for u in range(7, width):
         for y in (2, 3):
@@ -2907,7 +2970,7 @@ def spa_palace():
             lo, hi = sorted((X(a), X(c)))
             b.pool(lo, z, hi, back, 1, (X(spout), back), material, **looks)
 
-        changing_room(b, X, sgn, kind, wall, bath, half - 1, high + 1, mosaic)
+        changing_room(b, X, sgn, kind, wall, bath, half - 1, high + 1, mosaic, springs=("大湯", "大岩風呂"))
         for u in range(9, 31, 3):
             b.put(X(u), 2, bath - 1, MOD + "wash_faucet", facing="north", open=False)
             b.put(X(u), 3, bath - 1, MOD + "wash_mirror", facing="north")
@@ -3079,6 +3142,7 @@ def private_bath():
         b.put(X(1), 4, z0 + 4, MOD + "noren", facing="north")
         b.box(X(5), 2, z0 + 3, X(6), 2, z0 + 3, "barrel", facing="north")
         b.box(X(5), 3, z0 + 3, X(6), 3, z0 + 3, MOD + "dressing_basket", facing="north")
+        b.report((X(3), z0 + 3), (X(6), z0 + 3), 4, "north")
         b.put(X(6), 2, z0 + 1, MOD + "rest_chair", facing=inward)
         b.put(X(1), 2, z0 + 1, MOD + "andon")
         b.box(X(1), 1, z0 + 5, X(6), 1, z1 - 1, MOD + "hexagon_tile")
@@ -3087,7 +3151,7 @@ def private_bath():
         b.box(X(1), 2, z1 - 1, X(6), 2, z1 - 1, MOD + "mosaic_tile")
         for u in (4, 6):
             washing_place(b, X(u), z0 + 5, "north", "south")
-        b.hang(X(3), 5, z0 + 2)
+        b.hang(X(2), 5, z0 + 2)
         b.hang(X(3), 5, z0 + 7)
         b.targets += [(X(3), 2, z0 + 2), (X(3), 2, z0 + 7)]
         b.lamp(X(5), 4, z0 - 1, "white")
@@ -3158,6 +3222,7 @@ def steam_bath():
         for u in (1, 2, 3, 4):
             b.locker(X(u), 2, z0 + 13, "south")
             b.locker(X(u), 3, z0 + 13, "south")
+        b.report((X(1), z0 + 13), (X(4), z0 + 13), 4, "south")
         b.box(X(1), 1, z0 + 15, X(8), 1, z1 - 1, tiles)
         b.box(X(1), 2, z1 - 1, X(8), 3, z1 - 1, mosaic)
         lo, hi = sorted((X(1), X(8)))
@@ -3230,6 +3295,9 @@ def foot_cafe():
     b.lamp(10, 4, 8)
     for x in (5, 8, 12, 15):
         b.lamp(x, 4, 3)
+    # A screen against the wind at the end of the water carries the analysis.
+    b.box(17, 2, 4, 17, 4, 8, MOD + "sugi_planks")
+    b.report((16, 5), (16, 8), 3, "west")
     b.ceiling(x0, 10, x1, 14, 5)
     b.roof(1, 1, 19, 15, 6, tile, "x", hip=3, gentle=8)
     b.sign(9, 4, 3, "north", "足湯", "spruce")

@@ -16,6 +16,7 @@
     {"name": "town-gate", "townCamera": ["TOWN_GATE", 0, 6.5, 4, -13, 0, 3], "wait": 60, "output": "docs/images/town-gate.png", "width": 1152},
     {"name": "town-grand", "wait": 100, "output": "docs/images/town-grand.png", "width": 1152, "townCamera": ["GRAND_BATH", 0, 6, 11, -14, -35, 10]},
     {"name": "town-entrance", "wait": 60, "output": "docs/images/town-entrance.png", "width": 1152, "townCamera": ["GRAND_BATH", 0, 14.5, 3.4, 6, -55, 0]},
+    {"name": "town-report", "wait": 100, "output": "docs/images/town-report.png", "width": 1152, "townCamera": ["GRAND_BATH", 0, 10, 2.1, 19.4, -144, -4]},
     {"name": "town-tubs", "wait": 60, "output": "docs/images/town-tubs.png", "width": 1152, "townCamera": ["GRAND_BATH", 0, 38, 5, 22.5, 0, 14]},
     {"name": "town-garden", "wait": 60, "output": "docs/images/town-garden.png", "width": 1152, "townCamera": ["GRAND_BATH", 0, 34, 9, 54, 170, 30]},
     {"name": "town-sauna", "wait": 60, "output": "docs/images/town-sauna.png", "width": 1152, "townCamera": ["GRAND_BATH", 0, 37.7, 2.1, 40.6, -97, 10]},

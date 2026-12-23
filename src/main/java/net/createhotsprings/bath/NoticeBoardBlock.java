@@ -221,6 +221,10 @@ public class NoticeBoardBlock extends BaseEntityBlock {
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level,
         BlockPos pos, BlockPos neighborPos) {
+        if (!(level instanceof Level)) {
+            // In a world being made, the wall and the other parts may lie in a chunk that is yet to come.
+            return state;
+        }
         var part = state.getValue(PART);
         var facing = state.getValue(FACING);
         int column = part.column;

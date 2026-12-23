@@ -310,6 +310,12 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         return lines;
     }
 
+    /** Writes the composition table of {@code reading} into the saved data of a board. */
+    public static void print(CompoundTag tag, SpringWaterReading reading) {
+        SpringData.CODEC.encodeStart(NbtOps.INSTANCE, reading.spring()).result().ifPresent(spring -> tag.put("report_spring", spring));
+        tag.putDouble("report_kelvin", reading.kelvin());
+    }
+
     private static String format(double value) {
         return String.format(Locale.ROOT, "%.1f", value);
     }
@@ -318,8 +324,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         report.ifPresent(reading -> {
-            SpringData.CODEC.encodeStart(NbtOps.INSTANCE, reading.spring()).result().ifPresent(spring -> tag.put("report_spring", spring));
-            tag.putDouble("report_kelvin", reading.kelvin());
+            print(tag, reading);
             tag.putString("board_background", backgroundId());
             tag.putString("report_ink", ink.getName());
         });

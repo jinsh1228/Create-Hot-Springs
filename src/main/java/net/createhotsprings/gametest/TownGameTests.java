@@ -11,6 +11,8 @@ import java.util.function.ToDoubleBiFunction;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.NoticeBoardBlock;
+import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.decor.LockerBlock;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.FlumeWood;
@@ -302,6 +304,63 @@ public class TownGameTests {
                         + " to a guest at " + eye.subtract(Vec3.atLowerCornerOf(origin)));
                 }
             }
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                level.removeBlockEntity(cell);
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+        }
+        h.succeed();
+    }
+
+    /**
+     * Wherever a bath of a town is fed from a spring, the analysis of that spring hangs whole in the same house and on the same floor, once for men
+     * and once for women, and with the temperature the bath is kept at.
+     */
+    @GameTest(template = "empty")
+    public static void townBathsPostTheirAnalyses(GameTestHelper h) {
+        var level = h.getLevel();
+        var springs = ChunkPos.rangeClosed(new ChunkPos(0, 0), 40).filter(chunk -> SpringSources.generated(level, chunk).isPresent())
+            .limit(3).map(ChunkPos::toLong).toList();
+        h.assertTrue(springs.size() == 3, "The world has springs");
+        for (var building : TownBuilding.values()) {
+            var origin = h.absolutePos(BlockPos.ZERO).atY(180);
+            var settings = new StructurePlaceSettings().addProcessor(new TownLine(springs, List.of(0, 1, 2), 0));
+            level.getStructureManager().get(building.template()).orElseThrow().placeInWorld(level, origin, origin, settings, level.random, 2);
+            var fed = new java.util.TreeMap<Integer, HashSet<Long>>();
+            var posted = new java.util.TreeMap<Integer, HashMap<Long, Integer>>();
+            for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
+                var state = level.getBlockState(cell);
+                int storey = (cell.getY() - origin.getY() - 1) / 5;
+                if (level.getBlockEntity(cell) instanceof BathSpoutBlockEntity spout) {
+                    var tag = spout.saveWithoutMetadata(level.registryAccess());
+                    if (tag.getBoolean("town_flume")) {
+                        fed.computeIfAbsent(storey, key -> new HashSet<>()).add(tag.getLong("town_supply"));
+                    }
+                } else if (state.is(HSBlocks.NOTICE_BOARD.get()) && state.getValue(NoticeBoardBlock.PART).isAnchor()) {
+                    var part = state.getValue(NoticeBoardBlock.PART);
+                    var side = state.getValue(NoticeBoardBlock.FACING).getCounterClockWise();
+                    for (int row = 0; row < part.height(); row++) {
+                        for (int column = 0; column < part.width(); column++) {
+                            var at = cell.relative(side, column).above(row);
+                            var piece = level.getBlockState(at);
+                            h.assertTrue(piece == state.setValue(NoticeBoardBlock.PART, part.at(column, row)) && piece.canSurvive(level, at),
+                                building + " has a whole board on a whole wall at " + at.subtract(origin));
+                        }
+                    }
+                    var report = ((NoticeBoardBlockEntity) level.getBlockEntity(cell)).report();
+                    h.assertTrue(report.isPresent(), building + " has an empty board at " + cell.subtract(origin));
+                    var spring = report.get().spring();
+                    long chunk = ChunkPos.asLong(spring.chunkX(), spring.chunkZ());
+                    h.assertTrue(spring.equals(SpringSources.generated(level, new ChunkPos(chunk)).orElseThrow().data())
+                        && report.get().kelvin() == TownLine.regulate(spring.sourceKelvin()), building + " posts the figures of the spring itself");
+                    posted.computeIfAbsent(storey, key -> new HashMap<>()).merge(chunk, 1, Integer::sum);
+                }
+            }
+            h.assertTrue(fed.keySet().equals(posted.keySet()), building + " has baths on " + fed.keySet() + " and analyses on " + posted.keySet());
+            fed.forEach((storey, used) -> h.assertTrue(posted.get(storey).keySet().equals(used), building + " posts each spring it uses on floor " + storey));
+            boolean feet = building == TownBuilding.FOOT_BATH || building == TownBuilding.FOOT_CAFE;
+            posted.forEach((storey, sheets) -> sheets.values().forEach(count -> h.assertTrue(count == (feet ? 1 : 2),
+                building + " posts a spring " + count + " times on floor " + storey)));
             for (var cell : BlockPos.betweenClosed(origin, origin.offset(building.size).offset(-1, -1, -1))) {
                 level.removeBlockEntity(cell);
                 level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2 | 16);

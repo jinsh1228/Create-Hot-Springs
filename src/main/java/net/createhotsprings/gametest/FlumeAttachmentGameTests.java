@@ -354,7 +354,8 @@ public class FlumeAttachmentGameTests {
         h.runAfterDelay(30, () -> {
             h.assertTrue(receiver.amount() == 100 && receiver.kelvin() < 342, "Airborne water still cools");
             h.assertTrue(source.covered() && !receiver.covered(), "A fall knocks the lid off the trough it lands in, and no other");
-            h.assertItemEntityCountIs(HSItems.FLUME_LID.get(), bottom, 2, 1);
+            // The lid is thrown off in a random direction and may roll down from the trough.
+            h.assertItemEntityCountIs(HSItems.FLUME_LID.get(), bottom, 5, 1);
             source.fill(BathGameTests.water(100, 343), 0, false);
             h.runAfterDelay(8, () -> {
                 var player = h.makeMockPlayer(GameType.SURVIVAL);

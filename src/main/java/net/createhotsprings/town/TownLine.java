@@ -6,9 +6,16 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.function.Supplier;
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.NoticeBoardBlockEntity;
+import net.createhotsprings.item.SpringWaterReading;
+import net.createhotsprings.spring.SpringSource;
+import net.createhotsprings.spring.SpringSources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -16,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Tells the spouts and vents of a building which springs of the town they carry, and picks heaters for water that arrives cold. */
+/** Tells the spouts and vents of a building which springs of the town they carry, writes the analyses posted in it, and picks heaters for water that arrives cold. */
 public final class TownLine extends StructureProcessor {
     public static final DeferredRegister<StructureProcessorType<?>> TYPES =
         DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, CreateHotSprings.MOD_ID);
@@ -69,6 +76,16 @@ public final class TownLine extends StructureProcessor {
             tag.putInt("town_intake", -2 - numbers.getFirst());
             tag.putLong("town_supply", springs.getFirst());
             return new StructureBlockInfo(current.pos(), current.state(), tag);
+        }
+        if (tag.contains("town_report")) {
+            // Worked out from the seed again: this runs on the threads that make the world.
+            var report = new CompoundTag();
+            long chunk = springs.get(tag.getInt("town_spring"));
+            if (level instanceof ServerLevelAccessor world) {
+                SpringSources.generated(world.getLevel(), new ChunkPos(chunk)).map(SpringSource::data).ifPresent(spring ->
+                    NoticeBoardBlockEntity.print(report, new SpringWaterReading(regulate(spring.sourceKelvin()), spring)));
+            }
+            return new StructureBlockInfo(current.pos(), current.state(), report);
         }
         if (tag.contains("town_flume")) {
             tag = tag.copy();
