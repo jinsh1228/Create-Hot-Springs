@@ -34,11 +34,11 @@
     {
       "name": "alpine-overview",
       "poolCamera": [
-        -8,
-        45,
-        22,
-        201,
-        54
+        2,
+        52,
+        46,
+        190,
+        48
       ],
       "wait": 90,
       "width": 1080,
@@ -61,9 +61,9 @@
     {
       "name": "alpine-vent",
       "poolCamera": [
-        -30,
+        -48,
         0.6,
-        3,
+        -3,
         120,
         6
       ],
@@ -85,6 +85,20 @@
       "output": "docs/images/alpine-mist.png"
     },
     {
+      "name": "lake-bed",
+      "commandWait": 120,
+      "wait": 55,
+      "width": 1080,
+      "output": "docs/images/lake-bed.png",
+      "poolCamera": [
+        -3.5,
+        -4.8,
+        3.5,
+        72,
+        13
+      ]
+    },
+    {
       "name": "alpine-far",
       "poolCamera": [
         90,
@@ -97,5 +111,6 @@
       "width": 1080,
       "output": "docs/images/alpine-far.png"
     }
-  ]
+  ],
+  "clouds": false
 }

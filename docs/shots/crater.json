@@ -1,0 +1,34 @@
+{
+  "language": "ja_jp",
+  "normalWorld": true,
+  "seed": 7,
+  "setupWait": 600,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a -7595 190 840",
+    "time set 5000",
+    "weather clear",
+    "gamerule doDaylightCycle false"
+  ],
+  "shots": [
+    {
+      "name": "lake-crater",
+      "camera": [
+        -7625,
+        190,
+        890,
+        -149.0,
+        40.4
+      ],
+      "wait": 250,
+      "width": 1120,
+      "output": "docs/images/lake-crater.png",
+      "crop": [
+        240,
+        150,
+        840,
+        473
+      ]
+    }
+  ]
+}

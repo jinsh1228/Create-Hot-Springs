@@ -29,6 +29,8 @@ public final class MountainValleys {
     private static final int TILE = CELLS * STEP;
     /** Steps the mountains may be away from the ground between them. */
     private static final int REACH = 14;
+    /** Steps the mountains may be away from a lake between them. */
+    private static final int FLANK = 8;
     /** Steps around a place that must hold enough of the valley. */
     private static final int AROUND = 6;
     private static final int BLUR = 2;
@@ -153,6 +155,34 @@ public final class MountainValleys {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * How far the ground rises on both sides of a place within {@link #FLANK} steps, looking along the two axes across the valley. Unlike a valley
+     * that is chosen, this may be a narrow one, and need not be closed at its ends.
+     */
+    public double between(int x, int z) {
+        int i = Math.floorDiv(x + STEP / 2, STEP);
+        int k = Math.floorDiv(z + STEP / 2, STEP);
+        double here = height(i, k);
+        if (here < lowest) {
+            return 0;
+        }
+        double first = 0;
+        double second = 0;
+        for (int[] axis : AXES) {
+            int steps = (int) Math.round(FLANK / Math.hypot(axis[0], axis[1]));
+            double ahead = here;
+            double behind = here;
+            for (int step = 1; step <= steps; step++) {
+                ahead = Math.max(ahead, height(i + axis[0] * step, k + axis[1] * step));
+                behind = Math.max(behind, height(i - axis[0] * step, k - axis[1] * step));
+            }
+            double rise = Math.min(ahead, behind) - here;
+            second = Math.max(second, Math.min(first, rise));
+            first = Math.max(first, rise);
+        }
+        return second;
     }
 
     /** The rise over a place on the grid wherever it is part of any valley. */

@@ -11,6 +11,7 @@ import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.StreamChunk;
 import net.createhotsprings.well.ArtesianWellBlock;
 import net.createmod.catnip.animation.AnimationTickHolder;
+import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.foundation.element.AnimatedSceneElementBase;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,30 +23,41 @@ import net.minecraft.world.phys.Vec3;
 
 /** The falls or the mineral crust of a hot river in a Ponder scene, whose blocks do not go through the meshes of a chunk. Loaded only with Create. */
 public final class StreamFilmElement extends AnimatedSceneElementBase {
+    /** Blocks beyond the falls over which their foam may spread. */
+    private static final int SPREAD = 8;
+
     private final BoundingBox box;
+    /** The part of the scene on which foam may lie. */
+    private final BoundingBox pool;
     /** What the water has left at a place, or null for an element that draws only falls. */
     private final BiFunction<Integer, Integer, MineralDeposit> deposits;
     private Map<Long, StreamChunk.Water> columns;
     private final FallFan.Falls falls = new FallFan.Falls(this::column);
     private final StreamFoot feet = new StreamFoot();
 
-    private StreamFilmElement(BoundingBox box, BiFunction<Integer, Integer, MineralDeposit> deposits) {
+    private StreamFilmElement(BoundingBox box, BoundingBox pool, BiFunction<Integer, Integer, MineralDeposit> deposits) {
         this.box = box;
+        this.pool = pool;
         this.deposits = deposits;
     }
 
     public static StreamFilmElement falls(BoundingBox box) {
-        return new StreamFilmElement(box, null);
+        return falls(box, box.inflatedBy(SPREAD));
+    }
+
+    /** Falls of which some of the water around is not shown yet, where no foam may float. */
+    public static StreamFilmElement falls(BoundingBox box, BoundingBox pool) {
+        return new StreamFilmElement(box, pool, null);
     }
 
     public static StreamFilmElement crust(BoundingBox box, BiFunction<Integer, Integer, MineralDeposit> deposits) {
-        return new StreamFilmElement(box, deposits);
+        return new StreamFilmElement(box, box, deposits);
     }
 
     private void survey(PonderLevel level) {
         columns = new HashMap<>();
-        for (int x = box.minX() - 1; x <= box.maxX() + 1; x++) {
-            for (int z = box.minZ() - 1; z <= box.maxZ() + 1; z++) {
+        for (int x = box.minX() - SPREAD; x <= box.maxX() + SPREAD; x++) {
+            for (int z = box.minZ() - SPREAD; z <= box.maxZ() + SPREAD; z++) {
                 int floor = Integer.MAX_VALUE;
                 int surface = Integer.MIN_VALUE;
                 int top = Integer.MIN_VALUE;
@@ -65,7 +77,7 @@ public final class StreamFilmElement extends AnimatedSceneElementBase {
         }
         for (int x = box.minX(); x <= box.maxX(); x++) {
             for (int z = box.minZ(); z <= box.maxZ(); z++) {
-                feet.add(falls, x, z, 8);
+                feet.add(falls, x, z, 8, (cx, cz) -> cx >= pool.minX() && cx <= pool.maxX() && cz >= pool.minZ() && cz <= pool.maxZ());
             }
         }
     }
@@ -80,8 +92,9 @@ public final class StreamFilmElement extends AnimatedSceneElementBase {
         if (columns == null) {
             survey(level);
         }
-        if (type == RenderType.translucent() && deposits == null) {
-            feet.draw(level, graphics.pose(), buffer.getBuffer(type), Vec3.ZERO, Vec3.ZERO, 64,
+        if (type == RenderType.translucent() && deposits == null && buffer instanceof SuperRenderTypeBuffer buffers) {
+            // After all the water, and without any depth of its own: among the water it would cut holes into what is drawn after it.
+            feet.draw(level, graphics.pose(), buffers.getLateBuffer(StreamFoot.LAYER), Vec3.ZERO, Vec3.ZERO, 64,
                 (AnimationTickHolder.getTicks() + pt) / 20f);
         }
         if (type != RenderType.cutout()) {

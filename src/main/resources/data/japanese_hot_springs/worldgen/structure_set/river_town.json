@@ -5,6 +5,6 @@
   "placement": {
     "type": "japanese_hot_springs:hot_river",
     "salt": 0,
-    "frequency": 0.7
+    "frequency": 1.0
   }
 }

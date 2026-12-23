@@ -142,7 +142,14 @@ public final class HellValleys {
     /** The ground of the valleys as their rivers need it. */
     public static ValleyWaters.Ground ground(ServerLevel level) {
         var plans = plans(level);
+        var terrain = TerrainSampler.of(level);
         return new ValleyWaters.Ground() {
+            @Override
+            public int height(int x, int z) {
+                int height = terrain.applyAsInt(x, z);
+                return plans.at(x, z).map(valley -> valley.floor(x, z, height)).orElse(height);
+            }
+
             @Override
             public double depth(int x, int z) {
                 return plans.at(x, z).map(valley -> valley.depthInside(x, z)).orElse(0.0);
@@ -204,7 +211,14 @@ public final class HellValleys {
             return false;
         }
         var plan = HotRivers.plan(level.getLevel(), chunk);
-        return carve(level, chunk, valley.get(), HotRivers.buildings(level, chunk), pond -> crossed(plan, pond));
+        var lakes = HotRivers.valley(level.getLevel(), chunk).map(HotRivers.Valley::lakes).orElse(List.of());
+        return carve(level, chunk, valley.get(), HotRivers.buildings(level, chunk), pond -> crossed(plan, pond) || flooded(lakes, pond),
+            (x, z) -> lakes.stream().anyMatch(lake -> lake.distance(x, z) < AlpinePool.APRON + 1));
+    }
+
+    /** Whether the shore of a lake reaches the place of a pond. */
+    private static boolean flooded(List<AlpinePool.Site> lakes, Pond pond) {
+        return lakes.stream().anyMatch(lake -> lake.distance(pond.x(), pond.z()) < pond.radius() * 1.3 + AlpinePool.APRON + 3);
     }
 
     /** Whether a river runs through the place of a pond after all. It then takes the pond's place. */
@@ -223,7 +237,8 @@ public final class HellValleys {
     }
 
     /** Builds the columns of one chunk by its plan. Only the vents of ponds reach further down than the rock at the surface. */
-    static boolean carve(LevelAccessor level, ChunkPos chunk, HellValley valley, List<BoundingBox> buildings, java.util.function.Predicate<Pond> dry) {
+    static boolean carve(LevelAccessor level, ChunkPos chunk, HellValley valley, List<BoundingBox> buildings, java.util.function.Predicate<Pond> dry,
+        HotRiverPlan.Places bare) {
         var columns = new Column[18 * 18];
         int[] tops = new int[18 * 18];
         for (int dx = 0; dx < 16; dx++) {
@@ -251,7 +266,7 @@ public final class HellValleys {
                     }
                 }
                 var pos = new BlockPos(chunk.getMinBlockX() + dx, 0, chunk.getMinBlockZ() + dz);
-                changed |= column(level, pos, column, tops[at], lowest, valley, buildings, dry, random);
+                changed |= column(level, pos, column, tops[at], lowest, valley, buildings, dry, bare, random);
             }
         }
         for (var pond : valley.ponds()) {
@@ -273,7 +288,7 @@ public final class HellValleys {
     }
 
     private static boolean column(LevelAccessor level, BlockPos at, Column column, int top, int lowest, HellValley valley,
-        List<BoundingBox> buildings, java.util.function.Predicate<Pond> dry, RandomSource random) {
+        List<BoundingBox> buildings, java.util.function.Predicate<Pond> dry, HotRiverPlan.Places bare, RandomSource random) {
         int height = column.height();
         int x = at.getX();
         int z = at.getZ();
@@ -302,7 +317,10 @@ public final class HellValleys {
             }
             set(level, pos, rock(valley, column, pos, solid, old, pond));
         }
-        decorate(level, at.atY(height), column, random);
+        // Nothing stands where a lake is about to be dug.
+        if (!bare.test(x, z)) {
+            decorate(level, at.atY(height), column, random);
+        }
         return true;
     }
 

@@ -1,0 +1,80 @@
+{
+  "language": "ja_jp",
+  "normalWorld": true,
+  "seed": 12345,
+  "setupWait": 600,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a -820 140 119",
+    "time set 5000",
+    "weather clear",
+    "gamerule doDaylightCycle false"
+  ],
+  "shots": [
+    {
+      "name": "lake-valley",
+      "camera": [
+        -748,
+        136,
+        99,
+        74.5,
+        29.1
+      ],
+      "wait": 350,
+      "width": 1120,
+      "output": "docs/images/lake-valley.png"
+    },
+    {
+      "name": "hell-lake-sulfur",
+      "camera": [
+        339,
+        135,
+        -154,
+        80.5,
+        27.5
+      ],
+      "wait": 350,
+      "width": 1120,
+      "output": "docs/images/hell-lake-sulfur.png"
+    },
+    {
+      "name": "hell-lake-iron",
+      "camera": [
+        -1147,
+        100,
+        3995,
+        175.2,
+        27.7
+      ],
+      "wait": 350,
+      "width": 1120,
+      "output": "docs/images/hell-lake-iron.png"
+    },
+    {
+      "name": "lake-crescent",
+      "camera": [
+        -515,
+        199,
+        1287,
+        175.6,
+        35.6
+      ],
+      "wait": 350,
+      "width": 1120,
+      "output": "docs/images/lake-crescent.png"
+    },
+    {
+      "name": "lake-bays",
+      "camera": [
+        461,
+        163,
+        773,
+        175.4,
+        35.0
+      ],
+      "wait": 350,
+      "width": 1120,
+      "output": "docs/images/lake-bays.png"
+    }
+  ]
+}

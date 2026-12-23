@@ -23,7 +23,6 @@ import net.createhotsprings.river.HotRiverPlan.Column;
 import net.createhotsprings.river.HotRiverPlan.Head;
 import net.createhotsprings.river.HotRiverPlan.Kind;
 import net.createhotsprings.spring.SpringGenerator;
-import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.town.TownRiver;
 import net.createhotsprings.worldgen.AlpinePool;
@@ -70,7 +69,7 @@ public final class HotRivers {
     /** Ordinary rivers keep this far from the square of a hell valley's waters, so that their banks stay outside. */
     private static final int CLEAR = 24;
 
-    /** The waters of a hell valley: the lakes above it and all the rivers of its square. */
+    /** The waters of a hell valley: the lakes above it, sometimes one on its floor, and all the rivers of its square. */
     public record Valley(HotRiverPlan plan, List<AlpinePool.Site> lakes) { }
 
     private record Key(int x, int z, SpringGenerator.Settings settings) { }
@@ -99,13 +98,6 @@ public final class HotRivers {
         });
     }
 
-    /** The spring of a lake above a hell valley, when its vent stands here. */
-    public static Optional<SpringSource> lakeSource(ServerLevel level, BlockPos vent) {
-        var chunk = new ChunkPos(vent);
-        return valley(level, chunk).filter(valley -> valley.lakes().stream().anyMatch(lake -> lake.vent().equals(vent)))
-            .map(valley -> SpringGenerator.valleySource(level.getSeed(), level.dimension(), chunk));
-    }
-
     private static Valley survey(ServerLevel level, BlockPos middle) {
         var carved = HellValleys.carved(level, middle, ValleyWaters.HALF);
         // Many places for a lake are tried over the same ground.
@@ -114,7 +106,7 @@ public final class HotRivers {
         long seed = level.getSeed();
         int sea = level.getSeaLevel();
         var inside = HellValleys.ground(level);
-        var lakes = ValleyWaters.lakes(seed, middle, sea, terrain, inside);
+        var lakes = ValleyWaters.waters(seed, middle, sea, terrain, inside);
         int minX = middle.getX() - ValleyWaters.HALF;
         int minZ = middle.getZ() - ValleyWaters.HALF;
         var heads = new ArrayList<Head>();
@@ -153,7 +145,7 @@ public final class HotRivers {
             return Optional.empty();
         }
         for (int i = 0; i < 4; i++) {
-            if (AlpinePool.site(level, regionX * 2 + i % 2, regionZ * 2 + i / 2).isPresent()) {
+            if (AlpinePool.mountain(level, regionX * 2 + i % 2, regionZ * 2 + i / 2).isPresent()) {
                 return region(level, regionX, regionZ).town().map(ChunkPos::new);
             }
         }
@@ -171,7 +163,7 @@ public final class HotRivers {
                 }
             }
             for (var lake : lakes) {
-                SpringSources.generated(level, new ChunkPos(lake.vent())).ifPresent(source -> heads.add(new Head(lake.centre(), Optional.of(lake),
+                AlpinePool.source(level, lake).ifPresent(source -> heads.add(new Head(lake.centre(), Optional.of(lake),
                     source.data(), source.data().sourceKelvin(), HotRiverPlan.LAKE_FLOW, lake.region())));
             }
             heads.sort(Comparator.comparingInt(head -> head.centre().getY()));

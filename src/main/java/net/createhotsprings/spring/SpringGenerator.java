@@ -179,6 +179,16 @@ public final class SpringGenerator {
             new Settings(1, settings.artesianShare(), always, settings.coldMinCelsius(), settings.coldMaxCelsius())).orElseThrow();
     }
 
+    private static final long LAKE_SALT = 0x1A4E_5B07_90C3L;
+
+    /** The spring that fills a lake between mountains, from the seed and its vent's chunk alone: hot enough to steam, with the minerals of its region. */
+    public static SpringSource lakeSource(long seed, ResourceKey<Level> dimension, ChunkPos chunk, SpringRegion region, Settings settings) {
+        var limits = settings.region(region);
+        var always = Map.of(region, new RegionSettings(1, Math.max(44, limits.minCelsius()), Math.max(66, limits.maxCelsius()), 0, 1));
+        return generate(seed ^ LAKE_SALT, dimension, chunk, region, 0.5,
+            new Settings(1, settings.artesianShare(), always, settings.coldMinCelsius(), settings.coldMaxCelsius())).orElseThrow();
+    }
+
     /**
      * Whether a chunk is searched for a cave: its roll must beat those of every chunk within {@code spacing}, which keeps searches, and so the
      * springs they find, apart without looking at any neighbour's terrain. The region's chance then thins them out.

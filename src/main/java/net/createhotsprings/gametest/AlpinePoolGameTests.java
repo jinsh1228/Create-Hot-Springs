@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.IntBinaryOperator;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
@@ -174,12 +175,17 @@ public class AlpinePoolGameTests {
         h.succeed();
     }
 
-    private static int top(int x, int z) {
+    static int top(int x, int z) {
         return 145 + Math.floorDiv(x + 120, 8) - Math.floorDiv(z + 107, 12);
     }
 
     /** Rejects cross-chunk access during construction; a null chunk allows a final read-only survey of all completed chunks. */
     private static LevelAccessor terrain(ChunkPos chunk, Map<BlockPos, BlockState> writes) {
+        return terrain(chunk, writes, AlpinePoolGameTests::top);
+    }
+
+    /** The same on ground of any shape. */
+    static LevelAccessor terrain(ChunkPos chunk, Map<BlockPos, BlockState> writes, IntBinaryOperator ground) {
         return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
             (proxy, method, args) -> {
                 switch (method.getName()) {
@@ -191,14 +197,14 @@ public class AlpinePoolGameTests {
                         int x = (int) args[1];
                         int z = (int) args[2];
                         requireChunk(chunk, new BlockPos(x, 0, z));
-                        return top(x, z) + 1;
+                        return ground.applyAsInt(x, z) + 1;
                     }
                     case "getBlockEntity":
                         return null;
                     case "getBlockState": {
                         var pos = (BlockPos) args[0];
                         requireChunk(chunk, pos);
-                        var block = pos.getY() <= -60 ? Blocks.BEDROCK : pos.getY() <= top(pos.getX(), pos.getZ()) ? Blocks.STONE : Blocks.AIR;
+                        var block = pos.getY() <= -60 ? Blocks.BEDROCK : pos.getY() <= ground.applyAsInt(pos.getX(), pos.getZ()) ? Blocks.STONE : Blocks.AIR;
                         return writes.getOrDefault(pos, block.defaultBlockState());
                     }
                     case "setBlock": {

@@ -80,7 +80,8 @@ public final class SpringSources extends SavedData {
             source.randomState());
     }
 
-    private static SpringRegion region(ServerLevel level, ChunkPos chunk, int y) {
+    /** The region of a chunk whose ground is known to lie at a height, worked out without any saved data. */
+    public static SpringRegion region(ServerLevel level, ChunkPos chunk, int y) {
         var source = level.getChunkSource();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();

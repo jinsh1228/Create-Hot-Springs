@@ -495,12 +495,13 @@ public final class DocShots {
                                 var site = net.createhotsprings.worldgen.AlpinePool.site(level, cx + dx, cz + dz);
                                 if (site.isEmpty()) continue;
                                 var lake = site.get();
-                                if (find.has("summit") && find.get("summit").getAsBoolean() && !lake.summit()) {
+                                if (find.has("summit") && find.get("summit").getAsBoolean() && !lake.summit()
+                                    || find.has("kind") && !find.get("kind").getAsString().equals(lake.kind().id())) {
                                     continue;
                                 }
                                 LOG.info("DOC SHOTS: summit {}, tectonic {}, biome {}", lake.summit(), SpringSources.tectonic(level.registryAccess()), level.getBiome(lake.centre()).unwrapKey());
                                 LOG.info("DOC SHOTS: alpine site grid {},{} {}, source K {}", cx + dx, cz + dz, lake,
-                                    SpringSources.generated(level, new ChunkPos(lake.vent())).map(source -> source.data().sourceKelvin()));
+                                    net.createhotsprings.worldgen.AlpinePool.source(level, lake).map(source -> source.data().sourceKelvin()));
                                 lakeSite = lake;
                                 poolVent = lake.centre();
                                 return;
@@ -1197,12 +1198,9 @@ public final class DocShots {
                     }
                     var level = mc.level;
                     var eye = mc.gameRenderer.getMainCamera().getPosition();
-                    for (int i = 1; i < 49; i++) {
-                        if (level.getBlockEntity(poolVent.west(i)) instanceof net.createhotsprings.bath.BathSpoutBlockEntity pool) {
-                            LOG.info("DOC SHOTS: alpine depth {} water {} mB, {} K, {} cells, climate {}, camera {}", pool.shape().depth(), pool.water().amount(),
-                                pool.water().kelvin(), pool.shape().columns().size(), level.getBiome(BlockPos.containing(eye)).value().getBaseTemperature(), eye);
-                            break;
-                        }
+                    if (level.getBlockEntity(lakeSite.vent()) instanceof net.createhotsprings.bath.BathSpoutBlockEntity pool) {
+                        LOG.info("DOC SHOTS: alpine depth {} water {} mB, {} K, {} cells, climate {}, camera {}", pool.shape().depth(), pool.water().amount(),
+                            pool.water().kelvin(), pool.shape().columns().size(), level.getBiome(BlockPos.containing(eye)).value().getBaseTemperature(), eye);
                     }
                 }
                 if (current.has("checkResidents")) {

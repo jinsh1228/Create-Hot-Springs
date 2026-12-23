@@ -516,8 +516,8 @@ def artesian_well():
 
 
 def hell_valley():
-    """A corner of a hell valley: a lake on the mountain behind, its water falling over the edge of the valley, a pond, a geyser and fumaroles."""
-    s = Structure(9, 8, 9)
+    """A corner of a hell valley: a lake on the mountain behind, its water falling over the edge of the valley as wide as the river it feeds, a pond, a geyser and fumaroles."""
+    s = Structure(11, 8, 11)
     own = "japanese_hot_springs:"
     ground = [own + "fumarole_ash", own + "fumarole_ash", own + "silica_rock", own + "fumarole_ash", own + "altered_clay"]
     beds = [own + "silica_rock", own + "silica_rock", own + "altered_clay", own + "fumarole_ash", own + "silica_rock", own + "altered_clay"]
@@ -525,36 +525,37 @@ def hell_valley():
     def water(x, y, z, direction, falling=False):
         s.block(x, y, z, own + "hot_stream", amount="8", direction=str(direction), falling="true" if falling else "false")
 
-    for x in range(9):
-        for z in range(9):
-            if z >= 6:
-                lake = 3 <= x <= 5 and z >= 6
-                top = 6 if x in (2, 3, 4, 5, 6) else 5 if x in (1, 7) else 4
+    for x in range(11):
+        for z in range(11):
+            river = 4 <= x <= 6
+            if z >= 8:
+                lake = river
+                top = 6 if 3 <= x <= 7 else 5 if x in (2, 8) else 4
                 for y in range(top + (0 if lake else 1)):
                     turf = not lake and y == top and top < 6
-                    s.block(x, y, z, "minecraft:grass_block" if turf else own + "rusty_rock" if (x, z % 2) in ((1, 0), (7, 0)) else beds[y % 6],
+                    s.block(x, y, z, "minecraft:grass_block" if turf else own + "rusty_rock" if (x, z % 2) in ((2, 0), (8, 0)) else beds[y % 6],
                             **({"snowy": "false"} if turf else {}))
                 if lake:
                     water(x, 6, z, 6)
-            elif x == 4:
+            elif river:
                 s.block(x, 0, z, own + "silica_rock")
                 water(x, 1, z, 6)
-                if z == 5:
+                if z == 7:
                     for y in range(2, 7):
                         water(x, y, z, 6, True)
             else:
-                pond = 6 <= x <= 7 and 2 <= z <= 3
+                pond = 8 <= x <= 9 and 2 <= z <= 4
                 s.block(x, 0, z, own + "silica_rock" if pond else ground[(x * 3 + z * 2) % 5])
                 if pond:
                     water(x, 1, z, 8)
                 else:
-                    s.block(x, 1, z, own + "silica_rock" if x >= 5 and 1 <= z <= 4 else ground[(x * 2 + z * 3) % 5])
-    s.block(1, 1, 3, own + "geyser", fumarole="false")
-    for x, z in ((0, 5), (2, 5), (7, 5)):
+                    s.block(x, 1, z, own + "silica_rock" if x >= 7 and 1 <= z <= 5 else ground[(x * 2 + z * 3) % 5])
+    s.block(1, 1, 4, own + "geyser", fumarole="false")
+    for x, z in ((0, 7), (2, 7), (9, 7)):
         s.block(x, 2, z, own + "yunohana_block")
         s.block(x, 3, z, own + "geyser", fumarole="true")
-    s.block(1, 2, 5, own + "yunohana_cluster", age="3", facing="up", waterlogged="false")
-    s.block(2, 2, 4, own + "yunohana_cluster", age="1", facing="up", waterlogged="false")
+    s.block(1, 2, 7, own + "yunohana_cluster", age="3", facing="up", waterlogged="false")
+    s.block(2, 2, 6, own + "yunohana_cluster", age="1", facing="up", waterlogged="false")
     return s
 
 

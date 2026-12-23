@@ -41,7 +41,7 @@ public class SummitPoolGameTests {
             for (int dz : new int[] {3, 8}) {
                 var anchor = new ChunkPos(gridX * width + dx, gridZ * width + dz);
                 var centre = new BlockPos(anchor.getMiddleBlockX() + 34, 193, anchor.getMiddleBlockZ());
-                var site = new AlpinePool.Site(centre, 34, 30, 1.2, SpringRegion.PEAKS, true);
+                var site = new AlpinePool.Site(centre, 34, 30, 1.2, SpringRegion.PEAKS, AlpinePool.Kind.SUMMIT);
                 h.assertTrue(site.summit(), "Summit plans expose their classification");
                 h.assertTrue(new ChunkPos(site.vent()).equals(anchor), "The vent retains the source chunk");
                 for (int cx = gridX * width - 1; cx <= (gridX + 1) * width; cx++) {

@@ -512,6 +512,12 @@ public final class HellValley {
         return column == null ? terrainHeight : column.height() + (column.shore() < 3 ? 6 : 0);
     }
 
+    /** The same height, with the ponds as they are. */
+    public int floor(int x, int z, int terrainHeight) {
+        var column = column(x, z, terrainHeight);
+        return column == null ? terrainHeight : column.height();
+    }
+
     /** Blocks from the edge of the valley, up to 48. */
     public double depthInside(int x, int z) {
         return at(inside, x, z);

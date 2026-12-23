@@ -29,10 +29,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class HellValleyGameTests {
-    private static final long SEED = 12345L;
+    static final long SEED = 12345L;
 
     /** The noise terrain of an Overworld and its valleys, without a level. */
-    private static final class World implements HellValley.Source, ValleyWaters.Ground {
+    static final class World implements HellValley.Source, ValleyWaters.Ground {
         final int sea;
         final MountainValleys valleys;
         final IntBinaryOperator terrain;
@@ -86,6 +86,12 @@ public final class HellValleyGameTests {
         @Override
         public double shore(int x, int z) {
             return at(x, z).map(valley -> valley.nearPond(x, z)).orElse(Double.POSITIVE_INFINITY);
+        }
+
+        @Override
+        public int height(int x, int z) {
+            int height = terrain.applyAsInt(x, z);
+            return at(x, z).map(valley -> valley.floor(x, z, height)).orElse(height);
         }
 
         int carved(int x, int z) {
@@ -202,10 +208,11 @@ public final class HellValleyGameTests {
             h.assertTrue(river.highestFall() >= 4 && river.course().getLast().getY() < edge, "It falls to the floor: " + river.highestFall());
         }
         for (var lake : lakes) {
-            for (int turn = 0; turn < 16; turn++) {
-                int x = lake.centre().getX() + (int) Math.round(lake.radiusX() * Math.cos(turn * Math.PI / 8));
-                int z = lake.centre().getZ() + (int) Math.round(lake.radiusZ() * Math.sin(turn * Math.PI / 8));
-                h.assertTrue(world.depth(x, z) <= 0, "The lake lies outside the valley");
+            var shore = lake.outline();
+            for (int x = shore.minX(); x <= shore.maxX(); x += 4) {
+                for (int z = shore.minZ(); z <= shore.maxZ(); z += 4) {
+                    h.assertTrue(!lake.water(x, z) || world.depth(x, z) <= 0, "The lake lies outside the valley");
+                }
             }
         }
         h.succeed();

@@ -10,8 +10,11 @@ import java.util.function.IntBinaryOperator;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.worldgen.AlpinePool;
+import net.createhotsprings.worldgen.LakeBasin;
+import net.createhotsprings.worldgen.LakeOutline;
 import net.createhotsprings.worldgen.MountainValleys;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -32,6 +35,9 @@ public final class ValleyWaters {
     /** Room for the largest lake and its shore. */
     private static final int ROOM = 44;
     private static final int TRIES = 24;
+    /** The share of the valleys that are searched for a lake on their floor, and the places tried in one. */
+    private static final double FLOOR_SHARE = .45;
+    private static final int FLOOR_TRIES = 8;
     private static final int[] TURNS = { -2, -1, 0, 1, 2 };
 
     /** The ground of a valley as its rivers need it. */
@@ -41,6 +47,9 @@ public final class ValleyWaters {
 
         /** Blocks from the nearest pond of the valley. */
         double shore(int x, int z);
+
+        /** The ground of a place once the valley is carved, with its ponds as they are. */
+        int height(int x, int z);
 
         /** Rivers leave the ponds alone. */
         default boolean closed(int x, int z) {
@@ -74,6 +83,91 @@ public final class ValleyWaters {
     /** The lakes above the valley about {@code middle}. {@code terrain} is the ground with the valley carved out of it. */
     public static List<AlpinePool.Site> lakes(long seed, BlockPos middle, int sea, IntBinaryOperator terrain, Ground inside) {
         return new ValleyWaters(seed, middle, sea, terrain, inside).choose();
+    }
+
+    /**
+     * All the lakes of a valley: those above it, each with a shape of its own as long as its water still falls into the valley, and in some
+     * valleys one on the floor, into which the rivers run.
+     */
+    public static List<AlpinePool.Site> waters(long seed, BlockPos middle, int sea, IntBinaryOperator terrain, Ground inside) {
+        var plan = new ValleyWaters(seed, middle, sea, terrain, inside);
+        var lakes = new ArrayList<>(plan.choose());
+        for (int i = 0; i < lakes.size(); i++) {
+            var oval = lakes.get(i);
+            var shaped = new ArrayList<>(lakes);
+            shaped.set(i, plan.shape(oval));
+            if (plan.outside(shaped.get(i)) && plan.flows(shaped, 5)) {
+                lakes = shaped;
+            }
+        }
+        var high = List.copyOf(lakes);
+        plan.floor(middle, high).ifPresent(lakes::add);
+        return lakes;
+    }
+
+    /** The same lake with another shore. */
+    private AlpinePool.Site shape(AlpinePool.Site site) {
+        var oval = (LakeOutline.Oval) site.outline();
+        var random = RandomSource.create(seed ^ site.vent().asLong() ^ 0x5BE0_CD19_137E_2179L);
+        return site.shaped(LakeOutline.Form.any(random, oval.radiusX()).draw(site.vent(), oval.radiusX(), oval.radiusZ(), random));
+    }
+
+    /** Whether the whole of a lake above the valley, with its shore, keeps outside it and inside the square. */
+    private boolean outside(AlpinePool.Site site) {
+        var shore = site.outline();
+        for (int x = shore.minX() - 4; x <= shore.maxX() + 4; x += 2) {
+            for (int z = shore.minZ() - 4; z <= shore.maxZ() + 4; z += 2) {
+                if (shore.distance(x, z) < 4 && inside.depth(x, z) > 0) {
+                    return false;
+                }
+            }
+        }
+        return LakeBasin.inside(shore, minX, minZ, SIZE, AlpinePool.APRON + 2);
+    }
+
+    /** The lake on the floor of the valley, if it has one: where the floor lies lowest, as long as the falls from above still reach the valley. */
+    private Optional<AlpinePool.Site> floor(BlockPos middle, List<AlpinePool.Site> high) {
+        var random = RandomSource.create(seed ^ middle.asLong() ^ 0x1F83_D9AB_FB41_BD6BL);
+        if (random.nextDouble() >= FLOOR_SHARE) {
+            return Optional.empty();
+        }
+        var found = new ArrayList<BlockPos>();
+        for (int x = middle.getX() - MountainValleys.REACHES; x <= middle.getX() + MountainValleys.REACHES; x += 16) {
+            for (int z = middle.getZ() - MountainValleys.REACHES; z <= middle.getZ() + MountainValleys.REACHES; z += 16) {
+                if (inside.depth(x, z) >= 34) {
+                    found.add(new BlockPos(x, inside.height(x, z), z));
+                }
+            }
+        }
+        found.sort(Comparator.comparingInt((BlockPos place) -> place.getY()).thenComparingLong(place -> place.asLong()));
+        var tried = new ArrayList<BlockPos>();
+        for (var place : found) {
+            if (tried.size() >= FLOOR_TRIES) {
+                break;
+            }
+            if (tried.stream().anyMatch(other -> other.distManhattan(place.atY(other.getY())) < 48)) {
+                continue;
+            }
+            tried.add(place);
+            var lake = LakeBasin.find(inside::height, (x, z) -> inside.depth(x, z) - 14, LakeBasin.FLOOR, place.getX(), place.getZ(), random)
+                .map(basin -> new AlpinePool.Site(basin.centre(), basin.vent(), basin.outline(), SpringRegion.HELL_VALLEY, AlpinePool.Kind.HELL));
+            if (lake.isEmpty() || lake.get().centre().getY() < sea + 2 || high.stream().anyMatch(other -> near(other.outline(), lake.get().outline()))) {
+                continue;
+            }
+            var all = new ArrayList<>(high);
+            all.add(lake.get());
+            var rivers = courses(all, high);
+            if (rivers.size() == high.size() && rivers.stream().allMatch(river -> falls(river, 5))) {
+                return lake;
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Whether two lakes could touch the same chunk. */
+    private static boolean near(LakeOutline a, LakeOutline b) {
+        int apart = 2 * AlpinePool.APRON + 20;
+        return a.minX() - apart < b.maxX() && b.minX() - apart < a.maxX() && a.minZ() - apart < b.maxZ() && b.minZ() - apart < a.maxZ();
     }
 
     /** The head of the river that leaves a lake above a valley. */
@@ -115,9 +209,13 @@ public final class ValleyWaters {
 
     /** Whether the river of every lake comes down over the edge and ends on the floor. */
     private boolean flows(List<AlpinePool.Site> lakes, int rise) {
-        var heads = lakes.stream().map(lake -> head(seed, lake)).toList();
-        var courses = HotRiverPlan.courses(seed, minX, minZ, SIZE, terrain, sea, lakes, heads, inside::closed, inside::floor);
+        var courses = courses(lakes, lakes);
         return courses.size() == lakes.size() && courses.stream().allMatch(river -> falls(river, rise));
+    }
+
+    private List<HotRiverPlan.River> courses(List<AlpinePool.Site> lakes, List<AlpinePool.Site> high) {
+        return HotRiverPlan.courses(seed, minX, minZ, SIZE, terrain, sea, lakes, high.stream().map(lake -> head(seed, lake)).toList(), inside::closed,
+            inside::floor);
     }
 
     private boolean falls(HotRiverPlan.River river, int rise) {
@@ -187,7 +285,8 @@ public final class ValleyWaters {
                 for (var point : edge) {
                     away = Math.min(away, Math.hypot(point.getX() - x, point.getZ() - z));
                 }
-                var site = new AlpinePool.Site(new BlockPos(x, level, z), radiusX, radiusZ, random.nextDouble() * Math.PI, SpringRegion.HELL_VALLEY);
+                var site = new AlpinePool.Site(new BlockPos(x, level, z), radiusX, radiusZ, random.nextDouble() * Math.PI, SpringRegion.HELL_VALLEY,
+                    AlpinePool.Kind.ABOVE_HELL);
                 found.add(new Place(site, Math.min(level - rim, 70) - .55 * relief - 1.5 * built - .14 * Math.max(0, away - 50)));
             }
         }

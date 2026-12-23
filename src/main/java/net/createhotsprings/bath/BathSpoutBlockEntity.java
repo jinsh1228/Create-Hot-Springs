@@ -1256,7 +1256,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         if (vent() && townIntake == 0) {
             if (lakeSource == null) {
-                lakeSource = net.createhotsprings.river.HotRivers.lakeSource(server, worldPosition);
+                lakeSource = net.createhotsprings.worldgen.AlpinePool.source(server, worldPosition);
             }
             if (lakeSource.isPresent()) {
                 return lakeSource;

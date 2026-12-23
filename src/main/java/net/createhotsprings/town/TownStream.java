@@ -110,9 +110,9 @@ public final class TownStream {
         }
         for (var lake : lakes) {
             var middle = lake.centre();
-            int reach = AlpinePool.MAX_WIDTH / 2 + SHORE;
-            for (int x = Math.max(minX, middle.getX() - reach); x <= Math.min(minX + size, middle.getX() + reach); x++) {
-                for (int z = Math.max(minZ, middle.getZ() - reach); z <= Math.min(minZ + size, middle.getZ() + reach); z++) {
+            var shore = lake.outline();
+            for (int x = Math.max(minX, shore.minX() - SHORE); x <= Math.min(minX + size, shore.maxX() + SHORE); x++) {
+                for (int z = Math.max(minZ, shore.minZ() - SHORE); z <= Math.min(minZ + size, shore.maxZ() + SHORE); z++) {
                     if (lake.distance(x, z) < SHORE) {
                         stream.beds.put(ChunkPos.asLong(x, z), middle.getY() << 2 | LAKE);
                     }

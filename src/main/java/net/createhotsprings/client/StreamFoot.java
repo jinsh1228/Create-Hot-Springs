@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiPredicate;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -116,6 +117,11 @@ final class StreamFoot {
 
     /** Looks at one falling column. */
     void add(FallFan.Falls falls, int x, int z, int flow) {
+        add(falls, x, z, flow, (cx, cz) -> true);
+    }
+
+    /** The same where only part of the water around it can be seen. */
+    void add(FallFan.Falls falls, int x, int z, int flow, BiPredicate<Integer, Integer> seen) {
         var columns = falls.columns();
         var fall = columns.at(x, z);
         if (fall == null || !fall.falls()) {
@@ -133,7 +139,7 @@ final class StreamFoot {
                 !joins(columns, x, z, fall.surface(), side, along), !joins(columns, x, z, fall.surface(), side, along.getOpposite()), fan);
             add(landing, pool.getY(), (cx, cz) -> {
                 var water = columns.at(cx, cz);
-                return water == null || water.surface() != pool.getY() ? null : Cell.whole(heights(columns, new BlockPos(cx, pool.getY(), cz)));
+                return water == null || water.surface() != pool.getY() || !seen.test(cx, cz) ? null : Cell.whole(heights(columns, new BlockPos(cx, pool.getY(), cz)));
             });
         }
     }

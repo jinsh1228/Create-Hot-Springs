@@ -81,8 +81,8 @@
       "name": "ponder-geyser",
       "ponder": {
         "id": "japanese_hot_springs:geyser",
-        "scene": 1,
-        "time": 150
+        "scene": 2,
+        "time": 285
       },
       "openWait": 40,
       "wait": 30,

@@ -39,10 +39,9 @@ public final class PlannedBasins {
     }
 
     public static BasinPlan lake(AlpinePool.Site site) {
-        var centre = site.centre();
-        int reachX = (int) Math.ceil(site.radiusX() * 1.19) + 1;
-        int reachZ = (int) Math.ceil(site.radiusZ() * 1.19) + 1;
-        return plan(centre.getX(), centre.getZ(), Math.max(reachX, reachZ), centre.getY(), site::depth, SpringPool.Materials.of(site.region()).floor());
+        var shore = site.outline();
+        int reach = Math.max(shore.maxX() - shore.minX(), shore.maxZ() - shore.minZ()) / 2 + 2;
+        return plan((shore.minX() + shore.maxX()) / 2, (shore.minZ() + shore.maxZ()) / 2, reach, site.centre().getY(), site::depth, site.materials().floor());
     }
 
     private static BasinPlan pond(HellValley.Pond pond) {

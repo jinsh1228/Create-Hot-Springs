@@ -54,7 +54,7 @@ public final class HotRiverPonderScenes {
         scene.world().showSection(util.select().fromTo(0, 1, 0, 5, 5, 5), Direction.DOWN);
         scene.world().showSection(util.select().fromTo(6, 1, 3, 8, 5, 5), Direction.DOWN);
         scene.idle(15);
-        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(0, 0, 3, 5, 5, 8))));
+        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(0, 0, 3, 5, 5, 8), new BoundingBox(0, 0, 0, 5, 5, 8))));
         scene.effects().emitParticles(new Vec3(4.5, 1.95, 4.9), spray, 3, 560);
         scene.overlay().showText(140)
             .text("They wind downhill with the land. Where the ground drops, they become waterfalls that churn the pool below. "

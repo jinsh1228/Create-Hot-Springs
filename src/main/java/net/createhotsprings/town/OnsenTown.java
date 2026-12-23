@@ -17,6 +17,7 @@ import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
+import net.createhotsprings.worldgen.AlpinePool;
 import net.createhotsprings.worldgen.HellValley;
 import net.createhotsprings.worldgen.HellValleys;
 import net.createhotsprings.worldgen.MountainValleys;
@@ -94,7 +95,7 @@ public final class OnsenTown extends Structure {
         return HotRivers.plan(level, chunk).rivers().stream().filter(river -> river.head().lake().isPresent())
             .min(java.util.Comparator.comparingDouble(river -> river.course().stream()
                 .mapToDouble(point -> point.distSqr(new BlockPos(chunk.getMiddleBlockX(), point.getY(), chunk.getMiddleBlockZ()))).min().orElse(0)))
-            .flatMap(river -> SpringSources.generated(level, new ChunkPos(river.head().lake().orElseThrow().vent())));
+            .flatMap(river -> AlpinePool.source(level, river.head().lake().orElseThrow()));
     }
 
     /** Two towns must not run into each other. A place by a river goes first, whether or not its town is among those kept. */

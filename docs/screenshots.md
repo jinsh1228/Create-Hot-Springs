@@ -105,14 +105,16 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/valley.json` | 通常ワールド（シード12345）の地獄谷。湖から落ちる滝、山の上の湖、野湯、間欠泉（`burst` に噴出口の座標を指定すると噴き上がる時刻まで待つ）、地獄谷と間欠泉のPonder（Createあり） |
 | `docs/shots/artesian-well.json` | 通常ワールド（シード12345）の自噴井戸とそのPonder（Createあり） |
 | `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した岩、合流、滝（下・正面）、滝つぼ、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
-| `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中、約165ブロック離れた遠景。`findPool.alpine` は12×12チャンクの区画を探索し、`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
+| `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中、湖底、約165ブロック離れた遠景。`findPool.alpine` は12×12チャンクの区画を探索し、`kind` に `summit`・`crater`・`slope`・`valley` を指定すると種類を絞れます。`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
+| `docs/shots/lakes.json` | 通常ワールド（シード12345）の谷の湖、地獄谷の谷底の硫黄泉と含鉄泉の湖、三日月形と入り江の多い湖（Createあり） |
+| `docs/shots/crater.json` | 通常ワールド（シード7）の火口湖（Createあり） |
 | `docs/shots/lake-gate.json` | 温泉湖の岸から取水する水門。閉じた状態と全開の状態を同じ位置から撮影（`-Pstandalone`） |
 | `docs/shots/cross.json` | 湯どいの四方接続、レンチで東側を切断した後、分岐のPonder（Createあり） |
 | `docs/shots/third-person.json` | 三人称の正面と背面から見た浴槽の水面と身体（`thirdPerson` に `front` または `back` を指定） |
 | `docs/shots/steam-trees.json` | 同じ源泉チャンクで木を置く前と後の地表の湯けむり（`-Pstandalone`） |
 | `docs/shots/meters.json` | 浴槽での温度計・泉質調査器の使用と両方のPonder（Create併用） |
 | `docs/shots/meter-flume.json` | 井戸から湯どいへ流れる温泉水の測定（`-Pstandalone`） |
-| `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。後半は温泉湖の全景、湖岸、湧出口、湯気と湖底を撮影（`-Pstandalone`） |
+| `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。（`-Pstandalone`） |
 | `docs/shots/pressure.json` | 異なる泉質の落水（`handPump` で井戸頭を10 tickごとに手押し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
 | `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |

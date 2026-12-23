@@ -1,11 +1,13 @@
 package net.createhotsprings.worldgen;
 
 import java.util.Arrays;
-import java.util.Optional;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
+import java.util.function.Supplier;
 
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.config.HSConfig;
@@ -14,15 +16,21 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.river.ValleyWaters;
 import net.createhotsprings.spring.SpringRegion;
+import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** A large alpine basin described entirely by seed, source and undecorated terrain.
@@ -32,25 +40,86 @@ public final class AlpinePool {
     public static final int GRID_CHUNKS = 12;
     public static final int MAX_WIDTH = 96;
     public static final int MAX_DEPTH = 8;
-    private static final int APRON = 12;
+    /** Blocks across a cell of the grid. */
+    static final int GRID = GRID_CHUNKS * 16;
+    /** How far from the shore the ground is shaped. */
+    public static final int APRON = 12;
+    /** The share of the lakes among trees that is kept, on mountains as in valleys: a lake in a forest is a rare find. */
+    static final double FOREST_SHARE = .12;
     private static final Map<ServerLevel, Map<Key, Optional<Site>>> CACHE = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Key, Optional<Site>>> MOUNTAINS = new WeakHashMap<>();
 
     private record Key(int x, int z, SpringGenerator.Settings settings) { }
 
     private AlpinePool() { }
 
-    public record Site(BlockPos centre, int radiusX, int radiusZ, double phase, SpringRegion region, boolean summit) {
+    /** What a lake lies on, which decides its shape, its water and what runs into it. */
+    public enum Kind {
+        /** On the top of a mountain. */
+        SUMMIT("summit"),
+        /** Sunk into the top of a mountain, with the walls of a crater round it. */
+        CRATER("crater"),
+        /** On a high mountainside. */
+        SLOPE("slope"),
+        /** Between mountains, filling the floor of a valley. */
+        VALLEY("valley"),
+        /** On the mountains above a hell valley, into which it falls. */
+        ABOVE_HELL("above_hell"),
+        /** On the floor of a hell valley. */
+        HELL("hell");
+
+        private final String id;
+
+        Kind(String id) {
+            this.id = id;
+        }
+
+        public String id() {
+            return id;
+        }
+
+        /** Whether the lake lies low between slopes, so that rivers from above run into it. */
+        public boolean low() {
+            return this == VALLEY || this == HELL;
+        }
+
+        /** Whether the lake has a spring of its own instead of the one under the chunk of its vent. */
+        boolean ownSpring() {
+            return this == VALLEY || this == HELL || this == ABOVE_HELL;
+        }
+    }
+
+    /** A lake: a place in its water at the height of the surface, its vent on the western shore, and its shore. */
+    public record Site(BlockPos centre, BlockPos vent, LakeOutline outline, SpringRegion region, Kind kind) {
+        /** An oval lake whose vent stands due west of its middle. */
+        public Site(BlockPos centre, int radiusX, int radiusZ, double phase, SpringRegion region, Kind kind) {
+            this(centre, west(centre, radiusX, new LakeOutline.Oval(centre.getX(), centre.getZ(), radiusX, radiusZ, phase)),
+                new LakeOutline.Oval(centre.getX(), centre.getZ(), radiusX, radiusZ, phase), region, kind);
+        }
+
         public Site(BlockPos centre, int radiusX, int radiusZ, double phase, SpringRegion region) {
-            this(centre, radiusX, radiusZ, phase, region, false);
+            this(centre, radiusX, radiusZ, phase, region, Kind.SLOPE);
+        }
+
+        private static BlockPos west(BlockPos centre, int radiusX, LakeOutline outline) {
+            int x = centre.getX() - radiusX - 2;
+            while (outline.distance(x + 1, centre.getZ()) >= 0) {
+                x++;
+            }
+            return new BlockPos(x, centre.getY(), centre.getZ());
+        }
+
+        /** The same spring under a lake of another shape. */
+        public Site shaped(LakeOutline.Drawn shore) {
+            return new Site(shore.middle(centre.getX(), centre.getZ(), centre.getY()), vent, shore, region, kind);
+        }
+
+        public boolean summit() {
+            return kind == Kind.SUMMIT || kind == Kind.CRATER;
         }
 
         public double distance(int x, int z) {
-            double dx = (x - centre.getX()) / (double) radiusX;
-            double dz = (z - centre.getZ()) / (double) radiusZ;
-            double angle = Math.atan2(dz, dx);
-            double outline = 1 + 0.09 * Math.sin(3 * angle) + 0.06 * Math.sin(5 * angle) * Math.cos(phase)
-                + 0.035 * Math.sin(7 * angle) * Math.sin(phase);
-            return (Math.hypot(dx, dz) - outline) * Math.min(radiusX, radiusZ);
+            return outline.distance(x, z);
         }
 
         public boolean water(int x, int z) {
@@ -60,55 +129,122 @@ public final class AlpinePool {
         /** Terraced bed, one block at the shore and up to eight at the centre. */
         public int depth(int x, int z) {
             double distance = distance(x, z);
-            if (distance >= 0) {
-                return 0;
-            }
-            double inland = -distance / Math.min(radiusX, radiusZ);
-            return 1 + (int) (Math.clamp(inland, 0, 1) * (MAX_DEPTH - 1));
-        }
-
-        public BlockPos vent() {
-            int x = centre.getX() - radiusX - 2;
-            while (!water(x + 1, centre.getZ())) {
-                x++;
-            }
-            return new BlockPos(x, centre.getY(), centre.getZ());
+            return distance >= 0 ? 0 : outline.depth(-distance);
         }
 
         public boolean intersects(ChunkPos chunk) {
-            double extent = 1.19 + APRON / (double) Math.min(radiusX, radiusZ);
-            int extentX = (int) Math.ceil(radiusX * extent) + 2;
-            int extentZ = (int) Math.ceil(radiusZ * extent) + 2;
-            return chunk.getMaxBlockX() >= centre.getX() - extentX && chunk.getMinBlockX() <= centre.getX() + extentX
-                && chunk.getMaxBlockZ() >= centre.getZ() - extentZ && chunk.getMinBlockZ() <= centre.getZ() + extentZ;
+            int around = APRON + 2;
+            return chunk.getMaxBlockX() >= outline.minX() - around && chunk.getMinBlockX() <= outline.maxX() + around
+                && chunk.getMaxBlockZ() >= outline.minZ() - around && chunk.getMinBlockZ() <= outline.maxZ() + around;
+        }
+
+        /** Iron stains the basins of a hell valley, as it does the ponds there. */
+        public SpringPool.Materials materials() {
+            if (region == SpringRegion.HELL_VALLEY && SpringGenerator.ironValleyPool(new ChunkPos(vent))) {
+                return new SpringPool.Materials(List.of(HSBlocks.RUSTY_ROCK.get(), HSBlocks.RUSTY_ROCK.get(), HSBlocks.ALTERED_CLAY.get()),
+                    HSBlocks.RUSTY_ROCK.get());
+            }
+            var materials = SpringPool.Materials.of(region);
+            // Ores, gravel and pockets of earth grow into plain stone later on and would open the bed. Sinter is left alone.
+            return kind == Kind.VALLEY && (materials.floor() == Blocks.STONE || materials.floor() == Blocks.CLAY)
+                ? new SpringPool.Materials(List.of(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.CALCITE), Blocks.CALCITE) : materials;
+        }
+
+        /** The rock laid under the bed and its steps. */
+        private Block lining() {
+            return kind == Kind.VALLEY || region == SpringRegion.HELL_VALLEY ? materials().floor() : Blocks.TUFF;
+        }
+
+        @Override
+        public String toString() {
+            return "Site[" + kind.id() + " " + centre.toShortString() + ", vent " + vent.toShortString() + ", " + region.id() + ", " + outline + "]";
         }
     }
 
     /** Finds the site for a grid cell without loading any chunks. Grid coordinates use floor division, including negatives. */
     public static Optional<Site> site(ServerLevel level, int gridX, int gridZ) {
+        return remember(CACHE, level, gridX, gridZ, () -> mountain(level, gridX, gridZ).or(() -> ValleyLakes.survey(level, gridX, gridZ)));
+    }
+
+    /** The same for the lakes on summits and mountainsides alone, which takes less work where nothing else is asked for. */
+    public static Optional<Site> mountain(ServerLevel level, int gridX, int gridZ) {
+        return remember(MOUNTAINS, level, gridX, gridZ, () -> surveySummit(level, gridX, gridZ).or(() -> surveySlope(level, gridX, gridZ))
+            .filter(lake -> !nearValley(level, lake) && (roll(level.getSeed(), gridX, gridZ) < FOREST_SHARE || !wooded(level, lake)))
+            .map(lake -> shape(level, lake)));
+    }
+
+    /** The lot of a cell, from 0 to 1, by which lakes are thinned out. */
+    static double roll(long seed, int gridX, int gridZ) {
+        return RandomSource.create(seed ^ ChunkPos.asLong(gridX, gridZ) ^ 0x3C6E_F372_FE94_F82BL).nextDouble();
+    }
+
+    /** Whether trees stand round most of a lake. Only the biomes are looked up, no chunk is loaded. */
+    static boolean wooded(ServerLevel level, Site lake) {
+        var chunks = level.getChunkSource();
+        var biomes = chunks.getGenerator().getBiomeSource();
+        var centre = lake.centre();
+        int reach = (lake.outline().maxX() - lake.outline().minX() + lake.outline().maxZ() - lake.outline().minZ()) / 4 + APRON;
+        int woods = 0;
+        for (int turn = 0; turn < 8; turn++) {
+            int x = centre.getX() + (int) Math.round(reach * Math.cos(turn * Math.PI / 4));
+            int z = centre.getZ() + (int) Math.round(reach * Math.sin(turn * Math.PI / 4));
+            var biome = biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(centre.getY() + 4), QuartPos.fromBlock(z), chunks.randomState().sampler());
+            if (biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA) || biome.is(BiomeTags.IS_JUNGLE) || biome.is(Biomes.WINDSWEPT_FOREST)) {
+                woods++;
+            }
+        }
+        return woods >= 4;
+    }
+
+    private static Optional<Site> remember(Map<ServerLevel, Map<Key, Optional<Site>>> cache, ServerLevel level, int gridX, int gridZ,
+        Supplier<Optional<Site>> survey) {
         if (!level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) {
             return Optional.empty();
         }
         Map<Key, Optional<Site>> plans;
-        synchronized (CACHE) {
-            plans = CACHE.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
+        synchronized (cache) {
+            plans = cache.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
         }
         if (plans.size() >= 1024) {
             plans.clear();
         }
-        return plans.computeIfAbsent(new Key(gridX, gridZ, HSConfig.settings()), key -> survey(level, gridX, gridZ));
-    }
-
-    private static Optional<Site> survey(ServerLevel level, int gridX, int gridZ) {
-        var summit = surveySummit(level, gridX, gridZ);
-        var site = summit.isPresent() ? summit : surveySlope(level, gridX, gridZ);
-        return site.filter(lake -> !nearValley(level, lake));
+        return plans.computeIfAbsent(new Key(gridX, gridZ, HSConfig.settings()), key -> survey.get());
     }
 
     /** The lakes above a hell valley are planned together with its rivers. */
-    private static boolean nearValley(ServerLevel level, Site lake) {
-        int reach = ValleyWaters.HALF + (int) Math.ceil(Math.max(lake.radiusX(), lake.radiusZ()) * 1.19) + APRON + 2;
+    static boolean nearValley(ServerLevel level, Site lake) {
+        int reach = ValleyWaters.HALF + Math.max(lake.outline().maxX() - lake.outline().minX(), lake.outline().maxZ() - lake.outline().minZ()) / 2
+            + APRON + 2;
         return HellValleys.middle(level, lake.centre().getX(), lake.centre().getZ(), reach).isPresent();
+    }
+
+    /** Gives a lake on a mountain a shape of its own. Its spring and its place are settled before. */
+    private static Site shape(ServerLevel level, Site site) {
+        var random = RandomSource.create(level.getSeed() ^ site.vent().asLong() ^ 0x2B7E_1516_28AE_D2A6L);
+        boolean crater = site.kind() == Kind.CRATER;
+        var form = crater ? random.nextInt(3) == 0 ? LakeOutline.Form.ISLANDS : LakeOutline.Form.OVAL : LakeOutline.Form.any(random, ((LakeOutline.Oval) site.outline()).radiusX());
+        var oval = (LakeOutline.Oval) site.outline();
+        double size = crater ? .78 : 1;
+        var shore = form.draw(site.vent(), (int) (oval.radiusX() * size), (int) (oval.radiusZ() * size), random);
+        var shaped = site.shaped(shore);
+        // Whatever the shape, the lake keeps to the cell of the grid it was found in.
+        return LakeBasin.inside(shore, Math.floorDiv(site.vent().getX(), GRID) * GRID, Math.floorDiv(site.vent().getZ(), GRID) * GRID, GRID, APRON + 1)
+            ? shaped : site;
+    }
+
+    /** The spring a lake draws from. */
+    public static Optional<SpringSource> source(ServerLevel level, Site site) {
+        var chunk = new ChunkPos(site.vent());
+        return switch (site.kind()) {
+            case HELL, ABOVE_HELL -> Optional.of(SpringGenerator.valleySource(level.getSeed(), level.dimension(), chunk));
+            case VALLEY -> Optional.of(SpringGenerator.lakeSource(level.getSeed(), level.dimension(), chunk, site.region(), HSConfig.settings()));
+            default -> SpringSources.generated(level, chunk);
+        };
+    }
+
+    /** The spring of the lake whose vent stands here, where it is not the one under the chunk. */
+    public static Optional<SpringSource> source(ServerLevel level, BlockPos vent) {
+        return covering(level, new ChunkPos(vent)).filter(site -> site.kind().ownSpring() && site.vent().equals(vent)).flatMap(site -> source(level, site));
     }
 
     /** The vent must lie on a genuine exposed spring. Survey a bounded grid of source chunks
@@ -120,6 +256,7 @@ public final class AlpinePool {
             Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
         int minimum = Math.max(140, generator.getSeaLevel() + 77);
         Site best = null;
+        int bestHeight = Integer.MIN_VALUE;
         // These interior slots leave room for the entire lake and apron within the grid cell.
         for (int dz = 3; dz <= 8; dz++) {
             for (int dx = 2; dx <= 5; dx++) {
@@ -151,12 +288,15 @@ public final class AlpinePool {
                 int height = heights[12];
                 if (height < minimum || height >= level.getMaxBuildHeight() - 8
                     || heights[0] < height - 30 || heights[24] > height + 35
-                    || best != null && height <= best.centre().getY()
+                    || height <= bestHeight
                     || !summitTerrain(x, z, rx, rz, height, terrain)) {
                     continue;
                 }
-                best = new Site(new BlockPos(x, height, z), rx, rz, random.nextDouble() * Math.PI,
-                    source.get().region(), true);
+                double phase = random.nextDouble() * Math.PI;
+                boolean crater = random.nextInt(5) < 2;
+                best = new Site(new BlockPos(x, height - (crater ? 7 + random.nextInt(4) : 0), z), rx, rz, phase,
+                    source.get().region(), crater ? Kind.CRATER : Kind.SUMMIT);
+                bestHeight = height;
             }
         }
         return Optional.ofNullable(best);
@@ -245,7 +385,9 @@ public final class AlpinePool {
         if (!site.intersects(chunk)) {
             return false;
         }
-        var materials = SpringPool.Materials.of(site.region());
+        var materials = site.materials();
+        var lining = site.lining();
+        boolean drawn = site.outline() instanceof LakeOutline.Drawn;
         var vent = site.vent();
         boolean ventChunk = new ChunkPos(vent).equals(chunk);
         int bottom = ventChunk ? SpringColumn.reach(level, vent) : 0;
@@ -271,6 +413,12 @@ public final class AlpinePool {
                 if (!water && !rim && distance > 1 && distance < 4 && random.nextInt(4) == 0) {
                     target++;
                 }
+                double island = site.outline().island(x, z);
+                if (island > 0) {
+                    // An island rises from its rim to a low mound, or as much of the old ground as its slopes can hold.
+                    target = Math.clamp(original, y + (int) (island * .55), y + (int) (island * 1.1));
+                }
+                var ground = drawn ? level.getBlockState(cell.atY(original)) : Blocks.STONE.defaultBlockState();
                 target = Math.clamp(target, level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - 2);
                 for (int clear = original; clear > target; clear--) {
                     level.setBlock(cell.atY(clear), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -283,14 +431,23 @@ public final class AlpinePool {
                     }
                 }
                 for (int fill = Math.max(level.getMinBuildHeight(), Math.min(original, support)); fill < target; fill++) {
-                    level.setBlock(cell.atY(fill), Blocks.TUFF.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(cell.atY(fill), (water || rim ? lining : Blocks.TUFF).defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
-                Block surface = water ? materials.floor() : random.nextInt(4) == 0 || distance < 2
-                    ? Blocks.CALCITE : materials.rim().get(random.nextInt(materials.rim().size()));
-                if (!water && !rim && blend > .65) {
-                    surface = Blocks.STONE;
+                BlockState surface;
+                if (water) {
+                    surface = materials.floor().defaultBlockState();
+                } else if (drawn) {
+                    surface = shore(site, materials, cell, ground, rim, island > 0 ? island : distance, random);
+                } else if (!rim && blend > .65) {
+                    surface = Blocks.STONE.defaultBlockState();
+                } else {
+                    surface = (random.nextInt(4) == 0 || distance < 2 ? Blocks.CALCITE : materials.rim().get(random.nextInt(materials.rim().size())))
+                        .defaultBlockState();
                 }
-                level.setBlock(cell.atY(target), surface.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(cell.atY(target), surface, Block.UPDATE_CLIENTS);
+                if (surface.is(BlockTags.DIRT) && target != original) {
+                    level.setBlock(cell.atY(target - 1), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
                 if (cell.equals(vent)) {
                     level.setBlock(cell, HSBlocks.SPRING_VENT.get().defaultBlockState()
                         .setValue(BathSpoutBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS);
@@ -299,5 +456,22 @@ public final class AlpinePool {
             }
         }
         return built;
+    }
+
+    /** The minerals of the water lie in a belt of changing width along the shore. Beyond it the ground of the place comes back. */
+    private static BlockState shore(Site site, SpringPool.Materials materials, BlockPos pos, BlockState ground, boolean rim, double away, RandomSource random) {
+        boolean hell = site.region() == SpringRegion.HELL_VALLEY;
+        double patch = LakeOutline.wave(pos.getX() / 6.5 + 31, pos.getZ() / 6.5 - 17);
+        boolean natural = ground.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) && ground.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
+            && !(ground.getBlock() instanceof net.minecraft.world.level.block.FallingBlock);
+        double belt = (site.kind() == Kind.VALLEY ? 2.6 : 4.6) + 2.4 * patch;
+        if (!rim && natural && away > belt + .8 * random.nextDouble()) {
+            return ground;
+        }
+        if (!hell) {
+            return (random.nextInt(4) == 0 || away < 2 ? Blocks.CALCITE : materials.rim().get(random.nextInt(materials.rim().size()))).defaultBlockState();
+        }
+        return (!rim && patch > .35 && random.nextInt(3) == 0 && materials.floor() == HSBlocks.SILICA_ROCK.get() ? HSBlocks.YUNOHANA_BLOCK.get()
+            : materials.rim().get(random.nextInt(materials.rim().size()))).defaultBlockState();
     }
 }

@@ -68,35 +68,37 @@ public final class HydrothermalVentPonderScenes {
     public static void valley(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("hell_valley", "Hell Valley");
-        scene.configureBasePlate(0, 0, 9);
-        scene.scaleSceneView(0.62f);
+        scene.configureBasePlate(0, 0, 11);
+        scene.scaleSceneView(0.54f);
         scene.setSceneOffsetY(-2);
         scene.showBasePlate();
         scene.idle(5);
-        scene.world().showSection(util.select().fromTo(0, 1, 0, 8, 4, 5).substract(util.select().fromTo(4, 1, 0, 4, 7, 5)), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 10, 4, 7).substract(util.select().fromTo(4, 1, 0, 6, 7, 7)), Direction.DOWN);
         scene.idle(10);
         var gas = scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, .12, 0));
-        for (var vent : new BlockPos[] { new BlockPos(0, 3, 5), new BlockPos(2, 3, 5), new BlockPos(7, 3, 5) }) {
+        for (var vent : new BlockPos[] { new BlockPos(0, 3, 7), new BlockPos(2, 3, 7), new BlockPos(9, 3, 7) }) {
             scene.effects().emitParticles(util.vector().topOf(vent), gas, .5f, 560);
         }
         scene.overlay().showText(120)
             .text("Hell Valleys lie only where mountains rise around a valley, and never side by side. Gas has turned the ground to Fumarole Ash, Altered Clay, Silicified Rock and Rusty Rock.")
-            .pointAt(util.vector().topOf(new BlockPos(2, 1, 1))).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().topOf(new BlockPos(2, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(130);
-        scene.world().showSection(util.select().fromTo(0, 1, 6, 8, 7, 8), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(0, 1, 8, 10, 7, 10), Direction.DOWN);
         scene.idle(15);
-        scene.world().showSection(util.select().fromTo(4, 1, 0, 4, 7, 5), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(4, 1, 0, 6, 7, 7), Direction.DOWN);
         scene.idle(10);
-        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(3, 0, 4, 5, 7, 6))));
+        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(3, 0, 6, 7, 7, 8))));
         var spray = scene.effects().simpleParticleEmitter(ChannelEffects.SPRAY.get(), new Vec3(0, 0.12, -0.05));
-        scene.effects().emitParticles(new Vec3(4.5, 1.95, 4.9), spray, 3, 400);
+        for (double x = 4.5; x < 7; x++) {
+            scene.effects().emitParticles(new Vec3(x, 1.95, 6.9), spray, 2, 400);
+        }
         scene.overlay().showText(120)
             .text("At least one hot spring lake lies above every valley, higher than its edge. Its water falls over the edge and runs along the floor as a hot river.")
-            .pointAt(util.vector().blockSurface(new BlockPos(4, 5, 5), Direction.NORTH)).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().blockSurface(new BlockPos(5, 5, 7), Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showText(120)
             .text("The ponds are natural baths, but their water is close to boiling. Fumaroles hiss without pause, and geysers erupt from time to time.")
-            .pointAt(util.vector().topOf(new BlockPos(6, 1, 2))).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().topOf(new BlockPos(8, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.markAsFinished();
     }
