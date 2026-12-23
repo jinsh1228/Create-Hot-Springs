@@ -54,6 +54,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::render);
+        NeoForge.EVENT_BUS.addListener(YuzuRenderer::pick);
         FogFinger.register(NeoForge.EVENT_BUS);
         WetBody.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(CavernSteam::tick);

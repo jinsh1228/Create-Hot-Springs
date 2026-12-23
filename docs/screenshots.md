@@ -174,6 +174,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ```bash
 ./gradlew runClient -Pstandalone -PdocShots=docs/shots/yuzu.json
 python3 tools/doc_shots.py docs/shots/yuzu.json
+./gradlew runClient -Pstandalone -PdocShots=docs/shots/yuzu-spill.json
+python3 tools/doc_shots.py docs/shots/yuzu-spill.json
 ./gradlew runClient -PdocShots=docs/shots/yuzu-ponder.json
 python3 tools/doc_shots.py docs/shots/yuzu-ponder.json
 ```

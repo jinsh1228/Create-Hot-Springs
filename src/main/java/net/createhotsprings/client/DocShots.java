@@ -829,7 +829,9 @@ public final class DocShots {
         }
         pump(mc);
         nozzles(mc);
-        spills(mc);
+        if (shot >= 0 || !spec.has("spillAfterFill")) {
+            spills(mc);
+        }
         if (++ticks % 200 == 0) {
             LOG.info("DOC SHOTS: tick {}, screen {}, level {}", ticks, mc.screen == null ? "none" : mc.screen.getClass().getName(), mc.level != null);
         }

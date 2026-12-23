@@ -2,6 +2,7 @@ package net.createhotsprings.gametest;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.worldgen.HydrothermalVentBlock;
 import net.createhotsprings.worldgen.HydrothermalVentFeature;
 import net.minecraft.core.BlockPos;
@@ -70,22 +71,33 @@ public class HydrothermalVentGameTests {
         });
     }
 
-    @GameTest(template = "vent_seabed")
+    @GameTest(template = "vent_seabed", batch = "vent_plume")
     public static void tallPlume(GameTestHelper h) {
         var vent = HSBlocks.HYDROTHERMAL_VENT.get().defaultBlockState();
         var pos = new BlockPos(15, 2, 15);
-        for (int y = 1; y < 39; y++) {
-            h.setBlock(pos.above(y), Blocks.WATER);
+        // Keep both cows in still water, with room for their full bounding boxes.
+        for (int y = 0; y < 39; y++) {
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    boolean wall = y == 0 || Math.abs(x) == 2 || Math.abs(z) == 2;
+                    h.setBlock(pos.offset(x, y, z), wall ? Blocks.STONE : Blocks.WATER);
+                }
+            }
         }
         h.setBlock(pos, vent.setValue(HydrothermalVentBlock.HEAT, 6));
+        h.assertTrue(h.getLevel().getBlockTicks().hasScheduledTick(h.absolutePos(pos), vent.getBlock()),
+            "Inactive plume");
         var inside = h.spawn(EntityType.COW, pos.above(29));
         var outside = h.spawn(EntityType.COW, pos.above(36));
         for (var cow : java.util.List.of(inside, outside)) {
             cow.setNoAi(true);
             cow.setNoGravity(true);
         }
-        h.runAfterDelay(4, () -> {
+        // Allow a complete 20-tick damage cycle even if the first scheduled tick is delayed.
+        h.runAfterDelay(24, () -> {
             h.assertTrue(inside.getHealth() < inside.getMaxHealth(), "No heat at 28 blocks above outlet");
+            var damage = inside.getLastDamageSource();
+            h.assertTrue(damage != null && damage.is(HSMobEffects.SCALD), "Plume did not cause scald damage");
             h.assertTrue(outside.getHealth() == outside.getMaxHealth(), "Heat beyond plume");
             h.assertTrue(HydrothermalVentBlock.temperature(100, 0, 20, 0) >= 44 &&
                 HydrothermalVentBlock.temperature(100, 0, 25, 0) < 44, "Low heat plume length");

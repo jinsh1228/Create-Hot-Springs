@@ -20,6 +20,7 @@ import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.registry.HSRecipes;
 import net.createhotsprings.network.PaneSketchPayload;
 import net.createhotsprings.network.SteamPayload;
+import net.createhotsprings.network.YuzuPickup;
 import net.createhotsprings.spring.SpringSteam;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.resources.ResourceLocation;
@@ -114,6 +115,7 @@ public class CreateHotSprings {
     private static void payloads(RegisterPayloadHandlersEvent event) {
         // The handlers to the client only run there, where SteamParticles exists.
         event.registrar("1").playToClient(SteamPayload.TYPE, SteamPayload.STREAM_CODEC, (payload, context) -> SteamParticles.receive(payload))
+            .playToServer(YuzuPickup.TYPE, YuzuPickup.CODEC, (payload, context) -> payload.collect(context.player()))
             .playBidirectional(PaneSketchPayload.TYPE, PaneSketchPayload.STREAM_CODEC, (payload, context) -> {
                 if (context.player() instanceof ServerPlayer player) {
                     PaneSketch.share(player, payload);

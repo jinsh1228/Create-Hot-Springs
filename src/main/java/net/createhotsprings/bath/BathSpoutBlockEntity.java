@@ -620,9 +620,70 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private final List<Vec3> fruit = new ArrayList<>();
     private final List<Vec3> fruitView = java.util.Collections.unmodifiableList(fruit);
     private boolean fruitChanged;
+    /** A bucket of actual rim spill carries one fruit away. Fractional progress survives saving. */
+    private static final int YUZU_SPILL = 1000;
+    private long yuzuSpill;
+    private long yuzuWashed;
+
+    public long yuzuWashed() {
+        return yuzuWashed;
+    }
+
+    private void washYuzu(int amount) {
+        if (fruit.isEmpty() || !(level instanceof ServerLevel)) {
+            return;
+        }
+        var edges = YuzuFlow.openEdges(this);
+        if (edges.isEmpty()) {
+            yuzuSpill = 0;
+            return;
+        }
+        yuzuSpill += amount;
+        if (yuzuSpill < YUZU_SPILL) {
+            return;
+        }
+        var flow = new YuzuFlow(this, edges);
+        // Rank once per batch, without changing the order of the surviving spawn points.
+        var ordered = new ArrayList<Integer>();
+        double[] distance = new double[fruit.size()];
+        for (int i = 0; i < fruit.size(); i++) {
+            distance[i] = flow.distance(fruit.get(i));
+            if (Double.isFinite(distance[i])) {
+                ordered.add(i);
+            }
+        }
+        ordered.sort(java.util.Comparator.comparingDouble(i -> distance[i]));
+        int count = (int) Math.min(ordered.size(), yuzuSpill / YUZU_SPILL);
+        boolean[] removed = new boolean[fruit.size()];
+        for (int i = 0; i < count; i++) {
+            removed[ordered.get(i)] = true;
+        }
+        if (count > 0) {
+            int write = 0;
+            for (int i = 0; i < fruit.size(); i++) {
+                if (!removed[i]) {
+                    fruit.set(write++, fruit.get(i));
+                }
+            }
+            fruit.subList(write, fruit.size()).clear();
+            yuzuWashed += count;
+            fruitChanged = true;
+            changed();
+        }
+        yuzuSpill = fruit.isEmpty() || count == ordered.size() ? 0 : yuzuSpill % YUZU_SPILL;
+    }
 
     public List<Vec3> yuzu() {
         return fruitView;
+    }
+
+    public void takeYuzu(int index) {
+        fruit.remove(index);
+        if (fruit.isEmpty()) {
+            yuzuSpill = 0;
+        }
+        fruitChanged = true;
+        changed();
     }
 
     public boolean floatYuzu(Vec3 point) {
@@ -767,11 +828,6 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             return;
         }
         long now = server.getGameTime();
-        if (!fruit.isEmpty() && water.isEmpty()) {
-            fruit.clear();
-            fruitChanged = true;
-            changed();
-        }
         keepSourceTemperature();
         if (!shape.loaded(server)) {
             reshape(BathShape.NONE);
@@ -1498,6 +1554,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (left > 0 && level != null && !riverbed()) {
             spillUntil = level.getGameTime() + 12;
             spillRate = left;
+            washYuzu(left);
         }
     }
 
@@ -1697,8 +1754,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 if (!bed.equals(worldPosition) && BathShape.loaded(server, bed) && server.getBlockEntity(bed) instanceof BathSpoutBlockEntity next
                     && next.riverbed() && !next.isRemoved()) {
                     next.water.load(water.save());
-                    next.fruit.clear();
                     next.fruit.addAll(fruit);
+                    next.yuzuSpill = yuzuSpill;
+                    fruit.clear();
                     next.fruitChanged = true;
                     next.changed();
                     next.ledger = ledger;
@@ -1717,6 +1775,16 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     linked.link(null);
                 }
             }
+        }
+        // With no inlet to store the fruit, return it in stacks instead of deleting it.
+        if (level instanceof ServerLevel server && !fruit.isEmpty()) {
+            var item = net.createhotsprings.registry.HSItems.YUZU.get();
+            int limit = item.getDefaultInstance().getMaxStackSize();
+            for (int left = fruit.size(); left > 0; left -= limit) {
+                net.minecraft.world.level.block.Block.popResource(server, worldPosition,
+                    new net.minecraft.world.item.ItemStack(item, Math.min(limit, left)));
+            }
+            fruit.clear();
         }
         water.clear();
     }
@@ -1737,6 +1805,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         tag.putLong("last_overflow", lastOverflow);
         tag.putLong("spill_until", spillUntil);
         tag.putInt("spill_rate", spillRate);
+        tag.putLong("yuzu_spill", yuzuSpill);
+        tag.putLong("yuzu_washed", yuzuWashed);
         tag.putFloat("open_share", (float) openShare);
         tag.putFloat("covered_share", (float) coveredShare);
         tag.putBoolean("foot_bath", footBath);
@@ -1777,6 +1847,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         lastOverflow = tag.contains("last_overflow") ? tag.getLong("last_overflow") : Long.MIN_VALUE / 2;
         spillUntil = tag.contains("spill_until") ? tag.getLong("spill_until") : Long.MIN_VALUE / 2;
         spillRate = tag.getInt("spill_rate");
+        yuzuSpill = tag.getLong("yuzu_spill");
+        yuzuWashed = tag.getLong("yuzu_washed");
         openShare = tag.contains("open_share") ? tag.getFloat("open_share") : 1;
         coveredShare = tag.getFloat("covered_share");
         footBath = tag.getBoolean("foot_bath");
