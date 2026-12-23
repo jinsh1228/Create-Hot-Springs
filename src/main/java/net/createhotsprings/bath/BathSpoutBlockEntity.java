@@ -42,6 +42,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -62,6 +63,17 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     public MineralDeposit deposit() {
         return minerals;
+    }
+
+    private int beats = -1;
+
+    /** Counts the ticks of the client, starting at a different one for each bath. */
+    int beat(Level level) {
+        if (beats < 0) {
+            beats = level.random.nextInt(4);
+        }
+        beats = beats + 1 & 0xFFFF;
+        return beats;
     }
 
     // Updated by the client bubble ticker. Never persisted or sent over the network.

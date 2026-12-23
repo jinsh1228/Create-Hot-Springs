@@ -53,6 +53,9 @@ public class HotSpringsClient {
         LyingPose.register();
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
+        NeoForge.EVENT_BUS.addListener(IndoorSteam::render);
+        FogFinger.register(NeoForge.EVENT_BUS);
+        WetBody.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(CavernSteam::tick);
         NeoForge.EVENT_BUS.addListener(CavernSteam::fog);
         NeoForge.EVENT_BUS.addListener(CavernSteam::colour);
@@ -87,6 +90,8 @@ public class HotSpringsClient {
             (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites, true));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SPRAY.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new SprayParticle(level, x, y, z, dx, dy, dz, sprites, false));
+        event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.DEW.get(), sprites -> (type, level, x, y, z, dx, dy, dz) ->
+            dy == DewDrop.RING ? new DewDrop.Ring(level, x, y, z, sprites) : new DewDrop(level, x, y, z, dx, (int) dy, dz, sprites));
     }
 
     private static void setup(FMLClientSetupEvent event) {

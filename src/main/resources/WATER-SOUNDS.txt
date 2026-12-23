@@ -22,3 +22,6 @@ stream3 -> outlet.
 Excerpted, downmixed, resampled, band filtered, crossfaded, normalized and
 encoded by tools/generate_spill_sounds.py. These OGG files and the preview
 spills.mp3 are distributed under CC BY 3.0.
+
+drip_floor_1 through drip_floor_3 and drip-floor.mp3 use no recording. They are
+synthesised by tools/generate_drip_sounds.py and distributed under CC0.

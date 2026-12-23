@@ -80,6 +80,8 @@ public final class DocShots {
     private static boolean started;
     private static boolean ready;
     private static boolean done;
+    /** Points still to be looked at with the use key held down; null lifts it. */
+    private static final List<Vec3> PEN = new ArrayList<>();
     /** While a natural pool is being looked for; then the vent found, if any. */
     private static volatile boolean searching;
     private static volatile BlockPos poolVent;
@@ -896,6 +898,19 @@ public final class DocShots {
         if (wait < delay || searching) {
             return;
         }
+        if (!PEN.isEmpty()) {
+            var point = PEN.removeFirst();
+            if (point != null) {
+                mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, point);
+                mc.player.yRotO = mc.player.getYRot();
+                mc.player.xRotO = mc.player.getXRot();
+            }
+            mc.options.keyUse.setDown(point != null && PEN.getFirst() != null);
+            // Long enough for a frame to be drawn, and for the key to be noticed.
+            delay = 8;
+            wait = 0;
+            return;
+        }
         if (shot < 0 && step == 0) {
             postAnalyses(mc);
             fillBaths(mc);
@@ -923,6 +938,8 @@ public final class DocShots {
                 if (spec.has("clouds") && !spec.get("clouds").getAsBoolean()) {
                     mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
                 }
+                // "fov": 30 to 110 degrees, for this shot alone.
+                mc.options.fov().set(current.has("fov") ? current.get("fov").getAsInt() : 70);
                 if (current.has("thirdPerson")) {
                     mc.options.setCameraType(switch (current.get("thirdPerson").getAsString()) {
                         case "front" -> net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
@@ -1017,6 +1034,27 @@ public final class DocShots {
                 delay = current.has("commandWait") ? current.get("commandWait").getAsInt() : 10;
             }
             case 1 -> {
+                // "draw": strokes of a finger on fogged glass, each a list of points, "drawAt": [x, y, z] of 0, 0 and the scale.
+                if (current.has("draw")) {
+                    var base = current.getAsJsonArray("drawAt");
+                    for (JsonElement stroke : current.getAsJsonArray("draw")) {
+                        var points = new ArrayList<Vec3>();
+                        for (JsonElement point : stroke.getAsJsonArray()) {
+                            double scale = base.get(3).getAsDouble();
+                            points.add(new Vec3(base.get(0).getAsDouble() + point.getAsJsonArray().get(0).getAsDouble() * scale,
+                                base.get(1).getAsDouble() + point.getAsJsonArray().get(1).getAsDouble() * scale, base.get(2).getAsDouble()));
+                        }
+                        PEN.add(points.getFirst());
+                        PEN.addAll(points);
+                        PEN.add(points.getLast());
+                        PEN.add(null);
+                    }
+                    var view = current.getAsJsonArray("camera");
+                    PEN.add(null);
+                    var eye = new Vec3(view.get(0).getAsDouble(), view.get(1).getAsDouble() + mc.player.getEyeHeight(), view.get(2).getAsDouble());
+                    PEN.add(eye.add(Vec3.directionFromRotation(view.get(4).getAsFloat(), view.get(3).getAsFloat()).scale(4)));
+                    PEN.add(null);
+                }
                 if (current.has("probe")) {
                     probe = current.getAsJsonArray("probe");
                     probeTick = 0;

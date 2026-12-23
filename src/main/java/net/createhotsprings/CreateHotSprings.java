@@ -1,8 +1,10 @@
 package net.createhotsprings;
 
+import net.createhotsprings.bath.PaneSketch;
 import net.createhotsprings.bath.BathDrainBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.Bathing;
+import net.createhotsprings.bath.Wetness;
 import net.createhotsprings.client.SteamParticles;
 import net.createhotsprings.compat.HSDisplaySources;
 import net.createhotsprings.config.HSConfig;
@@ -16,10 +18,13 @@ import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.registry.HSRecipes;
+import net.createhotsprings.network.PaneSketchPayload;
 import net.createhotsprings.network.SteamPayload;
 import net.createhotsprings.spring.SpringSteam;
 import net.createhotsprings.well.WellheadBlockEntity;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -78,6 +83,10 @@ public class CreateHotSprings {
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.spa.StoneBathEntity::onDrink);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onExpired);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Wetness::onAdded);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Wetness::onRemoved);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Wetness::onExpired);
+        NeoForge.EVENT_BUS.addListener(Wetness::onLogin);
         NeoForge.EVENT_BUS.addListener(Inspectable::inspect);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.OnsenTown::finishTerrain);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.town.TownResident::tick);
@@ -103,8 +112,15 @@ public class CreateHotSprings {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent event) {
-        // The handler only runs on clients, where SteamParticles exists.
-        event.registrar("1").playToClient(SteamPayload.TYPE, SteamPayload.STREAM_CODEC, (payload, context) -> SteamParticles.receive(payload));
+        // The handlers to the client only run there, where SteamParticles exists.
+        event.registrar("1").playToClient(SteamPayload.TYPE, SteamPayload.STREAM_CODEC, (payload, context) -> SteamParticles.receive(payload))
+            .playBidirectional(PaneSketchPayload.TYPE, PaneSketchPayload.STREAM_CODEC, (payload, context) -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    PaneSketch.share(player, payload);
+                } else {
+                    SteamParticles.receive(payload);
+                }
+            });
     }
 
     public static ResourceLocation id(String path) {

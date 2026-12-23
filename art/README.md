@@ -37,6 +37,7 @@
 | 吐水口 | [bath_outlet](bath_outlet/README.md) | 3種の石の仮モデル（組込み済み・Create専用） |
 | 湯もみ板・座り湯・電気風呂・ジェットバス・岩盤浴 | [bath_attractions](bath_attractions/README.md) | 仮モデル・仮テクスチャ（組込み済み） |
 | 溢れる湯 | [overflow](overflow/README.md) | 実装済み |
+| 結露と濡れた身体 | [condensation](condensation/README.md) | 実装済み |
 | 水門 | [sluice_gate](sluice_gate/README.md) | 全5開度の仮モデル・形状プレビュー |
 
 ## 仮テクスチャの作り直し

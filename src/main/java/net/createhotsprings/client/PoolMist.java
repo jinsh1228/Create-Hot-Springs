@@ -18,6 +18,10 @@ final class PoolMist {
 
     static void sample(BathSpoutBlockEntity pool, double surface) {
         var mc = Minecraft.getInstance();
+        if (pool.getLevel() != mc.level) {
+            IndoorSteam.scene(pool);
+            return;
+        }
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         double above = eye.y - surface;
         if (above < 0 && !pool.shape().uniform()

@@ -192,6 +192,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (far) {
             return;
         }
+        if (spout.getLevel() != Minecraft.getInstance().level) {
+            IndoorSteam.drawScene(spout, poseStack, buffers);
+        }
         Overflow.bath(spout, poseStack, buffers);
         JetFoot.bath(spout, poseStack, buffers);
         LakeSteam.draw(spout, surface, partialTick, poseStack);

@@ -97,12 +97,14 @@ public class BathSpoutBlock extends BaseEntityBlock {
                 SpringDrag.apply(world, spout.shape(), spout.water().amount());
                 net.createhotsprings.spa.JetNozzleBlock.push(world, spout);
             }
-            if (world.isClientSide && world.getGameTime() % 2 == 0 && spout.spillRate() > 0) {
+            // The time of the world stands still while a Ponder scene is open.
+            int beat = world.isClientSide ? spout.beat(world) : 0;
+            if (world.isClientSide && beat % 2 == 0 && spout.spillRate() > 0) {
                 net.createhotsprings.flow.ChannelEffects.bathSpill(world, spout);
             }
             if (!world.isClientSide) {
                 spout.serverTick();
-            } else if ((world.getGameTime() + pos.hashCode()) % 4 == 0 && spout.shape().whole() && !spout.water().isEmpty()) {
+            } else if (beat % 4 == 0 && spout.shape().whole() && !spout.water().isEmpty()) {
                 var columns = spout.shape().columns();
                 double surface = spout.shape().surface(spout.water().amount());
                 net.createhotsprings.flow.ChannelEffects.localMist.accept(spout, surface);

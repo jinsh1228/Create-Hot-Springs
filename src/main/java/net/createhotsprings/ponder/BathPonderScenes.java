@@ -5,6 +5,8 @@ import java.util.Map;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.client.PaneSketchScene;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
@@ -19,6 +21,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -26,6 +29,12 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 public final class BathPonderScenes {
     private static final BlockPos SPOUT = new BlockPos(1, 2, 3);
     private static final BlockPos DRAIN = new BlockPos(3, 1, 3);
+    /** The strokes of the map sign for a hot spring: the pool and three plumes of steam, each as pairs of right and up. */
+    private static final double[][] HOT_SPRING_SIGN = {
+        {-.42, -.02, -.62, -.2, -.66, -.42, -.52, -.62, -.25, -.75, 0, -.79, .25, -.75, .52, -.62, .66, -.42, .62, -.2, .42, -.02},
+        {-.3, -.42, -.38, -.2, -.22, .06, -.3, .32},
+        {0, -.42, -.08, -.1, .08, .24, 0, .58},
+        {.3, -.42, .22, -.2, .38, .06, .3, .32}};
     private static final BlockPos PUMP = new BlockPos(0, 2, 3);
     private static final BlockPos CENTRE = new BlockPos(3, 2, 3);
     /** A sodium chloride spring at 42 °C, standing for whatever spring fills the bath. */
@@ -226,7 +235,7 @@ public final class BathPonderScenes {
         pour(scene, 9000);
         scene.idle(20);
         scene.overlay().showText(100)
-            .text("Leaving a bath leaves you Wet for two minutes. Left to dry on its own, you cool down and catch a cold with a 10 % chance.")
+            .text("Leaving a bath leaves you Wet for two minutes: your hair, skin and clothes glisten and dry little by little. Left to dry on its own, you cool down and catch a cold with a 10 % chance.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
@@ -386,11 +395,70 @@ public final class BathPonderScenes {
         scene.world().hideSection(util.select().fromTo(1, 6, 1, 5, 6, 4), Direction.UP);
         scene.idle(15);
         var fan = new BlockPos(3, 4, 5);
-        scene.world().setBlock(fan, net.createhotsprings.registry.HSBlocks.VENTILATION_FAN.get()
-            .defaultBlockState().setValue(net.minecraft.world.level.block.DirectionalBlock.FACING, Direction.NORTH), true);
+        scene.world().setBlock(fan, HSBlocks.VENTILATION_FAN.get()
+            .defaultBlockState().setValue(DirectionalBlock.FACING, Direction.NORTH), true);
         scene.overlay().showText(120).text("Alternatively, install a fan on the ceiling or high on a wall, with the blades facing into the room.")
             .pointAt(util.vector().centerOf(fan)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
+        scene.markAsFinished();
+    }
+
+    public static void condensation(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("condensation", "Humidity and condensation");
+        scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(.85f);
+        scene.showBasePlate();
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 2, 6), Direction.DOWN);
+        scene.idle(5);
+        // The near walls and the roof stay out of sight.
+        scene.world().showSection(util.select().fromTo(2, 3, 5, 5, 5, 5), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(5, 3, 2, 5, 5, 4), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(2, 6, 5, 5, 6, 5), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(5, 6, 2, 5, 6, 4), Direction.DOWN);
+        scene.idle(15);
+        pour(scene, 9000);
+        scene.idle(60);
+        scene.overlay().showText(120)
+            .text("A bath in a closed room fills the air with steam and damp. On a cold day, the windows fog over on the side of the room.")
+            .pointAt(util.vector().blockSurface(new BlockPos(3, 4, 5), Direction.NORTH)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showText(110)
+            .text("Drops gather under the ceiling. Now and then one falls, with one sound on the water and another on the floor.")
+            .pointAt(util.vector().of(3.5, 5.9, 3.5)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        var thermometer = new BlockPos(2, 5, 4);
+        scene.world().setBlock(thermometer, HSBlocks.SAUNA_THERMOMETER.get().defaultBlockState(), false);
+        scene.world().showSection(util.select().position(thermometer), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().centerOf(thermometer), Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(100)
+            .text("Hang a Sauna Thermometer in the bathroom and use it to read the temperature and humidity of the air.")
+            .pointAt(util.vector().centerOf(thermometer)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        var glass = util.vector().of(3.5, 4, 5);
+        scene.overlay().showControls(glass, Pointing.UP, 100).rightClick();
+        scene.overlay().showText(120)
+            .text("Hold right-click on fogged glass with an empty hand and move your view to draw on it. The drawing fogs over again after about five minutes.")
+            .pointAt(util.vector().of(3.5, 4.6, 5)).placeNearTarget().attachKeyFrame();
+        scene.idle(10);
+        for (var stroke : HOT_SPRING_SIGN) {
+            for (int i = 2; i < stroke.length; i += 2) {
+                var from = glass.add(-stroke[i - 2], stroke[i - 1], 0);
+                var to = glass.add(-stroke[i], stroke[i + 1], 0);
+                scene.addInstruction(ponder -> PaneSketchScene.draw(ponder.getWorld(), SPOUT, Direction.NORTH, from, to));
+                scene.idle(2);
+            }
+            scene.idle(3);
+        }
+        scene.idle(95);
+        var fan = new BlockPos(4, 5, 5);
+        scene.world().setBlock(fan, HSBlocks.VENTILATION_FAN.get().defaultBlockState()
+            .setValue(DirectionalBlock.FACING, Direction.NORTH), true);
+        scene.overlay().showText(150)
+            .text("Air the room through a hole in the ceiling or with a fan: the steam leaves first, then the windows clear little by little and the drops cease.")
+            .pointAt(util.vector().centerOf(fan)).placeNearTarget().attachKeyFrame();
+        scene.idle(230);
         scene.markAsFinished();
     }
 }

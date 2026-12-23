@@ -1,0 +1,427 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "time set noon",
+    "fillbiome 0 -64 -6 24 -48 22 minecraft:snowy_plains",
+    "fill 10 -62 7 14 -62 9 minecraft:birch_planks",
+    "fill 7 -61 3 17 -61 14 minecraft:spruce_planks",
+    "fill 9 -61 6 15 -61 10 minecraft:stripped_oak_log",
+    "fill 10 -61 7 14 -61 9 minecraft:air",
+    "setblock 12 -62 8 japanese_hot_springs:bath_drain",
+    "setblock 9 -61 8 japanese_hot_springs:bath_spout[facing=east]",
+    "fill 7 -60 3 17 -55 14 minecraft:stripped_spruce_log hollow",
+    "fill 8 -60 4 16 -60 13 minecraft:air",
+    "fill 8 -55 4 16 -55 13 minecraft:birch_planks",
+    "fill 9 -59 3 15 -58 3 minecraft:glass",
+    "fill 7 -56 3 17 -56 3 minecraft:dark_oak_planks",
+    "fill 12 -56 3 12 -56 3 minecraft:birch_planks",
+    "fill 7 -59 5 7 -58 12 minecraft:glass",
+    "fill 17 -59 5 17 -58 12 minecraft:glass",
+    "fill 8 -60 4 8 -60 11 minecraft:azalea_leaves[persistent=true]",
+    "fill 16 -60 4 16 -60 11 minecraft:azalea_leaves[persistent=true]",
+    "setblock 9 -60 6 minecraft:lantern",
+    "setblock 15 -60 6 minecraft:lantern",
+    "setblock 9 -56 5 minecraft:lantern[hanging=true]",
+    "setblock 15 -56 5 minecraft:lantern[hanging=true]",
+    "fill -4 -60 -22 28 -60 2 minecraft:snow",
+    "setblock 14 -59 13 japanese_hot_springs:sauna_thermometer[facing=north]"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        8
+      ],
+      "celsius": 41,
+      "amount": 15000
+    }
+  ],
+  "shots": [
+    {
+      "name": "humidity",
+      "wait": 10,
+      "hud": true,
+      "keepChat": true,
+      "width": 960,
+      "camera": [
+        14.5,
+        -59.5,
+        11.6,
+        0,
+        -3
+      ],
+      "use": [
+        14,
+        -59,
+        13,
+        "north"
+      ],
+      "output": "docs/images/humidity.png",
+      "fov": 50,
+      "commandWait": 330
+    },
+    {
+      "name": "window-fog",
+      "wait": 800,
+      "width": 960,
+      "camera": [
+        12.5,
+        -59.35,
+        9.6,
+        180,
+        3
+      ],
+      "output": "docs/images/window-fog.png"
+    },
+    {
+      "name": "ceiling-drops",
+      "wait": 60,
+      "width": 960,
+      "camera": [
+        12.5,
+        -57.6,
+        6.6,
+        200,
+        -42
+      ],
+      "output": "docs/images/ceiling-drops.png",
+      "fov": 45
+    },
+    {
+      "name": "window-drops",
+      "frames": 80,
+      "wait": 120,
+      "width": 480,
+      "crop": [
+        160,
+        120,
+        960,
+        480
+      ],
+      "camera": [
+        12.5,
+        -59.6,
+        5.0,
+        180,
+        4
+      ],
+      "commands": [
+        "fill -2 -60 1 27 -50 1 minecraft:spruce_leaves[persistent=true]"
+      ],
+      "output": "docs/images/window-drops.gif"
+    },
+    {
+      "name": "window-drawing",
+      "wait": 20,
+      "width": 960,
+      "camera": [
+        12.35,
+        -59.6,
+        6.0,
+        180,
+        4
+      ],
+      "drawAt": [
+        11.3,
+        -57.95,
+        4,
+        1
+      ],
+      "draw": [
+        [
+          [
+            -0.42,
+            -0.02
+          ],
+          [
+            -0.62,
+            -0.2
+          ],
+          [
+            -0.66,
+            -0.42
+          ],
+          [
+            -0.52,
+            -0.62
+          ],
+          [
+            -0.25,
+            -0.75
+          ],
+          [
+            0,
+            -0.79
+          ],
+          [
+            0.25,
+            -0.75
+          ],
+          [
+            0.52,
+            -0.62
+          ],
+          [
+            0.66,
+            -0.42
+          ],
+          [
+            0.62,
+            -0.2
+          ],
+          [
+            0.42,
+            -0.02
+          ]
+        ],
+        [
+          [
+            -0.3,
+            -0.42
+          ],
+          [
+            -0.38,
+            -0.2
+          ],
+          [
+            -0.22,
+            0.06
+          ],
+          [
+            -0.3,
+            0.32
+          ]
+        ],
+        [
+          [
+            0,
+            -0.42
+          ],
+          [
+            -0.08,
+            -0.1
+          ],
+          [
+            0.08,
+            0.24
+          ],
+          [
+            0,
+            0.58
+          ]
+        ],
+        [
+          [
+            0.3,
+            -0.42
+          ],
+          [
+            0.22,
+            -0.2
+          ],
+          [
+            0.38,
+            0.06
+          ],
+          [
+            0.3,
+            0.32
+          ]
+        ],
+        [
+          [
+            2.1,
+            0.54
+          ],
+          [
+            1.874,
+            0.5
+          ],
+          [
+            1.676,
+            0.386
+          ],
+          [
+            1.528,
+            0.21
+          ],
+          [
+            1.45,
+            -0.005
+          ],
+          [
+            1.45,
+            -0.235
+          ],
+          [
+            1.528,
+            -0.45
+          ],
+          [
+            1.676,
+            -0.626
+          ],
+          [
+            1.874,
+            -0.74
+          ],
+          [
+            2.1,
+            -0.78
+          ],
+          [
+            2.326,
+            -0.74
+          ],
+          [
+            2.524,
+            -0.626
+          ],
+          [
+            2.672,
+            -0.45
+          ],
+          [
+            2.75,
+            -0.235
+          ],
+          [
+            2.75,
+            -0.005
+          ],
+          [
+            2.672,
+            0.21
+          ],
+          [
+            2.524,
+            0.386
+          ],
+          [
+            2.326,
+            0.5
+          ],
+          [
+            2.1,
+            0.54
+          ]
+        ],
+        [
+          [
+            1.88,
+            0.16
+          ],
+          [
+            1.88,
+            0.0
+          ]
+        ],
+        [
+          [
+            2.32,
+            0.16
+          ],
+          [
+            2.32,
+            0.0
+          ]
+        ],
+        [
+          [
+            1.737,
+            -0.289
+          ],
+          [
+            1.826,
+            -0.411
+          ],
+          [
+            1.952,
+            -0.492
+          ],
+          [
+            2.1,
+            -0.52
+          ],
+          [
+            2.248,
+            -0.492
+          ],
+          [
+            2.374,
+            -0.411
+          ],
+          [
+            2.463,
+            -0.289
+          ]
+        ]
+      ],
+      "output": "docs/images/window-drawing.png",
+      "commands": [
+        "fill -2 -60 1 27 -50 1 minecraft:spruce_leaves[persistent=true]"
+      ]
+    },
+    {
+      "name": "window-outside",
+      "wait": 20,
+      "width": 960,
+      "camera": [
+        12.5,
+        -59.6,
+        -1.5,
+        0,
+        2
+      ],
+      "output": "docs/images/window-outside.png",
+      "commands": [
+        "fill -2 -60 1 27 -50 1 minecraft:air",
+        "fill -2 -60 1 27 -60 1 minecraft:snow"
+      ]
+    },
+    {
+      "name": "window-clearing",
+      "wait": 420,
+      "width": 960,
+      "commands": [
+        "setblock 12 -56 3 japanese_hot_springs:ventilation_fan[facing=south]"
+      ],
+      "camera": [
+        12.5,
+        -59.35,
+        9.6,
+        180,
+        3
+      ],
+      "output": "docs/images/window-clearing.png"
+    },
+    {
+      "name": "window-clear",
+      "wait": 560,
+      "width": 960,
+      "camera": [
+        12.5,
+        -59.35,
+        9.6,
+        180,
+        3
+      ],
+      "output": "docs/images/window-clear.png"
+    }
+  ]
+}

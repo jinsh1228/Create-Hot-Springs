@@ -38,6 +38,14 @@
       "japanese_hot_springs:drip_4"
     ]
   },
+  "drip_floor": {
+    "subtitle": "subtitles.japanese_hot_springs.drip_floor",
+    "sounds": [
+      "japanese_hot_springs:drip_floor_1",
+      "japanese_hot_springs:drip_floor_2",
+      "japanese_hot_springs:drip_floor_3"
+    ]
+  },
   "vibra": {
     "subtitle": "subtitles.japanese_hot_springs.vibra",
     "sounds": [

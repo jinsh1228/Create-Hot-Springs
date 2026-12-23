@@ -41,6 +41,10 @@ public final class HSAttachments {
         () -> AttachmentType.builder(() -> new net.createhotsprings.river.StreamChunk(java.util.List.of(), new long[0]))
             .serialize(net.createhotsprings.river.StreamChunk.CODEC).sync(net.createhotsprings.river.StreamChunk.SYNC).build());
 
+    /** The time until which a player looks wet ({@link net.createhotsprings.bath.Wetness}), for all who see them. */
+    public static final Supplier<AttachmentType<Long>> WET_UNTIL = TYPES.register("wet_until",
+        () -> AttachmentType.builder(() -> 0L).sync(net.minecraft.network.codec.ByteBufCodecs.VAR_LONG).build());
+
     private HSAttachments() { }
 
     public static void register(IEventBus bus) {

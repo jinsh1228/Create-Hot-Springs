@@ -2,6 +2,7 @@ package net.createhotsprings.sauna;
 
 import com.mojang.serialization.MapCodec;
 
+import net.createhotsprings.bath.RoomClimate;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The sauna thermometer (サウナ温度計): a wooden plaque with a glass tube that hangs on a wall of the sauna, its {@code FACING} the room it
  * reads. A stove in the same room moves its mercury ({@link #LEVEL}, 20 °C and below to 100 °C and above in eight steps); using it tells the
- * temperature and humidity exactly.
+ * temperature and humidity exactly. Without a stove it tells those of the bathroom, or of the air where it hangs.
  */
 public class SaunaThermometerBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<SaunaThermometerBlock> CODEC = simpleCodec(SaunaThermometerBlock::new);
@@ -91,10 +92,8 @@ public class SaunaThermometerBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
-        }
-        var room = SaunaRoom.survey(level, pos.relative(state.getValue(FACING)));
+        var front = pos.relative(state.getValue(FACING));
+        var room = SaunaRoom.survey(level, front);
         SaunaStoveBlockEntity stove = null;
         for (var stovePos : room.stoves()) {
             if (level.getBlockEntity(stovePos) instanceof SaunaStoveBlockEntity found) {
@@ -102,9 +101,23 @@ public class SaunaThermometerBlock extends HorizontalDirectionalBlock {
                 break;
             }
         }
-        player.displayClientMessage(stove == null ? Component.translatable("japanese_hot_springs.sauna.no_stove")
-            : Component.translatable("japanese_hot_springs.sauna.reading", Math.round(stove.celsius()), Math.round(stove.humidity() * 100)), true);
-        return InteractionResult.CONSUME;
+        if (stove != null) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("japanese_hot_springs.sauna.reading", Math.round(stove.celsius()),
+                    Math.round(stove.humidity() * 100)), true);
+            }
+        } else if (level.isClientSide) {
+            // The steam of a bathroom is known to the clients alone.
+            player.displayClientMessage(airReading(level, front), true);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static Component airReading(Level level, BlockPos pos) {
+        var bathroom = RoomClimate.sensed.apply(pos);
+        var air = bathroom == null ? RoomClimate.open(level, pos) : bathroom;
+        return Component.translatable("japanese_hot_springs.air." + (bathroom == null ? "open" : "bathroom"), Math.round(air.celsius()),
+            Math.round(air.humidity() * 100));
     }
 
     /** For tests and the stove: whether {@code state} is a thermometer of this mod. */

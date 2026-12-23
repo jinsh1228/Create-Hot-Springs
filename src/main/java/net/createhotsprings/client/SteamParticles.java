@@ -3,6 +3,7 @@ package net.createhotsprings.client;
 import java.util.HashSet;
 import java.util.Set;
 
+import net.createhotsprings.network.PaneSketchPayload;
 import net.createhotsprings.network.SteamPayload;
 import net.minecraft.client.Minecraft;
 import net.createhotsprings.flow.ChannelEffects;
@@ -25,6 +26,10 @@ public final class SteamParticles {
     private static final Set<Long> STEAMING = new HashSet<>();
 
     private SteamParticles() {
+    }
+
+    public static void receive(PaneSketchPayload stroke) {
+        FogFinger.receive(stroke);
     }
 
     public static void receive(SteamPayload payload) {

@@ -8,6 +8,8 @@
 
 [新しい水滴4種を聴く（MP3・4秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drips.mp3)
 
+[天井の水滴が床に落ちる音3種を聴く（MP3）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drip-floor.mp3)
+
 [水音を試聴する（MP3・29秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water.mp3)
 
 - 0〜10秒　湯どいを流れる湯。流量を0.25、4、16 mB/tickの順に増やしています。
@@ -30,6 +32,8 @@
 - バイブラは湯に浸かった運転中の噴出口で泡の音が鳴ります。
 - 音量設定は「ブロック」です。16マス以内で音の種類ごとに聞こえやすい位置を4 tickごとに選び、音量を徐々に変えます。同じ録音を重ねず、連続音は合計9本までです。
 
+- [天井の水滴](../bath.md#湿度と結露)は、湯に落ちると従来の水滴の音、床に落ちると低く短い音が鳴ります。
+
 ## Sound Physics Remastered
 
 [Sound Physics Remastered](https://modrinth.com/mod/sound-physics-remastered) をクライアントに入れると、水滴や打たせ湯は着水点、バイブラは湯面、湯どいは勾配に合わせた位置から鳴ります。複数の設備の間で音の位置を切り替えるときも、間の壁の中に音源が移動しないようにしています。反響や壁越しの減衰は同MODの設定に従います。導入は任意です。
@@ -40,7 +44,7 @@
 
 溢れる湯、着地、吐水口の3種には、それぞれ異なる水流の録音を使いました。気泡などの合成音を加えず、原音の再生速度を保っています。流量と落差に応じて音量が変化します。
 
-[Stream Sounds](https://opengameart.org/content/stream-sounds) by kurt（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。録音から使う部分を選び、モノラル化、サンプルレート変換、帯域調整、ループ加工を行いました。従来の湯どい、滝、打たせ湯、バイブラにはしぶき・泡などの合成音も重ねています。加工した連続音と試聴音源は同じCC BY 3.0で配布します。水滴4種はIndependent.nuの [Dripping Water Loop](https://opengameart.org/content/dripping-water-loop)（CC0）から別々の滴りを切り出し、低い環境音と音量を調整しました。[各ファイルの対応と原音](../../src/main/resources/WATER-SOUNDS.txt)
+[Stream Sounds](https://opengameart.org/content/stream-sounds) by kurt（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。録音から使う部分を選び、モノラル化、サンプルレート変換、帯域調整、ループ加工を行いました。従来の湯どい、滝、打たせ湯、バイブラにはしぶき・泡などの合成音も重ねています。加工した連続音と試聴音源は同じCC BY 3.0で配布します。水滴4種はIndependent.nuの [Dripping Water Loop](https://opengameart.org/content/dripping-water-loop)（CC0）から別々の滴りを切り出し、低い環境音と音量を調整しました。天井の水滴が床に落ちる音3種は録音を使わず、`tools/generate_drip_sounds.py` で合成しました（CC0）。[各ファイルの対応と原音](../../src/main/resources/WATER-SOUNDS.txt)
 
 上記の2ページからstream-waterfall.zipとatmosbasement.mp3_.flacを取得し、NumPy、SciPy、Ogg VorbisとMP3に対応したlibsndfileを用意すると、リポジトリ直下で次のコマンドからゲーム用音源と3本の試聴用MP3を生成できます。
 

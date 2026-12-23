@@ -19,6 +19,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ChannelEffects {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, CreateHotSprings.MOD_ID);
     public static final Supplier<SoundEvent> DRIP = SOUNDS.register("water_drip", SoundEvent::createVariableRangeEvent);
+    /** A drop from the ceiling on a hard floor. */
+    public static final Supplier<SoundEvent> DRIP_FLOOR = SOUNDS.register("drip_floor", SoundEvent::createVariableRangeEvent);
 
     public enum WaterSound {
         TRICKLE("trickle"), STREAM("running_water"), RUSH("torrent"),
@@ -53,6 +55,8 @@ public final class ChannelEffects {
     public static final Supplier<SimpleParticleType> VIBRA = PARTICLES.register("vibra_bubble", () -> new SimpleParticleType(false) { });
     /** The bubbles a jet bath shoots into the water. The upward speed carries the height of the surface. */
     public static final Supplier<SimpleParticleType> JET_BUBBLE = PARTICLES.register("jet_bubble", () -> new SimpleParticleType(false) { });
+    /** A drop of condensed water (client/DewDrop): the "speed" carries the height of its fall, what it lands on and how long it hangs. */
+    public static final Supplier<SimpleParticleType> DEW = PARTICLES.register("dew", () -> new SimpleParticleType(false) { });
     public static final Supplier<SimpleParticleType> JET = PARTICLES.register("hydrothermal_jet", () -> new SimpleParticleType(false) { });
 
     public static java.util.function.ObjDoubleConsumer<net.createhotsprings.bath.BathSpoutBlockEntity> localMist = (pool, surface) -> { };
