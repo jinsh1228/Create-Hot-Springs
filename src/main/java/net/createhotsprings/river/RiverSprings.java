@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiFunction;
+import java.util.stream.Stream;
 
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.config.HSConfig;
@@ -32,9 +34,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
- * Hot ground under rivers and lakes (川湯): patches of a river bed and its banks where hot water rises if the gravel is dug away. Like the
- * chunk springs, everything about a patch follows from the world seed; nothing is saved, and no chunk is loaded to work it out. The patches
- * are a layer of their own and leave every chunk's spring as it was.
+ * Hot ground under rivers and lakes (川湯) and in sea caves (海食洞): patches of a river bed and its banks, or of the floor of a cave the sea
+ * stands in, where hot water rises if the gravel is dug away. Like the chunk springs, everything about a patch follows from the world seed;
+ * nothing is saved, and no chunk is loaded to work it out. The patches are a layer of their own and leave every chunk's spring as it was.
  */
 public final class RiverSprings {
     /** The world is divided into cells this many chunks across, each with at most one patch, which lies wholly inside its cell. */
@@ -49,6 +51,7 @@ public final class RiverSprings {
     /** Share of the columns with rising water where it has broken through the river bed by itself. */
     public static final double OPEN_SHARE = 0.15;
     private static final long CELL_SALT = 0x4B41_5741_5955L;
+    private static final long CAVE_SALT = 0x4B41_4953_484FL;
 
     public static final double DEFAULT_CHANCE = 0.35;
     public static final double DEFAULT_MIN_CELSIUS = 45;
@@ -59,8 +62,23 @@ public final class RiverSprings {
         public static final Settings DEFAULT = new Settings(DEFAULT_CHANCE, DEFAULT_MIN_CELSIUS, DEFAULT_MAX_CELSIUS);
     }
 
-    /** One patch of hot ground: where it is, how far it reaches and the spring that feeds all of it. */
-    public record Field(int x, int z, int radius, long salt, SpringData spring) {
+    /**
+     * One patch of hot ground: where it is, how far it reaches and the spring that feeds all of it.
+     *
+     * @param caveSea the height of the sea that stands in the cave it lies in, or {@link #UNDER_THE_SKY}
+     */
+    public record Field(int x, int z, int radius, long salt, SpringData spring, int caveSea) {
+        public static final int UNDER_THE_SKY = Integer.MIN_VALUE;
+
+        public Field(int x, int z, int radius, long salt, SpringData spring) {
+            this(x, z, radius, salt, spring, UNDER_THE_SKY);
+        }
+
+        /** Whether it lies in a sea cave, below the land that the height maps know. */
+        public boolean cave() {
+            return caveSea != UNDER_THE_SKY;
+        }
+
         /** From 1 at the middle of the hottest spots to 0 outside. Hot and cool spots alternate every few blocks. */
         public double heat(int atX, int atZ) {
             double distance = Math.hypot(atX - x, atZ - z) / radius;
@@ -102,6 +120,7 @@ public final class RiverSprings {
     private record Key(int x, int z, Settings settings) { }
 
     private static final Map<ServerLevel, Map<Key, Optional<Field>>> CACHE = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Key, Optional<Field>>> CAVES = new WeakHashMap<>();
     /** Patches put in by tests, scenes and documentation shots, whose flat worlds have no rivers. */
     private static final Map<ServerLevel, List<Field>> PLACED = new WeakHashMap<>();
 
@@ -118,7 +137,10 @@ public final class RiverSprings {
                 return Optional.of(placed);
             }
         }
-        return cell(level, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)).filter(field -> field.heat(x, z) > 0);
+        int cellX = Math.floorDiv(x, CELL);
+        int cellZ = Math.floorDiv(z, CELL);
+        return cell(level, cellX, cellZ).filter(field -> field.heat(x, z) > 0)
+            .or(() -> cave(level, cellX, cellZ).filter(field -> field.heat(x, z) > 0));
     }
 
     /** The patch with its middle nearest to a column, among this cell and those around it. */
@@ -127,12 +149,11 @@ public final class RiverSprings {
         double nearest = Double.MAX_VALUE;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                var found = cell(level, Math.floorDiv(x, CELL) + dx, Math.floorDiv(z, CELL) + dz);
-                if (found.isPresent()) {
-                    double distance = Math.hypot(found.get().x() - x, found.get().z() - z);
+                for (var found : cells(level, Math.floorDiv(x, CELL) + dx, Math.floorDiv(z, CELL) + dz)) {
+                    double distance = Math.hypot(found.x() - x, found.z() - z);
                     if (distance < nearest) {
                         nearest = distance;
-                        best = found.get();
+                        best = found;
                     }
                 }
             }
@@ -147,23 +168,38 @@ public final class RiverSprings {
         return Optional.ofNullable(best);
     }
 
-    /** The patch of a chunk's cell, which is the only one that can reach the chunk. */
-    public static Optional<Field> covering(ServerLevel level, ChunkPos chunk) {
-        return cell(level, Math.floorDiv(chunk.x, CELL_CHUNKS), Math.floorDiv(chunk.z, CELL_CHUNKS));
+    /** The patches of a chunk's cell, which are the only ones that can reach the chunk. */
+    public static List<Field> covering(ServerLevel level, ChunkPos chunk) {
+        return cells(level, Math.floorDiv(chunk.x, CELL_CHUNKS), Math.floorDiv(chunk.z, CELL_CHUNKS));
     }
 
+    private static List<Field> cells(ServerLevel level, int cellX, int cellZ) {
+        return Stream.concat(cell(level, cellX, cellZ).stream(), cave(level, cellX, cellZ).stream()).toList();
+    }
+
+    /** The patch by a river or a lake in a cell. */
     public static Optional<Field> cell(ServerLevel level, int cellX, int cellZ) {
+        return kept(CACHE, level, new Key(cellX, cellZ, HSConfig.riverSettings()), RiverSprings::survey);
+    }
+
+    /** The patch in a sea cave in a cell. It never meets the one by a river. */
+    public static Optional<Field> cave(ServerLevel level, int cellX, int cellZ) {
+        return kept(CAVES, level, new Key(cellX, cellZ, HSConfig.seaCaveSettings()), RiverSprings::surveyCave);
+    }
+
+    private static Optional<Field> kept(Map<ServerLevel, Map<Key, Optional<Field>>> cache, ServerLevel level, Key wanted,
+        BiFunction<ServerLevel, Key, Optional<Field>> survey) {
         if (!level.dimension().equals(Level.OVERWORLD)) {
             return Optional.empty();
         }
         Map<Key, Optional<Field>> fields;
-        synchronized (CACHE) {
-            fields = CACHE.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
+        synchronized (cache) {
+            fields = cache.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
         }
         if (fields.size() >= 1024) {
             fields.clear();
         }
-        return fields.computeIfAbsent(new Key(cellX, cellZ, HSConfig.riverSettings()), key -> survey(level, cellX, cellZ, key.settings()));
+        return fields.computeIfAbsent(wanted, key -> survey.apply(level, key));
     }
 
     private static List<Field> placed(ServerLevel level) {
@@ -187,18 +223,21 @@ public final class RiverSprings {
         }
     }
 
-    private static Optional<Field> survey(ServerLevel level, int cellX, int cellZ, Settings settings) {
+    private static double geothermal(long seed, Key cell) {
+        return SpringGenerator.geothermal(seed, new ChunkPos(cell.x() * CELL_CHUNKS + CELL_CHUNKS / 2, cell.z() * CELL_CHUNKS + CELL_CHUNKS / 2));
+    }
+
+    private static Optional<Field> survey(ServerLevel level, Key cell) {
+        var settings = cell.settings();
         long seed = level.getSeed();
-        long roll = hash(seed ^ CELL_SALT, cellX, cellZ);
-        var random = new XoroshiroRandomSource(roll);
-        var middle = new ChunkPos(cellX * CELL_CHUNKS + CELL_CHUNKS / 2, cellZ * CELL_CHUNKS + CELL_CHUNKS / 2);
-        double geothermal = SpringGenerator.geothermal(seed, middle);
+        var random = new XoroshiroRandomSource(hash(seed ^ CELL_SALT, cell.x(), cell.z()));
+        double geothermal = geothermal(seed, cell);
         if (random.nextDouble() >= settings.chance() * SpringGenerator.geothermalFactor(geothermal)) {
             return Optional.empty();
         }
         for (int attempt = 0; attempt < TRIES; attempt++) {
-            int x = cellX * CELL + MAX_RADIUS + random.nextInt(CELL - 2 * MAX_RADIUS);
-            int z = cellZ * CELL + MAX_RADIUS + random.nextInt(CELL - 2 * MAX_RADIUS);
+            int x = cell.x() * CELL + MAX_RADIUS + random.nextInt(CELL - 2 * MAX_RADIUS);
+            int z = cell.z() * CELL + MAX_RADIUS + random.nextInt(CELL - 2 * MAX_RADIUS);
             if (!inlandWater(level, x, z)) {
                 continue;
             }
@@ -207,6 +246,29 @@ public final class RiverSprings {
                 spring(new ChunkPos(x >> 4, z >> 4), banks(level, x, z), geothermal, settings, random)));
         }
         return Optional.empty();
+    }
+
+    private static Optional<Field> surveyCave(ServerLevel level, Key cell) {
+        var settings = cell.settings();
+        long seed = level.getSeed();
+        var random = new XoroshiroRandomSource(hash(seed ^ CAVE_SALT, cell.x(), cell.z()));
+        double geothermal = geothermal(seed, cell);
+        if (random.nextDouble() >= settings.chance() * SpringGenerator.geothermalFactor(geothermal)) {
+            return Optional.empty();
+        }
+        var site = SeaCaves.find(level, cell.x() * CELL + MAX_RADIUS, cell.z() * CELL + MAX_RADIUS, CELL - 2 * MAX_RADIUS, MAX_WATER_DEPTH);
+        if (site.isEmpty()) {
+            return Optional.empty();
+        }
+        int x = site.get().x();
+        int z = site.get().z();
+        int radius = MIN_RADIUS + random.nextInt(MAX_RADIUS - MIN_RADIUS + 1);
+        if (cell(level, cell.x(), cell.z()).filter(river -> Math.hypot(river.x() - x, river.z() - z) < river.radius() + radius).isPresent()) {
+            return Optional.empty();
+        }
+        return Optional.of(new Field(x, z, radius, random.nextLong(),
+            spring(new ChunkPos(x >> 4, z >> 4), site.get().region(), geothermal, settings, random),
+            level.getChunkSource().getGenerator().getSeaLevel()));
     }
 
     /** What rises through the hot gravel at {@code pos}. */

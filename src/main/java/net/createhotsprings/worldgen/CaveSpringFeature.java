@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.spring.SpringGenerator;
+import net.createhotsprings.spring.SpringRegion;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -30,9 +31,9 @@ public final class CaveSpringFeature extends Feature<NoneFeatureConfiguration> {
         var chunk = level instanceof WorldGenRegion region ? region.getCenter() : new ChunkPos(context.origin());
         long seed = level.getLevel().getSeed();
         var settings = HSConfig.settings();
-        // The sea first, then the largest: a chunk gets one spring at most.
-        for (var kind : new CaveSpring.Kind[] {CaveSpring.Kind.SEA, CaveSpring.Kind.LAKE, CaveSpring.Kind.POOL}) {
-            if (!SpringGenerator.caveCandidate(seed, chunk, kind.region, kind.spacing, settings)) {
+        // The largest first: a chunk gets one spring at most.
+        for (var kind : CaveSpring.Kind.values()) {
+            if (!SpringGenerator.caveCandidate(seed, chunk, SpringRegion.CAVE, kind.spacing, settings)) {
                 continue;
             }
             var random = RandomSource.create(seed ^ chunk.toLong() * 0x2545F4914F6CDD1DL ^ kind.ordinal());

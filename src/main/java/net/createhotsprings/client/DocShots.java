@@ -372,8 +372,9 @@ public final class DocShots {
     }
 
     /**
-     * "findKawayu": {"radius": 12, "skip": 0, "ring": true} looks for hot ground by a river in a normal world, cell by cell from the spawn, and
-     * logs all it finds. Shots then place the camera with "kawayuCamera": [dx, up, dz], from its middle at the water's surface, looking back at it.
+     * "findKawayu": {"radius": 12, "skip": 0, "ring": true} looks for hot ground by a river in a normal world, cell by cell from the spawn or
+     * from the cell "from": [x, z], and logs all it finds. "cave": true asks for that in sea caves instead. Shots then place the camera with
+     * "kawayuCamera": [dx, up, dz], from its middle at the water's surface, looking back at it.
      */
     private static void findKawayu(Minecraft mc) {
         if (!spec.has("findKawayu")) {
@@ -387,6 +388,10 @@ public final class DocShots {
             try {
                 var level = server.overworld();
                 int skip = find.has("skip") ? find.get("skip").getAsInt() : 0;
+                boolean cave = find.has("cave") && find.get("cave").getAsBoolean();
+                var from = find.getAsJsonArray("from");
+                int fromX = from == null ? 0 : from.get(0).getAsInt();
+                int fromZ = from == null ? 0 : from.get(1).getAsInt();
                 int found = 0;
                 int cells = 0;
                 for (int ring = 0; ring <= radius; ring++) {
@@ -396,7 +401,7 @@ public final class DocShots {
                                 continue;
                             }
                             cells++;
-                            var field = RiverSprings.cell(level, x, z);
+                            var field = cave ? RiverSprings.cave(level, fromX + x, fromZ + z) : RiverSprings.cell(level, fromX + x, fromZ + z);
                             if (field.isEmpty()) {
                                 continue;
                             }
@@ -563,11 +568,10 @@ public final class DocShots {
 
     /**
      * "caveCamera": the nearest cave spring to the player with at least "columns" of water, seen from the point over its shore, "heights" above
-     * the water, from which most of the water and of the roof is in sight. "sea" asks for the spring of a sea cave.
+     * the water, from which most of the water and of the roof is in sight.
      */
     private static Optional<double[]> caveCamera(Minecraft mc, JsonObject ask) {
         int least = ask.has("columns") ? ask.get("columns").getAsInt() : 1;
-        boolean sea = ask.has("sea") && ask.get("sea").getAsBoolean();
         double low = ask.has("low") ? ask.get("low").getAsDouble() : 2;
         double high = ask.has("high") ? ask.get("high").getAsDouble() : 5;
         var server = mc.getSingleplayerServer();
@@ -583,7 +587,6 @@ public final class DocShots {
                     }
                     for (var entity : chunk.getBlockEntities().values()) {
                         if (entity instanceof BathSpoutBlockEntity bath && bath.underground() && bath.shape().columns().size() >= least
-                            && (!sea || bath.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE)
                             && (found == null || bath.getBlockPos().distSqr(player.blockPosition()) < found.getBlockPos().distSqr(player.blockPosition()))) {
                             found = bath;
                         }

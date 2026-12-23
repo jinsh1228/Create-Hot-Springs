@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
-/** Digging in the hot ground beside a river: hot water rises where the ground is taken away, no higher than the river stands. */
+/** Digging in the hot ground beside a river or in a sea cave: hot water rises where the ground is taken away, no higher than the river stands. */
 public final class RiverDigging {
     /** Ticks between the wisps of steam that show hot ground to a player walking over it. */
     private static final int WISP_INTERVAL = 6;
@@ -49,7 +49,8 @@ public final class RiverDigging {
         if (dug != null) {
             for (var hole : dug) {
                 if (dig(level, hole.pos()) && hole.player() != null) {
-                    hole.player().displayClientMessage(Component.translatable(CreateHotSprings.MOD_ID + ".river.found"), true);
+                    boolean cave = RiverSprings.at(level, hole.pos()).filter(RiverSprings.Field::cave).isPresent();
+                    hole.player().displayClientMessage(Component.translatable(CreateHotSprings.MOD_ID + (cave ? ".river.cave.found" : ".river.found")), true);
                     HSAdvancements.grant(hole.player(), HSAdvancements.RIVER_SPRING);
                 }
             }
@@ -68,6 +69,10 @@ public final class RiverDigging {
     public static boolean dig(ServerLevel level, BlockPos hole) {
         var field = RiverSprings.at(level, hole);
         if (field.isEmpty() || !field.get().seeps(hole.getX(), hole.getZ()) || !RiverPool.open(level.getBlockState(hole))) {
+            return false;
+        }
+        if (field.get().cave() && Math.abs(hole.getY() - field.get().caveSea()) > RiverPool.MAX_DEPTH) {
+            // A pond on the land over the cave is not the sea in it.
             return false;
         }
         var bed = hole.below();
@@ -89,7 +94,7 @@ public final class RiverDigging {
         return true;
     }
 
-    /** Now and then a thin wisp of steam from the dry banks over hot ground. */
+    /** Now and then a thin wisp of steam from the dry banks over hot ground, or the ledges of a cave. */
     private static void wisp(ServerLevel level, ServerPlayer player) {
         var random = level.getRandom();
         int x = player.getBlockX() + random.nextInt(2 * WISP_RANGE + 1) - WISP_RANGE;
@@ -98,9 +103,10 @@ public final class RiverDigging {
         if (field.isEmpty() || !field.get().seeps(x, z) || !level.hasChunk(x >> 4, z >> 4)) {
             return;
         }
-        var ground = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
-        if (Math.abs(ground.getY() - player.getBlockY()) > WISP_RANGE || !SpringPool.ground(level.getBlockState(ground))
-            || RiverPool.riverLevel(level, ground.below()) == RiverPool.UNKNOWN_LEVEL) {
+        var ground = field.get().cave() ? SeaCaves.bed(level, x, z, field.get().caveSea())
+            : new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+        if (ground == null || Math.abs(ground.getY() - player.getBlockY()) > WISP_RANGE || !SpringPool.ground(level.getBlockState(ground))
+            || RiverPool.wet(level.getBlockState(ground.above())) || RiverPool.riverLevel(level, ground.below()) == RiverPool.UNKNOWN_LEVEL) {
             return;
         }
         level.sendParticles(player, ChannelEffects.STEAM.get(), false, x + 0.5, ground.getY() + 1.1, z + 0.5, 3, 0.2, 0.05, 0.2, 0.012);

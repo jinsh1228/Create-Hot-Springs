@@ -2,43 +2,54 @@
   "language": "ja_jp",
   "guiScale": 2,
   "normalWorld": true,
-  "seed": 7,
+  "seed": 5,
+  "findKawayu": {
+    "from": [9, 11],
+    "radius": 0,
+    "cave": true
+  },
   "setup": [
-    "tp @p 296 66 82"
+    "tp @p 1230 66 1456"
   ],
   "setupWait": 500,
   "shots": [
     {
-      "name": "sea-cave",
-      "caveCamera": {
-        "sea": true,
-        "low": 3,
-        "high": 5
-      },
-      "commandWait": 200,
-      "wait": 160,
-      "output": "docs/images/sea-cave.png",
-      "width": 800
+      "name": "sea-cave-mouth",
+      "camera": [1224, 66, 1456, -110, 8],
+      "commandWait": 300,
+      "wait": 100,
+      "output": "docs/images/sea-cave-mouth.png",
+      "width": 1000
     },
     {
-      "name": "go",
-      "commands": [
-        "tp @p 328 66 118"
-      ],
+      "name": "sea-cave",
+      "camera": [1231, 65.5, 1457, -150, 12],
       "commandWait": 100,
+      "wait": 100,
+      "output": "docs/images/sea-cave.png",
+      "width": 1000
+    },
+    {
+      "name": "dam",
+      "commands": [
+        "fill 1233 58 1452 1241 62 1452 minecraft:cobblestone replace minecraft:water",
+        "fill 1233 58 1452 1241 62 1452 minecraft:cobblestone replace minecraft:light",
+        "fill 1233 58 1452 1241 62 1452 minecraft:cobblestone replace minecraft:sea_pickle",
+        "setblock 1240 62 1452 minecraft:water",
+        "setblock 1238 61 1454 japanese_hot_springs:hot_spring_gravel",
+        "setblock 1238 61 1455 japanese_hot_springs:hot_spring_gravel",
+        "setblock 1239 61 1456 japanese_hot_springs:hot_spring_gravel"
+      ],
+      "commandWait": 900,
       "wait": 5
     },
     {
-      "name": "sea-cave-passage",
-      "caveCamera": {
-        "sea": true,
-        "low": 2,
-        "high": 4
-      },
-      "commandWait": 160,
-      "wait": 120,
-      "output": "docs/images/sea-cave-passage.png",
-      "width": 800
+      "name": "sea-cave-pool",
+      "camera": [1232, 66.6, 1457, -118, 28],
+      "commandWait": 200,
+      "wait": 80,
+      "output": "docs/images/sea-cave-pool.png",
+      "width": 1000
     }
   ]
 }

@@ -960,6 +960,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private BlockPos riverLead;
     /** The temperature the water rises at, as clients last heard it. */
     private double seepKelvin;
+    /** Whether the sea in a cave, rather than a river or a lake, stands over the gravel, as clients last heard it. */
+    private boolean seaCave;
 
     /** Whether this is hot gravel in a river bed (川湯), whose pool is made of ordinary water blocks and mixes with the river. */
     public boolean riverbed() {
@@ -1865,6 +1867,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         openToRiver = tag.getBoolean("open_to_river");
         riverLead = tag.contains("river_lead") ? BlockPos.of(tag.getLong("river_lead")) : null;
         seepKelvin = tag.getDouble("seep_kelvin");
+        seaCave = tag.getBoolean("sea_cave");
         townOffset = BlockPos.of(tag.getLong("town_offset"));
         townLakePos = null;
         nextTownLakeSearch = Long.MIN_VALUE;
@@ -1929,6 +1932,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
             if (level instanceof ServerLevel server) {
                 tag.putDouble("seep_kelvin", RiverSprings.spring(server, worldPosition).sourceKelvin());
+                if (RiverSprings.at(server, worldPosition).filter(RiverSprings.Field::cave).isPresent()) {
+                    tag.putBoolean("sea_cave", true);
+                }
             }
         }
         if (vent() && level instanceof ServerLevel server && shape.whole()) {
@@ -1967,13 +1973,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (lead != this) {
             return lead.addToGoggleTooltip(tooltip, sneaking);
         }
-        tooltip.add(line(Component.translatable(KEY + (riverbed() ? "river.title" : "title"))));
+        String river = seaCave ? "river.cave." : "river.";
+        tooltip.add(line(Component.translatable(KEY + (riverbed() ? river + "title" : "title"))));
         if (riverbed() && seepKelvin > 0) {
             tooltip.add(line(Component.translatable(KEY + "river.rises", format(seepKelvin - 273.15)).withStyle(ChatFormatting.AQUA)));
         }
         if (riverbed() && openToRiver) {
-            tooltip.add(line(Component.translatable(KEY + "river.open").withStyle(ChatFormatting.GOLD)));
-            tooltip.add(line(Component.translatable(KEY + "river.dam").withStyle(ChatFormatting.GRAY)));
+            tooltip.add(line(Component.translatable(KEY + river + "open").withStyle(ChatFormatting.GOLD)));
+            tooltip.add(line(Component.translatable(KEY + river + "dam").withStyle(ChatFormatting.GRAY)));
             return true;
         }
         if (!shape.whole()) {
@@ -1991,7 +1998,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             tooltip.add(line(Component.translatable(KEY + "hinoki").withStyle(ChatFormatting.GOLD)));
         }
         if (riverbed()) {
-            tooltip.add(line(Component.translatable(KEY + "river.flows", riverSeeps, riverSeeps * SEEP_RATE * 20,
+            tooltip.add(line(Component.translatable(KEY + river + "flows", riverSeeps, riverSeeps * SEEP_RATE * 20,
                 format(riverInlet / (double) RiverPool.OPEN_CELL), riverInlet * INLET_RATE * 20).withStyle(ChatFormatting.AQUA)));
         }
         if (unlimitedVent() && ventKelvin > 0) {
@@ -2061,7 +2068,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return analyzed() ? SpringClassification.of(analysis.get()).name() : Component.translatable(KEY + "not_analyzed");
     }
 
-    /** Where water goes when the bath is full or drained: "drain", "overflow" or "rim". */
+    /** Where water goes when the bath is full or drained: "drain", "overflow", "rim", or back to the "river" or "sea" a pool was dammed off from. */
     private String outflow() {
         var modes = DrainMode.values();
         boolean overflow = false;
@@ -2072,7 +2079,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
             overflow |= drainMode == DrainMode.OVERFLOW;
         }
-        return overflow ? "overflow" : riverbed() ? "river" : "rim";
+        return overflow ? "overflow" : riverbed() ? seaCave ? "sea" : "river" : "rim";
     }
 
     private static MutableComponent line(Component text) {

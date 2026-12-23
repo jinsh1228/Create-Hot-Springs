@@ -41,8 +41,11 @@ public enum SpringRegion {
     /** Springs that rise into a cavern, found by {@link net.createhotsprings.worldgen.CaveSpring}: volcanic gas and limestone water. */
     CAVE("cave", 1.0, 40, 92, 0, 1,
         weights(SpringArchetype.SULFUR, 5, SpringArchetype.HYDROGEN_CARBONATE, 3, SpringArchetype.SULFATE, 2)),
-    /** Springs that rise inside a sea cave (海食洞), mostly old seawater, and mild enough to bathe in more often than not. */
-    SEA_CAVE("sea_cave", 1.0, 38, 58, 0, 1,
+    /**
+     * Hot ground inside a sea cave (海食洞), found by {@link net.createhotsprings.river.RiverSprings}: mostly old seawater, hot enough to mix with
+     * the sea as a river spring does with the river.
+     */
+    SEA_CAVE("sea_cave", 1.0, 45, 90, 0, 1,
         weights(SpringArchetype.CHLORIDE, 5, SpringArchetype.IODINE, 2, SpringArchetype.SULFUR, 2)),
     SWAMP("swamp", 0.04, 25, 45, 0.03, 0.02, weights(SpringArchetype.HYDROGEN_CARBONATE, 4, SpringArchetype.IRON, 3, SpringArchetype.SIMPLE, 1)),
     /** Oceans, rivers, caves and other dimensions: no wellhead could stand on the spring. */
@@ -125,7 +128,7 @@ public enum SpringRegion {
         return this == YELLOWSTONE || this == CALDERA || this == HELL_VALLEY;
     }
 
-    /** Regions of springs that rise underground. Their chance is the share of the candidate chunks that are searched for a cave. */
+    /** Regions of springs that rise underground, which no chunk's own spring belongs to. */
     public boolean underground() {
         return this == CAVE || this == SEA_CAVE;
     }

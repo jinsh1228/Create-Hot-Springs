@@ -50,7 +50,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - `"normalWorld": true` は平坦ワールドの代わりに通常のワールドを開きます（`seed` でシードを指定。既定1）。ワールド生成の結果（野湯など）を撮るときに使います。
 - `findPool` は、`setup` の後で、通常のワールドの指定した中心チャンク（`center` は [X, Z]、省略時は原点）から近い順に `radius` チャンク以内を調べ、`regions`（地域のID）の源泉で、ワールド生成が掘った野湯の湧出口を探します。見つかった座標はログ（`DOC SHOTS: natural pool at`）に出ます。地域ごとの源泉の数も出るので、シードを選ぶ目安になります。湧出口の直下に続く地下の源泉の深さと、その底のブロックもログ（`DOC SHOTS: shaft depth`）に出ます。
 - `poolCamera` は、見つけた野湯の真ん中から、湧出口の向きを基準に `[前, 上, 右, 見る高さ]` だけ離れた位置にカメラを置き、湧出口を見ます（前は湧出口が向いている方。見る高さは湧出口の下端からの高さ、既定0.5）。
-- `caveCamera` は、プレイヤーから8チャンク以内で最も近い洞窟の温泉を探し、水面と天井がよく見える位置にカメラを置きます。`columns`（水面の最小ブロック数、既定1）、`sea`（trueで海食洞だけ）、`low`・`high`（水面からの高さの範囲、既定2・5）を指定できます。見つけた場所・湯温・カメラの位置はログに出ます。
+- `caveCamera` は、プレイヤーから8チャンク以内で最も近い洞窟の温泉を探し、水面と天井がよく見える位置にカメラを置きます。`columns`（水面の最小ブロック数、既定1）、`low`・`high`（水面からの高さの範囲、既定2・5）を指定できます。見つけた場所・湯温・カメラの位置はログに出ます。
 - `camera` は `[x, y, z, 向き(yaw), 見下ろす角度(pitch)]` です。プレイヤーはクリエイティブで飛び、既定ではHUDと手を隠します（`"hud": true` で表示）。
 - `slot` は選ぶホットバーの位置です。最初のスロットには、ほかのMODが最初に渡す本が入ることがあります。
 - `use` はその座標のブロックの面を右クリックし、`ponder` はアイテムIDのPonderを開いて `time`（tick）まで進めます。
@@ -99,7 +99,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/summit.json` | 山頂の温泉湖。下記の地形MODを併用し、`findPool.summit` で山頂の候補だけを探して全景と岸辺を撮影 |
 | `docs/shots/terrain.json` | `-Pstandalone` でTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れ、シード1の通常地形に自然生成された野湯を撮影 |
 | `docs/shots/cave.json` | 洞窟の野湯、温泉湖2か所、蒸気噴出孔と滴る珪華のPonder（Createあり） |
-| `docs/shots/sea-cave.json` | 海食洞の湯2か所。`run/mods` にTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れて撮影（`-Pstandalone`） |
+| `docs/shots/sea-cave.json` | 海食洞の熱い地面と、岸を石で囲った湯船。`findKawayu` の `"cave": true` で海食洞の熱い地面を探し、`from` で始める区画を指定する。`run/mods` にTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れて撮影（`-Pstandalone`） |
 | `docs/shots/valley.json` | 通常ワールド（シード12345）の地獄谷。湖から落ちる滝、山の上の湖、野湯、間欠泉（`burst` に噴出口の座標を指定すると噴き上がる時刻まで待つ）、地獄谷と間欠泉のPonder（Createあり） |
 | `docs/shots/artesian-well.json` | 通常ワールド（シード12345）の自噴井戸とそのPonder（Createあり） |
 | `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した岩、合流、滝（下・正面）、滝つぼ、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |

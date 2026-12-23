@@ -76,10 +76,10 @@ public final class CaveSpringPonderScenes {
             .pointAt(util.vector().topOf(STEAM)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
 
-        scene.overlay().showText(120)
-            .text("In sheltered sea caves, a spring at sea level turns the back of the cave into a glowing pool.")
+        scene.overlay().showText(150)
+            .text("Where the sea stands shallow in a cave, the ground itself is hot. Dig it down to the water and wall it in with stones, as by a river: the Ponder of Hot Spring Gravel shows how.")
             .independent(20).attachKeyFrame();
-        scene.idle(130);
+        scene.idle(160);
         scene.markAsFinished();
     }
 }

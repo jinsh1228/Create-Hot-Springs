@@ -82,7 +82,7 @@ public final class TerrainSampler implements IntBinaryOperator {
         return (x, z) -> chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
     }
 
-    private static DensityFunction cached(DensityFunction function) {
+    static DensityFunction cached(DensityFunction function) {
         if (function instanceof DensityFunctions.MarkerOrMarked marker) {
             Object type = marker.type();
             String name = type instanceof StringRepresentable named ? named.getSerializedName() : "";

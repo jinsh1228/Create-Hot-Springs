@@ -31,7 +31,9 @@ public final class HSConfig {
             String path = "regions." + region.id() + ".";
             if (region.underground()) {
                 REGIONS.put(region, new Region(
-                    BUILDER.comment("Share of the candidate chunks that are searched for a cave to put a hot spring in; 0 turns these springs off.")
+                    BUILDER.comment(region == SpringRegion.SEA_CAVE
+                        ? "Chance of a patch of hot ground per 128x128 block cell with a broad, shallow sea cave in it, before the geothermal strength. 0 for none."
+                        : "Share of the candidate chunks that are searched for a cave to put a hot spring in; 0 turns these springs off.")
                         .defineInRange(path + "chance", region.defaultChance(), 0.0, 1.0),
                     BUILDER.comment("Lowest source temperature in °C.")
                         .defineInRange(path + "minCelsius", region.defaultMinCelsius(), 25.0, 98.0),
@@ -89,6 +91,17 @@ public final class HSConfig {
         }
         double min = RIVER_MIN_CELSIUS.get();
         return new RiverSprings.Settings(RIVER_CHANCE.get(), min, Math.max(min, RIVER_MAX_CELSIUS.get()));
+    }
+
+    /** The hot ground in sea caves, as loaded or by default. */
+    public static RiverSprings.Settings seaCaveSettings() {
+        if (!SPEC.isLoaded()) {
+            var cave = SpringRegion.SEA_CAVE;
+            return new RiverSprings.Settings(cave.defaultChance(), cave.defaultMinCelsius(), cave.defaultMaxCelsius());
+        }
+        var cave = REGIONS.get(SpringRegion.SEA_CAVE);
+        double min = cave.minCelsius().get();
+        return new RiverSprings.Settings(cave.chance().get() * CHANCE_MULTIPLIER.get(), min, Math.max(min, cave.maxCelsius().get()));
     }
 
     public static boolean hotRivers() {

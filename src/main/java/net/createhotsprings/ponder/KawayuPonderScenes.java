@@ -61,7 +61,7 @@ public final class KawayuPonderScenes {
         scene.effects().emitParticles(util.vector().topOf(HOLE), scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, 0.02, 0)), 0.3f, 150);
         scene.overlay().showControls(util.vector().topOf(HOLE), Pointing.DOWN, 120).rightClick().withItem(new ItemStack(HSItems.GEOTHERMAL_METER.get()));
         scene.overlay().showText(140)
-            .text("By some rivers and lakes the ground is hot: steam drifts over the bank and bubbles rise from the bed. A Geothermal Meter tells the way there, and where hot water will rise.")
+            .text("By some rivers and lakes, and in some sea caves, the ground is hot: steam drifts over the bank and bubbles rise from the bed. A Geothermal Meter tells the way there, and where hot water will rise.")
             .pointAt(util.vector().topOf(HOLE)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
 

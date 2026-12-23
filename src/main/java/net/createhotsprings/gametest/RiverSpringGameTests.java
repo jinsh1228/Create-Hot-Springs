@@ -13,15 +13,24 @@ import net.createhotsprings.river.RiverPool;
 import net.createhotsprings.river.RiverReading;
 import net.createhotsprings.river.RiverSpringFeature;
 import net.createhotsprings.river.RiverSprings;
+import net.createhotsprings.river.SeaCaves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -53,10 +62,14 @@ public class RiverSpringGameTests {
 
     /** Lays hot ground under the river, with a pattern in which hot water rises at {@code wanted}. It is gone again when the test ends. */
     private static RiverSprings.Field field(GameTestHelper h, BlockPos wanted) {
+        return field(h, wanted, RiverSprings.Field.UNDER_THE_SKY);
+    }
+
+    private static RiverSprings.Field field(GameTestHelper h, BlockPos wanted, int caveSea) {
         var at = h.absolutePos(wanted);
         var middle = h.absolutePos(new BlockPos(12, RIVER, 16));
         for (long salt = 0;; salt++) {
-            var field = new RiverSprings.Field(middle.getX(), middle.getZ(), 14, salt, BathGameTests.chloride(h, (float) SPRING));
+            var field = new RiverSprings.Field(middle.getX(), middle.getZ(), 14, salt, BathGameTests.chloride(h, (float) SPRING), caveSea);
             if (field.seeps(at.getX(), at.getZ())) {
                 RiverSprings.place(h.getLevel(), field);
                 h.testInfo.addListener(new net.minecraft.gametest.framework.GameTestListener() {
@@ -182,6 +195,75 @@ public class RiverSpringGameTests {
                 h.succeed();
             });
         });
+    }
+
+    /** A sea cave is no different from a river to whoever digs in it, but it lies near the height of the sea and under a roof. */
+    @GameTest(template = "river", batch = "sea_cave_dig", timeoutTicks = 200)
+    public static void diggingInASeaCaveBringsUpHotWaterToo(GameTestHelper h) {
+        river(h);
+        for (int x = 0; x < 32; x++) {
+            for (int z = 0; z < 32; z++) {
+                h.setBlock(x, 5, z, Blocks.STONE);
+            }
+        }
+        var hole = new BlockPos(5, RIVER, 16);
+        var field = field(h, hole, h.absolutePos(hole).getY() + 1);
+        var level = h.getLevel();
+        var at = h.absolutePos(hole);
+        h.assertTrue(!RiverDigging.dig(level, at.above(20)), "Nothing rises on the land over the cave");
+        var here = RiverReading.read(level, at).orElseThrow();
+        h.assertTrue(here.cave() && here.reaction() == RiverReading.Reaction.STRONG, "The meter tells where to dig");
+        h.assertTrue(RiverReading.read(level, at.above(20)).orElseThrow().reaction() == RiverReading.Reaction.OVER, "and, on the land above, what lies below");
+        h.assertTrue(field.cave() && RiverSprings.at(level, at).orElseThrow().equals(field), "Its own ground");
+        h.setBlock(hole, Blocks.AIR);
+        h.assertTrue(RiverDigging.dig(level, at), "Hot water rises");
+        ring(h, MIDDLE.west(2));
+        h.setBlock(MIDDLE.below(), HSBlocks.HOT_SPRING_GRAVEL.get());
+        h.runAfterDelay(30, () -> {
+            var dug = seep(h, hole.below());
+            h.assertTrue(dug.shape().whole() && dug.shape().columns().size() == 1 && dug.water().amount() == dug.capacity(), "The hole fills: " + dug.shape());
+            var pool = seep(h, MIDDLE.below());
+            h.assertTrue(pool.shape().whole() && pool.shape().columns().size() == 9 && pool.riverInlet() == RiverPool.OPEN_CELL, "Stones hold it: " + pool.shape());
+            settle(h, pool, 200);
+            BathGameTests.near(h, celsius(pool), balance(h, 1, 4), 0.5, "It settles where the two flows balance");
+            h.assertTrue(pool.getUpdateTag(level.registryAccess()).getBoolean("sea_cave"), "Clients hear that it is the sea");
+            balanced(h, pool);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Sea caves are found from the noise of the terrain alone, the same every time. There is shallow water under a roof where they are, and the
+     * sea or a river reaches it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void seaCavesAreShallowRoofedAndTheSameEveryTime(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        var settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        var biomes = MultiNoiseBiomeSource.createFromPreset(
+            registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD));
+        var generator = new NoiseBasedChunkGenerator(biomes, settings);
+        var random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), 1);
+        var heights = LevelHeightAccessor.create(-64, 384);
+        int found = 0;
+        for (int[] cell : new int[][] {{12, 8}, {6, 5}, {0, 0}}) {
+            int minX = cell[0] * 128 + 20;
+            int minZ = cell[1] * 128 + 20;
+            var site = SeaCaves.find(generator, random, heights, minX, minZ, 88, 5);
+            h.assertTrue(site.equals(SeaCaves.find(generator, random, heights, minX, minZ, 88, 5)), "Same world, same cave");
+            if (site.isEmpty()) {
+                continue;
+            }
+            found++;
+            int x = site.get().x();
+            int z = site.get().z();
+            h.assertTrue(x >= minX && x < minX + 88 && z >= minZ && z < minZ + 88, "Inside its square: " + site);
+            var column = generator.getBaseColumn(x, z, heights, random);
+            h.assertTrue(column.getBlock(62).is(Blocks.WATER) && column.getBlock(63).isAir() && !column.getBlock(57).is(Blocks.WATER), "Shallow water: " + site);
+            h.assertTrue(generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random) > 70, "Under a roof: " + site);
+        }
+        h.assertTrue(found == 1, "One cave that opens onto a river, and none for the flooded cave at 864, 688, which is shut in by rock: " + found);
+        h.succeed();
     }
 
     private static void ringed(GameTestHelper h, List<BlockPos> beds, Consumer<BathSpoutBlockEntity> check, BlockPos... gaps) {

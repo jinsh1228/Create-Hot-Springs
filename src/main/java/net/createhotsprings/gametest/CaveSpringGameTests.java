@@ -14,6 +14,8 @@ import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.CavernAir;
 import net.createhotsprings.bath.SpringVentBlock;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.RiverSpringFeature;
+import net.createhotsprings.river.RiverSprings;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.worldgen.CaveSpring;
@@ -152,7 +154,29 @@ public final class CaveSpringGameTests {
         h.succeed();
     }
 
-    /** A cliff over the sea, with a cave of sea water running 24 blocks into it. */
+    /** Water standing in a cave, far below the sea or not, leaves no place for a spring. A pond in one corner of a dry cave does. */
+    @GameTest(template = "empty")
+    public static void aFloodedCaveHoldsNoSpringAtAnyDepth(GameTestHelper h) {
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        int middle = CHUNK.getMinBlockX() + 8;
+        Function<BlockPos, BlockState> flooded = pos -> {
+            var state = cavern(pos, 20, 17);
+            return state.isAir() && pos.getY() <= 21 && pos.getX() > middle ? Blocks.WATER.defaultBlockState() : state;
+        };
+        for (var kind : CaveSpring.Kind.values()) {
+            h.assertTrue(CaveSpring.place(terrain(h, writes, false, flooded), CHUNK, kind, 63, RandomSource.create(4)).isEmpty() && writes.isEmpty(),
+                "No " + kind + " in a flooded cave");
+        }
+        Function<BlockPos, BlockState> pond = pos -> {
+            var state = cavern(pos, 20, 17);
+            return state.isAir() && pos.getY() <= 21 && pos.getX() > middle + 13 ? Blocks.WATER.defaultBlockState() : state;
+        };
+        h.assertTrue(CaveSpring.place(terrain(h, writes, false, pond), CHUNK, CaveSpring.Kind.LAKE, 63, RandomSource.create(4)).isPresent(),
+            "A pond does not make a flooded cave");
+        h.succeed();
+    }
+
+    /** A cliff over the sea, with a cave of shallow sea water running 24 blocks into it. A ledge lies along one side of it. */
     private static BlockState cliff(BlockPos pos) {
         int y = pos.getY();
         if (y <= -60) {
@@ -160,24 +184,62 @@ public final class CaveSpringGameTests {
         }
         int x = pos.getX() - CHUNK.getMinBlockX() - 8;
         int z = pos.getZ() - CHUNK.getMinBlockZ();
-        boolean cave = Math.abs(x) <= 9 && z >= -8 && y > 52 && y < 71 - Math.abs(x) / 2;
+        boolean cave = Math.abs(x) <= 14 && z >= -8 && y > (x > 5 ? 62 : 60) && y < 74 - Math.abs(x) / 2;
         if (z > 18 ? y > 50 : cave) {
             return (y <= 62 ? Blocks.WATER : Blocks.AIR).defaultBlockState();
         }
         return (y > 80 ? Blocks.AIR : Blocks.STONE).defaultBlockState();
     }
 
+    /** Pools dotted about in a cave the sea stands in would look like nothing nature made: only its hot ground is there. */
     @GameTest(template = "empty")
-    public static void aSeaCaveKeepsItsMouthToTheSea(GameTestHelper h) {
+    public static void aCaveTheSeaStandsInHasNoBasinOfItsOwn(GameTestHelper h) {
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        Function<BlockPos, BlockState> dry = pos -> {
+            var state = cliff(pos);
+            return state.is(Blocks.WATER) ? Blocks.STONE.defaultBlockState() : state;
+        };
+        h.assertTrue(CaveSpring.place(terrain(h, writes, true, dry), CHUNK, CaveSpring.Kind.POOL, 63, RandomSource.create(4)).isPresent(),
+            "The same cave without the sea has room for a pool");
+        writes.clear();
+        for (var kind : CaveSpring.Kind.values()) {
+            h.assertTrue(CaveSpring.place(terrain(h, writes, true, CaveSpringGameTests::cliff), CHUNK, kind, 63, RandomSource.create(4)).isEmpty()
+                && writes.isEmpty(), "No " + kind + " beside the sea");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void hotGroundShowsOnTheFloorOfASeaCaveAndNotOnTheLandOverIt(GameTestHelper h) {
         Map<BlockPos, BlockState> writes = new HashMap<>();
         var level = terrain(h, writes, true, CaveSpringGameTests::cliff);
-        var made = CaveSpring.place(level, CHUNK, CaveSpring.Kind.SEA, 63, RandomSource.create(4)).orElseThrow();
-        basin(h, level, made);
-        h.assertTrue(made.vent().getY() == 62 && made.region() == SpringRegion.SEA_CAVE, "Level with the sea: " + made);
-        h.assertTrue(writes.get(made.vent()).getValue(SpringVentBlock.ORIGIN) == SpringVentBlock.Origin.SEA_CAVE, "A sea cave spring");
-        for (int x = CHUNK.getMinBlockX(); x < CHUNK.getMinBlockX() + 16; x++) {
-            h.assertTrue(level.getBlockState(new BlockPos(x, 62, CHUNK.getMinBlockZ() + 18)).is(Blocks.WATER), "The mouth stays sea");
+        int x = CHUNK.getMinBlockX() + 8;
+        int z = CHUNK.getMinBlockZ() + 8;
+        boolean ring = false;
+        for (long salt = 0; salt < 6; salt++) {
+            writes.clear();
+            var field = new RiverSprings.Field(x, z, 14, salt, BathGameTests.chloride(h, 60), 63);
+            h.assertTrue(RiverSpringFeature.place(level, CHUNK, field, RandomSource.create(salt * 0x9E3779B97F4A7C15L)), "It shows");
+            for (var write : writes.entrySet()) {
+                var pos = write.getKey();
+                var state = write.getValue();
+                h.assertTrue(new ChunkPos(pos).equals(CHUNK), "Inside its chunk: " + pos);
+                h.assertTrue(pos.getY() < 80, "Nothing on the land over the cave: " + state + " at " + pos);
+                if (state.is(HSBlocks.HOT_SPRING_GRAVEL.get())) {
+                    h.assertTrue(pos.getY() == 60 && level.getBlockState(pos.above(2)).getFluidState().is(net.minecraft.world.level.material.Fluids.WATER),
+                        "Hot gravel lies under the sea: " + pos);
+                }
+            }
+            for (var block : List.of(HSBlocks.HOT_SPRING_GRAVEL.get(), Blocks.GRAVEL, Blocks.LIGHT, Blocks.GLOW_LICHEN, HSBlocks.DRIPPING_SINTER.get())) {
+                h.assertTrue(writes.values().stream().anyMatch(state -> state.is(block)), "It shows " + block);
+            }
+            h.assertTrue(writes.values().stream().noneMatch(state -> state.is(HSBlocks.SPRING_VENT.get())), "No basin of its own");
+            ring |= writes.values().stream().anyMatch(state -> state.is(Blocks.COBBLESTONE));
+            Map<BlockPos, BlockState> again = new HashMap<>();
+            RiverSpringFeature.place(terrain(h, again, true, CaveSpringGameTests::cliff), CHUNK, field, RandomSource.create(salt * 0x9E3779B97F4A7C15L));
+            h.assertTrue(writes.equals(again), "The same cave, the same ground");
         }
+        h.assertTrue(ring, "Somebody bathed here before");
         h.succeed();
     }
 
@@ -195,6 +257,8 @@ public final class CaveSpringGameTests {
                         return h.getLevel();
                     case "hasChunk":
                         return false;
+                    case "isEmptyBlock":
+                        return writes.getOrDefault(args[0], ground.apply((BlockPos) args[0])).isAir();
                     case "getBlockEntity":
                     case "scheduleTick":
                         return null;

@@ -4,10 +4,12 @@ import java.util.ArrayList;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.worldgen.CaveSpring;
 import net.createhotsprings.worldgen.SpringPool;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -19,11 +21,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * What can be seen of a patch of hot ground (川湯) before anyone digs: gravel on the bed and the low banks over it, a few places where the
- * water already bubbles up through the river, and now and then a ring of stones that someone once piled up round them. It runs once per
- * chunk and writes only inside that chunk.
+ * water already bubbles up through the river, and now and then a ring of stones that someone once piled up round them. In a sea cave its water
+ * glows besides (see {@link SeaCaveGrowth}). It runs once per chunk and writes only inside that chunk.
  */
 public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> {
     /** Share of the patches with an old ring of stones in the water. */
@@ -39,16 +42,27 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         var level = context.level();
         var chunk = new ChunkPos(context.origin());
-        var field = RiverSprings.covering(level.getLevel(), chunk);
-        if (field.isEmpty()) {
+        var fields = RiverSprings.covering(level.getLevel(), chunk);
+        if (fields.isEmpty()) {
             return false;
+        }
+        boolean changed = false;
+        for (var field : fields) {
+            changed |= !built(level, chunk, field) && place(level, chunk, field, context.random());
+        }
+        return changed;
+    }
+
+    /** Whether a structure stands in the chunk; for a cave, only one that reaches into it: mines and villages may lie under or over it. */
+    private static boolean built(WorldGenLevel level, ChunkPos chunk, RiverSprings.Field field) {
+        if (field.cave() && level instanceof WorldGenRegion region) {
+            int sea = field.caveSea();
+            return CaveSpring.built(region, chunk.x, chunk.z, new BoundingBox(chunk.getMinBlockX(), sea - 2 * RiverPool.MAX_DEPTH, chunk.getMinBlockZ(),
+                chunk.getMaxBlockX(), sea + SeaCaveGrowth.HIGHEST_ROOF, chunk.getMaxBlockZ()));
         }
         var access = level.getChunk(chunk.x, chunk.z);
-        if (access.getAllReferences().values().stream().anyMatch(refs -> !refs.isEmpty())
-            || access.getAllStarts().values().stream().anyMatch(start -> start.isValid())) {
-            return false;
-        }
-        return place(level, chunk, field.get(), context.random());
+        return access.getAllReferences().values().stream().anyMatch(refs -> !refs.isEmpty())
+            || access.getAllStarts().values().stream().anyMatch(start -> start.isValid());
     }
 
     public static boolean place(WorldGenLevel level, ChunkPos chunk, RiverSprings.Field field, RandomSource random) {
@@ -62,6 +76,9 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
         }
         if (field.x() >> 4 == chunk.x && field.z() >> 4 == chunk.z && random.nextDouble() < RING_CHANCE) {
             changed |= ringSomewhere(level, chunk, field, random);
+        }
+        if (changed && field.cave()) {
+            SeaCaveGrowth.grow(level, chunk, field, random);
         }
         return changed;
     }
@@ -86,8 +103,8 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
     }
 
     private static boolean column(WorldGenLevel level, RiverSprings.Field field, int x, int z) {
-        var bed = bed(level, x, z);
-        if (!SpringPool.ground(level.getBlockState(bed))) {
+        var bed = bed(level, field, x, z);
+        if (bed == null || !SpringPool.ground(level.getBlockState(bed))) {
             return false;
         }
         int depth = depth(level, bed);
@@ -101,7 +118,7 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
             }
             return true;
         }
-        int sea = level.getSeaLevel();
+        int sea = field.cave() ? field.caveSea() : level.getSeaLevel();
         if (bed.getY() < sea - 1 || bed.getY() > sea || !field.bare(x, z)) {
             return false;
         }
@@ -128,8 +145,8 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
         int top = Integer.MIN_VALUE;
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                var bed = bed(level, middle, dx, dz);
-                int depth = depth(level, bed);
+                var bed = bed(level, field, middle, dx, dz);
+                int depth = bed == null ? 0 : depth(level, bed);
                 if (depth < 1 || depth > 3 || !SpringPool.ground(level.getBlockState(bed)) && !level.getBlockState(bed).is(HSBlocks.HOT_SPRING_GRAVEL.get())) {
                     return false;
                 }
@@ -142,7 +159,7 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
         var inside = new ArrayList<BlockPos>();
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                inside.add(bed(level, middle, dx, dz));
+                inside.add(bed(level, field, middle, dx, dz));
             }
         }
         var gap = Direction.from2DDataValue(random.nextInt(4));
@@ -155,7 +172,7 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
                 if (Math.abs(dx) == 2 && Math.abs(dz) == 2 && random.nextInt(3) > 0) {
                     continue;
                 }
-                var bed = bed(level, middle, dx, dz);
+                var bed = bed(level, field, middle, dx, dz);
                 int stones = dx == gap.getStepX() * 2 && dz == gap.getStepZ() * 2 ? top - 1 : top;
                 for (int y = bed.getY() + 1; y <= stones; y++) {
                     level.setBlock(bed.atY(y), stone(random), Block.UPDATE_CLIENTS);
@@ -198,9 +215,13 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
         return best;
     }
 
-    private static BlockPos bed(WorldGenLevel level, BlockPos middle, int dx, int dz) {
-        int x = middle.getX() + dx;
-        return bed(level, x, middle.getZ() + dz);
+    private static BlockPos bed(WorldGenLevel level, RiverSprings.Field field, BlockPos middle, int dx, int dz) {
+        return bed(level, field, middle.getX() + dx, middle.getZ() + dz);
+    }
+
+    /** The bed of the water, or the bank beside it. Null where a cave has none within reach. */
+    private static BlockPos bed(WorldGenLevel level, RiverSprings.Field field, int x, int z) {
+        return field.cave() ? SeaCaves.bed(level, x, z, field.caveSea()) : bed(level, x, z);
     }
 
     /** The top of the solid ground. The height map gives a start; what other features dug or piled up since is followed from there. */

@@ -9,7 +9,6 @@ import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.SpringVentBlock;
-import net.createhotsprings.block.YunohanaClusterBlock;
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringGenerator;
@@ -25,23 +24,19 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
-import net.minecraft.world.level.block.LightBlock;
-import net.minecraft.world.level.block.MultifaceBlock;
-import net.minecraft.world.level.block.PointedDripstoneBlock;
-import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DripstoneThickness;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.Tags;
 
 /**
- * Hot springs in caves. The carved terrain of the 3 by 3 chunks a feature may touch is measured, and the best level floor (or, in a sea cave,
- * the best sheltered stretch of sea) becomes a basin: a flood from one cell at one height, bounded by the cave's own walls and by a ragged
- * outline, with low mineral dams (rimstone) where the floor falls away. The basin is lined on every side, so it is a whole bath as
- * {@link BathShape} finds one. Nothing here knows about any terrain mod: a cave is whatever has a floor, room to stand and a roof.
+ * Hot springs in caves. The carved terrain of the 3 by 3 chunks a feature may touch is measured, and the best level floor becomes a basin: a
+ * flood from one cell at one height, bounded by the cave's own walls and by a ragged outline, with low mineral dams (rimstone) where the floor
+ * falls away. The basin is lined on every side, so it is a whole bath as {@link BathShape} finds one. Nothing here knows about any terrain mod:
+ * a cave is whatever has a floor, room to stand and a roof. Flooded caves have none: basins dotted about in standing water would
+ * look like anything but nature's work. Those that open onto the sea or a river may have the hot ground of
+ * {@link net.createhotsprings.river.RiverSprings} instead.
  */
 public final class CaveSpring {
     /** Blocks across the area read and written: the chunk and the chunks round it. */
@@ -53,6 +48,9 @@ public final class CaveSpring {
     private static final int CLEARANCE = 3;
     /** Blocks between the water and the vent of another basin at about the same height. */
     private static final int NEIGHBOUR = 26;
+    /** The least water under a roof that makes a flooded cave, and how far over or under its surface a basin would stand in it. */
+    private static final int FLOODED = 24;
+    private static final int NEAR = 12;
     private static final int NONE = 0;
     private static final int YES = 1;
     private static final int NO = 2;
@@ -60,13 +58,10 @@ public final class CaveSpring {
     /** What is looked for: how far a basin may reach, how big it must be, and how high the roof over its middle. */
     public enum Kind {
         /** A lake in a great cavern. */
-        LAKE(SpringRegion.CAVE, 3, 19, 110, 9, 5, 3),
+        LAKE(3, 19, 110, 9, 5, 3),
         /** A wild pool in any cave. */
-        POOL(SpringRegion.CAVE, 2, 4, 7, 4, 2, 2),
-        /** A pool in the sheltered back of a sea cave, level with the sea. */
-        SEA(SpringRegion.SEA_CAVE, 0, 10, 24, 4, 3, 2);
+        POOL(2, 4, 7, 4, 2, 2);
 
-        final SpringRegion region;
         /** No two candidate chunks of a kind lie within this many chunks. */
         public final int spacing;
         final int radius;
@@ -76,8 +71,7 @@ public final class CaveSpring {
         /** How far below the water the floor may lie before the place counts as a drop. */
         final int drop;
 
-        Kind(SpringRegion region, int spacing, int radius, int minArea, int headroom, int maxDepth, int drop) {
-            this.region = region;
+        Kind(int spacing, int radius, int minArea, int headroom, int maxDepth, int drop) {
             this.spacing = spacing;
             this.radius = radius;
             this.minArea = minArea;
@@ -88,7 +82,7 @@ public final class CaveSpring {
     }
 
     /** What was made, for tests and logs. */
-    public record Made(Kind kind, SpringRegion region, BlockPos vent, int columns) { }
+    public record Made(Kind kind, BlockPos vent, int columns) { }
 
     private final WorldGenLevel level;
     private final ChunkPos chunk;
@@ -135,15 +129,7 @@ public final class CaveSpring {
         for (int i = 0; i < surface.length; i++) {
             surface[i] = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, minX + i % SPAN, minZ + i / SPAN);
         }
-        if (!(kind == Kind.SEA ? searchSea() : searchCave())) {
-            return Optional.empty();
-        }
-        var region = kind.region;
-        if (kind == Kind.SEA && !coastal()) {
-            // A flooded cave on a river or an inland lake is fed by the springs of caves.
-            region = SpringRegion.CAVE;
-        }
-        if (crowded() || structures()) {
+        if (!searchCave() || crowded() || structures() || flooded()) {
             return Optional.empty();
         }
         int[] shore = distanceFromShore();
@@ -151,18 +137,17 @@ public final class CaveSpring {
         if (vent == null) {
             return Optional.empty();
         }
-        build(shore, region);
+        build(shore);
         level.setBlock(vent.pos, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, vent.facing)
-            .setValue(SpringVentBlock.ORIGIN, region == SpringRegion.SEA_CAVE ? SpringVentBlock.Origin.SEA_CAVE : SpringVentBlock.Origin.CAVE),
-            Block.UPDATE_CLIENTS);
+            .setValue(SpringVentBlock.ORIGIN, SpringVentBlock.Origin.CAVE), Block.UPDATE_CLIENTS);
         if (level.getBlockEntity(vent.pos) instanceof BathSpoutBlockEntity spout) {
             spout.plan(plan(shore));
         }
         SpringColumn.fill(level, vent.pos, vent.bottom);
-        var source = SpringGenerator.caveSource(level.getLevel().getSeed(), level.getLevel().dimension(), new ChunkPos(vent.pos), region,
-            HSConfig.settings());
+        var source = SpringGenerator.caveSource(level.getLevel().getSeed(), level.getLevel().dimension(), new ChunkPos(vent.pos),
+            SpringRegion.CAVE, HSConfig.settings());
         decorate(vent.pos, YunohanaDeposits.sulfurSpring(source.data()));
-        return Optional.of(new Made(kind, region, vent.pos, area));
+        return Optional.of(new Made(kind, vent.pos, area));
     }
 
     // ---- Reading the terrain ----
@@ -279,77 +264,31 @@ public final class CaveSpring {
         return best != null;
     }
 
-    /** The most sheltered water in the chunk, taking no more than its share so that the sea still reaches the spring. */
-    private boolean searchSea() {
-        int y = seaLevel - 1;
-        boolean[] sheltered = new boolean[SPAN * SPAN];
-        int found = 0;
-        for (int i = 0; i < sheltered.length; i++) {
-            sheltered[i] = state(i, y).getFluidState().is(FluidTags.WATER) && y + CLEARANCE + 1 < surface[i] && clear(state(i, y + 1));
-            found += sheltered[i] ? 1 : 0;
-        }
-        if (found < kind.minArea * 2) {
-            return false;
-        }
-        // How far each sheltered cell lies from open water.
-        int[] depth = new int[SPAN * SPAN];
-        java.util.Arrays.fill(depth, -1);
-        int[] queue = new int[SPAN * SPAN];
-        int tail = 0;
-        for (int i = 0; i < sheltered.length; i++) {
-            if (!sheltered[i] && y + 1 >= surface[i]) {
-                depth[i] = 0;
-                queue[tail++] = i;
-            }
-        }
-        for (int head = 0; head < tail; head++) {
-            int cell = queue[head];
-            for (var side : Direction.Plane.HORIZONTAL) {
-                int next = beside(cell, side);
-                if (next >= 0 && depth[next] < 0 && sheltered[next]) {
-                    depth[next] = depth[cell] + 1;
-                    queue[tail++] = next;
+    /** Whether water stands in the cave about as high as the basin would lie: that of the sea, or of a flooded cave at any depth. */
+    private boolean flooded() {
+        int top = waterline + NEAR;
+        int bottom = waterline - NEAR;
+        int seaTop = seaLevel - 1;
+        int atSea = 0;
+        int wet = 0;
+        int dry = 0;
+        for (int i = 0; i < surface.length; i++) {
+            boolean clear = false;
+            for (int y = Math.min(top, surface[i] - CLEARANCE - 2) + 1; y >= bottom; y--) {
+                var state = state(i, y);
+                if (clear && state.is(Blocks.WATER)) {
+                    wet++;
+                    if (y == seaTop && ++atSea >= FLOODED) {
+                        return true;
+                    }
+                } else if (clear && !clear(state)) {
+                    dry++;
                 }
+                clear = clear(state);
             }
         }
-        int start = -1;
-        int most = 0;
-        for (int x = 16; x < 32; x++) {
-            for (int z = 16; z < 32; z++) {
-                int i = z * SPAN + x;
-                // A stretch the open sea does not reach on the surface is a grotto flooded from below, as sheltered as can be.
-                int inside = depth[i] < 0 && sheltered[i] ? SPAN + Math.min(roof(i, y), 12) : depth[i];
-                if (inside >= 5 && inside > most && roof(i, y) >= kind.headroom) {
-                    most = inside;
-                    start = i;
-                }
-            }
-        }
-        if (start < 0) {
-            return false;
-        }
-        for (radius = kind.radius; radius >= 4; radius -= 2) {
-            if (!flood(start, y)) {
-                return false;
-            }
-            // The mouth stays sea, and so does a good part of the cave.
-            for (int i = 0; i < water.length; i++) {
-                if (water[i] && depth[i] >= 0 && depth[i] < 3) {
-                    water[i] = false;
-                }
-            }
-            if (!keepConnected(start)) {
-                return false;
-            }
-            int taken = 0;
-            for (int i = 0; i < water.length; i++) {
-                taken += water[i] && sheltered[i] ? 1 : 0;
-            }
-            if (taken <= found * .6) {
-                return true;
-            }
-        }
-        return false;
+        // A pond in a dry cave does not make it a flooded one.
+        return wet >= FLOODED && wet * 4 >= dry;
     }
 
     private static int beside(int index, Direction side) {
@@ -457,20 +396,6 @@ public final class CaveSpring {
         return all == 0 ? 1 : built / (double) all;
     }
 
-    private boolean coastal() {
-        // Biomes are looked up a few blocks off, so stay clear of the edge: chunks beyond it may not be read.
-        for (int x = 8; x < SPAN; x += 8) {
-            for (int z = 8; z < SPAN; z += 8) {
-                var biome = level.getBiome(new BlockPos(minX + x, waterline, minZ + z));
-                if (biome.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || biome.is(net.minecraft.tags.BiomeTags.IS_BEACH)
-                    || biome.is(Tags.Biomes.IS_OCEAN) || biome.is(Tags.Biomes.IS_BEACH) || biome.is(Tags.Biomes.IS_STONY_SHORES)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     /** Whether another vent stands close enough for the basins to meet. */
     private boolean crowded() {
         for (int x = chunk.x - 4; x <= chunk.x + 4; x++) {
@@ -523,18 +448,26 @@ public final class CaveSpring {
         var box = new BoundingBox(minX + x0 - 2, waterline - 8, minZ + z0 - 2, minX + x1 + 2, waterline + 8, minZ + z1 + 2);
         for (int x = chunk.x - 1; x <= chunk.x + 1; x++) {
             for (int z = chunk.z - 1; z <= chunk.z + 1; z++) {
-                for (var entry : region.getChunk(x, z, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().entrySet()) {
-                    for (long key : entry.getValue()) {
-                        var from = new ChunkPos(key);
-                        if (from.getChessboardDistance(chunk) > STARTS_REACH) {
-                            return true; // a structure starting too far off to be read lies somewhere in this chunk
-                        }
-                        var start = region.getChunk(from.x, from.z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(entry.getKey());
-                        if (start != null && start.isValid() && start.getBoundingBox().intersects(box)
-                            && start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().intersects(box))) {
-                            return true;
-                        }
-                    }
+                if (built(region, x, z, box)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether a structure known to the chunk at {@code x}, {@code z}, which the region reaches, has a piece in the box. */
+    public static boolean built(WorldGenRegion region, int x, int z, BoundingBox box) {
+        for (var entry : region.getChunk(x, z, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().entrySet()) {
+            for (long key : entry.getValue()) {
+                var from = new ChunkPos(key);
+                if (from.getChessboardDistance(region.getCenter()) > STARTS_REACH) {
+                    return true; // a structure starting too far off to be read lies somewhere in this chunk
+                }
+                var start = region.getChunk(from.x, from.z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(entry.getKey());
+                if (start != null && start.isValid() && start.getBoundingBox().intersects(box)
+                    && start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().intersects(box))) {
+                    return true;
                 }
             }
         }
@@ -629,8 +562,8 @@ public final class CaveSpring {
         return random.nextInt(7) == 0 ? Blocks.SMOOTH_BASALT : Blocks.DRIPSTONE_BLOCK;
     }
 
-    private void build(int[] distance, SpringRegion region) {
-        var materials = SpringPool.Materials.of(region);
+    private void build(int[] distance) {
+        var materials = SpringPool.Materials.of(SpringRegion.CAVE);
         // Seal first: removing the sea before the walls stand would leave holes for it to run in.
         for (int i = 0; i < water.length; i++) {
             if (water[i]) {
@@ -715,11 +648,7 @@ public final class CaveSpring {
         ceiling();
         ground(vent, sulfur);
         walls(sulfur);
-        if (kind == Kind.SEA) {
-            seabed();
-            shine();
-        }
-        int vents = kind == Kind.LAKE ? 2 + random.nextInt(3) : random.nextInt(kind == Kind.POOL ? 3 : 2) > 0 ? 1 : 0;
+        int vents = kind == Kind.LAKE ? 2 + random.nextInt(3) : random.nextInt(3) > 0 ? 1 : 0;
         for (int i = 0; i < vents; i++) {
             steamVent(vent);
         }
@@ -800,19 +729,8 @@ public final class CaveSpring {
         return true;
     }
 
-    /** Pointed dripstone from {@code first}, growing the way {@code tip} points, as far as there is air. */
     private void hang(BlockPos first, int length, Direction tip) {
-        for (int i = 0; i < length; i++) {
-            if (!level.getBlockState(first.relative(tip, i)).isAir()) {
-                length = i;
-            }
-        }
-        for (int i = 0; i < length; i++) {
-            var thickness = i == length - 1 ? DripstoneThickness.TIP : i == length - 2 ? DripstoneThickness.FRUSTUM
-                : i == 0 ? DripstoneThickness.BASE : DripstoneThickness.MIDDLE;
-            level.setBlock(first.relative(tip, i), Blocks.POINTED_DRIPSTONE.defaultBlockState()
-                .setValue(PointedDripstoneBlock.TIP_DIRECTION, tip).setValue(PointedDripstoneBlock.THICKNESS, thickness), Block.UPDATE_CLIENTS);
-        }
+        CaveGrowth.hang(level, first, length, tip);
     }
 
     /** The top of the cave floor near the waterline: the highest natural block with air on it, or null. */
@@ -856,10 +774,7 @@ public final class CaveSpring {
     }
 
     private void crystal(BlockPos pos, Direction face) {
-        if (level.getBlockState(pos).isAir() && level.getBlockState(pos.relative(face.getOpposite())).isCollisionShapeFullBlock(level, pos)) {
-            level.setBlock(pos, HSBlocks.SULFUR_CRYSTAL.get().defaultBlockState().setValue(YunohanaClusterBlock.AGE, random.nextInt(4))
-                .setValue(YunohanaClusterBlock.FACING, face), Block.UPDATE_CLIENTS);
-        }
+        CaveGrowth.crystal(level, random, pos, face);
     }
 
     /** Crystals and glow lichen on the walls and the roof: the lichen is the light a cave spring is first seen by. */
@@ -883,7 +798,7 @@ public final class CaveSpring {
                 if (sulfur ? random.nextInt(4) == 0 : kind == Kind.LAKE && random.nextInt(5) == 0) {
                     crystal(pos, side.getOpposite());
                 } else {
-                    lichen(pos, side);
+                    CaveGrowth.lichen(level, pos, side);
                 }
             }
         }
@@ -903,56 +818,7 @@ public final class CaveSpring {
                 if (sulfur ? random.nextInt(3) == 0 : kind == Kind.LAKE && random.nextInt(5) == 0) {
                     crystal(pos, side.getOpposite());
                 } else {
-                    lichen(pos, side);
-                }
-                break;
-            }
-        }
-    }
-
-    private void lichen(BlockPos pos, Direction side) {
-        level.setBlock(pos, Blocks.GLOW_LICHEN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(side), true), Block.UPDATE_CLIENTS);
-    }
-
-    /**
-     * The glow of a blue grotto: daylight that comes in under the rock and out through the water. Real light cannot take that way here, so
-     * unseen light sources stand in the sea of the cave and, dimmer, over the pool.
-     */
-    private void shine() {
-        for (int i = 0; i < water.length; i++) {
-            int x = i % SPAN;
-            int z = i / SPAN;
-            if (!inner(x, z, 1) || Math.floorMod(minX + x, 3) != 0 || Math.floorMod(minZ + z, 3) != 0 || waterline + 1 >= surface[i]) {
-                continue;
-            }
-            var light = Blocks.LIGHT.defaultBlockState();
-            if (water[i]) {
-                if (state(i, waterline + 1).isAir()) {
-                    level.setBlock(at(i, waterline + 1), light.setValue(LightBlock.LEVEL, 11), Block.UPDATE_CLIENTS);
-                }
-            } else if (near(i, 9) >= 0 && state(i, waterline).is(Blocks.WATER) && state(i, waterline - 1).is(Blocks.WATER)
-                && state(i, waterline).getFluidState().isSource() && state(i, waterline - 1).getFluidState().isSource()) {
-                level.setBlock(at(i, waterline - 1), light.setValue(LightBlock.LEVEL, 15).setValue(LightBlock.WATERLOGGED, true), Block.UPDATE_CLIENTS);
-            }
-        }
-    }
-
-    /** Sea pickles on the bed of the sea left in the cave, which light the water from below. */
-    private void seabed() {
-        for (int i = 0; i < water.length; i++) {
-            if (water[i] || !inner(i % SPAN, i / SPAN, 1) || waterline + CLEARANCE >= surface[i] || near(i, 9) < 0 || random.nextInt(5) != 0
-                || !state(i, waterline).is(Blocks.WATER)) {
-                continue;
-            }
-            for (int y = waterline; y > waterline - 14; y--) {
-                var pos = at(i, y);
-                var below = level.getBlockState(pos.below());
-                if (below.is(Blocks.WATER)) {
-                    continue;
-                }
-                if (level.getBlockState(pos).is(Blocks.WATER) && Block.isFaceFull(below.getCollisionShape(level, pos.below(), CollisionContext.empty()), Direction.UP)) {
-                    level.setBlock(pos, Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, 2 + random.nextInt(3))
-                        .setValue(SeaPickleBlock.WATERLOGGED, true), Block.UPDATE_CLIENTS);
+                    CaveGrowth.lichen(level, pos, side);
                 }
                 break;
             }
