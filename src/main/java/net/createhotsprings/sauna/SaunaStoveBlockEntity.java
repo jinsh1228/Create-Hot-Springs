@@ -160,8 +160,8 @@ public class SaunaStoveBlockEntity extends BlockEntity implements IItemHandler {
         setChanged();
         show();
         double x = worldPosition.getX() + .5, y = worldPosition.getY() + 1, z = worldPosition.getZ() + .5;
-        level.sendParticles(ChannelEffects.STEAM.get(), x, y, z, 10 + 5 * Math.min(4, ladles), .22, .08, .22, .05);
-        level.sendParticles(ChannelEffects.PLUME.get(), x, y + .4, z, Math.min(3, ladles), .2, .1, .2, .02);
+        // One message; the client makes the cloud of it (a count of 0 sends the three numbers as they are).
+        level.sendParticles(ChannelEffects.LOYLY.get(), x, y, z, 0, ladles, share, 0, 1);
         level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .35f + .1f * Math.min(4, ladles), 1.3f - .08f * Math.min(4, ladles));
         return true;
     }

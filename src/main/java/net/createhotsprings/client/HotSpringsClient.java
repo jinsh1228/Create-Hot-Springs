@@ -91,6 +91,8 @@ public class HotSpringsClient {
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, false));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.PLUME.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, true));
+        event.registerSpecial(net.createhotsprings.flow.ChannelEffects.LOYLY.get(),
+            (type, level, x, y, z, dx, dy, dz) -> new LoylyBurst(level, x, y, z, (int) dx, (float) dy));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SHOWER_STREAM.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> ShowerStream.of(level, x, y, z, (int) dx, (float) dy, dz > 0, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SPRAY.get(), sprites ->

@@ -113,6 +113,34 @@
       "hud": true,
       "output": "docs/images/sauna-gauge.png",
       "width": 960
+    },
+    {
+      "name": "sauna-loyly",
+      "commands": [
+        "gamemode creative @p",
+        "item replace entity @p hotbar.0 with japanese_hot_springs:sauna_ladle[japanese_hot_springs:ladles=4]",
+        "data merge block 6 -60 1 {humidity:0.1d,celsius:90.0d,stones:330.0d}"
+      ],
+      "slot": 0,
+      "camera": [
+        5.3,
+        -60,
+        3.75,
+        -155,
+        6
+      ],
+      "fov": 90,
+      "commandWait": 200,
+      "use": [
+        6,
+        -60,
+        1,
+        "up"
+      ],
+      "openWait": 4,
+      "wait": 30,
+      "output": "docs/images/sauna-loyly.png",
+      "width": 960
     }
   ]
 }

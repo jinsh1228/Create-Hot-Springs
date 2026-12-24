@@ -10,8 +10,8 @@ import net.minecraft.util.Mth;
 
 /** Soft vapour expands while rising and disperses into the local breeze. Uses standard scene lighting. */
 final class SteamParticle extends WaterParticle {
-    private final float radius;
-    private final float opacity;
+    private float radius;
+    private float opacity;
     private final float spin;
     private final int look = random.nextInt(Vapour.LOOKS);
     /** Whether to draw {@link Vapour} and not a puff of the game's own pixels. */
@@ -36,6 +36,14 @@ final class SteamParticle extends WaterParticle {
         alpha = 0;
         setSize(.08f, .08f);
         SteamLayer.add(this);
+    }
+
+    /** The dense, lively steam off the stones of a sauna stove: smaller than a cloud over a spring, but much thicker than its wisps. */
+    void loyly() {
+        lifetime = 50 + random.nextInt(50);
+        radius = .45f + random.nextFloat() * .55f;
+        opacity = .34f + .2f * random.nextFloat();
+        friction = .96f;
     }
 
     @Override

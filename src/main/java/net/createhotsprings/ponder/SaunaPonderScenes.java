@@ -40,8 +40,21 @@ public final class SaunaPonderScenes {
         scene.world().showSection(util.select().position(THERMOMETER), Direction.DOWN);
     }
 
-    private static void steam(CreateSceneBuilder scene, SceneBuildingUtil util, int ticks) {
-        scene.effects().emitParticles(util.vector().topOf(STOVE), scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, .08, 0)), 3, ticks);
+    /** The burst of löyly: a thick column off the stones and a bank that rolls out above it, as client/LoylyBurst makes in the world. */
+    private static void steam(CreateSceneBuilder scene, SceneBuildingUtil util) {
+        var stones = util.vector().topOf(STOVE);
+        scene.effects().emitParticles(stones, (level, x, y, z) -> {
+            var random = level.random;
+            level.addParticle(ParticleTypes.CLOUD, x + (random.nextDouble() - .5) * .5, y, z + (random.nextDouble() - .5) * .5,
+                (random.nextDouble() - .5) * .08, .08 + random.nextDouble() * .14, (random.nextDouble() - .5) * .08);
+        }, 9, 30);
+        scene.effects().emitParticles(stones.add(0, 1.8, 0), (level, x, y, z) -> {
+            var random = level.random;
+            double way = random.nextDouble() * Math.PI * 2;
+            double speed = .08 + random.nextDouble() * .14;
+            level.addParticle(ParticleTypes.CLOUD, x + (random.nextDouble() - .5) * .6, y - random.nextDouble() * .3,
+                z + (random.nextDouble() - .5) * .6, Math.cos(way) * speed, 0, Math.sin(way) * speed);
+        }, 5, 60);
     }
 
     public static void sauna(SceneBuilder builder, SceneBuildingUtil util) {
@@ -75,8 +88,8 @@ public final class SaunaPonderScenes {
         scene.idle(110);
         scene.overlay().showControls(util.vector().topOf(STOVE), Pointing.DOWN, 50).withItem(new ItemStack(HSItems.SAUNA_LADLE.get()));
         scene.idle(10);
-        steam(scene, util, 12);
-        scene.overlay().showText(110).text("Pour water on the hot stones with a ladle for löyly. Steam raises the humidity and the heat you feel, but too much water cools the stones.")
+        steam(scene, util);
+        scene.overlay().showText(110).text("Pour water on the hot stones with a ladle for löyly. A cloud of steam bursts up: it raises the humidity and the heat you feel, but too much water cools the stones.")
             .pointAt(util.vector().topOf(STOVE)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.overlay().showControls(util.vector().topOf(LOW_BENCH), Pointing.DOWN, 60).withItem(new ItemStack(HSItems.TOWEL.get()));

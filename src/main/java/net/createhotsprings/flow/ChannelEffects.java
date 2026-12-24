@@ -54,6 +54,11 @@ public final class ChannelEffects {
      * fall and whether it lands. Always shown: it is the water of the block, not a sprinkle on top of it.
      */
     public static final Supplier<SimpleParticleType> SHOWER_STREAM = PARTICLES.register("shower_stream", () -> new SimpleParticleType(true) { });
+    /**
+     * The steam of löyly (client/LoylyBurst): nothing to see itself, it gives off the puffs for some seconds. The "speed" carries the ladles of
+     * water and the heat of the stones, 0 to 1. Always shown, as it answers what the player did; its puffs heed the particle setting.
+     */
+    public static final Supplier<SimpleParticleType> LOYLY = PARTICLES.register("loyly", () -> new SimpleParticleType(true) { });
     public static final Supplier<SimpleParticleType> SPRAY = PARTICLES.register("spray", () -> new SimpleParticleType(false) { });
     public static final Supplier<SimpleParticleType> PLUME = PARTICLES.register("plume", () -> new SimpleParticleType(false) { });
     public static final Supplier<SimpleParticleType> VIBRA = PARTICLES.register("vibra_bubble", () -> new SimpleParticleType(false) { });
