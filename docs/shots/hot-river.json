@@ -130,6 +130,20 @@
       "output": "docs/images/hot-river-spring-lip.png"
     },
     {
+      "name": "hot-river-step",
+      "camera": [
+        -1726.5,
+        136,
+        -2036.5,
+        0,
+        26.6
+      ],
+      "commandWait": 70,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-step.png"
+    },
+    {
       "name": "hot-river-overview",
       "camera": [
         -1740,

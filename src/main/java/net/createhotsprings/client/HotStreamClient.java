@@ -117,7 +117,7 @@ final class HotStreamClient {
         return chunk == null ? null : chunk.water().at(x, z);
     }
 
-    /** Draws the falls of the river and the crust on the rock around it into the mesh of a chunk section. */
+    /** Draws the pools under the falls of the river and the crust on the rock around it into the mesh of a chunk section. */
     static void onSectionGeometry(AddSectionGeometryEvent event) {
         var origin = event.getSectionOrigin().immutable();
         if (CHUNKS.isEmpty() || event.getLevel() != Minecraft.getInstance().level || !near(origin)) {
@@ -141,10 +141,10 @@ final class HotStreamClient {
                     if (solid != null && column != null && column.surface() >= origin.getY() && column.surface() < origin.getY() + 16) {
                         body(context.getRegion(), context.getPoseStack().last(), solid, origin, x, z, column, here.clearness()[column.reach()]);
                     }
-                    // Shader packs light the quads of a chunk mesh as planks, so for them FallCurtains has the low falls too.
-                    if (column != null && column.falls() && !packs) {
-                        StreamFall.draw(context.getRegion(), context.getPoseStack(), out, origin, FALL_COLUMNS, x, z, column,
-                            blended(new BlockPos(x, column.surface(), z)), origin.getY(), origin.getY() + 16);
+                    // Only the water that lies flat. All that hangs over other water is in FallCurtains, for shader packs this as well.
+                    if (column != null && column.falls() && !packs && column.surface() >= origin.getY() && column.surface() < origin.getY() + 16) {
+                        StreamFall.pool(context.getRegion(), context.getPoseStack().last(), out, origin, x, z, column,
+                            blended(new BlockPos(x, column.surface(), z)), true);
                     }
                 }
             }
@@ -221,26 +221,47 @@ final class HotStreamClient {
     /** The feet of the falls move and so are no part of a mesh. They lie on the water, which has to be drawn before them. */
     static void onRender(RenderLevelStageEvent event) {
         var mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || ShaderPacks.shadows()) {
+        boolean before = event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES;
+        if (!before && event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || ShaderPacks.shadows()) {
+            return;
+        }
+        // Seen from under water everything above lies behind the surface, which would hide what is drawn after it.
+        var at = event.getCamera().getBlockPosition();
+        boolean under = !ShaderPacks.active() && !Minecraft.useShaderTransparency()
+            && event.getCamera().getPosition().y < at.getY() + mc.level.getFluidState(at).getHeight(mc.level, at);
+        if (before) {
+            if (under) {
+                falls(event, mc, true);
+            }
             return;
         }
         FallCurtains.update(mc.level, HotStreamClient::falls, FALL_COLUMNS, HotStreamClient::blended);
-        var eye = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
-        JetFoot.finish(event.getPoseStack(), buffers, eye);
+        JetFoot.finish(event.getPoseStack(), buffers, event.getCamera().getPosition());
         if (ShaderPacks.active()) {
             // The froth of the baths waits there too.
             ShaderWater.finishFoam(buffers);
         }
+        if (!under) {
+            falls(event, mc, false);
+        }
+    }
+
+    /** @param under whether the water that is yet to be drawn lies before all of it, so that nothing may hide it */
+    private static void falls(RenderLevelStageEvent event, Minecraft mc, boolean under) {
+        var eye = event.getCamera().getPosition();
+        var buffers = mc.renderBuffers().bufferSource();
         float time = (mc.level.getGameTime() % 24000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
         // None of these write any depth: foam on the water, the falls that come down in front of it, the white water heaped up before them.
+        // Each heap goes with the side of its fall on which it lies.
         if (!feet.landings().isEmpty()) {
             feet.drawFoam(mc.level, event.getPoseStack(), ShaderWater.foam(buffers), eye, eye, FEET * 16, time);
+            feet.drawHeaps(mc.level, event.getPoseStack(), ShaderWater.foam(buffers), eye, eye, FEET * 16, time, StreamFoot.Heaps.BEHIND);
             ShaderWater.finishFoam(buffers);
         }
-        FallCurtains.draw(event);
+        FallCurtains.draw(event, !under);
         if (!feet.landings().isEmpty()) {
-            feet.drawHeaps(mc.level, event.getPoseStack(), ShaderWater.foam(buffers), eye, eye, FEET * 16, time);
+            feet.drawHeaps(mc.level, event.getPoseStack(), ShaderWater.foam(buffers), eye, eye, FEET * 16, time, StreamFoot.Heaps.BEFORE);
             ShaderWater.finishFoam(buffers);
         }
     }

@@ -52,6 +52,8 @@ final class StreamFoot {
     private static final int ROUND = 4;
     private static final int OUTWARD = 4;
     private static final int WHITE = 0xF4FBFA;
+    /** Seen steeper than this from above, a fall that has opened covers the white water at its foot. */
+    private static final double STEEP = .8;
     /** Banks up to this high are looked over for light. */
     private static final int BANK = 4;
 
@@ -146,14 +148,14 @@ final class StreamFoot {
                 var water = columns.at(cx, cz);
                 var pos = new BlockPos(cx, pool.getY(), cz);
                 if (water != null) {
-                    return water.surface() == pool.getY() && seen.test(cx, cz) ? Cell.whole(heights(columns, pos)) : null;
+                    return water.surface() == pool.getY() && seen.test(cx, cz) ? Cell.whole(heights(columns, pos, StreamFall.LIP + .014f)) : null;
                 }
                 // Continue the same foam across exposed, level sea and river water.
                 if (level == null || !level.hasChunkAt(pos) || !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.WATER)
                         || !level.getFluidState(pos).isSource() || !level.getBlockState(pos.above()).isAir()) {
                     return null;
                 }
-                return Cell.whole(.902f, .902f, .902f, .902f);
+                return Cell.whole(heights(columns, pos, .902f));
             });
         }
     }
@@ -201,10 +203,10 @@ final class StreamFoot {
     }
 
     /** The game lifts the surface of water at every corner that touches falling water. */
-    private static float[] heights(Columns columns, BlockPos pos) {
+    private static float[] heights(Columns columns, BlockPos pos, float level) {
         var heights = new float[4];
         for (int corner = 0; corner < 4; corner++) {
-            heights[corner] = StreamFall.LIP + .014f;
+            heights[corner] = level;
             for (int touching = 0; touching < 4; touching++) {
                 var water = columns.at(pos.getX() + (corner & 1) - (touching & 1), pos.getZ() + (corner >> 1) - (touching >> 1));
                 if (water != null && water.surface() <= pos.getY() && water.top() > pos.getY()) {
@@ -219,12 +221,7 @@ final class StreamFoot {
         return landings;
     }
 
-    /** Draws everything within a distance of the eye. The pose stands at origin; time is in seconds. */
-    void draw(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, double range, float time) {
-        drawFoam(level, pose, out, origin, eye, range, time);
-        drawHeaps(level, pose, out, origin, eye, range, time);
-    }
-
+    /** Draws the foam within a distance of the eye. The pose stands at origin; time is in seconds. */
     void drawFoam(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, double range, float time) {
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         for (var cell : foam.values()) {
@@ -235,11 +232,31 @@ final class StreamFoot {
         }
     }
 
-    void drawHeaps(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, double range, float time) {
+    /** Which of the white water to draw: what lies behind its falls as seen by the eye, what lies before them, or all of it at once. */
+    enum Heaps { BEHIND, BEFORE, ALL }
+
+    /**
+     * How much of a heap lies before its own fall, from 0 to 1, so that nothing jumps as the eye goes round it. Seen from high above, a fall that has
+     * opened hangs out over all of it.
+     */
+    private static float before(Landing landing, int way, Vec3 eye) {
+        var strike = landing.strike();
+        double ahead = way * ((eye.x - strike.x) * landing.dx() + (eye.z - strike.z) * landing.dz());
+        double steep = landing.free() ? STEEP * Math.max(0, eye.y - strike.y) : 0;
+        return (float) Mth.clamp(.5 + ahead - steep, 0, 1);
+    }
+
+    void drawHeaps(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, double range, float time, Heaps which) {
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
         for (var landing : landings) {
             if (eye.distanceToSqr(landing.strike()) < range * range) {
-                heap(level, pose.last(), out, sprite, origin, landing, time);
+                for (int way = 1; way >= (landing.free() ? -1 : 1); way -= 2) {
+                    float before = which == Heaps.ALL ? 1 : before(landing, way, eye);
+                    if (which == Heaps.BEHIND ? before < 1 : before > 0) {
+                        float dense = which == Heaps.BEHIND ? 1 : before;
+                        heap(level, pose.last(), out, sprite, origin, landing, way, dense, which == Heaps.BEFORE ? 0 : dense, time);
+                    }
+                }
             }
         }
     }
@@ -293,20 +310,36 @@ final class StreamFoot {
         }
     }
 
+    /**
+     * The height of sloping water at a place in its block. It is drawn as two triangles, and which corners they join is up to the renderer: the higher
+     * way, or the foam would dip below the water along one of them.
+     */
+    private static float height(float u, float v, float low, float x, float z, float both) {
+        float one = u > v ? low + (x - low) * u + (both - x) * v : low + (z - low) * v + (both - z) * u;
+        float other = u + v < 1 ? low + (x - low) * u + (z - low) * v : both + (z - both) * (1 - u) + (x - both) * (1 - v);
+        return Math.max(one, other);
+    }
+
     private static void corner(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Foam cell, int light, float x0, float y0, float z0,
             int i, int j) {
         var pos = cell.pos();
         float u = Mth.lerp((float) i / PIECES, cell.cell().x0(), cell.cell().x1());
         float v = Mth.lerp((float) j / PIECES, cell.cell().z0(), cell.cell().z1());
         var height = cell.cell().height();
-        float y = (float) Mth.lerp2(u, v, height[0], height[1], height[2], height[3]);
+        float y = height(u, v, height[0], height[1], height[2], height[3]);
         Mesh.vertex(p.pose(), out, x0 + u, y0 + y, z0 + v, ALPHA[i * (PIECES + 1) + j] << 24 | WHITE, sprite.getU(((pos.getX() & 1) + u) / 2),
             sprite.getV(((pos.getZ() & 1) + v) / 2), light, UP);
     }
 
-    /** White water piled against the foot of the fall and falling away from it, carried round the ends of a broad fall. */
+    /**
+     * White water piled against the foot of the fall and falling away from it, carried round the ends of a broad fall.
+     *
+     * @param way 1 for the side to which the water was going, -1 for the other
+     * @param dense how much of it is seen
+     * @param crest the same at its crest, which has to fade where no fall is drawn over it
+     */
     private static void heap(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Vec3 origin,
-            Landing landing, float time) {
+            Landing landing, int way, float dense, float crest, float time) {
         // The edges of a broad fall may strike the banks, inside of which it is dark.
         var lit = BlockPos.containing(landing.strike());
         int light = LevelRenderer.getLightColor(level, lit);
@@ -314,28 +347,25 @@ final class StreamFoot {
             lit = lit.above();
             light = LevelRenderer.getLightColor(level, lit);
         }
-        heap(p, out, sprite, light, origin, landing, landing.dx(), landing.dz(), time);
-        if (landing.free()) {
-            heap(p, out, sprite, light, origin, landing, -landing.dx(), -landing.dz(), time);
-        }
+        heap(p, out, sprite, light, origin, landing, way * landing.dx(), way * landing.dz(), dense, crest, time);
     }
 
     private static void heap(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Vec3 origin, Landing landing, float dx,
-            float dz, float time) {
+            float dz, float dense, float crest, float time) {
         float half = landing.half();
         int parts = half > .3f ? ROUND * Math.max(1, Math.round(half * 1.5f)) : ROUND / 2;
         // Each line down the heap ends one strip and begins the next.
         var last = ray(origin, landing, dx, dz, time, -half, 0);
         for (int part = 0; part < parts; part++) {
             var next = ray(origin, landing, dx, dz, time, ((part + 1f) / parts * 2 - 1) * half, 0);
-            strip(p, out, sprite, light, last, next);
+            strip(p, out, sprite, light, last, next, dense, crest);
             last = next;
         }
         if (landing.rightEnd()) {
             last = ray(origin, landing, dx, dz, time, half, 0);
             for (int part = 0; part < ROUND; part++) {
                 var next = ray(origin, landing, dx, dz, time, half, Mth.HALF_PI * (part + 1) / ROUND);
-                strip(p, out, sprite, light, last, next);
+                strip(p, out, sprite, light, last, next, dense, crest);
                 last = next;
             }
         }
@@ -343,18 +373,18 @@ final class StreamFoot {
             last = ray(origin, landing, dx, dz, time, -half, -0f);
             for (int part = 0; part < ROUND; part++) {
                 var next = ray(origin, landing, dx, dz, time, -half, -(Mth.HALF_PI * (part + 1) / ROUND));
-                strip(p, out, sprite, light, next, last);
+                strip(p, out, sprite, light, next, last, dense, crest);
                 last = next;
             }
         }
     }
 
-    private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Ray a, Ray b) {
+    private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Ray a, Ray b, float dense, float crest) {
         for (int i = 0; i < OUTWARD; i++) {
-            corner(p, out, sprite, light, a, (float) i / OUTWARD);
-            corner(p, out, sprite, light, b, (float) i / OUTWARD);
-            corner(p, out, sprite, light, b, (i + 1f) / OUTWARD);
-            corner(p, out, sprite, light, a, (i + 1f) / OUTWARD);
+            corner(p, out, sprite, light, a, (float) i / OUTWARD, i == 0 ? crest : dense);
+            corner(p, out, sprite, light, b, (float) i / OUTWARD, i == 0 ? crest : dense);
+            corner(p, out, sprite, light, b, (i + 1f) / OUTWARD, dense);
+            corner(p, out, sprite, light, a, (i + 1f) / OUTWARD, dense);
         }
     }
 
@@ -378,11 +408,11 @@ final class StreamFoot {
             Mth.frac(along + .5f) * .5f + Math.abs(angle) / Mth.TWO_PI);
     }
 
-    private static void corner(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Ray ray, float t) {
+    private static void corner(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Ray ray, float t, float dense) {
         // The crest reaches a little into the falling water, which hides where the two meet.
         float away = ray.length() * t - Math.min(.12f, ray.length() * .3f);
         float y = ray.y() + .03f + ray.height() * (1 - t) * (1 - t);
-        int alpha = (int) (250 * (1 - t * t));
+        int alpha = (int) (250 * dense * (1 - t * t));
         out.addVertex(p, ray.x() + ray.dx() * away, y, ray.z() + ray.dz() * away).setColor(alpha << 24 | WHITE)
             .setUv(sprite.getU(ray.u()), sprite.getV(t / 2)).setLight(light).setNormal(p, 0, 1, 0);
     }
