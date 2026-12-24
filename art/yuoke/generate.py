@@ -45,11 +45,9 @@ def ring(tex, cx, cz, half, out, y1, y2, thick):
 
 
 def pail(full):
-    """A round pail of staves with two copper hoops and one stave standing up as its handle, on the side of whoever set it down."""
+    """A plain round tub of staves with two copper hoops and no handle."""
     boxes = [box(WOOD, 4, 0, 4, 12, 1, 12)] + ring(WOOD, 8, 8, 3.4, 1.6, 0, 6, 1)
     boxes += ring(HOOP, 8, 8, 3.4, 1.75, 1.2, 1.9, .3) + ring(HOOP, 8, 8, 3.4, 1.75, 4.4, 5.1, .3)
-    # The handle: a tall stave with a grip across its head.
-    boxes += [box(PALE, 7, 6, 3, 9, 10, 4), box(PALE, 5.6, 9, 2.8, 10.4, 10.6, 4.2)]
     if full:
         boxes.append(box(WATER, 4, 4.4, 4, 12, 4.6, 12, skip=('down', 'north', 'south', 'west', 'east')))
     return boxes
