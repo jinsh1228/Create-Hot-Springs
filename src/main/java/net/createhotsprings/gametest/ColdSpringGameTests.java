@@ -208,7 +208,7 @@ public final class ColdSpringGameTests {
             player.getAdvancements().getOrStartProgress(level.getServer().getAdvancements().get(CreateHotSprings.id(HSAdvancements.CIDER)));
             var left = new ItemStack(HSItems.MINERAL_WATER.get()).finishUsingItem(level, player);
             h.assertTrue(left.is(Items.GLASS_BOTTLE) && done(player, HSAdvancements.MINERAL_WATER), "Ice-cold, and the bottle is left");
-            h.assertTrue(!player.hasEffect(HSMobEffects.COOLED), "It cools only with Cold Sweat");
+            h.assertTrue(player.hasEffect(HSMobEffects.REFRESHED), "It refreshes with or without Cold Sweat");
             player.removeAllEffects();
 
             new ItemStack(HSItems.YOTSUYA_CIDER.get()).finishUsingItem(level, player);

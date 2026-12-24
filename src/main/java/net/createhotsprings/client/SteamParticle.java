@@ -1,5 +1,8 @@
 package net.createhotsprings.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -7,11 +10,16 @@ import net.minecraft.util.Mth;
 
 /** Soft vapour expands while rising and disperses into the local breeze. Uses standard scene lighting. */
 final class SteamParticle extends WaterParticle {
-    private final float radius;
-    private final float opacity;
+    private float radius;
+    private float opacity;
     private final float spin;
-    /** Drawn by SteamLayer after the clouds. With a shader pack the pack's own particle pipeline draws it. */
-    private final boolean deferred = !ShaderPacks.active();
+    private final int look = random.nextInt(Vapour.LOOKS);
+    /** Whether to draw {@link Vapour} and not a puff of the game's own pixels. */
+    boolean soft;
+    /** {@link SteamLayer} tick when this particle was registered or last ticked. */
+    long seen;
+    boolean ticked;
+    private float strength;
 
     SteamParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, boolean plume) {
         super(level, x, y, z);
@@ -30,9 +38,48 @@ final class SteamParticle extends WaterParticle {
         friction = plume ? .987f : .991f;
         alpha = 0;
         setSize(.08f, .08f);
-        if (deferred) {
-            SteamLayer.add(this);
+        SteamLayer.add(this, level);
+    }
+
+    /** The dense, lively steam off the stones of a sauna stove: smaller than a cloud over a spring, but much thicker than its wisps. */
+    void loyly() {
+        lifetime = 50 + random.nextInt(50);
+        radius = .45f + random.nextFloat() * .55f;
+        opacity = .34f + .2f * random.nextFloat();
+        friction = .96f;
+    }
+
+    @Override
+    public void render(VertexConsumer out, Camera camera, float partial) {
+        if (!soft) {
+            super.render(out, camera, partial);
+        } else if (Vapour.shows(alpha)) {
+            float shown = alpha;
+            strength = shown;
+            alpha = 1;
+            super.render(out, camera, partial);
+            alpha = shown;
         }
+    }
+
+    @Override
+    protected float getU0() {
+        return soft ? Vapour.u(look, 0) : super.getU0();
+    }
+
+    @Override
+    protected float getU1() {
+        return soft ? Vapour.u(look, 1) : super.getU1();
+    }
+
+    @Override
+    protected float getV0() {
+        return soft ? Vapour.v(strength, 0) : super.getV0();
+    }
+
+    @Override
+    protected float getV1() {
+        return soft ? Vapour.v(strength, 1) : super.getV1();
     }
 
     @Override
@@ -42,6 +89,7 @@ final class SteamParticle extends WaterParticle {
 
     @Override
     public void tick() {
+        SteamLayer.seen(this);
         super.tick();
         oRoll = roll;
         roll += spin;
@@ -53,6 +101,7 @@ final class SteamParticle extends WaterParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return deferred ? ParticleRenderType.NO_RENDER : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        // SteamLayer draws it after the clouds.
+        return ParticleRenderType.NO_RENDER;
     }
 }

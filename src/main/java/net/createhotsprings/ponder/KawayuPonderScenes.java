@@ -119,7 +119,7 @@ public final class KawayuPonderScenes {
             .pointAt(util.vector().topOf(GAP)).placeNearTarget().attachKeyFrame();
         scene.idle(160);
         scene.overlay().showText(130)
-            .text("A gap two blocks wide joins the bath to the river, and the hot water is lost. Goggles on the gravel show the temperature and both flows.")
+            .text("A gap two blocks wide joins the bath to the river, and the hot water is lost. Goggles on the gravel show the temperature and both flows. A thermometer, a spring analyzer or a glass bottle works right on the water.")
             .pointAt(util.vector().topOf(4, 2, 4)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
 

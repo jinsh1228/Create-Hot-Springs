@@ -8,9 +8,11 @@
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
-Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.156.jar) ・ [SHA-256](dist/SHA256SUMS)
+Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.174.jar) ・ [SHA-256](dist/SHA256SUMS)
 
-> **開発中（0.6.156）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、予定の内容は[設計](DESIGN.md)にあります。
+> **開発中（0.6.174）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
+
+**v1.0をCurseForgeで公開するまで、新機能の追加を休止します。** 既存機能の不具合修正や使い勝手の改善に集中し、公開後に新機能の開発を再開します。
 
 [山麓の温泉街の探し方と実際の生成例](docs/hillside.md)
 
@@ -26,15 +28,9 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-sp
 
 ## 水音を試聴する
 
-[実録音版の溢れ・着水・吐水口を聴く（MP3・20秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills.mp3)
+[湯船のそばで聞こえる音（MP3・18秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/bath.mp3) ・ [湯どいの流量と滝の落差による変化（MP3・24秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/flow.mp3) ・ [ロウリュと湯もみ、鹿威し（MP3・15秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/onsen.mp3)
 
-[3音が同時に鳴るゲーム内録音（ステレオMP3・8秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills-game.mp3)
-
-[水滴4種類だけを聴く（MP3・4秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drips.mp3)
-
-[流量による変化と設備別の音を聴く（MP3・29秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water.mp3) ・ [ゲーム内での録音（MP3・9秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/in-game.mp3)
-
-冒頭10秒は湯どいの流量が増える様子です。続いて滝、打たせ湯、バイブラ、滴りの順に流れます。[再生の仕組みと音源の出典](docs/audio/README.md)
+[水滴・噴気孔・洗い場などの試聴と、音が変わる条件](docs/audio/README.md)
 
 ## 依存MOD
 
@@ -44,6 +40,7 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-sp
 - **任意**　Create 6.0.10以上を入れると、配管・ポンプ・ゴーグル・ディスプレイリンク・Ponderが使えます。Kombinatは不要です。旧版から移行するときはタンク内の流体や他MODのブロックが失われる可能性があるため、先にワールドをバックアップしてください。
 
 - **地形MODの任意連携**　[TerralithとTectonic](docs/springs.md#terrain)に対応しています。片方だけでも併用でも使えます。
+- **影MODの任意連携**　IrisとSodiumでシェーダーパックを使うと、湯の波や反射、にごり湯、湯気が[シェーダー向けの描画](docs/flumes.md#shaders)になります。Complementary、BSL、SEUS Renewedなどで確かめています。
 - **体温MODの任意連携**　[Cold Sweat](docs/bathing.md#cold-sweatとの連携) 2.4.5以上を入れると、温かい湯に浸かるほど「保温」が長く付き（最大10分）、寒い場所でも凍えなくなります。ミネラルウォーターと四ツ矢サイダーは、暑さによる体温の上昇を防ぎます。
 - **生成の高速化MOD**　[C2ME](docs/springs.md#c2me)と併用できます。
 
@@ -95,7 +92,7 @@ Createがあればポンプで自動的に、なければ井戸頭に乗せた�
 | 設計方針・泉質・温度・衛生の仕組み | [DESIGN.md](DESIGN.md) |
 | 変更された機能 | [変更履歴](CHANGELOG.md) |
 | 開発の進め方・版の管理 | [AGENTS.md](AGENTS.md) |
-| 今後の開発 | [ロードマップ](DESIGN.md#roadmap) |
+| 今後の開発 | [ロードマップ](ROADMAP.md) |
 
 ## 主な機能
 
@@ -106,6 +103,7 @@ Createがあればポンプで自動的に、なければ井戸頭に乗せた�
 - **湯船に張る**（0.3.0）。縁と床のブロックで湯船を組み、湯口へ井戸頭や配管から温泉水と水を送ります。湯は量で重みを付けて混ざり、加水すると薄まります。床の排水口は「閉」「排水」「かけ流し」を切り替えられ、注いだ湯の行き先はすべて記録されます。[浴槽](docs/bath.md)
 - **[浴室を換気する](docs/bath.md#浴室の換気)**。天井に通気口を開けるか、換気扇で湯気を逃がせます。
 - **[湯上がりの瓶入り牛乳](docs/bathing.md#湯上がりの瓶入り牛乳)**。「湯上がり」の間に飲み切ると、5分間「幸せ」が付きます。番頭だけが売るMaiji フルーツとMaiji コーヒーでも同じです。
+- **[浴衣と下駄を身に着ける](docs/clothing.md)**。カーペットと染料で4柄の浴衣を、糸と木のハーフブロックで下駄を作れます。タオルは[頭に乗せられます](docs/bathing.md#頭に乗せる)。
 - **[冷鉱泉の湧き水と四ツ矢サイダー](docs/bathing.md#冷たい飲み物)**。雪のない山の岩肌から、まれに10 ℃以下の冷鉱泉が流れ落ちています。瓶に汲むとミネラルウォーター、砂糖を加えると四ツ矢サイダーになります。湯上がりのサイダーは5分間の「爽快」です。
 - **[檜風呂で幸運を得る](docs/bath.md#檜風呂)**。浴槽の床と内壁を板材や原木で組むと、入浴中と湯上がり後に幸運 I が付きます。
 - **[体臭を落として香りをまとう](docs/bathing.md#体臭とハーブ湯)**。温泉で体臭を落とし、ハーブ湯の香りで友好モブを呼べます。良い香りと湯の花のペーストによる美肌で、村人の取引が安くなります。
@@ -128,7 +126,7 @@ Createがあればポンプで自動的に、なければ井戸頭に乗せた�
 
 ## ビルド
 
-Java 21を使用します。コンパイル時には任意連携のためにGradleがCreateとCold Sweatを取得します。実行時にCreateを外す場合は `-Pstandalone`、Cold Sweatを加える場合は `-PcoldSweat` を付けます。
+Java 21を使用します。コンパイル時には任意連携のためにGradleがCreate、Cold Sweat、Irisを取得します。実行時にCreateを外す場合は `-Pstandalone`、Cold Sweatを加える場合は `-PcoldSweat` を付けます。
 
 ```bash
 ./gradlew build

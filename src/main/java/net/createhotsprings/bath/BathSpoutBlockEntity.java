@@ -1,5 +1,6 @@
 package net.createhotsprings.bath;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.createhotsprings.registry.HSMobEffects;
 import java.util.ArrayList;
@@ -481,6 +482,45 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     public BathWater water() {
         return water;
+    }
+
+    /**
+     * The bath whose water lies between two points, the nearer first, among the loaded ones. Bath water is no block, so a pail dipped into it is
+     * found this way.
+     */
+    public static Optional<BathSpoutBlockEntity> pointed(Level level, Vec3 start, Vec3 end) {
+        BathSpoutBlockEntity found = null;
+        double length = start.distanceTo(end);
+        double nearest = length;
+        var step = end.subtract(start).normalize();
+        // A natural pool is the widest bath, and its spout may be that far from the water looked at.
+        int reach = (net.createhotsprings.worldgen.AlpinePool.MAX_WIDTH >> 4) + 1;
+        int chunkX = Mth.floor(end.x) >> 4;
+        int chunkZ = Mth.floor(end.z) >> 4;
+        for (int x = chunkX - reach; x <= chunkX + reach; x++) {
+            for (int z = chunkZ - reach; z <= chunkZ + reach; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (!(entity instanceof BathSpoutBlockEntity spout) || !spout.shape().whole() || spout.water().isEmpty()
+                            || !spout.shape().bounds().intersects(start, end)) {
+                        continue;
+                    }
+                    double surface = spout.shape().surface(spout.water().amount());
+                    for (double along = 0; along < nearest; along += .05) {
+                        var at = start.add(step.scale(along));
+                        if (spout.shape().containsWater(Mth.floor(at.x), at.y, Mth.floor(at.z), surface)) {
+                            nearest = along;
+                            found = spout;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return Optional.ofNullable(found);
     }
 
     public Ledger ledger() {
@@ -1006,6 +1046,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private double seepKelvin;
     /** Whether the sea in a cave, rather than a river or a lake, stands over the gravel, as clients last heard it. */
     private boolean seaCave;
+    /** The colour of the water that wells up, as clients last heard it: what shows on the river over open hot gravel. */
+    private int seepColor = BathWaterColor.CLEAR;
+
+    public int seepColor() {
+        return seepColor;
+    }
 
     /** Whether this is hot gravel in a river bed (川湯), whose pool is made of ordinary water blocks and mixes with the river. */
     public boolean riverbed() {
@@ -1040,7 +1086,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     private void checkRiver(ServerLevel server) {
-        var pool = RiverPool.survey(server, worldPosition, riverLevel);
+        var pool = widest(server, RiverPool.survey(server, worldPosition, riverLevel));
         boolean wasOpen = openToRiver;
         openToRiver = pool.river();
         if (!pool.shape().whole()) {
@@ -1062,7 +1108,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         var lead = leadOf(server, pool.seeps());
         if (lead != null && lead != this) {
             // Two pools that have become one: this one's water goes to the account of the other.
-            if (!water.isEmpty() && lead.pour(water.stack(water.amount()), IFluidHandler.FluidAction.EXECUTE) > 0) {
+            if (!water.isEmpty()) {
+                lead.takeOver(water, pool.shape().capacity());
                 ledger = ledger.overflow(0, water.amount());
                 water.clear();
             }
@@ -1074,6 +1121,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         int before = shape.whole() ? capacity() : 0;
         int risen = 0;
         for (var cell : pool.dry()) {
+            // A pool another block found may be a few seconds old: whatever has been built in it since stays.
+            var state = server.getBlockState(cell);
+            if (!RiverPool.open(state) || state.getFluidState().isSource()) {
+                continue;
+            }
             if (risen >= WELL_UP) {
                 checkRequested = true;
                 break;
@@ -1103,6 +1155,68 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 }
             }
         }
+    }
+
+    /** A wider pool another hot gravel block found round this one, who found it, and until when that counts. */
+    private RiverPool offered;
+    private BlockPos offeredBy;
+    private long offeredUntil;
+    /** The hot gravel blocks this one has told of its pool. */
+    private List<BlockPos> told = List.of();
+
+    /**
+     * Hot gravel blocks in one stretch of water do not all see the same pool: one that lies in a gap, or deep in a narrow arm, sees more of it
+     * or less than one out in the middle. So that they never pull the water back and forth, the widest pool that any of them finds round a
+     * block is the pool of that block too.
+     */
+    private RiverPool widest(ServerLevel server, RiverPool own) {
+        var seeps = own.shape().whole() ? own.seeps() : List.<BlockPos>of();
+        for (var pos : told) {
+            if (!seeps.contains(pos) && BathShape.loaded(server, pos) && server.getBlockEntity(pos) instanceof BathSpoutBlockEntity seep
+                    && worldPosition.equals(seep.offeredBy)) {
+                seep.forgetOffer();
+            }
+        }
+        told = seeps;
+        long now = server.getGameTime();
+        for (var pos : seeps) {
+            if (pos.equals(worldPosition) || !BathShape.loaded(server, pos) || !(server.getBlockEntity(pos) instanceof BathSpoutBlockEntity seep)) {
+                continue;
+            }
+            if (seep.offered == null || now > seep.offeredUntil || worldPosition.equals(seep.offeredBy)
+                    || own.shape().columns().size() > seep.offered.shape().columns().size()) {
+                seep.offered = own;
+                seep.offeredBy = worldPosition;
+                seep.offeredUntil = now + 3 * CHECK_INTERVAL;
+            }
+        }
+        if (offered != null && (now > offeredUntil || !BathShape.loaded(server, offeredBy)
+                || !(server.getBlockEntity(offeredBy) instanceof BathSpoutBlockEntity by && by.riverbed()))) {
+            forgetOffer();
+        }
+        // A block that finds no pool of its own lies in the open river, whatever was said before.
+        return own.shape().whole() && offered != null && offered.shape().columns().size() > own.shape().columns().size() ? offered : own;
+    }
+
+    private void forgetOffer() {
+        offered = null;
+        offeredBy = null;
+    }
+
+    /** A block was placed or broken near: what was found before says nothing now. */
+    public void riverChanged() {
+        forgetOffer();
+        requestCheck();
+    }
+
+    private void takeOver(BathWater other, int capacity) {
+        int amount = other.amount();
+        int surplus = water.merge(other, capacity);
+        ledger = ledger.pour(amount, false);
+        if (surplus > 0) {
+            ledger = ledger.overflow(0, surplus);
+        }
+        changed();
     }
 
     /** One of the pool's hot gravel blocks keeps its water: the one that already does, or else the first by position. */
@@ -1702,7 +1816,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         bathing = weight;
         // Whoever stands in the water pushes some of it aside: a body of this volume in a bath that was brimful sends as much over the rim.
         int volume = 0;
-        if (!near.isEmpty() && shape.whole() && !water.isEmpty()) {
+        // A river pool is real water blocks: its surface stays with them, and what a body pushes aside is back before anyone can see.
+        if (!near.isEmpty() && shape.whole() && !water.isEmpty() && !riverbed()) {
             double surface = shape.surface(water.amount());
             for (var entity : near) {
                 double depth = entity.isRemoved() ? -1 : depth(entity, surface);
@@ -1920,6 +2035,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         riverLead = tag.contains("river_lead") ? BlockPos.of(tag.getLong("river_lead")) : null;
         seepKelvin = tag.getDouble("seep_kelvin");
         seaCave = tag.getBoolean("sea_cave");
+        seepColor = tag.contains("seep_color") ? tag.getInt("seep_color") : BathWaterColor.CLEAR;
         townOffset = BlockPos.of(tag.getLong("town_offset"));
         townLakePos = null;
         nextTownLakeSearch = Long.MIN_VALUE;
@@ -1983,7 +2099,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 tag.putLong("river_lead", riverLead.asLong());
             }
             if (level instanceof ServerLevel server) {
-                tag.putDouble("seep_kelvin", RiverSprings.spring(server, worldPosition).sourceKelvin());
+                var spring = RiverSprings.spring(server, worldPosition);
+                tag.putDouble("seep_kelvin", spring.sourceKelvin());
+                tag.putInt("seep_color", BathWaterColor.of(spring, BathHygiene.Quality.FRESH));
                 if (RiverSprings.at(server, worldPosition).filter(RiverSprings.Field::cave).isPresent()) {
                     tag.putBoolean("sea_cave", true);
                 }
@@ -2015,6 +2133,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** Where the water surface may be drawn. */
     public AABB renderBounds() {
         var box = shape.whole() ? shape.bounds().minmax(new AABB(worldPosition)) : new AABB(worldPosition);
+        if (riverbed()) {
+            // The colour of its water reaches out over the river, above the gravel.
+            return box.inflate(8, 0, 8).expandTowards(0, RiverPool.MAX_DEPTH + 1, 0);
+        }
         // The surplus runs over the wall and falls below it.
         return spillRate() > 0 ? box.inflate(2).expandTowards(0, -24, 0) : box;
     }

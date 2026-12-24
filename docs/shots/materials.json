@@ -450,7 +450,7 @@
         "id": "japanese_hot_springs:wash_mirror"
       },
       "openWait": 25,
-      "wait": 330,
+      "wait": 65,
       "output": "docs/images/ponder-washing-place.png",
       "width": 950
     }

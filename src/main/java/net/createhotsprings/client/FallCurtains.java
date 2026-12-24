@@ -1,5 +1,6 @@
 package net.createhotsprings.client;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +33,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
+import org.joml.Matrix4f;
 
 /**
- * The torn water of the tall falls. Its ribbons lie over one another and are mostly holes, so they may not write any depth while they are
- * drawn, or each would cut what lies behind it out of the picture. No layer of the chunk meshes allows that, so every chunk with a tall fall has a mesh of its own here.
+ * The water of the falls. Its film, strands and ribbons lie over one another and over the river and are partly clear, so they may not write any depth while
+ * they are drawn, or each would cut what is drawn later behind it out of the picture. No layer of the chunk meshes allows that, so every chunk with a fall
+ * has a mesh of its own here, drawn after all other water.
  * It is built again only when the water around it, a block or the light has changed.
  */
 final class FallCurtains {
@@ -59,6 +62,10 @@ final class FallCurtains {
             .setWriteMaskState(RenderStateShard.DEPTH_WRITE)
             .setCullState(RenderStateShard.NO_CULL)
             .createCompositeState(false));
+    /**
+     * A fall hides only what is this many times as far away as itself, or its strands would cut jagged edges into the white water at its own foot.
+     */
+    private static final float BEHIND = 1.12f;
     /** Chunks worked on at the same time at most. */
     private static final int AT_ONCE = 4;
 
@@ -121,6 +128,9 @@ final class FallCurtains {
     /** Chunks whose falls have to be built again. Also filled by the threads that build chunk meshes. */
     private static final Set<Long> CHANGED = ConcurrentHashMap.newKeySet();
 
+    /** Whether the meshes are made for a shader pack. */
+    private static boolean packs;
+
     private FallCurtains() { }
 
     /** The falls of a chunk may look different now. */
@@ -150,6 +160,16 @@ final class FallCurtains {
      * looked up by its key and empty where it is not loaded.
      */
     static void update(ClientLevel level, LongFunction<List<StreamChunk.Water>> falls, FallFan.Columns columns, Colors colors) {
+        if (packs != ShaderPacks.active()) {
+            // The meshes hold what the programs of a shader pack read, or do not.
+            var known = new java.util.HashSet<>(CURTAINS.keySet());
+            known.addAll(BUILDING.keySet());
+            known.addAll(CHANGED);
+            clear();
+            CHANGED.addAll(known);
+            packs = !packs;
+        }
+        boolean even = packs;
         for (var each = BUILDING.entrySet().iterator(); each.hasNext();) {
             var building = each.next();
             if (building.getValue().isDone()) {
@@ -164,10 +184,10 @@ final class FallCurtains {
             }
             each.remove();
             var here = falls.apply(key);
-            if (here.stream().noneMatch(f -> f.reach() == -1 || StreamFall.tears(f))) {
+            if (here.isEmpty()) {
                 replace(key, null);
             } else {
-                BUILDING.put(key, CompletableFuture.supplyAsync(() -> build(level, new ChunkPos(key), here, columns, colors), Util.backgroundExecutor()));
+                BUILDING.put(key, CompletableFuture.supplyAsync(() -> build(level, new ChunkPos(key), here, columns, colors, even), Util.backgroundExecutor()));
             }
         }
     }
@@ -179,7 +199,7 @@ final class FallCurtains {
         }
     }
 
-    private static Built build(ClientLevel level, ChunkPos chunk, List<StreamChunk.Water> here, FallFan.Columns columns, Colors colors) {
+    private static Built build(ClientLevel level, ChunkPos chunk, List<StreamChunk.Water> here, FallFan.Columns columns, Colors colors, boolean even) {
         int low = here.stream().mapToInt(StreamChunk.Water::surface).min().orElseThrow();
         int high = here.stream().mapToInt(StreamChunk.Water::top).max().orElseThrow();
         var origin = new BlockPos(chunk.getMinBlockX(), low, chunk.getMinBlockZ());
@@ -188,9 +208,10 @@ final class FallCurtains {
         var bytes = new ByteBufferBuilder(LAYER.bufferSize());
         var more = new ByteBufferBuilder(DEPTH.bufferSize());
         try {
-            var out = new BufferBuilder(bytes, LAYER.mode(), LAYER.format());
+            var mesh = new BufferBuilder(bytes, even ? VertexFormat.Mode.TRIANGLES : LAYER.mode(), LAYER.format());
+            var out = even ? ShaderWater.even(mesh) : mesh;
             var solid = new BufferBuilder(more, DEPTH.mode(), DEPTH.format());
-            var hiding = new Hiding(solid);
+            var hiding = new Hiding(even ? ShaderWater.faint(solid) : solid);
             var pose = new PoseStack();
             for (var fall : here) {
                 int x = chunk.getBlockX(fall.x());
@@ -198,15 +219,15 @@ final class FallCurtains {
                 if (fall.reach() == -1) {
                     if (fall.equals(ordinary.columns().at(x, z))) {
                         int tint = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, new BlockPos(x, fall.top(), z));
-                        StreamFall.tear(level, pose, out, hiding, origin, ordinary, x, z, fall, 0xdf000000 | tint);
+                        StreamFall.tear(level, pose, out, hiding, origin, ordinary, x, z, fall, 0xdf000000 | tint, false);
                     }
                     continue;
                 }
-                StreamFall.tear(level, pose, out, hiding, origin, fans, x, z, fall, colors.at(new BlockPos(x, fall.surface(), z)));
+                StreamFall.tear(level, pose, out, hiding, origin, fans, x, z, fall, colors.at(new BlockPos(x, fall.surface(), z)), even);
             }
             float wide = FallFan.WIDEST + 6;
             var box = new AABB(origin.getX() - wide, low, origin.getZ() - wide, origin.getX() + 16 + wide, high + 1, origin.getZ() + 16 + wide);
-            return new Built(bytes, more, out.build(), solid.build(), origin, box);
+            return new Built(bytes, more, mesh.build(), solid.build(), origin, box);
         } catch (RuntimeException e) {
             bytes.close();
             more.close();
@@ -222,25 +243,34 @@ final class FallCurtains {
         return mesh;
     }
 
-    /** Drawn after the water of the river. */
-    static void draw(RenderLevelStageEvent event) {
+    /**
+     * Drawn after the water of the river.
+     *
+     * @param hides whether the falls hide what is drawn after them
+     */
+    static void draw(RenderLevelStageEvent event, boolean hides) {
         if (CURTAINS.isEmpty()) {
             return;
         }
         var eye = event.getCamera().getPosition();
         double range = Minecraft.getInstance().gameRenderer.getRenderDistance() + SectionPos.SECTION_SIZE;
         var seen = CURTAINS.values().stream()
-            .filter(curtain -> event.getFrustum().isVisible(curtain.box) && curtain.box.distanceToSqr(eye) <= range * range).toList();
+            .filter(curtain -> event.getFrustum().isVisible(curtain.box) && curtain.box.distanceToSqr(eye) <= range * range)
+            .sorted(Comparator.comparingDouble((Curtain curtain) -> curtain.box.getCenter().distanceToSqr(eye)).reversed()).toList();
         if (!seen.isEmpty()) {
             StreamFall.keepMoving();
             draw(event, seen, LAYER, eye);
-            draw(event, seen, DEPTH, eye);
+            if (hides) {
+                draw(event, seen, DEPTH, eye);
+            }
             VertexBuffer.unbind();
         }
     }
 
     private static void draw(RenderLevelStageEvent event, List<Curtain> seen, RenderType layer, Vec3 eye) {
         layer.setupRenderState();
+        // Larger about the eye, a fall stands at the same place of the screen, but further away.
+        var view = layer == DEPTH ? new Matrix4f(event.getModelViewMatrix()).scale(BEHIND) : event.getModelViewMatrix();
         var shader = RenderSystem.getShader();
         for (var curtain : seen) {
             var origin = curtain.origin;
@@ -249,7 +279,7 @@ final class FallCurtains {
             }
             var mesh = layer == DEPTH ? curtain.solid : curtain.mesh;
             mesh.bind();
-            mesh.drawWithShader(event.getModelViewMatrix(), event.getProjectionMatrix(), shader);
+            mesh.drawWithShader(view, event.getProjectionMatrix(), shader);
         }
         if (shader.CHUNK_OFFSET != null) {
             shader.CHUNK_OFFSET.set(0f, 0f, 0f);

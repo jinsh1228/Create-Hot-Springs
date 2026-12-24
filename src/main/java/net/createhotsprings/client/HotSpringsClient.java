@@ -29,6 +29,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 @Mod(value = CreateHotSprings.MOD_ID, dist = Dist.CLIENT)
 public class HotSpringsClient {
     public HotSpringsClient(IEventBus modEventBus) {
+        modEventBus.addListener(FaintSprites::onRegister);
         modEventBus.addListener(HotSpringsClient::fluids);
         modEventBus.addListener(SlopeDebris::register);
         modEventBus.addListener(HotSpringsClient::setup);
@@ -36,6 +37,8 @@ public class HotSpringsClient {
         modEventBus.addListener(HotSpringsClient::particles);
         modEventBus.addListener(SlopeModel::wrap);
         modEventBus.addListener(WellHandleRenderer::register);
+        modEventBus.addListener(SaunaHud::register);
+        modEventBus.addListener(SteamLayer::onReload);
         net.createhotsprings.flow.ChannelEffects.distanceSquared = pos -> {
             var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
@@ -51,20 +54,28 @@ public class HotSpringsClient {
             DocShots.register();
         }
         LyingPose.register();
+        NeoForge.EVENT_BUS.addListener(SectionBanners::render);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::render);
         NeoForge.EVENT_BUS.addListener(YuzuRenderer::pick);
         FogFinger.register(NeoForge.EVENT_BUS);
         WetBody.register(modEventBus);
+        YukataModel.register(modEventBus);
+        GetaModel.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(CavernSteam::tick);
         NeoForge.EVENT_BUS.addListener(CavernSteam::fog);
         NeoForge.EVENT_BUS.addListener(CavernSteam::colour);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
         NeoForge.EVENT_BUS.addListener(RiverWaterRenderer::finish);
+        NeoForge.EVENT_BUS.addListener(SteamLayer::tick);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
+        NeoForge.EVENT_BUS.addListener(LateVapour::render);
+        modEventBus.addListener(LateVapour::register);
+        NeoForge.EVENT_BUS.addListener(SteamLayer::onLoggingOut);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         net.createhotsprings.flow.ChannelEffects.audio = WaterAudio::emit;
+        net.createhotsprings.flow.ChannelEffects.fixtureAudio = FixtureSound::play;
         NeoForge.EVENT_BUS.addListener(HotStreamClient::tick);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onLoggingOut);
@@ -88,6 +99,8 @@ public class HotSpringsClient {
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, false));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.PLUME.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> new SteamParticle(level, x, y, z, dx, dy, dz, sprites, true));
+        event.registerSpecial(net.createhotsprings.flow.ChannelEffects.LOYLY.get(),
+            (type, level, x, y, z, dx, dy, dz) -> new LoylyBurst(level, x, y, z, (int) dx, (float) dy));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SHOWER_STREAM.get(), sprites ->
             (type, level, x, y, z, dx, dy, dz) -> ShowerStream.of(level, x, y, z, (int) dx, (float) dy, dz > 0, sprites));
         event.registerSpriteSet(net.createhotsprings.flow.ChannelEffects.SPRAY.get(), sprites ->
@@ -97,6 +110,10 @@ public class HotSpringsClient {
     }
 
     private static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(net.createhotsprings.registry.HSItems.SAUNA_LADLE.get(),
+            CreateHotSprings.id("filled"), (stack, level, entity, seed) -> net.createhotsprings.sauna.SaunaLadleItem.ladles(stack) > 0 ? 1 : 0));
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(net.createhotsprings.registry.HSItems.YUOKE.get(),
+            CreateHotSprings.id("filled"), (stack, level, entity, seed) -> stack.has(net.createhotsprings.registry.HSComponents.YUOKE_HOT.get()) ? 1 : 0));
         event.enqueueWork(() -> {
             for (var fluid : HSFluids.all()) {
                 fluid.forms().forEach(form -> ItemBlockRenderTypes.setRenderLayer(form, RenderType.translucent()));

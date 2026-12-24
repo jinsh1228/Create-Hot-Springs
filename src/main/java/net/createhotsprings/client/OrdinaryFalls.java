@@ -8,9 +8,16 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.StreamChunk.Water;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
@@ -38,6 +45,28 @@ public final class OrdinaryFalls {
         if (active.isEmpty() || state.isSource()) return false;
         var fall = active.get(BlockPos.asLong(pos.getX(), 0, pos.getZ()));
         return fall != null && pos.getY() > fall.surface() && pos.getY() <= fall.top();
+    }
+
+    /**
+     * The surface of the water into which a fall comes down. The game leaves it out where water stands above, but the fall that is drawn in its place
+     * does not cover it.
+     */
+    public static void pool(BlockAndTintGetter level, BlockPos pos, VertexConsumer out) {
+        if (active.isEmpty()) return;
+        var fall = active.get(BlockPos.asLong(pos.getX(), 0, pos.getZ()));
+        if (fall == null || pos.getY() != fall.surface()) return;
+        var still = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace("block/water_still"));
+        int light = LevelRenderer.getLightColor(level, pos.above());
+        int color = 0xFF000000 | BiomeColors.getAverageWaterColor(level, pos);
+        float y = SectionPos.sectionRelative(pos.getY()) + 1;
+        // Seen from above and from below.
+        for (int i = 0; i < 8; i++) {
+            int corner = i < 4 ? i : 7 - i;
+            int u = corner >> 1;
+            int v = corner == 1 || corner == 2 ? 1 : 0;
+            out.addVertex(SectionPos.sectionRelative(pos.getX()) + u, y, SectionPos.sectionRelative(pos.getZ()) + v).setColor(color)
+                .setUv(still.getU(u), still.getV(v)).setLight(light).setNormal(0, 1, 0);
+        }
     }
 
     private static Water measure(ClientLevel level, BlockPos top) {
@@ -117,7 +146,8 @@ public final class OrdinaryFalls {
             double y = Math.clamp(eye.y, fall.surface() + .5, fall.top() + .5);
             var at = new Vec3(p.getX() + .5, y, p.getZ() + .5);
             if (eye.distanceToSqr(at) < 256) {
-                ChannelEffects.audio.emit(level, at, ChannelEffects.WaterSound.FALL, fall.amount() * .6f, fall.top() - fall.surface());
+                ChannelEffects.audio.emit(level, at, ChannelEffects.WaterSound.FALL, fall.amount() * .6f, fall.top() - fall.surface(),
+                    BlockPos.asLong(p.getX(), fall.top(), p.getZ()));
             }
         });
     }

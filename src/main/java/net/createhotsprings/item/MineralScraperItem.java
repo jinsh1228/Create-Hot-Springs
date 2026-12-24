@@ -6,12 +6,12 @@ import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.NozzleBlock;
 import net.createhotsprings.flow.NozzleEntity;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSSounds;
 import net.createhotsprings.worldgen.AlpinePool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -65,7 +65,7 @@ public class MineralScraperItem extends Item {
             deposit.scrape();
             found.setChanged();
             server.sendBlockUpdated(found.getBlockPos(), found.getBlockState(), found.getBlockState(), Block.UPDATE_CLIENTS);
-            server.playSound(null, pos, SoundEvents.AXE_SCRAPE, SoundSource.BLOCKS, .7f, .8f + .2f * server.random.nextFloat());
+            server.playSound(null, pos, HSSounds.SCRAPE.get(), SoundSource.BLOCKS, .7f, .8f + .2f * server.random.nextFloat());
             var at = context.getClickLocation();
             server.sendParticles(new DustParticleOptions(Vec3.fromRGB24(color).toVector3f(), .8f), at.x, at.y, at.z, 10, .15, .08, .15, 0);
             if (player != null) {

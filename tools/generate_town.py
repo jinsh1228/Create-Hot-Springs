@@ -2379,13 +2379,14 @@ def grand_bath():
         b.box(X(12), 2, 38, X(18), 5, 42, MOD + "sugi_planks")
         b.box(X(12), 1, 38, X(18), 1, 42, FLOOR)
         b.box(X(13), 2, 39, X(17), 4, 41, AIR)
-        b.box(X(17), 2, 39, X(17), 2, 41, "spruce_stairs", facing=outward)
-        b.box(X(14), 2, 41, X(16), 2, 41, "spruce_stairs", facing="south")
+        b.box(X(17), 2, 39, X(17), 2, 41, MOD + "sauna_bench", facing="east" if outward == "west" else "west")
+        b.box(X(14), 2, 41, X(16), 2, 41, MOD + "sauna_bench", facing="north")
         b.put(X(14), 2, 39, MOD + "sauna_stove", facing="south")
         b.put(X(15), 4, 41, MOD + "sauna_thermometer", facing="north")
         b.put(X(15), 5, 40, "shroomlight")
         for y, part in ((2, "lower"), (3, "upper")):
             b.put(X(12), y, 40, "spruce_door", half=part, facing=outward)
+        sauna_shower(b, X(11), 39, "east" if sgn < 0 else "west")
         for u in range(11, 20):
             b.put(X(u), 6, 37, KAWARA[2], type="bottom")
             b.put(X(u), 6, 43, KAWARA[2], type="bottom")
@@ -2549,14 +2550,22 @@ def washing_wall(b, X, a, c, z, mosaic):
         washing_place(b, X(u), z + 1, "north", "south")
 
 
+def sauna_shower(b, x, z, facing):
+    """A shower on the outer wall of a sauna, by its door, to wash the sweat off before the cold plunge. Its spot must be clear to stand under."""
+    for y in (2, 3, 4):
+        assert b.cells.get((x, y, z), ("minecraft:air",))[0] == "minecraft:air", (b.name, x, y, z, b.cells[x, y, z])
+    b.put(x, 4, z, MOD + "shower", facing=facing, open=False)
+
+
 def sauna(b, X, sgn, a, c, z0, z1, height=3):
-    """A cedar sauna between the cells a and c, entered from its inner side: two tiers of benches on the far and the back wall, a stove, a thermometer."""
+    """A cedar sauna between the cells a and c, entered from its inner side: benches along the far and the back wall, a stove, a thermometer,
+    and a shower outside by the door."""
     outward = "west" if sgn < 0 else "east"
     b.box(X(a), 2, z0, X(c), 2 + height, z1, MOD + "sugi_planks")
     b.box(X(a), 1, z0, X(c), 1, z1, FLOOR)
     b.box(X(a + 1), 2, z0 + 1, X(c - 1), 1 + height, z1 - 1, AIR)
-    b.box(X(c - 1), 2, z0 + 1, X(c - 1), 2, z1 - 1, "spruce_stairs", facing=outward)
-    b.box(X(a + 2), 2, z1 - 1, X(c - 2), 2, z1 - 1, "spruce_stairs", facing="south")
+    b.box(X(c - 1), 2, z0 + 1, X(c - 1), 2, z1 - 1, MOD + "sauna_bench", facing="east" if sgn < 0 else "west")
+    b.box(X(a + 2), 2, z1 - 1, X(c - 2), 2, z1 - 1, MOD + "sauna_bench", facing="north")
     b.put(X(a + 2), 2, z0 + 1, MOD + "sauna_stove", facing="south")
     if c - a > 7:
         b.put(X(a + 4), 2, z0 + 1, MOD + "sauna_stove", facing="south")
@@ -2566,6 +2575,7 @@ def sauna(b, X, sgn, a, c, z0, z1, height=3):
     middle = (z0 + z1) // 2
     for y, part in ((2, "lower"), (3, "upper")):
         b.put(X(a), y, middle, "spruce_door", half=part, facing=outward)
+    sauna_shower(b, X(a - 1), middle - 1, "east" if sgn < 0 else "west")
 
 
 def rocks(b, X, a, c, z0, z1, skip):
@@ -3205,9 +3215,10 @@ def steam_bath():
     for y, part in ((2, "lower"), (3, "upper")):
         b.put(cx, y, z0 + 5, "spruce_door", half=part, facing="south")
     b.sign(cx + 1, 4, z0 + 4, "north", "蒸し湯", "spruce", wall=True)
-    b.box(cx - 3, 2, z0 + 9, cx + 3, 2, z0 + 9, "spruce_stairs", facing="south")
-    for x, facing in ((cx - 3, "west"), (cx + 3, "east")):
-        b.box(x, 2, z0 + 7, x, 2, z0 + 8, "spruce_stairs", facing=facing)
+    sauna_shower(b, cx - 2, z0 + 4, "north")
+    b.box(cx - 3, 2, z0 + 9, cx + 3, 2, z0 + 9, MOD + "sauna_bench", facing="north")
+    for x, facing in ((cx - 3, "east"), (cx + 3, "west")):
+        b.box(x, 2, z0 + 7, x, 2, z0 + 8, MOD + "sauna_bench", facing=facing)
     for x in (cx - 2, cx + 2):
         b.put(x, 2, z0 + 6, MOD + "sauna_stove", facing="south")
     b.put(cx, 4, z0 + 9, MOD + "sauna_thermometer", facing="north")

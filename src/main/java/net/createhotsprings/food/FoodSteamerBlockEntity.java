@@ -8,6 +8,7 @@ import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSRecipes;
+import net.createhotsprings.registry.HSSounds;
 import net.createhotsprings.river.StreamChunk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -17,7 +18,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -154,6 +154,7 @@ public final class FoodSteamerBlockEntity extends BlockEntity {
         if (!steam) {
             return;
         }
+        boolean done = false;
         for (int i = 0; i < PLACES; i++) {
             var stack = steamer.items.getStackInSlot(i);
             var recipe = steamer.recipe(stack);
@@ -164,8 +165,11 @@ public final class FoodSteamerBlockEntity extends BlockEntity {
             steamer.setChanged();
             if (steamer.time[i] >= recipe.get().getCookingTime()) {
                 steamer.items.setStackInSlot(i, recipe.get().assemble(new SingleRecipeInput(stack), level.registryAccess()));
-                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .15f, 1.6f);
+                done = true;
             }
+        }
+        if (done) {
+            level.playSound(null, pos, HSSounds.STEAMER_DONE.get(), SoundSource.BLOCKS, .15f, 1);
         }
     }
 

@@ -64,9 +64,10 @@ def faces(prefix, **more):
                 west=f'{prefix}_edge_end', east=f'{prefix}_edge_end', **more)
 
 
-def display(lift, frame=-3):
+def display(lift, frame=-3, head=1):
     """A towel lies low in its block, so every view lifts it back to the middle. lift: how far its middle lies under the block's;
-    frame: how far it stands out of an item frame, more for a thinner towel so that the frame does not swallow it."""
+    frame: how far it stands out of an item frame, more for a thinner towel so that the frame does not swallow it;
+    head: how wide it is on a head, so that a hanging end clears the hair."""
     def view(rotation, scale, x=0, y=0, z=0):
         return {'rotation': list(rotation), 'translation': [x, round(y + lift * scale[1], 2), z], 'scale': list(scale[0])}
 
@@ -74,6 +75,8 @@ def display(lift, frame=-3):
         return ([s, s, s], s)
 
     return {
+        # On top of a head: the head view is .625 of a block's size and centred on the head, whose top is 6.4 of its units up.
+        'head': {'rotation': [0, 0, 0], 'translation': [0, 15.2, 0], 'scale': [head, 1, head]},
         'gui': view((30, 225, 0), even(.95), y=-.5 if lift > 6 else 0),
         'ground': view((0, 0, 0), even(.4), y=1),
         # Flat against the frame, its top towards the viewer.
@@ -130,6 +133,6 @@ item('wet_towel', build(heap + [
     box(T, 14, -3, 4, 15, 1.5, 12, faces=W, uv={f: (0, 0, 8, 5) for f in ('north', 'south', 'west', 'east')}),
     box('wet_towel_drop', 14, -5.5, 5, 15, -4, 6, uv=dot),
     box('wet_towel_drop', 14, -4.75, 9.5, 15, -3.75, 10.5, uv=dot),
-], display=display(lift=6.5, frame=-4.2)))
+], display=display(lift=6.5, frame=-4.2, head=1.2)))
 
 translate({'towel': ('タオル', 'Towel'), 'wet_towel': ('濡れたタオル', 'Wet Towel')})

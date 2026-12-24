@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "japanese_hot_springs:yuoke"
+    },
+    "title": {
+      "translate": "advancements.japanese_hot_springs.unwashed_plunge.title"
+    },
+    "description": {
+      "translate": "advancements.japanese_hot_springs.unwashed_plunge.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "c"
+    ]
+  ],
+  "parent": "japanese_hot_springs:sauna"
+}

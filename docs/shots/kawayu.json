@@ -305,6 +305,26 @@
       "width": 900
     },
     {
+      "name": "kawayu-tint",
+      "camera": [
+        14.0,
+        -49.0,
+        7.0,
+        -90,
+        90
+      ],
+      "commandWait": 40,
+      "wait": 40,
+      "output": "docs/images/kawayu-tint.png",
+      "width": 720,
+      "crop": [
+        280,
+        60,
+        720,
+        560
+      ]
+    },
+    {
       "name": "kawayu-gate",
       "commands": [
         "setblock 14 -60 6 japanese_hot_springs:sluice_gate[facing=west,opening=2]"
@@ -358,6 +378,28 @@
       "commandWait": 60,
       "wait": 40,
       "output": "docs/images/kawayu-goggles.png",
+      "width": 900
+    },
+    {
+      "name": "kawayu-analyzer",
+      "commands": [
+        "item replace entity @p armor.head with minecraft:air",
+        "item replace entity @p hotbar.0 with japanese_hot_springs:spring_analyzer"
+      ],
+      "hud": true,
+      "camera": [
+        10.5,
+        -58.5,
+        9.5,
+        180,
+        61
+      ],
+      "slot": 0,
+      "useItem": true,
+      "commandWait": 40,
+      "wait": 10,
+      "keepChat": true,
+      "output": "docs/images/kawayu-analyzer.png",
       "width": 900
     },
     {

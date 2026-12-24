@@ -1,0 +1,54 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "fill -4 -63 -4 12 -62 12 minecraft:dirt",
+    "fill -4 -61 -4 12 -61 12 japanese_hot_springs:hexagon_tile",
+    "fill -2 -60 0 8 -57 0 minecraft:spruce_planks",
+    "setblock 1 -58 1 japanese_hot_springs:shower[facing=south]",
+    "setblock 4 -59 1 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock 4 -60 1 japanese_hot_springs:yuoke[facing=south,water=cold]",
+    "setblock 2 -60 2 japanese_hot_springs:yuoke[facing=south,water=none]",
+    "setblock 6 -60 1 japanese_hot_springs:sauna_ladle[facing=south,water=4]",
+    "setblock 5 -60 2 japanese_hot_springs:yuoke[facing=west,water=hot]",
+    "setblock 3 -60 2 japanese_hot_springs:sauna_ladle[facing=west,water=0]",
+    "time set noon",
+    "gamemode creative @p"
+  ],
+  "setupWait": 80,
+  "shots": [
+    {
+      "name": "kakeyu",
+      "camera": [3.6, -58.6, 5.6, 180, 30],
+      "fov": 60,
+      "wait": 40,
+      "output": "docs/images/kakeyu.png",
+      "width": 960
+    },
+    {
+      "name": "kakeyu-hand",
+      "commands": [
+        "gamemode survival @p",
+        "effect give @p japanese_hot_springs:sweaty infinite",
+        "item replace entity @p hotbar.0 with japanese_hot_springs:yuoke[japanese_hot_springs:yuoke_hot=true]",
+        "item replace entity @p hotbar.1 with japanese_hot_springs:yuoke",
+        "item replace entity @p hotbar.2 with japanese_hot_springs:sauna_ladle[japanese_hot_springs:ladles=4]"
+      ],
+      "slot": 0,
+      "camera": [3.5, -60, 4.5, 180, 25],
+      "fov": 70,
+      "wait": 40,
+      "hud": true,
+      "output": "docs/images/kakeyu-hand.png",
+      "width": 960
+    },
+    {
+      "name": "ponder-kakeyu",
+      "ponder": {"id": "japanese_hot_springs:yuoke"},
+      "openWait": 40,
+      "wait": 420,
+      "width": 900,
+      "output": "docs/images/ponder-kakeyu.png"
+    }
+  ]
+}

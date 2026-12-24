@@ -4,6 +4,15 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import net.createhotsprings.CreateHotSprings;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.createhotsprings.spring.Constituent;
+import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.item.SpringWaterReading;
@@ -389,6 +398,155 @@ public class RiverSpringGameTests {
                 h.assertTrue(pool.deposit().ancient() && pool.deposit().stage() == 3, "The old stones are heavily stained");
                 h.succeed();
             });
+        });
+    }
+
+    /** A player on the west wall of the ring, looking down into the middle of the pool. */
+    private static Player onlooker(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var feet = Vec3.atBottomCenterOf(h.absolutePos(MIDDLE.offset(-2, 1, 0)));
+        player.moveTo(feet.x, feet.y, feet.z, 0, 0);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(h.absolutePos(MIDDLE)));
+        return player;
+    }
+
+    private static boolean use(Player player, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        return NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(player, InteractionHand.MAIN_HAND)).isCanceled();
+    }
+
+    @GameTest(template = "river", batch = "river_measure", timeoutTicks = 200)
+    public static void theWaterOfAPoolIsMeasuredAndBottledAtItsSurface(GameTestHelper h) {
+        ringed(h, List.of(MIDDLE.below()), pool -> {
+            var player = onlooker(h);
+            settle(h, pool, 200);
+            var reading = SpringWaterReading.find(h.getLevel(), player).orElseThrow();
+            BathGameTests.near(h, reading.kelvin(), pool.water().kelvin(), 0.01, "The thermometer reads the pool");
+            h.assertTrue(reading.spring().equals(pool.water().analysis().orElseThrow()), "The analyzer reads its water");
+            var source = reading.source().orElseThrow();
+            h.assertTrue(source.equals(RiverSprings.spring(h.getLevel(), pool.getBlockPos())), "and names what wells up");
+            h.assertTrue(source.amount(Constituent.CHLORIDE) > reading.spring().amount(Constituent.CHLORIDE) * 2, "which the river thins");
+            h.assertTrue(use(player, new ItemStack(Items.GLASS_BOTTLE)), "A bottle on the water is not filled with plain water");
+            var sample = player.getMainHandItem();
+            h.assertTrue(sample.is(HSItems.HOT_SPRING_SAMPLE.get()) && reading.spring().equals(sample.get(HSComponents.SPRING.get())),
+                "It takes the water of the pool: " + sample);
+            var sheet = new ItemStack(HSItems.ANALYSIS_SHEET.get());
+            sheet.set(HSComponents.SPRING.get(), reading.spring());
+            h.assertTrue(use(player, sheet) && pool.analyzed(), "A sheet used on the water is posted, so the goggles name it");
+            h.assertTrue(use(player, new ItemStack(HSItems.YUNOHANA.get())) && pool.water().additiveShare() == 1, "Yunohana goes in");
+            h.assertTrue(player.getMainHandItem().isEmpty(), "and is used up");
+            h.succeed();
+        }, MIDDLE.west(2));
+    }
+
+    @GameTest(template = "river", batch = "river_open_measure", timeoutTicks = 200)
+    public static void overBareHotGravelABottleTakesTheSpring(GameTestHelper h) {
+        river(h);
+        field(h, MIDDLE);
+        h.setBlock(MIDDLE.below(), HSBlocks.HOT_SPRING_GRAVEL.get());
+        h.runAfterDelay(30, () -> {
+            var player = onlooker(h);
+            h.assertTrue(seep(h, MIDDLE.below()).openToRiver(), "Nothing holds it");
+            h.assertTrue(SpringWaterReading.find(h.getLevel(), player).isPresent(), "It can be measured");
+            h.assertTrue(use(player, new ItemStack(Items.GLASS_BOTTLE)), "and sampled");
+            var sample = player.getMainHandItem().get(HSComponents.SPRING.get());
+            h.assertTrue(sample != null && sample.equals(RiverSprings.spring(h.getLevel(), h.absolutePos(MIDDLE.below()))), "The spring itself");
+            h.succeed();
+        });
+    }
+
+    /** Gravel in the gap of the ring sees the pool behind it as a hole of its own; all the gravel must still agree on one pool. */
+    @GameTest(template = "river", batch = "river_gap", timeoutTicks = 300)
+    public static void gravelInTheGapSharesThePoolAndStaysSo(GameTestHelper h) {
+        var gap = MIDDLE.west(2);
+        var beds = List.of(MIDDLE.below(), gap.below());
+        ringed(h, beds, first -> h.runAfterDelay(60, () -> {
+            var pool = seep(h, beds.getFirst()).lead();
+            h.assertTrue(seep(h, beds.getLast()).lead() == pool, "One block keeps the water");
+            h.assertTrue(pool.shape().whole() && pool.riverSeeps() == 2 && pool.riverInlet() == RiverPool.OPEN_CELL, "Both feed one pool: "
+                + pool.shape() + ", " + pool.riverSeeps() + ", " + pool.riverInlet());
+            var shape = pool.shape();
+            settle(h, pool, 200);
+            double warm = celsius(pool);
+            h.runAfterDelay(100, () -> {
+                h.assertTrue(seep(h, beds.getFirst()).lead() == pool && seep(h, beds.getLast()).lead() == pool && pool.shape().equals(shape),
+                    "It stays the same pool: " + pool.shape());
+                BathGameTests.near(h, celsius(pool), warm, 1, "as warm");
+                balanced(h, pool);
+                h.succeed();
+            });
+        }), gap);
+    }
+
+    /** A dead-end channel dug from the river, one block wide, with gravel along it. */
+    @GameTest(template = "river", batch = "river_arm", timeoutTicks = 300)
+    public static void gravelAlongANarrowArmSharesOnePool(GameTestHelper h) {
+        river(h);
+        field(h, MIDDLE);
+        var beds = List.of(new BlockPos(5, RIVER - 1, 16), new BlockPos(6, RIVER - 1, 16));
+        for (int x = 5; x <= BANK; x++) {
+            h.setBlock(x, RIVER, 16, Blocks.WATER);
+        }
+        beds.forEach(bed -> h.setBlock(bed, HSBlocks.HOT_SPRING_GRAVEL.get()));
+        h.runAfterDelay(100, () -> {
+            var pool = seep(h, beds.getFirst()).lead();
+            h.assertTrue(seep(h, beds.getLast()).lead() == pool && pool.riverSeeps() == 2, "One pool: " + pool.shape() + ", " + pool.riverSeeps());
+            for (var bed : beds) {
+                h.assertTrue(pool.shape().contains(h.absolutePos(bed).getX(), h.absolutePos(bed).getZ()), "Its water lies over both");
+            }
+            h.succeed();
+        });
+    }
+
+    /** A dam half built leaves the river running through between two stones: that is no hole. */
+    @GameTest(template = "river", batch = "river_through", timeoutTicks = 200)
+    public static void aWayTheRiverRunsThroughIsNoPool(GameTestHelper h) {
+        river(h);
+        field(h, MIDDLE);
+        h.setBlock(MIDDLE.below(), HSBlocks.HOT_SPRING_GRAVEL.get());
+        h.setBlock(MIDDLE.north(), Blocks.COBBLESTONE);
+        h.setBlock(MIDDLE.south(), Blocks.COBBLESTONE);
+        h.runAfterDelay(30, () -> {
+            var pool = seep(h, MIDDLE.below());
+            h.assertTrue(pool.openToRiver() && !pool.shape().whole() && pool.water().isEmpty(), "Open to the river: " + pool.shape());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "river", batch = "river_not_digging", timeoutTicks = 200)
+    public static void pickingAPlantOrTakingAStoneOutOfADamIsNotDigging(GameTestHelper h) {
+        river(h);
+        var flower = new BlockPos(5, RIVER, 16);
+        var dam = new BlockPos(16, RIVER, 5);
+        field(h, flower);
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.setBlock(flower.below(), Blocks.GRAVEL);
+        h.setBlock(flower, Blocks.TORCH);
+        h.setBlock(dam, Blocks.STONE);
+        for (var pos : new BlockPos[] { flower, dam }) {
+            NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, h.absolutePos(pos), h.getBlockState(pos), player));
+            h.setBlock(pos, pos.equals(flower) ? Blocks.AIR : Blocks.WATER);
+        }
+        h.runAfterDelay(5, () -> {
+            h.assertBlockPresent(Blocks.AIR, flower);
+            h.assertBlockPresent(Blocks.GRAVEL, flower.below());
+            h.assertBlockPresent(Blocks.GRAVEL, dam.below());
+            h.succeed();
+        });
+    }
+
+    /** The river may stand higher than it did when the hole was dug. */
+    @GameTest(template = "river", batch = "river_risen", timeoutTicks = 200)
+    public static void waterRisenOverAHoleIsSeen(GameTestHelper h) {
+        river(h);
+        var bed = MIDDLE.below(2);
+        h.setBlock(bed, HSBlocks.HOT_SPRING_GRAVEL.get());
+        h.setBlock(MIDDLE.below(), Blocks.WATER);
+        h.runAfterDelay(5, () -> {
+            var pool = RiverPool.survey(h.getLevel(), h.absolutePos(bed), h.absolutePos(MIDDLE.below()).getY());
+            h.assertTrue(pool.river() && !pool.shape().whole(), "Under the river it is the river's: " + pool.shape());
+            h.succeed();
         });
     }
 }

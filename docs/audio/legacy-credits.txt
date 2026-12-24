@@ -1,0 +1,27 @@
+Japanese Hot Springs — Water recordings / 水音のクレジット
+"Stream Sounds" by kurt, OpenGameArt, CC BY 3.0
+https://opengameart.org/content/stream-sounds
+https://creativecommons.org/licenses/by/3.0/
+From https://opengameart.org/sites/default/files/stream-waterfall.zip
+stream1 -> trickle, stream7 -> running_water, loudstream -> torrent,
+waterfall3 -> falling_water, waterfall2 -> shower_jet, stream5 -> vibra.
+Edits: excerpts, mono conversion, resampling, filtering, crossfading,
+mixing with generated water, bubbles and spray, and Vorbis encoding.
+These adaptations and the MP3 demo are distributed under CC BY 3.0.
+
+"Dripping Water Loop" by Independent.nu (submitted by qubodup), CC0
+https://opengameart.org/content/dripping-water-loop
+https://creativecommons.org/publicdomain/zero/1.0/
+atmosbasement.mp3_.flac -> drip_1 through drip_4 and drips.mp3
+Edits: isolated four impacts, mono conversion, low-cut filtering,
+level adjustment, fades and encoding.
+
+Additional recordings from "Stream Sounds" by kurt, CC BY 3.0 (links above):
+stream2 -> overflow, waterfall1 -> spill_impact,
+stream3 -> outlet.
+Excerpted, downmixed, resampled, band filtered, crossfaded, normalized and
+encoded by tools/generate_spill_sounds.py. These OGG files and the preview
+spills.mp3 are distributed under CC BY 3.0.
+
+drip_floor_1 through drip_floor_3 and drip-floor.mp3 use no recording. They are
+synthesised by tools/generate_drip_sounds.py and distributed under CC0.

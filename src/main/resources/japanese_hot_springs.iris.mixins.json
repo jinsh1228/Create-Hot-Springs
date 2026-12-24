@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "package": "net.createhotsprings.mixin.iris",
+  "plugin": "net.createhotsprings.compat.IrisMixins",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FaintVapourMixin",
+    "SodiumFluidMixin",
+    "WaterBeforeGlassMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

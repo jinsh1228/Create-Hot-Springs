@@ -27,11 +27,17 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class Timber {
+    private static final List<DeferredBlock<?>> ALL = new ArrayList<>();
     private final DeferredRegister.Blocks blocks;
     private final List<Runnable> fireRules = new ArrayList<>();
 
     private Timber(DeferredRegister.Blocks blocks) {
         this.blocks = blocks;
+    }
+
+    /** Every block of the timbers, a species at a time: the order of the creative tab. */
+    static List<DeferredBlock<?>> all() {
+        return java.util.Collections.unmodifiableList(ALL);
     }
 
     static void register(DeferredRegister.Blocks blocks, IEventBus bus) {
@@ -51,6 +57,7 @@ final class Timber {
     private <T extends Block> DeferredBlock<T> add(String id, Supplier<T> factory, int spread, int burn) {
         var block = blocks.register(id, factory);
         HSItems.registry().registerSimpleBlockItem(block);
+        ALL.add(block);
         if (burn > 0) {
             fireRules.add(() -> ((FireBlock) Blocks.FIRE).setFlammable(block.get(), spread, burn));
         }

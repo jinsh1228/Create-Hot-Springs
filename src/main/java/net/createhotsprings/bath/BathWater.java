@@ -352,6 +352,53 @@ public final class BathWater {
         return overflow;
     }
 
+    /**
+     * Mixes all of {@code other} in, leaving it as it was, and returns what {@code capacity} cannot hold. Two pools that become one do this:
+     * the water has not been through a pipe, so nothing marks it as circulated.
+     */
+    int merge(BathWater other, int capacity) {
+        if (other.amount <= 0) {
+            return 0;
+        }
+        int total = amount + other.amount;
+        double weight = other.amount / (double) total;
+        double keep = 1 - weight;
+        kelvin = kelvin * keep + other.kelvin * weight;
+        for (int index = 0; index < constituents.length; index++) {
+            constituents[index] = constituents[index] * keep + other.constituents[index] * weight;
+        }
+        acidity = acidity * keep + other.acidity * weight;
+        heated = heated * keep + other.heated * weight;
+        circulated = circulated * keep + other.circulated * weight;
+        dirt = dirt * keep + other.dirt * weight;
+        bacteria = bacteria * keep + other.bacteria * weight;
+        chlorine = chlorine * keep + other.chlorine * weight;
+        additive = additive * keep + other.additive * weight;
+        var shares = new ArrayList<Share>();
+        for (var share : springs) {
+            shares.add(new Share(share.spring(), share.share() * keep));
+        }
+        for (var share : other.springs) {
+            double value = share.share() * weight;
+            boolean found = false;
+            for (int index = 0; index < shares.size() && !found; index++) {
+                if (sameSpring(shares.get(index).spring(), share.spring())) {
+                    shares.set(index, new Share(shares.get(index).spring(), shares.get(index).share() + value));
+                    found = true;
+                }
+            }
+            if (!found) {
+                shares.add(new Share(share.spring(), value));
+            }
+        }
+        setShares(shares);
+        analysis = null;
+        amount = total;
+        int overflow = Math.max(0, amount - Math.max(0, capacity));
+        amount -= overflow;
+        return overflow;
+    }
+
     /** Takes up to {@code wanted} millibuckets out; the water left keeps its make-up. */
     public int remove(int wanted) {
         int removed = Math.clamp(wanted, 0, amount);

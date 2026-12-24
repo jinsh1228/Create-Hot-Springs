@@ -2,7 +2,11 @@
   "required": true,
   "package": "net.createhotsprings.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["WaterFallMixin"],
+  "client": [
+    "CreativeModeInventoryScreenMixin",
+    "ItemPickerMenuMixin",
+    "WaterFallMixin"
+  ],
   "mixins": [
     "BiomeSourceMixin",
     "MultiNoiseBiomeSourceMixin"

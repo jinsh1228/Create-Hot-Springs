@@ -57,6 +57,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_boiler", BathPonderScenes::boiler);
         helper.forComponents(CreateHotSprings.id("towel"), CreateHotSprings.id("wet_towel"))
             .addStoryBoard("bath", BathPonderScenes::towel);
+        helper.forComponents(java.util.stream.Stream.concat(net.createhotsprings.item.ClothingItem.YUKATA.stream(), java.util.stream.Stream.of("geta"))
+                .map(CreateHotSprings::id).toArray(ResourceLocation[]::new))
+            .addStoryBoard("japanese_room", MaterialsPonderScenes::yukata);
         helper.forComponents(woods("shower_spout").toArray(ResourceLocation[]::new))
             .addStoryBoard("shower_spout", ShowerPonderScenes::shower);
         helper.forComponents(net.createhotsprings.registry.HSBlocks.OUTLET_BLOCKS.keySet().stream()
@@ -76,11 +79,15 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::pleasures);
         helper.forComponents(CreateHotSprings.id("bath_filter"), CreateHotSprings.id("bath_drain"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::filter);
-        helper.forComponents(CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_thermometer"))
+        helper.forComponents(CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_thermometer"), CreateHotSprings.id("sauna_bench"), CreateHotSprings.id("sauna_ladle"))
             .addStoryBoard("sauna", SaunaPonderScenes::sauna);
         helper.forComponents(CreateHotSprings.id("ventilation_fan"), CreateHotSprings.id("sauna_thermometer"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("condensation", BathPonderScenes::condensation);
-        helper.forComponents(CreateHotSprings.id("rest_chair"), CreateHotSprings.id("sauna_stove"))
+        helper.forComponents(CreateHotSprings.id("rest_chair"), CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_bench"))
+            .addStoryBoard("sauna", SaunaPonderScenes::totonou);
+        helper.forComponents(CreateHotSprings.id("yuoke"), CreateHotSprings.id("shower"), CreateHotSprings.id("wash_faucet"))
+            .addStoryBoard("kakeyu", SaunaPonderScenes::kakeyu);
+        helper.forComponents(CreateHotSprings.id("yuoke"), CreateHotSprings.id("shower"))
             .addStoryBoard("sauna", SaunaPonderScenes::totonou);
         helper.forComponents(CreateHotSprings.id("vibra"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("vibra", ExtrasPonderScenes::vibra);

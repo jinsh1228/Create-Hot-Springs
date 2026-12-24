@@ -7,31 +7,38 @@
 | 項目 | 内容 |
 | --- | --- |
 | ID | `japanese_hot_springs:sauna_stove` |
-| 素材の表現 | 鉄板の胴と、上に積んだ丸い石。火が入ると扉の窓が橙色に光り、石が赤く焼ける |
-| 形で伝えること | 薪ストーブ（胴・石の山・煙突） |
-| 向き | 水平4方向（扉が前面）。`lit` で明暗 |
-| 操作 | 燃料・水入り瓶・水入りバケツを右クリック、素手で状態表示 |
+| 素材の表現 | 艶のない黒い鋳鉄（縁だけ擦れて明るく、下のほうにわずかな錆）。石は、かんらん石・斑れい岩・赤みの石・淡い石の4種 |
+| 形で伝えること | 窓のある薪ストーブ。上に水をかける石の山。背面の煙突は壁へ抜ける |
+| 向き | 水平4方向（扉が前面） |
+| 状態 | `lit`：窓の炎（12コマ、3 tickごと、補間あり）と、消えた窓（煤けたガラスと炭）。`heat`：0 灰色、1 石の下が暗い赤、2 石の裾が赤く焼け、下の火が光る。炎と `heat=2` の火は暗い所でも明るい |
+| 操作 | 燃料・ひしゃく・水入り瓶・水入りバケツを右クリック、素手で状態表示 |
 
 ## 寸法（北向き、ピクセル）
 
 | 部分 | 範囲 | テクスチャ |
 | --- | --- | --- |
-| 胴 | (2, 0, 3)〜(14, 9, 13)。前面は扉 | `sauna_stove_side.png`、扉 `sauna_stove_door(_lit).png` |
-| 石の台 | (2, 9, 3)〜(14, 10, 13) | `sauna_stove_side.png` |
-| 石 | (3, 10, 4)〜(13, 13, 12) | `sauna_stones(_hot).png` |
-| 煙突 | (10, 13, 9)〜(12, 16, 11) | `sauna_stove_side.png` |
+| 脚 | 4本 (2.5／11.5, 0, 2.5／11.5) から 2×1×2 | `sauna_stove_frame` |
+| 胴 | (2, 1, 2)〜(14, 9, 14)。側面は放熱のリブ | `sauna_stove_side`、前面 `sauna_stove_front` |
+| 扉の枠 | (3, 2, 1.3)〜(13, 9, 2)。窓は (4, 3)〜(12, 8) | `sauna_stove_frame`、窓 `sauna_stove_glass`／`sauna_stove_fire` |
+| 取っ手 | (3.2, 4.2, 0.6)〜(3.8, 6.8, 1.3) | `minecraft:block/stripped_spruce_log` |
+| 天板 | (1.5, 9, 1.5)〜(14.5, 10, 14.5) | `sauna_stove_frame` |
+| 火床 | 天板の上 y=10.1 の面 | `sauna_embers(_warm／_hot)` |
+| 石 | 28個を3段（16・9・3個）。大きさ2.4〜3.7、22.5度の傾きを混ぜる。配置は固定の乱数で毎回同じ | `sauna_stones(_hot)`。石ごとに8×8の1区画を使い、側面の下端を区画の下端に合わせる（上の段ほど赤い裾を減らす） |
+| 手すり | 支柱4本と、y=12.4〜13.2 の枠 | `sauna_stove_frame` |
+| 煙突 | (6.5, 5.5, 14)〜(9.5, 8.5, 16)。背面の壁に接する | `sauna_stove_frame` |
 
-当たり判定は1ブロックの箱です。
+当たり判定は (1.5, 0, 1.5)〜(14.5, 13, 14.5) と石の山 (3, 13, 3)〜(13, 16, 13) です。
 
 ## ファイル
 
 | ファイル | 内容 |
 | --- | --- |
-| `sauna_stove_side.png` `sauna_stove_door.png` `sauna_stove_door_lit.png` `sauna_stones.png` `sauna_stones_hot.png` | 仮テクスチャ（`tools/generate_textures.py` が作る） |
-| モデル | `tools/generate_sauna_models.py` が `models/block/sauna_stove(_lit).json` を作る |
+| `*.png`、`sauna_stove_fire.png.mcmeta` | `tools/generate_textures.py` が作る |
+| モデル | `tools/generate_sauna_models.py` が `models/block/sauna_stove(_lit)(_warm／_hot).json` の6つを作る |
 
 ## 進捗
 
 | 日付 | 内容 |
 | --- | --- |
-| 2026-12-21 | 仮モデルとテクスチャを作り、実画面で確認（`docs/images/sauna-inside.png`） |
+| 2026-12-21 | 仮モデルとテクスチャを作り、実画面で確認 |
+| 2026-12-23 | 鋳鉄のストーブとして、形とテクスチャを作り直した。実画面で確認（`docs/images/sauna-stoves.png`・`sauna-inside.png`） |

@@ -12,7 +12,6 @@ import net.createhotsprings.flow.PipeStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -77,13 +76,13 @@ final class PipeStreams {
 
     static void render(RenderLevelStageEvent event) {
         var mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || ENDS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || ENDS.isEmpty() || ShaderPacks.shadows()) {
             return;
         }
         var eye = event.getCamera().getPosition();
         var pose = event.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
-        var out = buffers.getBuffer(RenderType.translucent());
+        var out = ShaderWater.falling(mc.level, buffers);
         float time = (mc.level.getGameTime() % 2000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
         for (var entry : ENDS.entrySet()) {
             var stream = entry.getValue().stream;
@@ -98,7 +97,7 @@ final class PipeStreams {
             draw(stream, mc.level, entry.getKey(), pose, buffers, out, LevelRenderer.getLightColor(mc.level, pos.relative(stream.side())), time);
             pose.popPose();
         }
-        buffers.endBatch(RenderType.translucent());
+        ShaderWater.finishFalling(buffers);
     }
 
     /** Draws a stream with the corner of the pipe's block at the origin. */

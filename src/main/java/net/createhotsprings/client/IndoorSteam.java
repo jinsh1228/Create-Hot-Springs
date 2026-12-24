@@ -176,7 +176,7 @@ final class IndoorSteam {
     }
 
     static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || DEW.windows.dry()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || DEW.windows.dry() || ShaderPacks.shadows()) {
             return;
         }
         var eye = event.getCamera().getPosition();
@@ -185,9 +185,9 @@ final class IndoorSteam {
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         stack.pushPose();
         stack.translate(origin.getX() - eye.x, origin.getY() - eye.y, origin.getZ() - eye.z);
-        DEW.windows.draw(stack.last(), buffers.getBuffer(StreamFoot.LAYER), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        DEW.windows.draw(stack.last(), ShaderWater.foam(buffers), event.getPartialTick().getGameTimeDeltaPartialTick(false));
         stack.popPose();
-        buffers.endBatch(StreamFoot.LAYER);
+        ShaderWater.finishFoam(buffers);
     }
 
     // ---------------------------------------------------------------- Ponder scenes

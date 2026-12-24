@@ -104,7 +104,7 @@ public final class ExtrasPonderScenes {
         scene.effects().emitParticles(new Vec3(5.5, 3, 3.5), scene.effects().simpleParticleEmitter(
                 net.createhotsprings.flow.ChannelEffects.SHOWER_STREAM.get(), new Vec3(100, 2 + 9.5 / 16, 1)), 1, 1);
         scene.overlay().showText(100)
-            .text("Right-click the tap and stand underneath. No supply is needed. Rinsing removes mud and keeps Beauty.")
+            .text("Right-click a shower and stand under it to wash off mud, or the sweat of a sauna. It needs no water supply, and Beauty stays.")
             .pointAt(head).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.markAsFinished();
@@ -428,7 +428,7 @@ public final class ExtrasPonderScenes {
             .pointAt(util.vector().topOf(new BlockPos(5, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)
-            .text("Read the clock by right-clicking it. Place the deer scarer beside water to hear bamboo knock.")
+            .text("Right-click the clock to read it. Beside water, the deer scarer pours out water, then taps the stone as it swings back.")
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)

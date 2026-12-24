@@ -824,37 +824,186 @@ def effect_lightness():
     ], dict(EFFECT, c=(184, 224, 122), C=(224, 246, 190), b=(120, 150, 70)))
 
 
-def sauna_stones(hot):
-    """The pile of stones on a sauna stove: rounded pebbles in grey, glowing red-orange between them when the stove is lit."""
-    image = Image.new("RGBA", (16, 16), (60, 58, 58, 255) if not hot else (150, 52, 24, 255))
-    centres = [(3, 3), (10, 2), (6, 7), (13, 8), (2, 11), (9, 12), (14, 14), (5, 15)]
-    for cx, cy in centres:
-        for y in range(16):
-            for x in range(16):
-                d = (x - cx) ** 2 + (y - cy) ** 2
-                if d <= 7:
-                    shade = STONE["l"] if d <= 2 else STONE["m"] if d <= 4 else STONE["d"]
-                    if hot and d > 4:
-                        shade = (214, 92, 40)
-                    elif hot and d > 2:
-                        shade = (178, 108, 84)
-                    image.putpixel((x, y), shade + (255,))
+IRON = {"k": (22, 21, 23), "d": (34, 33, 36), "m": (49, 48, 51), "l": (68, 67, 71), "h": (98, 96, 100), "r": (78, 56, 44)}
+# The rocks of a sauna stove, each on an 8x8 quarter of its texture: shadow, body, light and glint of olivine, gabbro, a warm and a pale stone.
+SAUNA_ROCKS = [((58, 64, 58), (84, 92, 82), (108, 116, 102), (134, 140, 124)), ((50, 51, 56), (72, 73, 79), (94, 95, 102), (122, 123, 130)),
+               ((70, 59, 53), (98, 84, 76), (122, 106, 96), (148, 132, 120)), ((84, 83, 80), (116, 114, 110), (142, 140, 135), (168, 166, 160))]
+
+
+def blend(a, b, share):
+    return tuple(round(x + (y - x) * share) for x, y in zip(a, b))
+
+
+def cast_iron(seed):
+    """Black cast iron: a sandy, matt skin with a few glints and a breath of rust near the bottom."""
+    rng = random.Random(seed)
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            shade = rng.choices("mdl", (7, 2, 1.4))[0]
+            if y > 11 and rng.random() < .07:
+                shade = "r"
+            image.putpixel((x, y), IRON[shade] + (255,))
     return image
 
 
-def sauna_stove_door(lit):
-    """A steel stove door with a small window onto the fire: dark when out, orange when burning."""
-    image = plate(STEEL, rivets=True, seam=False)
-    for y in range(4, 12):
-        for x in range(4, 12):
-            edge = x in (4, 11) or y in (4, 11)
-            if edge:
-                image.putpixel((x, y), STEEL["k"] + (255,))
-            else:
-                glow = (250, 170, 60) if (x + y) % 3 else (255, 220, 120)
-                image.putpixel((x, y), (glow if lit else (30, 28, 28)) + (255,))
+def rim(image, box, light, dark):
+    """A bevel along the inside of box (x0, y0, x1, y1, inclusive): light on the top and left, dark on the others."""
+    x0, y0, x1, y1 = box
+    for x in range(x0, x1 + 1):
+        image.putpixel((x, y0), light + (255,))
+        image.putpixel((x, y1), dark + (255,))
+    for y in range(y0 + 1, y1):
+        image.putpixel((x0, y), light + (255,))
+        image.putpixel((x1, y), dark + (255,))
+
+
+def sauna_stove_side():
+    """The side of the firebox (u 2..14, v 7..15): a cast frame around a sunken panel with four upright ribs that give off the heat."""
+    image = cast_iron(11)
+    rim(image, (2, 7, 13, 14), IRON["h"], IRON["k"])
+    rim(image, (3, 8, 12, 13), IRON["k"], IRON["l"])
+    for x in (4, 6, 9, 11):
+        for y in range(9, 13):
+            image.putpixel((x, y), (IRON["h"] if y == 9 else IRON["l"]) + (255,))
+            image.putpixel((x + (1 if x < 8 else -1), y), IRON["k"] + (255,))
+    return image
+
+
+def sauna_stove_front():
+    """The front of the firebox. The door covers its middle; under it is the slot of the ash drawer."""
+    image = cast_iron(12)
+    rim(image, (2, 7, 13, 14), IRON["h"], IRON["k"])
     for x in range(5, 11):
-        image.putpixel((x, 13), STEEL["k"] + (255,))
+        image.putpixel((x, 14), (IRON["k"] if x % 2 else IRON["l"]) + (255,))
+    return image
+
+
+def sauna_stove_frame():
+    """The door frame and the plate and rails round the stones: iron rubbed bright along the edges."""
+    image = cast_iron(13)
+    for i in range(16):
+        image.putpixel((i, 0), IRON["h"] + (255,))
+        image.putpixel((0, i), IRON["h"] + (255,))
+        image.putpixel((i, 15), IRON["d"] + (255,))
+        image.putpixel((15, i), IRON["d"] + (255,))
+    return image
+
+
+def sauna_stove_glass():
+    """The window of a cold stove (u 4..12, v 8..13): sooty glass over the charred ends of the last logs, and a slanting reflection."""
+    rng = random.Random(14)
+    image = Image.new("RGBA", (16, 16), (20, 18, 19, 255))
+    for y in range(16):
+        for x in range(16):
+            if rng.random() < .3:
+                image.putpixel((x, y), (26, 24, 24, 255))
+    for x, y in ((5, 12), (6, 12), (7, 12), (9, 12), (10, 12), (6, 11), (8, 11), (9, 11)):
+        image.putpixel((x, y), (58, 48, 44, 255) if (x + y) % 2 else (42, 35, 33, 255))
+    for x, y in ((10, 8), (9, 9), (8, 10), (11, 8), (10, 9)):
+        image.putpixel((x, y), (56, 60, 66, 255))
+    return image
+
+
+FIRE_FRAMES = 12
+
+
+def sauna_stove_fire():
+    """The window of a burning stove, one frame of 16x16 below the other: tongues of flame that rise and fall over glowing logs."""
+    image = Image.new("RGBA", (16, 16 * FIRE_FRAMES), (46, 16, 8, 255))
+    ramp = [(58, 19, 9), (122, 38, 12), (196, 74, 18), (238, 128, 34), (252, 184, 72), (255, 230, 148)]
+    for frame in range(FIRE_FRAMES):
+        turn = 2 * math.pi * frame / FIRE_FRAMES
+        for x in range(16):
+            tall = 4.7 + 1.1 * math.sin(turn + x * 1.7) + .9 * math.sin(2 * turn - x * 2.6 + 1) - .09 * (x - 7.5) ** 2 * .6
+            for y in range(16):
+                above = 12.5 - y
+                heat = 5.4 * (1 - above / max(tall, .6) * .85) if above > 0 else 5
+                heat += .5 * math.sin(turn * 2 + x * 2.1 + y * 1.3)
+                image.putpixel((x, y + 16 * frame), ramp[max(0, min(5, round(heat)))] + (255,))
+        # The logs: charred bark with the embers breathing in its cracks.
+        for x in range(4, 12):
+            glow = .5 + .5 * math.sin(turn + x * 2.4)
+            log = (60, 26, 16) if x in (4, 7, 8, 11) else blend((150, 48, 16), (250, 150, 50), glow)
+            image.putpixel((x, 12 + 16 * frame), log + (255,))
+    return image
+
+
+def sauna_stones(hot):
+    """The skin of the rocks on the stove. The side of a rock ends at the bottom of its quarter, where a hot one glows from the fire under it."""
+    image = Image.new("RGBA", (16, 16))
+    for quarter, tones in enumerate(SAUNA_ROCKS):
+        rng = random.Random(40 + quarter)
+        qx, qy = quarter % 2 * 8, quarter // 2 * 8
+        patches = [(rng.uniform(0, 8), rng.uniform(0, 8), rng.choice((0, 1, 1, 2, 2, 3))) for _ in range(11)]
+        for y in range(8):
+            for x in range(8):
+                nearest = min(patches, key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)
+                tone = tones[max(0, min(3, nearest[2] + (rng.random() < .12) - (rng.random() < .12)))]
+                if hot and y >= 5:
+                    share = (.22, .5, .8)[y - 5] + rng.uniform(-.12, .12)
+                    tone = blend(tone, (226, 84, 26), max(0, min(1, share)))
+                image.putpixel((qx + x, qy + y), tone + (255,))
+    return image
+
+
+def sauna_embers(heat):
+    """What shows between the rocks: black iron, a dull red when they are warm, and a bright uneven glow when they are hot."""
+    rng = random.Random(50)
+    ramp = [[(20, 19, 20), (30, 28, 29)], [(66, 20, 12), (98, 30, 14), (44, 17, 13)], [(232, 92, 24), (252, 150, 48), (196, 58, 18), (255, 198, 96)]][heat]
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            image.putpixel((x, y), rng.choice(ramp) + (255,))
+    return image
+
+
+def sauna_bench():
+    """The slats of a sauna bench along u: pale, close-grained aspen with rounded edges, a dark gap below each of the three boards."""
+    rng = random.Random(61)
+    image = Image.new("RGBA", (16, 16))
+    tones = ((214, 184, 142), (222, 194, 152), (206, 176, 134), (218, 188, 146))
+    for y in range(16):
+        base = tones[y // 4]
+        x = 0
+        while x < 16:
+            length = rng.randint(3, 8)
+            tone = blend(base, (180, 146, 104), rng.choice((0, 0, .12, .25)))
+            for i in range(x, min(16, x + length)):
+                shade = blend(tone, (240, 218, 182), .4) if y % 4 == 0 else blend(tone, (150, 116, 80), .4) if y % 4 == 3 else tone
+                image.putpixel((i, y), shade + (255,))
+            x += length
+    return image
+
+
+LADLE = {".": None, "k": (70, 46, 28), "d": (142, 98, 58), "m": (186, 138, 88), "l": (216, 174, 122), "h": (238, 206, 160), "x": (92, 62, 38),
+         "c": (150, 96, 40), "b": (86, 150, 196), "B": (150, 204, 232), "q": (58, 112, 162)}
+
+
+def sauna_ladle(filled):
+    """A ladle of hinoki: a round cup bound with a copper hoop on a long handle, with water in it or none."""
+    image = draw([
+        "................",
+        "...kkkkkk.......",
+        "..kxxxxxxk......",
+        ".kxxxxxxxxk.....",
+        ".khxxxxxxdk.....",
+        ".klhhllmmdk.....",
+        ".kcccccccck.....",
+        ".klhllmmmdkk....",
+        ".klhllmmmdlmk...",
+        "..klllmmddkdlk..",
+        "...kkkkkkk.kdlk.",
+        "............kdlk",
+        ".............kdk",
+        "..............k.",
+        "................",
+        "................",
+    ], LADLE)
+    if filled:
+        for y, row in ((2, range(3, 9)), (3, range(2, 10)), (4, range(3, 9))):
+            for x in row:
+                image.putpixel((x, y), LADLE["B" if (x + 2 * y) % 5 == 0 else "q" if y == 2 else "b"] + (255,))
     return image
 
 
@@ -872,6 +1021,33 @@ def effect_totonou():
             elif 7.2 <= d <= 8.3:
                 image.putpixel((x, y), (60, 140, 170, 255))
     return image
+
+
+SWEATY_EFFECT = {".": None, "k": (40, 30, 28), "r": (240, 150, 120), "R": (214, 104, 88), "c": (96, 170, 224), "C": (190, 226, 248)}
+
+
+def effect_sweaty():
+    """Sweaty, after a sauna: a flushed face running with drops."""
+    return draw([
+        "..................",
+        ".......kkkk.......",
+        ".....kkrrrrkk.....",
+        "..k.krrrrrrrrk....",
+        ".kCkrrrrrrrrrrk.k.",
+        ".kccrkkrrrrkkrkkCk",
+        "..kkrrrrrrrrrrkcck",
+        "...krRRrrrrRRrkkk.",
+        "...krrrrkkrrrrk...",
+        "....krrkkkkrrk....",
+        ".....kkrrrrkk.....",
+        "..k....kkkk....k..",
+        ".kCk..........kCk.",
+        "kCcck.........kcck",
+        "kcccck.........kk.",
+        ".kccck............",
+        "..kkk.............",
+        "..................",
+    ], SWEATY_EFFECT)
 
 
 WET_EFFECT = {".": None, "k": (40, 30, 28), "c": (96, 170, 224), "C": (190, 226, 248), "b": (50, 110, 170)}
@@ -1139,15 +1315,27 @@ TEXTURES = {
     "block/spring_vent_side": ("spring_vent", spring_vent_side),
     "block/spring_vent_front": ("spring_vent", spring_vent_front),
     "block/spring_vent_top": ("spring_vent", spring_vent_top),
-    "block/sauna_stove_side": ("sauna_stove", lambda: plate(STEEL, rivets=True, seam=False)),
-    "block/sauna_stove_door": ("sauna_stove", lambda: sauna_stove_door(False)),
-    "block/sauna_stove_door_lit": ("sauna_stove", lambda: sauna_stove_door(True)),
+    "block/sauna_stove_side": ("sauna_stove", sauna_stove_side),
+    "block/sauna_stove_front": ("sauna_stove", sauna_stove_front),
+    "block/sauna_stove_frame": ("sauna_stove", sauna_stove_frame),
+    "block/sauna_stove_glass": ("sauna_stove", sauna_stove_glass),
+    "block/sauna_stove_fire": ("sauna_stove", sauna_stove_fire),
     "block/sauna_stones": ("sauna_stove", lambda: sauna_stones(False)),
     "block/sauna_stones_hot": ("sauna_stove", lambda: sauna_stones(True)),
+    "block/sauna_embers": ("sauna_stove", lambda: sauna_embers(0)),
+    "block/sauna_embers_warm": ("sauna_stove", lambda: sauna_embers(1)),
+    "block/sauna_embers_hot": ("sauna_stove", lambda: sauna_embers(2)),
+    "block/sauna_bench": ("sauna_bench", sauna_bench),
+    "item/sauna_ladle": ("sauna_ladle", lambda: sauna_ladle(False)),
+    "item/sauna_ladle_filled": ("sauna_ladle", lambda: sauna_ladle(True)),
     "mob_effect/totonou": ("bath_effects", effect_totonou),
     "mob_effect/wet": ("bath_effects", effect_wet),
+    "mob_effect/sweaty": ("bath_effects", effect_sweaty),
     "mob_effect/chill": ("bath_effects", effect_chill),
 }
+
+# The animation of the textures that hold several frames.
+ANIMATED = {"block/sauna_stove_fire": '{\n  "animation": {"frametime": 3, "interpolate": true}\n}\n'}
 
 for path, (art, make) in TEXTURES.items():
     image = roughen(make(), pathlib.Path(path).name)
@@ -1157,4 +1345,7 @@ for path, (art, make) in TEXTURES.items():
     copy = ROOT / "art" / art / (pathlib.Path(path).name + ".png")
     copy.parent.mkdir(parents=True, exist_ok=True)
     image.save(copy)
+    if path in ANIMATED:
+        for file in (out, copy):
+            file.with_name(file.name + ".mcmeta").write_text(ANIMATED[path], encoding="utf-8")
     print("wrote", out.relative_to(ROOT), "and", copy.relative_to(ROOT))

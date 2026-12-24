@@ -36,8 +36,10 @@ public class NozzleEntity extends BlockEntity {
     public static final int CAPACITY = 200;
     /** Millibuckets a tick: a fifth of a flume's flow. */
     public static final int RATE = 3;
-    /** The haste a bather gets under the stream: ten minutes. */
-    public static final int HASTE_TICKS = 12000;
+    /** The lightness a bather gets under the stream: ten minutes. */
+    public static final int LIGHTNESS_TICKS = 12000;
+    /** Level II, which digs 20% faster. */
+    public static final int LIGHTNESS_AMPLIFIER = 1;
 
     private final IFluidHandler inlet = new Inlet();
     private final BathWaterColor.Sample sample = new BathWaterColor.Sample();
@@ -271,7 +273,7 @@ public class NozzleEntity extends BlockEntity {
         }
     }
 
-    /** Long-lasting haste for whoever stands under the stream where it lands. */
+    /** Long-lasting lightness for whoever stands under the stream where it lands. */
     private void invigorate(ServerLevel server) {
         double height = worldPosition.getY() + .22 - bottom;
         double reach = reach(flow, height);
@@ -280,9 +282,9 @@ public class NozzleEntity extends BlockEntity {
         double z = worldPosition.getZ() + .5 + front.getStepZ() * (.5 + reach);
         var area = new net.minecraft.world.phys.AABB(x - .3, bottom - .2, z - .3, x + .3, Math.min(worldPosition.getY() + .9, bottom + 2), z + .3);
         for (var entity : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area)) {
-            var current = entity.getEffect(net.minecraft.world.effect.MobEffects.DIG_SPEED);
-            if (current == null || current.getDuration() < HASTE_TICKS - 2 * INTERVAL) {
-                entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DIG_SPEED, HASTE_TICKS, 0, true, true));
+            var current = entity.getEffect(net.createhotsprings.registry.HSMobEffects.LIGHTNESS);
+            if (current == null || current.getAmplifier() < LIGHTNESS_AMPLIFIER || current.getDuration() < LIGHTNESS_TICKS - 2 * INTERVAL) {
+                entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.createhotsprings.registry.HSMobEffects.LIGHTNESS, LIGHTNESS_TICKS, LIGHTNESS_AMPLIFIER, true, true));
             }
         }
     }

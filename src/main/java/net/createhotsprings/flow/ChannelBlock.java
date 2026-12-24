@@ -4,6 +4,7 @@ import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -171,15 +172,24 @@ public class ChannelBlock extends BaseEntityBlock {
         if (context instanceof FlumeBlockItem.Attachment attachment) {
             return connected(attachment.state(), context.getLevel(), context.getClickedPos());
         }
-        Direction facing = context.getHorizontalDirection();
+        // The water runs toward whoever sets the flume down, so a ramp goes down to them.
+        Direction facing = context.getHorizontalDirection().getOpposite();
         var state = defaultBlockState().setValue(FACING, facing);
         if (this instanceof HalfSlope) {
-            var previous = context.getLevel().getBlockState(context.getClickedPos().relative(facing.getOpposite()));
-            if (previous.getBlock() instanceof HalfSlope && previous.getValue(FACING) == facing && previous.getValue(UPPER)) {
+            // Half ramps take turns whether they are laid from the top down or from the bottom up.
+            var level = context.getLevel();
+            var pos = context.getClickedPos();
+            var downhill = pos.relative(facing);
+            if (upperHalf(level.getBlockState(pos.relative(facing.getOpposite())), facing)
+                || level.getBlockState(downhill).isAir() && upperHalf(level.getBlockState(downhill.below()), facing)) {
                 state = state.setValue(UPPER, false);
             }
         }
         return connected(state, context.getLevel(), context.getClickedPos());
+    }
+
+    private static boolean upperHalf(BlockState state, Direction facing) {
+        return state.getBlock() instanceof HalfSlope && state.getValue(FACING) == facing && state.getValue(UPPER);
     }
 
     /** The sides water leaves by, in the port bits of {@link FlumePorts}: 1 front, 2 left, 4 right. A flat flume derives them from its neighbours. */
@@ -295,7 +305,7 @@ public class ChannelBlock extends BaseEntityBlock {
                 if (!player.getInventory().add(lid)) {
                     player.drop(lid, false);
                 }
-                level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .65f, .86f);
+                level.playSound(null, pos, HSSounds.FLUME_LID_OFF.get(), SoundSource.BLOCKS, .65f, 1);
                 return InteractionResult.SUCCESS;
             }
             if (this instanceof HalfSlope) {
@@ -356,7 +366,7 @@ public class ChannelBlock extends BaseEntityBlock {
                     }
                     stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
                         : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
-                    level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, .8f, 1.2f);
+                    level.playSound(null, pos, HSSounds.SCRAPE.get(), SoundSource.BLOCKS, .8f, 1);
                 }
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);

@@ -1,0 +1,23 @@
+{
+  "language": "ja_jp",
+  "guiScale": 3,
+  "shots": [
+    {
+      "name": "creative-tab-top",
+      "camera": [0.5, -60, 0.5, 0, 0],
+      "creativeTab": "japanese_hot_springs:main",
+      "wait": 40,
+      "output": "docs/images/creative-tab-top.png",
+      "crop": [345, 72, 590, 565]
+    },
+    {
+      "name": "creative-tab-scrolled",
+      "keepScreen": true,
+      "hud": false,
+      "scroll": [0, -12],
+      "wait": 40,
+      "output": "docs/images/creative-tab-scrolled.png",
+      "crop": [345, 72, 590, 565]
+    }
+  ]
+}

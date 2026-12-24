@@ -23,6 +23,7 @@
 | 温泉卵・ゆで卵 | [eggs](eggs/README.md) | 仮テクスチャ（0.5.0で組込み済み） |
 
 | 和の建材と調度（78種） | [japanese_materials](japanese_materials/README.md) | 実装済み（0.6.110） |
+| クリエイティブタブの帯（9種） | [creative_banners](creative_banners/README.md) | 実装済み（0.6.161） |
 | のれん（6種×高さ2種） | [noren](noren/README.md) | 実装済み |
 | 浴場の建材（12種） | [bath_furnishings](bath_furnishings/README.md) | 実装済み（0.6.110で描き直し） |
 | 湯の花ブロック | [yunohana_block](yunohana_block/README.md) | 実装済み |
@@ -36,8 +37,10 @@
 | 湯どい | [flume](flume/README.md) | 全5分岐・11種の木材の仮モデル・形状プレビュー |
 | 打たせ湯の注ぎ口 | [shower_spout](shower_spout/README.md) | 11種の木材の仮モデル（組込み済み） |
 | 冷鉱泉の湧き水 | [cold_spring](cold_spring/README.md) | 実装済み |
-| タオル（アイテムと置いたブロック） | [towel](towel/README.md) | 実装済み |
-| ミネラルウォーターとひんやり | [mineral_water](mineral_water/README.md) | 実装済み |
+| タオル（アイテムと置いたブロック・頭に乗せた姿） | [towel](towel/README.md) | 実装済み |
+| 浴衣（4柄） | [yukata](yukata/README.md) | 実装済み |
+| 下駄 | [geta](geta/README.md) | 実装済み |
+| ミネラルウォーター | [mineral_water](mineral_water/README.md) | 実装済み |
 | 四ツ矢サイダーと爽快 | [yotsuya_cider](yotsuya_cider/README.md) | 実装済み |
 | Maiji フルーツとMaiji コーヒー | [maiji_drinks](maiji_drinks/README.md) | 実装済み |
 | 吐水口 | [bath_outlet](bath_outlet/README.md) | 3種の石の仮モデル（組込み済み・Create専用） |
@@ -45,6 +48,10 @@
 | 溢れる湯 | [overflow](overflow/README.md) | 実装済み |
 | 結露と濡れた身体 | [condensation](condensation/README.md) | 実装済み |
 | 水門 | [sluice_gate](sluice_gate/README.md) | 全5開度の仮モデル・形状プレビュー |
+| サウナストーブ（ブロック） | [sauna_stove](sauna_stove/README.md) | 0.6.158で作り直し |
+| サウナベンチ（ブロック） | [sauna_bench](sauna_bench/README.md) | 0.6.158で組込み済み |
+| ひしゃく | [sauna_ladle](sauna_ladle/README.md) | 0.6.158で組込み済み。0.6.172で設置に対応 |
+| 湯桶 | [yuoke](yuoke/README.md) | 実装済み（0.6.172） |
 
 ## 仮テクスチャの作り直し
 

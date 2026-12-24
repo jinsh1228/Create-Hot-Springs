@@ -7,7 +7,7 @@ import net.createhotsprings.effect.Hygiene;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
-import net.minecraft.sounds.SoundEvents;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -97,6 +97,6 @@ public final class HotStreams {
         var sample = new ItemStack(HSItems.HOT_SPRING_SAMPLE.get());
         sample.set(HSComponents.SPRING.get(), reach.get().water());
         player.setItemInHand(event.getHand(), ItemUtils.createFilledResult(event.getItemStack(), player, sample));
-        level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1, 1);
+        level.playSound(null, pos, HSSounds.SAMPLE_BOTTLE.get(), SoundSource.PLAYERS, 1, 1);
     }
 }

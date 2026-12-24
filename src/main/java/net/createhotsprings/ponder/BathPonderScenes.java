@@ -19,6 +19,8 @@ import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -115,7 +117,7 @@ public final class BathPonderScenes {
         scene.world().showSection(util.select().position(SPOUT), Direction.EAST);
         scene.idle(10);
         scene.overlay().showText(100)
-            .text("The Bath Spout is a block of the rim, level with the water, facing into the bath. Placed from outside, it faces inward.")
+            .text("The Bath Spout is a block of the rim, level with the water, facing into the bath. Placed from inside the bath, it faces inward.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
 
@@ -264,11 +266,32 @@ public final class BathPonderScenes {
             .text("Get into a bath with a towel in your hand and it gets wet. That is bad manners.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
+        var bather = scene.world().createEntity(level -> stand(level, 3.5, 2, 3.5, EquipmentSlot.HEAD, new ItemStack(HSItems.TOWEL.get())));
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.TOWEL.get()));
+        scene.overlay().showText(130)
+            .text("While you are dry, right-click the air to lay the towel on your head, or put a dry or wet one in the helmet slot. There it stays out of the water.")
+            .pointAt(util.vector().topOf(CENTRE.above())).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.world().modifyEntity(bather, entity -> entity.discard());
         scene.overlay().showText(130)
             .text("A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit.")
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
+    }
+
+    /** An armor stand that faces the viewer and wears {@code stack}. */
+    static ArmorStand stand(Level level, double x, double y, double z, EquipmentSlot slot, ItemStack stack) {
+        var stand = new ArmorStand(level, x, y, z);
+        stand.setYRot(180);
+        stand.yRotO = 180;
+        stand.setYBodyRot(180);
+        stand.setYHeadRot(180);
+        stand.setShowArms(true);
+        stand.setNoBasePlate(true);
+        stand.setItemSlot(slot, stack);
+        return stand;
     }
 
     public static void bathing(SceneBuilder builder, SceneBuildingUtil util) {

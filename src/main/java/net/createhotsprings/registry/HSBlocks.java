@@ -102,6 +102,10 @@ public final class HSBlocks {
     public static final DeferredBlock<net.createhotsprings.sauna.SaunaStoveBlock> SAUNA_STOVE = BLOCKS.register("sauna_stove",
         () -> new net.createhotsprings.sauna.SaunaStoveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 6.0f)
             .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(net.createhotsprings.sauna.SaunaStoveBlock.LIT) ? 13 : 0)));
+    /** The slatted bench of a sauna, to sit on in the heat. */
+    public static final DeferredBlock<net.createhotsprings.sauna.SaunaBenchBlock> SAUNA_BENCH = BLOCKS.register("sauna_bench",
+        () -> new net.createhotsprings.sauna.SaunaBenchBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f)
+            .sound(SoundType.WOOD).noOcclusion()));
     /** The wall thermometer of a sauna, which shows the heat of the room in front of it. */
     public static final DeferredBlock<net.createhotsprings.sauna.SaunaThermometerBlock> SAUNA_THERMOMETER = BLOCKS.register("sauna_thermometer",
         () -> new net.createhotsprings.sauna.SaunaThermometerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6f)
@@ -277,6 +281,17 @@ public final class HSBlocks {
         () -> new net.createhotsprings.block.TowelBlock(towel(MapColor.SNOW)));
     public static final DeferredBlock<net.createhotsprings.block.WetTowelBlock> WET_TOWEL = BLOCKS.register("wet_towel",
         () -> new net.createhotsprings.block.WetTowelBlock(towel(MapColor.COLOR_LIGHT_BLUE)));
+
+    /** A ladle and a bath pail set down on top of a block. */
+    public static final DeferredBlock<net.createhotsprings.sauna.LadleBlock> SAUNA_LADLE = BLOCKS.register("sauna_ladle",
+        () -> new net.createhotsprings.sauna.LadleBlock(tool()));
+    public static final DeferredBlock<net.createhotsprings.block.YuokeBlock> YUOKE = BLOCKS.register("yuoke",
+        () -> new net.createhotsprings.block.YuokeBlock(tool()));
+
+    private static BlockBehaviour.Properties tool() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instabreak().sound(SoundType.WOOD).noOcclusion().noCollission()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+    }
 
     private static BlockBehaviour.Properties towel(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).instabreak().sound(SoundType.WOOL).noOcclusion().noCollission()

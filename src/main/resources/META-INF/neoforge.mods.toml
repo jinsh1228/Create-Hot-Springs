@@ -42,3 +42,6 @@ config = "japanese_hot_springs.mixins.json"
 
 [[mixins]]
 config = "japanese_hot_springs.create.mixins.json"
+
+[[mixins]]
+config = "japanese_hot_springs.iris.mixins.json"

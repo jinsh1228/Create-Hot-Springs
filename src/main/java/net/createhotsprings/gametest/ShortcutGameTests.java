@@ -160,6 +160,49 @@ public class ShortcutGameTests {
         });
     }
 
+    /** A flume with standing water still tells clients when its intermittent flow stops, and clients drop the fall at once. */
+    @GameTest(template = "empty", batch = "shortcut_flow_stop", timeoutTicks = 150)
+    public static void aStoppedFlumeWithStandingWaterSyncsZeroFlow(GameTestHelper h) {
+        var top = new BlockPos(3, 4, 2);
+        var low = new BlockPos(4, 2, 2);
+        h.setBlock(top, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        h.setBlock(low, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        h.setBlock(low.east(), Blocks.STONE);
+        var upper = (ChannelEntity) h.getBlockEntity(top);
+        upper.togglePort(Direction.EAST);
+        var registries = h.getLevel().registryAccess();
+        var client = new ChannelEntity(upper.getBlockPos(), upper.getBlockState());
+        for (int tick = 0; tick < 40; tick += 10) {
+            h.runAfterDelay(tick + 1, () -> upper.fill(BathGameTests.water(40, 330), 0, false));
+        }
+        h.runAfterDelay(26, () -> {
+            client.loadWithComponents(upper.getUpdateTag(registries), registries);
+            h.assertTrue(client.flow() == 40 && client.fall(0) == 2,
+                "Client sees the active fall: flow=" + client.flow() + " fall=" + client.fall(0));
+        });
+        h.runAfterDelay(36, () -> {
+            // Block the outlet so the upper trough keeps standing water after its intermittent flow stops.
+            h.setBlock(top.east(), Blocks.STONE);
+            upper.fill(BathGameTests.water(40, 330), 0, false);
+        });
+        h.runAfterDelay(70, () -> {
+            int sentFlow;
+            try {
+                var field = ChannelEntity.class.getDeclaredField("sentFlow");
+                field.setAccessible(true);
+                sentFlow = field.getInt(upper);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+            h.assertTrue(upper.amount() > 0 && sentFlow == 0,
+                "Server synced zero flow despite standing water: amount=" + upper.amount() + " sentFlow=" + sentFlow);
+            client.loadWithComponents(upper.getUpdateTag(registries), registries);
+            h.assertTrue(client.flow() == 0 && client.fall(0) == -1,
+                "Client clears the fall immediately on Flow=0: flow=" + client.flow() + " fall=" + client.fall(0));
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "shortcut_board")
     public static void aBoardFindsTheNearestBath(GameTestHelper h) {
         BathGameTests.buildBath(h);

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "japanese_hot_springs:block/sauna_bench"
+    },
+    "facing=east": {
+      "model": "japanese_hot_springs:block/sauna_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "japanese_hot_springs:block/sauna_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "japanese_hot_springs:block/sauna_bench",
+      "y": 270
+    }
+  }
+}

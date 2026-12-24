@@ -7,9 +7,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWaterColor;
-import net.minecraft.core.Direction;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -22,6 +20,8 @@ import net.minecraft.world.phys.Vec3;
 /** Draws the bath's water surface over its inside, in the colour of the water. No fluid block is placed in the world. */
 public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEntity> {
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
+    /** The even white of water too cloudy to look into, tinted with the colour of the water. */
+    static final ResourceLocation CLOUD = ResourceLocation.withDefaultNamespace("block/white_concrete");
     private static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/snow");
 
     // The surface is a block entity, not chunk terrain. Keep the depth test against opaque
@@ -82,17 +82,23 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         }
         var shape = spout.shape();
         var water = spout.water();
-        if (!shape.whole() || spout.getLevel() == null) {
+        if (spout.getLevel() == null) {
+            return;
+        }
+        // Hot gravel open to the river has no pool, yet its water shows on the river.
+        if (spout.riverbed()) {
+            RiverWaterRenderer.draw(spout, poseStack, buffers);
+        }
+        if (!shape.whole()) {
             return;
         }
         if (!far) {
             YuzuRenderer.draw(spout, partialTick, poseStack, buffers, light);
         }
-        if (water.isEmpty()) {
+        if (water.isEmpty() || ShaderPacks.shadows()) {
             return;
         }
         if (spout.riverbed()) {
-            RiverWaterRenderer.draw(spout, poseStack, buffers);
             LakeSteam.draw(spout, shape.surface(water.amount()), partialTick, poseStack);
             JetFoot.bath(spout, poseStack, buffers);
             return;
@@ -107,11 +113,19 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
-        // Ponder draws its scene into a target of its own, which SURFACE's output target is not: use the plain translucent type there.
-        var consumer = spout.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(SURFACE) : translucent(buffers);
         var pose = poseStack.last();
         var look = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
         boolean large = shape.columns().size() > 256 && spout.getLevel() == Minecraft.getInstance().level;
+        boolean packs = spout.getLevel() == Minecraft.getInstance().level && ShaderPacks.active();
+        boolean below = packs && eye.y < surface;
+        // The water of a blue grotto is clear, however deep its colour.
+        float clearness = !packs || below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE ? Float.POSITIVE_INFINITY
+            : ShaderWater.clearness(base);
+        var body = clearness == Float.POSITIVE_INFINITY ? null : buffers.getBuffer(RenderType.solid());
+        var white = body == null ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(CLOUD);
+        // Ponder draws its scene into a target of its own, which SURFACE's output target is not: use the plain translucent type there.
+        var consumer = packs ? ShaderWater.SURFACE
+            : spout.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(SURFACE) : translucent(buffers);
         var view = BathView.of(spout);
         view.begin(shape);
         int level = (int) Math.floor(surface);
@@ -163,15 +177,25 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 Mesh.vertex(matrix, consumer, x0, y, z1, color, u0, v1, packed, UP);
                 Mesh.vertex(matrix, consumer, x1, y, z1, color, u1, v1, packed, UP);
                 Mesh.vertex(matrix, consumer, x1, y, z0, color, u1, v0, packed, UP);
+                if (below) {
+                    // Shader packs show the waves from below as well.
+                    Mesh.vertex(matrix, consumer, x1, y, z0, color, u1, v0, packed, UP);
+                    Mesh.vertex(matrix, consumer, x1, y, z1, color, u1, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x0, y, z1, color, u0, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x0, y, z0, color, u0, v0, packed, UP);
+                }
+            }
+            if (body != null && clearness < depth - .02) {
+                ShaderWater.body(matrix, body, white, column, x0, y - clearness, z0, base, packed);
             }
             if (foam != null && spout.foamCells.containsKey(column)) {
-                froth.draw(consumer, pose, foam, packed, column, spout.foamCells, spout.foamJets, column.getX() - origin.getX(), y,
+                froth.draw(packs ? ShaderWater.FOAM : consumer, pose, foam, packed, column, spout.foamCells, spout.foamJets, column.getX() - origin.getX(), y,
                     column.getZ() - origin.getZ(), (spout.getLevel().getGameTime() % 24000) + partialTick,
                     eye.distanceToSqr(origin.getX(), surface, origin.getZ()) < 144 && spout.foamCells.size() < 40 ? 16 : 4);
             }
             // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
             // and reads as submerged instead of pasted on top of the surface.
-            if (!far && !large && shape.columns().size() <= 256) {
+            if (!packs && !far && !large && shape.columns().size() <= 256) {
                 int opacity = color >>> 24;
                 // Suspended minerals also scatter light below the surface in dense, fresh baths.
                 int layerAlpha = Math.max(16, opacity / 2);

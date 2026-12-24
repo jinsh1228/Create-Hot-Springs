@@ -308,4 +308,37 @@ public class PipeGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(templateNamespace = NS, template = "empty", batch = "pipes")
+    public static void aLoadedOpenEndSyncsWhenItsFlowStops(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(4, 4, 2));
+        var server = h.getLevel();
+        var registries = server.registryAccess();
+        var stream = new net.createhotsprings.flow.PipeStream(pos, Direction.EAST);
+        h.assertTrue(stream.fill(hotSpringWater(chloride(h, 60), 80, 343.15), false) == 80, "Accepts hot spring water");
+        var stopped = new boolean[1];
+        for (int delay = 0; delay < net.createhotsprings.flow.PipeStream.INTERVAL; delay++) {
+            h.runAfterDelay(delay + 1, () -> stream.tick(server));
+        }
+        h.runAfterDelay(net.createhotsprings.flow.PipeStream.INTERVAL + 2, () -> {
+            h.assertTrue(stream.flow() == 80 && stream.amount() == 0,
+                "Poured before saving: flow=" + stream.flow() + " amount=" + stream.amount());
+            var saved = stream.save(registries);
+            var restored = new net.createhotsprings.flow.PipeStream(pos, Direction.EAST);
+            restored.load(saved, registries);
+            h.assertTrue(restored.flow() == 80, "Loaded stream carries its previous flow: " + restored.flow());
+            for (int delay = 0; delay < net.createhotsprings.flow.PipeStream.INTERVAL; delay++) {
+                h.runAfterDelay(delay + 1, () -> {
+                    if (restored.tick(server)) {
+                        stopped[0] = true;
+                    }
+                });
+            }
+            h.runAfterDelay(net.createhotsprings.flow.PipeStream.INTERVAL + 2, () -> {
+                h.assertTrue(stopped[0] && restored.flow() == 0,
+                    "Loaded open end must notify clients when flow stops: told=" + stopped[0] + " flow=" + restored.flow());
+                h.succeed();
+            });
+        });
+    }
 }

@@ -1,33 +1,93 @@
 {
   "variants": {
-    "facing=north,lit=false": {
+    "facing=north,heat=0,lit=false": {
       "model": "japanese_hot_springs:block/sauna_stove"
     },
-    "facing=north,lit=true": {
-      "model": "japanese_hot_springs:block/sauna_stove_lit"
-    },
-    "facing=east,lit=false": {
+    "facing=east,heat=0,lit=false": {
       "model": "japanese_hot_springs:block/sauna_stove",
       "y": 90
     },
-    "facing=east,lit=true": {
-      "model": "japanese_hot_springs:block/sauna_stove_lit",
-      "y": 90
-    },
-    "facing=south,lit=false": {
+    "facing=south,heat=0,lit=false": {
       "model": "japanese_hot_springs:block/sauna_stove",
       "y": 180
     },
-    "facing=south,lit=true": {
-      "model": "japanese_hot_springs:block/sauna_stove_lit",
-      "y": 180
-    },
-    "facing=west,lit=false": {
+    "facing=west,heat=0,lit=false": {
       "model": "japanese_hot_springs:block/sauna_stove",
       "y": 270
     },
-    "facing=west,lit=true": {
+    "facing=north,heat=1,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_warm"
+    },
+    "facing=east,heat=1,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_warm",
+      "y": 90
+    },
+    "facing=south,heat=1,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_warm",
+      "y": 180
+    },
+    "facing=west,heat=1,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_warm",
+      "y": 270
+    },
+    "facing=north,heat=2,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_hot"
+    },
+    "facing=east,heat=2,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_hot",
+      "y": 90
+    },
+    "facing=south,heat=2,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_hot",
+      "y": 180
+    },
+    "facing=west,heat=2,lit=false": {
+      "model": "japanese_hot_springs:block/sauna_stove_hot",
+      "y": 270
+    },
+    "facing=north,heat=0,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit"
+    },
+    "facing=east,heat=0,lit=true": {
       "model": "japanese_hot_springs:block/sauna_stove_lit",
+      "y": 90
+    },
+    "facing=south,heat=0,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit",
+      "y": 180
+    },
+    "facing=west,heat=0,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit",
+      "y": 270
+    },
+    "facing=north,heat=1,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_warm"
+    },
+    "facing=east,heat=1,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_warm",
+      "y": 90
+    },
+    "facing=south,heat=1,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_warm",
+      "y": 180
+    },
+    "facing=west,heat=1,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_warm",
+      "y": 270
+    },
+    "facing=north,heat=2,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_hot"
+    },
+    "facing=east,heat=2,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_hot",
+      "y": 90
+    },
+    "facing=south,heat=2,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_hot",
+      "y": 180
+    },
+    "facing=west,heat=2,lit=true": {
+      "model": "japanese_hot_springs:block/sauna_stove_lit_hot",
       "y": 270
     }
   }

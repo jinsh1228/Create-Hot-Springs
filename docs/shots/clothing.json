@@ -1,0 +1,132 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "time set 9000",
+    "fill -4 -61 -4 12 -61 18 japanese_hot_springs:hinoki_planks",
+    "fill -4 -60 14 12 -56 14 japanese_hot_springs:shikkui",
+    "fill -4 -60 8 12 -57 8 japanese_hot_springs:shikkui",
+    "summon minecraft:armor_stand 4.50 -60 6 {Rotation:[180f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[0f,0f,0f],LeftLeg:[0f,0f,0f],RightArm:[-8f,0f,6f],LeftArm:[-8f,0f,-6f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:striped_yukata\",count:1},{}]}",
+    "summon minecraft:armor_stand 4.50 -60 12 {Rotation:[20f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[-28f,0f,0f],LeftLeg:[28f,0f,0f],RightArm:[28f,0f,4f],LeftArm:[-75f,0f,-4f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:striped_yukata\",count:1},{}]}",
+    "summon minecraft:armor_stand 3.00 -60 6 {Rotation:[180f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[0f,0f,0f],LeftLeg:[0f,0f,0f],RightArm:[-8f,0f,6f],LeftArm:[-8f,0f,-6f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:indigo_yukata\",count:1},{}]}",
+    "summon minecraft:armor_stand 3.00 -60 12 {Rotation:[20f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[-28f,0f,0f],LeftLeg:[28f,0f,0f],RightArm:[28f,0f,4f],LeftArm:[-75f,0f,-4f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:indigo_yukata\",count:1},{}]}",
+    "summon minecraft:armor_stand 1.50 -60 6 {Rotation:[180f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[0f,0f,0f],LeftLeg:[0f,0f,0f],RightArm:[-8f,0f,6f],LeftArm:[-8f,0f,-6f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:sakura_yukata\",count:1},{}]}",
+    "summon minecraft:armor_stand 1.50 -60 12 {Rotation:[20f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[-28f,0f,0f],LeftLeg:[28f,0f,0f],RightArm:[28f,0f,4f],LeftArm:[-75f,0f,-4f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:sakura_yukata\",count:1},{}]}",
+    "summon minecraft:armor_stand 0.00 -60 6 {Rotation:[180f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[0f,0f,0f],LeftLeg:[0f,0f,0f],RightArm:[-8f,0f,6f],LeftArm:[-8f,0f,-6f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:matsuba_yukata\",count:1},{}]}",
+    "summon minecraft:armor_stand 0.00 -60 12 {Rotation:[20f,0f],ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Pose:{RightLeg:[-28f,0f,0f],LeftLeg:[28f,0f,0f],RightArm:[28f,0f,4f],LeftArm:[-75f,0f,-4f]},ArmorItems:[{id:\"japanese_hot_springs:geta\",count:1},{},{id:\"japanese_hot_springs:matsuba_yukata\",count:1},{}]}"
+  ],
+  "setupWait": 60,
+  "shots": [
+    {
+      "name": "yukata",
+      "camera": [
+        2.75,
+        -60,
+        2.6,
+        0,
+        14
+      ],
+      "wait": 40,
+      "width": 960,
+      "fov": 50,
+      "output": "docs/images/yukata.png"
+    },
+    {
+      "name": "yukata-stride",
+      "camera": [
+        2.75,
+        -60,
+        9.1,
+        0,
+        16
+      ],
+      "wait": 30,
+      "width": 960,
+      "fov": 70,
+      "output": "docs/images/yukata-stride.png"
+    },
+    {
+      "name": "yukata-player",
+      "camera": [
+        9,
+        -60,
+        3.5,
+        0,
+        8
+      ],
+      "thirdPerson": "front",
+      "wait": 30,
+      "width": 640,
+      "fov": 48,
+      "commands": [
+        "item replace entity @p armor.chest with japanese_hot_springs:striped_yukata",
+        "item replace entity @p armor.feet with japanese_hot_springs:geta",
+        "item replace entity @p armor.head with japanese_hot_springs:towel"
+      ],
+      "output": "docs/images/yukata-player.png",
+      "crop": [
+        240,
+        0,
+        800,
+        720
+      ]
+    },
+    {
+      "name": "yukata-player-back",
+      "camera": [
+        9,
+        -60,
+        4.5,
+        165,
+        12
+      ],
+      "thirdPerson": "back",
+      "wait": 30,
+      "width": 640,
+      "fov": 48,
+      "commands": [
+        "item replace entity @p armor.head with japanese_hot_springs:wet_towel"
+      ],
+      "output": "docs/images/yukata-player-back.png",
+      "crop": [
+        240,
+        0,
+        800,
+        720
+      ]
+    },
+    {
+      "name": "ponder-yukata",
+      "ponder": {
+        "id": "japanese_hot_springs:striped_yukata",
+        "time": 200
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-yukata.png",
+      "width": 850
+    },
+    {
+      "name": "ponder-geta",
+      "ponder": {
+        "id": "japanese_hot_springs:geta",
+        "time": 330
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-geta.png",
+      "width": 850
+    },
+    {
+      "name": "ponder-towel-on-head",
+      "ponder": {
+        "id": "japanese_hot_springs:towel",
+        "time": 700
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-towel-on-head.png",
+      "width": 850
+    }
+  ]
+}

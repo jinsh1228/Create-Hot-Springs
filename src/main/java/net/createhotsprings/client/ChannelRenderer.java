@@ -58,8 +58,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             return;
         }
         var water = atlas.apply(FLOW);
-        var out = channel.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(RenderType.translucent())
-            : BathSpoutRenderer.translucent(buffers);
+        var out = ShaderWater.surface(channel.getLevel(), buffers);
+        var falling = ShaderWater.falling(channel.getLevel(), buffers);
         var facing = channel.facing();
         float time = (channel.getLevel().getGameTime() % 2000 + partial) / 20f;
         float width = width(channel);
@@ -101,7 +101,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 }
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
-                cascade(pose.last(), out, atlas.apply(CASCADE), light, channel.outgoingColor(), y, bottom,
+                cascade(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), y, bottom,
                     channel.inletOffset() - channel.outletOffset(), width, channel.flow(), lip(channel, side, light, color, atlas));
                 pose.popPose();
                 float away = .5f + ChannelEntity.fallReach(channel.flow(), y - bottom, channel.inletOffset() - channel.outletOffset());

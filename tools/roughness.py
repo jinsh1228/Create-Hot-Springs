@@ -11,7 +11,8 @@ GRAIN = {
     # fired clay and stone
     **{c + 'kawara_' + part: ('stone', by) for c in ('', 'red_', 'green_') for part, by in (('edge', .17), ('side', .13), ('top', .12), ('round', .10), ('demon', .10))},
     'river_stones': ('stone', .13), 'natural_stone_top': ('stone', .12), 'natural_stone_side': ('stone', .12),
-    'namako_wall': ('stone', .13), 'sauna_stones': ('stone', .16), 'sauna_stones_hot': ('stone', .12),
+    'namako_wall': ('stone', .13), 'sauna_stones': ('stone', .10), 'sauna_stones_hot': ('stone', .08),
+    'sauna_stove_side': ('stone', .10), 'sauna_stove_front': ('stone', .10), 'sauna_stove_frame': ('stone', .10), 'sauna_bench': ('planks', .05),
     'hexagon_tile': ('stone', .055), 'aqua_hexagon_tile': ('stone', .065), 'rose_hexagon_tile': ('stone', .065),
     'mosaic_tile': ('stone', .05), 'green_mosaic_tile': ('stone', .05), 'rose_mosaic_tile': ('stone', .05), 'fuji_mural': ('stone', .055),
     'shikkui': ('stone', .05), 'yunohana_block': ('stone', .07), 'yunohana_crust': ('stone', .06),

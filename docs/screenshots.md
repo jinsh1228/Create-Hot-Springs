@@ -53,17 +53,27 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - `caveCamera` は、プレイヤーから8チャンク以内で最も近い洞窟の温泉を探し、水面と天井がよく見える位置にカメラを置きます。`columns`（水面の最小ブロック数、既定1）、`low`・`high`（水面からの高さの範囲、既定2・5）を指定できます。見つけた場所・湯温・カメラの位置はログに出ます。
 - `camera` は `[x, y, z, 向き(yaw), 見下ろす角度(pitch)]` です。プレイヤーはクリエイティブで飛び、既定ではHUDと手を隠します（`"hud": true` で表示）。
 - `slot` は選ぶホットバーの位置です。最初のスロットには、ほかのMODが最初に渡す本が入ることがあります。
+- `creativeTab` は、そのIDのタブを開いた状態のクリエイティブの持ち物画面を出します。`scroll` でマウスホイールと同じ送りができます（`[0, -1]` で1段下）。
 - `use` はその座標のブロックの面を右クリックし、`ponder` はアイテムIDのPonderを開いて `time`（tick）まで進めます。
 - `clicks` は開いた画面の `[x, y, ボタン]` をクリックし、`keys` は開いた画面にキーコード（GLFW）を送ります。Ponderの次の場面は `"keys": [68]`（Dキー）で開きます。
 - 待ち時間は `commandWait`（既定10 tick）、`openWait`（20）、`wait`（撮影前、60）です。
 - ゲームの時刻は正午に固定し、天候・昼夜・モブの湧きを止めて撮ります。
 - `crop` は `[x, y, 幅, 高さ]`、`width` は縮小後の幅です。拡張子が `.jpg` なら品質90で保存します。
 
+### 影MODでの撮影
+
+`shaderPack` に `run/shaderpacks/` のファイル名を指定すると、その場面からシェーダーパックを切り替えます。空の文字列（`""`）はシェーダーなしです。
+
+1. IrisとSodiumのJARを `run/mods/` に置きます。Sodiumはクラスパスからは読み込めないため、`build.gradle` では実行時に加えません。版は `gradle.properties` の `iris_version_id` の注記に合わせます。
+2. シェーダーパックのZIPを `run/shaderpacks/` に、撮影設定の `shaderPack` と同じ名前で置きます。パックはリポジトリに入れません。
+3. 撮影が終わったら `run/mods/` のJARを外します。残すと、ほかの撮影やGameTestにもIrisが入ります。
+
 撮影処理は `net.createhotsprings.client.DocShots` で、`-PdocShots` を付けたときだけ動きます。
 
 | 撮影設定 | 撮るもの |
 | --- | --- |
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
+| `docs/shots/water-audio.json` | 並んだ滝の再生位置と再生開始回数をゲーム内で検査（音声出力が必要） |
 | `docs/shots/ponders.json` | Ponder：へらの落とし口、支持台と保温ぶた、ハーブ湯とペースト、井戸のハンドル |
 | `docs/shots/well-handle.json` | 井戸頭の上に乗せた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
@@ -86,6 +96,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/regeneration.json` | プレイヤーと動物・村人の再生能力の温度条件を説明するPonder（Createあり） |
 | `docs/shots/ventilation.json` ・ `docs/shots/ventilation-ponder.json` | 密閉した浴室、換気扇の設置後、換気扇のPonder（Createあり） |
 | `docs/shots/condensation.json` ・ `docs/shots/condensation-ponder.json` | 雪原の浴室で、曇った窓（内と外）、流れる水滴（GIF）、`draw` で右クリックを押したまま視点を動かして描いた絵、天井の水滴、温度計の湿度、換気で晴れる途中と晴れた窓、結露のPonder（Createあり） |
+| `docs/shots/clothing.json` | 防具立ての4柄の浴衣と下駄、歩く姿、三人称の浴衣姿と頭のタオル、浴衣・下駄・タオルのPonder |
 | `docs/shots/wet.json` | 濡れた身体の正面・背中・一人称の手、乾いた身体。`fov` で画角を狭めて撮る |
 | `docs/shots/timber.json` | 杉と檜で組んだ浴槽、木口と踏み段、苗木の比較、板材と原木を並べた見本、苗木から開くPonder（Createあり） |
 | `docs/shots/hinoki.json` | 檜風呂の全景、湯口の判定、幸運、Ponder（Createあり） |
@@ -117,7 +128,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/meter-flume.json` | 井戸から湯どいへ流れる温泉水の測定（`-Pstandalone`） |
 | `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。（`-Pstandalone`） |
 | `docs/shots/pressure.json` | 異なる泉質の落水（`handPump` で井戸頭を10 tickごとに手押し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
-| `docs/shots/shaders.json` | IrisとMakeUp Ultra Fastのlow設定で撮影（`-Pstandalone`） |
+| `docs/shots/shaders.json` | 影MODでの湯気と落水。Complementary Reimagined・BSL・SEUS Renewed・Nostalgiaを切り替えて撮影（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |
 | `docs/shots/kawayu.json` | 平坦ワールドに川を作り、熱い地面を置いた[川湯](kawayu.md)。せき止める前と後、ゴーグル、Ponder。`kawayu` に中心・半径・湧く温度・模様の番号（`salt`）・泉質を指定する |
@@ -160,6 +171,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -Pstandalone -PdocShots=docs/shots/town.json` と `python3 tools/doc_shots.py docs/shots/town.json` を実行します。シード12345で構造物を有効にした通常ワールドを作り、観戦モードで `naturalTown` の座標の町へ移動します。構造や源泉の手動設置はありません。
 
+- `water-audio.json` は音声出力を有効にして実行します。`waterfallX` は再生中の滝のブロックX座標を昇順で指定します。`waterfallStarts` は検査開始からその場面までの滝の再生開始回数です。どちらも一致しなければ検査が失敗します。
 - `residents.json` は時刻を6000から15000に変えて観察します。`checkResidents` は撮影地点から各軸160ブロック以内の読み込み済みの村人と住民、眠っている住民を数えます。`sleepCamera` は近くで眠っている村人の布団を足元側から撮ります。村人の位置は固定していません。
 - `townCamera` は `[建物の種類, 何棟目か, x, y, z, 向き, 俯角]` です。座標と向きは `tools/generate_town.py` の雛形（入口が北、z=0）で書き、実際に置かれた場所と向きに直して撮ります。その建物がない町では `the town has no` と記録します。
 - `inspectTown` を付けたカットでは、町の全浴槽の形・湯量・絶対温度をログに記録します。`whole true` なら浴槽として成立しています。
@@ -188,3 +200,7 @@ python3 tools/doc_shots.py docs/shots/yuzu-spill.json
 ./gradlew runClient -PdocShots=docs/shots/yuzu-ponder.json
 python3 tools/doc_shots.py docs/shots/yuzu-ponder.json
 ```
+
+## 汗だくと湯桶
+
+`./gradlew runClient -PdocShots=docs/shots/kakeyu.json` の後に `python3 tools/doc_shots.py docs/shots/kakeyu.json` を実行します。シャワーと蛇口の洗い場、湯桶と置いたひしゃく、手に持った湯桶と「汗だく」の表示、Ponder「かけ湯と湯桶」を撮影します。

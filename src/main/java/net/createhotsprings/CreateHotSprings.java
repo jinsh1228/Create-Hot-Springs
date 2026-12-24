@@ -18,6 +18,7 @@ import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.registry.HSRecipes;
+import net.createhotsprings.registry.HSSounds;
 import net.createhotsprings.network.PaneSketchPayload;
 import net.createhotsprings.network.SteamPayload;
 import net.createhotsprings.network.YuzuPickup;
@@ -57,9 +58,11 @@ public class CreateHotSprings {
         net.createhotsprings.flow.ChannelEffects.PARTICLES.register(modEventBus);
         HSBlockEntities.register(modEventBus);
         HSFeatures.register(modEventBus);
+        net.createhotsprings.item.ClothingItem.register(modEventBus);
         HSItems.register(modEventBus);
         HSCreativeTabs.register(modEventBus);
         HSRecipes.register(modEventBus);
+        HSSounds.register(modEventBus);
         HSMobEffects.register(modEventBus);
         net.createhotsprings.registry.HSEntities.register(modEventBus);
         HSAttachments.register(modEventBus);
@@ -81,6 +84,8 @@ public class CreateHotSprings {
                 event.register(net.createhotsprings.gametest.ColdSweatGameTests.class));
         }
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Totonou::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.sauna.Sauna::onDrink);
+        modEventBus.addListener(net.createhotsprings.sauna.SaunaStoveBlockEntity::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.spa.StoneBathEntity::onDrink);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.bath.Chill::onExpired);
@@ -105,10 +110,12 @@ public class CreateHotSprings {
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.Hygiene::tick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.SpaTrades::opened);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.createhotsprings.river.RiverDigging::onBreak);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.createhotsprings.river.RiverDigging::onPlace);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.RiverDigging::onLevelTick);
         NeoForge.EVENT_BUS.addListener(Bathing::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotStreams::onEntityTick);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotStreams::onUseItem);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotSpringGravelBlock::onUseItem);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.flow.ColdSpring::onUseItem);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.InvigoratedEffect::onApplicable);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Bathing::onRegenerationApplicable);

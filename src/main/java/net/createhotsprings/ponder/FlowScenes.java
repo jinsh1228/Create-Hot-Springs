@@ -45,7 +45,7 @@ public final class FlowScenes {
                 scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(328, 15, 0, -1, -1));
                 scene.idle(8);
             }
-            String instruction = z == 2 ? "Place a sloped flume one block lower, facing downstream."
+            String instruction = z == 2 ? "Stand downstream, face upstream, and place a sloped flume one block lower."
                 : "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.";
             scene.overlay().showText(125).text(instruction)
                 .pointAt(util.vector().topOf(new BlockPos(2, 2, z))).placeNearTarget().attachKeyFrame();
