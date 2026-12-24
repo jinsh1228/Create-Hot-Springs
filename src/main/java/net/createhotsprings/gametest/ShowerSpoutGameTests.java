@@ -70,7 +70,7 @@ public class ShowerSpoutGameTests {
         });
         h.runAfterDelay(80, () -> {
             var light = pigs[0].getEffect(net.createhotsprings.registry.HSMobEffects.LIGHTNESS);
-            h.assertTrue(light != null && light.getDuration() > 10000, "Under the stream: long lightness " + light);
+            h.assertTrue(light != null && light.getDuration() > 10000 && light.getAmplifier() == 1, "Under the stream: long lightness " + light);
             h.assertTrue(!pigs[1].hasEffect(net.createhotsprings.registry.HSMobEffects.LIGHTNESS), "Away from it: none");
             h.succeed();
         });

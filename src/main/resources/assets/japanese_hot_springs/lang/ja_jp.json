@@ -116,7 +116,7 @@
   "japanese_hot_springs.ponder.rock_outlet.text_3": "Createが入っていれば、パイプを後ろか下からつなげます。下の壁にパイプを埋め込めば、岩だけが見えます。",
   "japanese_hot_springs.ponder.shower_spout.header": "打たせ湯の浴場",
   "japanese_hot_springs.ponder.shower_spout.text_1": "湯どいの端に打たせ湯の注ぎ口を付けます。上が開いた細い木の水路で、湯どいから離れる向きに先を垂直に切り落としています。",
-  "japanese_hot_springs.ponder.shower_spout.text_2": "細い湯の筋が水路の先から飛び出し、弧を描いて湯船に落ちます。湯どいの5分の1の量で、途中で少し冷めます。筋に当たると、10分間の「軽快」が付きます。",
+  "japanese_hot_springs.ponder.shower_spout.text_2": "細い湯の筋が水路の先から飛び出し、弧を描いて湯船に落ちます。湯どいの5分の1の量で、途中で少し冷めます。筋に当たると、10分間の「軽快II」が付きます。",
   "japanese_hot_springs.ponder.shower_spout.text_3": "Createのパイプも、同じように注ぎ口の背面につなげます。ポンプで押し上げれば、源から離れた高い所にも付けられます。",
   "japanese_hot_springs.ponder.shower_spout.text_4": "注ぎ口を横に並べると、何本もの筋になります。注ぎ口は背面からだけ湯を受け、200 mBまで貯めます。",
   "japanese_hot_springs.ponder.ventilation.header": "浴室の湯気を逃がす",
