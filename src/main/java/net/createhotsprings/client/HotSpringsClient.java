@@ -3,6 +3,7 @@ package net.createhotsprings.client;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathWaterColor;
+import net.createhotsprings.config.HSClientConfig;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
@@ -19,7 +20,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -29,7 +32,9 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 
 @Mod(value = CreateHotSprings.MOD_ID, dist = Dist.CLIENT)
 public class HotSpringsClient {
-    public HotSpringsClient(IEventBus modEventBus) {
+    public HotSpringsClient(IEventBus modEventBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, HSClientConfig.SPEC);
+        WaterLook.register(modEventBus);
         modEventBus.addListener(FaintSprites::onRegister);
         modEventBus.addListener(HotSpringsClient::fluids);
         modEventBus.addListener(SlopeDebris::register);

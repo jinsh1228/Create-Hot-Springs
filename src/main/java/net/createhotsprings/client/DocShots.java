@@ -1012,6 +1012,10 @@ public final class DocShots {
                     }
                 });
             }
+            // "naturalWater": ordinary water as this mod can draw it. The setting itself is left alone.
+            if (spec.has("naturalWater")) {
+                WaterLook.set(spec.get("naturalWater").getAsBoolean());
+            }
             var setup = new JsonArray();
             for (String rule : List.of("doDaylightCycle false", "doWeatherCycle false", "doMobSpawning false", "sendCommandFeedback false",
                 "announceAdvancements false", "doImmediateRespawn true")) {
@@ -1093,6 +1097,10 @@ public final class DocShots {
                 }
                 if (current.has("shaderPack")) {
                     DocShotsShaders.use(current.get("shaderPack").getAsString());
+                }
+                if (current.has("clientCommand")) {
+                    // Typed by the player, as the server does not know it.
+                    mc.player.connection.sendCommand(current.get("clientCommand").getAsString());
                 }
                 run(mc, current.getAsJsonArray("commands"));
                 if (current.has("digKawayu")) {

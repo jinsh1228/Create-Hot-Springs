@@ -1,4 +1,6 @@
 {
+  "commands.japanese_hot_springs.water.on": "普通の水の自然な見た目：有効",
+  "commands.japanese_hot_springs.water.off": "普通の水の自然な見た目：無効",
   "block.japanese_hot_springs.shower": "シャワー",
   "effect.japanese_hot_springs.muddy": "泥まみれ",
   "japanese_hot_springs.ponder.mud_bath.header": "泥湯とシャワー",

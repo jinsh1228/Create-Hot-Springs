@@ -163,8 +163,9 @@ final class HotStreamClient {
             event.addRenderer(context -> OrdinaryFalls.surfaces(context.getRegion(), context.getPoseStack().last(),
                 context.getOrCreateChunkBuffer(RenderType.translucent()), origin, ShaderPacks.active()));
         }
-        if (StoppedWater.any(Minecraft.getInstance().level, origin)) {
-            event.addRenderer(context -> StoppedWater.draw(context.getRegion(), context.getPoseStack().last(), context.getOrCreateChunkBuffer(RenderType.translucent()), origin));
+        if ((WaterLook.natural() || !SPILLS.isEmpty()) && StoppedWater.any(Minecraft.getInstance().level, origin)) {
+            event.addRenderer(context -> StoppedWater.draw(context.getRegion(), context.getPoseStack().last(),
+                context.getOrCreateChunkBuffer(RenderType.translucent()), origin));
         }
         var spill = SPILLS.get(place);
         if (spill != null && ShaderPacks.active()) {

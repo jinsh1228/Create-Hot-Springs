@@ -139,7 +139,7 @@ final class StoppedWater {
     /** Whether water has enough left to run on to the side, and does not fall instead. */
     static boolean runs(BlockAndTintGetter level, BlockPos pos) {
         var state = level.getBlockState(pos);
-        if (!OrdinaryFalls.water(state) || state.getFluidState().getAmount() <= 1) {
+        if (!OrdinaryFalls.shaped(state) || state.getFluidState().getAmount() <= 1) {
             return false;
         }
         var below = level.getBlockState(pos.below());

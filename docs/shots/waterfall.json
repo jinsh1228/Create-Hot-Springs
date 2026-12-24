@@ -1,5 +1,5 @@
 {
-  "language": "ja_jp", "guiScale": 2,
+  "language": "ja_jp", "guiScale": 2, "naturalWater": true,
   "setup": [
     "time set 1800", "weather clear", "gamemode spectator @p", "tp @p 0 80 10",
     "fill -15 60 -12 15 72 -1 minecraft:stone",

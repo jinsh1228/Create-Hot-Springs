@@ -36,7 +36,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The falls of water that runs by the rules of the game: ordinary water, and that of a hot river where it has left its bed. They are found among the
- * blocks as the meshes of the chunks are built and take the place of the blocks of falling water in them.
+ * blocks as the meshes of the chunks are built and take the place of the blocks of falling water in them. Ordinary water has this look only if the player
+ * wants it: see {@link WaterLook}.
  */
 public final class OrdinaryFalls {
     /** Water that is no part of a river's record. */
@@ -102,7 +103,12 @@ public final class OrdinaryFalls {
     private OrdinaryFalls() { }
 
     static boolean falling(BlockState state) {
-        return state.is(Blocks.WATER) && state.getFluidState().getValue(FlowingFluid.FALLING) || HotStreamBlock.spilledFall(state);
+        return state.is(Blocks.WATER) ? WaterLook.natural() && state.getFluidState().getValue(FlowingFluid.FALLING) : HotStreamBlock.spilledFall(state);
+    }
+
+    /** Whether a block is water that is given another look than the game's. */
+    static boolean shaped(BlockState state) {
+        return state.is(Blocks.WATER) ? WaterLook.natural() : state.is(HSBlocks.HOT_STREAM.get());
     }
 
     /** Whether a block is water that the game lets run, of either kind. */
@@ -145,6 +151,9 @@ public final class OrdinaryFalls {
 
     /** To be asked for every block of water while a mesh is built: whether a fall is drawn in its place. */
     public static boolean replace(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        if (!shaped(state)) {
+            return false;
+        }
         if (!falling(state)) {
             if (level.getBlockState(pos.below()).isAir()) {
                 candidates.add(pos.immutable());
@@ -232,7 +241,7 @@ public final class OrdinaryFalls {
             bottom--;
         }
         boolean none = bottom == top.getY() - 1;
-        if (none && !water(state)) {
+        if (none && !shaped(state)) {
             return null;
         }
         var falling = none ? state : level.getBlockState(top.below());
@@ -646,6 +655,12 @@ public final class OrdinaryFalls {
     static void unloaded(ChunkPos chunk) {
         // The falls that hang into it from other chunks are measured again as their own turn comes.
         unloaded |= found.remove(chunk.toLong()) != null;
+    }
+
+    /** Measures all of them again, as those of ordinary water may have to go. */
+    static void lookAgain() {
+        rebuilt.addAll(found.keySet());
+        waiting.clear();
     }
 
     static void clear() {

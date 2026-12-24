@@ -1,6 +1,7 @@
 {
   "language": "ja_jp",
   "guiScale": 2,
+  "naturalWater": false,
   "setup": [
     "time set 1800",
     "weather clear",
@@ -22,7 +23,7 @@
   "setupWait": 300,
   "shots": [
     {
-      "name": "stopped-water",
+      "name": "stopped-water-off",
       "camera": [
         4,
         65.5,
@@ -33,7 +34,36 @@
       "commandWait": 60,
       "wait": 60,
       "width": 1080,
-      "output": "docs/images/stopped-water.png"
+      "output": "docs/images/stopped-water-off.png"
+    },
+    {
+      "name": "stopped-water",
+      "camera": [
+        4,
+        65.5,
+        4.5,
+        150,
+        16
+      ],
+      "commandWait": 100,
+      "wait": 60,
+      "width": 1080,
+      "output": "docs/images/stopped-water.png",
+      "clientCommand": "hotsprings water on"
+    },
+    {
+      "name": "stopped-water-again",
+      "camera": [
+        4,
+        65.5,
+        4.5,
+        150,
+        16
+      ],
+      "commandWait": 100,
+      "wait": 60,
+      "width": 1080,
+      "clientCommand": "hotsprings water off"
     }
   ]
 }
