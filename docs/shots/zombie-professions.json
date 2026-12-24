@@ -1,0 +1,36 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "difficulty easy",
+    "fill -3 -55 -3 11 -55 5 minecraft:stone",
+    "summon minecraft:villager 0.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],VillagerData:{profession:\"japanese_hot_springs:banto\",level:2,type:\"minecraft:plains\"},Xp:10}",
+    "summon minecraft:zombie_villager 1.9 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],VillagerData:{profession:\"japanese_hot_springs:banto\",level:2,type:\"minecraft:plains\"},Xp:10}",
+    "summon minecraft:villager 3.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],VillagerData:{profession:\"japanese_hot_springs:yumori\",level:2,type:\"minecraft:plains\"},Xp:10}",
+    "summon minecraft:zombie_villager 4.9 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],VillagerData:{profession:\"japanese_hot_springs:yumori\",level:2,type:\"minecraft:plains\"},Xp:10}",
+    "summon minecraft:villager 6.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],VillagerData:{profession:\"japanese_hot_springs:shopkeeper\",level:2,type:\"minecraft:plains\"},Xp:10}",
+    "summon minecraft:zombie_villager 7.9 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],VillagerData:{profession:\"japanese_hot_springs:shopkeeper\",level:2,type:\"minecraft:plains\"},Xp:10}"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "zombie-professions",
+      "camera": [
+        4.2,
+        -60.1,
+        4.8,
+        180,
+        12
+      ],
+      "wait": 80,
+      "output": "docs/images/zombie-professions.png",
+      "crop": [
+        100,
+        150,
+        1100,
+        310
+      ],
+      "width": 1100
+    }
+  ]
+}

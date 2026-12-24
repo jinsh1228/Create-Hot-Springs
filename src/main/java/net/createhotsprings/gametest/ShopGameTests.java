@@ -176,4 +176,22 @@ public class ShopGameTests {
         h.assertTrue(keepers >= 8, "Shops in the towns: " + keepers);
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void everyJobDressesVillagersAndZombieVillagers(GameTestHelper h) {
+        // A profession without a texture for either of the two wears the purple and black missing one.
+        int jobs = 0;
+        for (var id : net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.keySet()) {
+            if (!id.getNamespace().equals(CreateHotSprings.MOD_ID)) {
+                continue;
+            }
+            for (var wearer : List.of("villager", "zombie_villager")) {
+                var file = "/assets/" + id.getNamespace() + "/textures/entity/" + wearer + "/profession/" + id.getPath() + ".png";
+                h.assertTrue(ShopGameTests.class.getResource(file) != null, "Missing " + file);
+            }
+            jobs++;
+        }
+        h.assertTrue(jobs == 3, "Jobs of the mod: " + jobs);
+        h.succeed();
+    }
 }

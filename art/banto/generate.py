@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the banto profession overlay on the vanilla 64×64 villager UV map."""
+"""Draw the banto profession overlays on the vanilla 64×64 villager and zombie villager UV maps."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -46,3 +46,18 @@ out = root / "src/main/resources/assets/japanese_hot_springs/textures/entity/vil
 out.parent.mkdir(parents=True, exist_ok=True)
 image.save(out)
 image.save(Path(__file__).with_name("banto.png"))
+
+# Zombie villagers read their own file. The coat is mapped like the villager's, but each arm hangs free and is 12 px long instead of 8.
+zombie = image.copy()
+draw = ImageDraw.Draw(zombie)
+draw.rectangle((44, 22, 59, 37), fill=(0, 0, 0, 0))
+# Only the shoulder end of the arm is cloth; the other end is the hand.
+draw.rectangle((48, 22, 51, 25), fill=light)
+for x in (44, 48, 52, 56):
+    draw.rectangle((x, 26, x + 3, 34), fill=indigo if x in (48, 56) else shade)
+    draw.line((x, 34, x + 3, 34), fill=cream)
+
+out = root / "src/main/resources/assets/japanese_hot_springs/textures/entity/zombie_villager/profession/banto.png"
+out.parent.mkdir(parents=True, exist_ok=True)
+zombie.save(out)
+zombie.save(Path(__file__).with_name("banto_zombie.png"))
