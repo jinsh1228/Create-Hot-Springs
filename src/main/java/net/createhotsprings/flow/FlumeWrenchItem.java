@@ -1,7 +1,7 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
@@ -28,8 +28,7 @@ public final class FlumeWrenchItem extends Item {
                 context.getPlayer().displayClientMessage(Component.translatable("japanese_hot_springs.flow.port." + result), true);
             }
             if (!result.equals("end_only")) {
-                level.playSound(null, pos, result.equals("reconnected") ? SoundEvents.WOODEN_TRAPDOOR_OPEN
-                    : SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, .65f, .86f);
+                level.playSound(null, pos, HSSounds.FLUME_WRENCH.get(), SoundSource.BLOCKS, .65f, 1);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

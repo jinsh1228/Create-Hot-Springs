@@ -4,6 +4,7 @@ import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -295,7 +296,7 @@ public class ChannelBlock extends BaseEntityBlock {
                 if (!player.getInventory().add(lid)) {
                     player.drop(lid, false);
                 }
-                level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, .65f, .86f);
+                level.playSound(null, pos, HSSounds.FLUME_LID_OFF.get(), SoundSource.BLOCKS, .65f, 1);
                 return InteractionResult.SUCCESS;
             }
             if (this instanceof HalfSlope) {
@@ -356,7 +357,7 @@ public class ChannelBlock extends BaseEntityBlock {
                     }
                     stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
                         : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
-                    level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, .8f, 1.2f);
+                    level.playSound(null, pos, HSSounds.SCRAPE.get(), SoundSource.BLOCKS, .8f, 1);
                 }
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);

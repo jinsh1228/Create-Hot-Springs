@@ -8,9 +8,9 @@
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
-Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.163.jar) ・ [SHA-256](dist/SHA256SUMS)
+Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.170.jar) ・ [SHA-256](dist/SHA256SUMS)
 
-> **開発中（0.6.163）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
+> **開発中（0.6.170）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
 
 **v1.0をCurseForgeで公開するまで、新機能の追加を休止します。** 既存機能の不具合修正や使い勝手の改善に集中し、公開後に新機能の開発を再開します。
 
@@ -28,15 +28,9 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-sp
 
 ## 水音を試聴する
 
-[実録音版の溢れ・着水・吐水口を聴く（MP3・20秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills.mp3)
+[湯船のそばで聞こえる音（MP3・18秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/bath.mp3) ・ [湯どいの流量と滝の落差による変化（MP3・24秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/flow.mp3) ・ [ロウリュと湯もみ、鹿威し（MP3・15秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/onsen.mp3)
 
-[3音が同時に鳴るゲーム内録音（ステレオMP3・8秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills-game.mp3)
-
-[水滴4種類だけを聴く（MP3・4秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drips.mp3)
-
-[流量による変化と設備別の音を聴く（MP3・29秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water.mp3) ・ [ゲーム内での録音（MP3・9秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/in-game.mp3)
-
-冒頭10秒は湯どいの流量が増える様子です。続いて滝、打たせ湯、バイブラ、滴りの順に流れます。[再生の仕組みと音源の出典](docs/audio/README.md)
+[水滴・噴気孔・洗い場などの試聴と、音が変わる条件](docs/audio/README.md)
 
 ## 依存MOD
 
@@ -109,6 +103,7 @@ Createがあればポンプで自動的に、なければ井戸頭に乗せた�
 - **湯船に張る**（0.3.0）。縁と床のブロックで湯船を組み、湯口へ井戸頭や配管から温泉水と水を送ります。湯は量で重みを付けて混ざり、加水すると薄まります。床の排水口は「閉」「排水」「かけ流し」を切り替えられ、注いだ湯の行き先はすべて記録されます。[浴槽](docs/bath.md)
 - **[浴室を換気する](docs/bath.md#浴室の換気)**。天井に通気口を開けるか、換気扇で湯気を逃がせます。
 - **[湯上がりの瓶入り牛乳](docs/bathing.md#湯上がりの瓶入り牛乳)**。「湯上がり」の間に飲み切ると、5分間「幸せ」が付きます。番頭だけが売るMaiji フルーツとMaiji コーヒーでも同じです。
+- **[浴衣と下駄を身に着ける](docs/clothing.md)**。カーペットと染料で4柄の浴衣を、糸と木のハーフブロックで下駄を作れます。タオルは[頭に乗せられます](docs/bathing.md#頭に乗せる)。
 - **[冷鉱泉の湧き水と四ツ矢サイダー](docs/bathing.md#冷たい飲み物)**。雪のない山の岩肌から、まれに10 ℃以下の冷鉱泉が流れ落ちています。瓶に汲むとミネラルウォーター、砂糖を加えると四ツ矢サイダーになります。湯上がりのサイダーは5分間の「爽快」です。
 - **[檜風呂で幸運を得る](docs/bath.md#檜風呂)**。浴槽の床と内壁を板材や原木で組むと、入浴中と湯上がり後に幸運 I が付きます。
 - **[体臭を落として香りをまとう](docs/bathing.md#体臭とハーブ湯)**。温泉で体臭を落とし、ハーブ湯の香りで友好モブを呼べます。良い香りと湯の花のペーストによる美肌で、村人の取引が安くなります。

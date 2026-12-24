@@ -51,7 +51,7 @@ public final class ColdSpringPonderScenes {
         scene.idle(120);
         scene.overlay().showControls(util.vector().topOf(new BlockPos(3, 1, 1)), Pointing.DOWN, 100).withItem(new ItemStack(HSItems.MINERAL_WATER.get()));
         scene.overlay().showText(120)
-            .text("With Cold Sweat, drinking it lowers a hot body temperature and keeps the heat off for two minutes.")
+            .text("Drinking it leaves you Refreshed for two minutes: fire on you burns out sooner. With Cold Sweat it also keeps the heat off.")
             .independent(20).attachKeyFrame();
         scene.idle(130);
         scene.overlay().showText(90)
@@ -80,7 +80,7 @@ public final class ColdSpringPonderScenes {
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(110)
-            .text("With Cold Sweat, every bottle also lowers a hot body temperature and keeps the heat off for five minutes.")
+            .text("Any bottle leaves you Refreshed for five minutes: fire on you burns out sooner. With Cold Sweat it also keeps the heat off.")
             .independent(20).attachKeyFrame();
         scene.idle(120);
         scene.markAsFinished();

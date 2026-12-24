@@ -57,8 +57,8 @@ public final class HotRiverPonderScenes {
         scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(0, 0, 3, 5, 5, 8), new BoundingBox(0, 0, 0, 5, 5, 8))));
         scene.effects().emitParticles(new Vec3(4.5, 1.95, 4.9), spray, 3, 560);
         scene.overlay().showText(140)
-            .text("They wind downhill with the land. Where the ground drops, they become waterfalls that churn the pool below. "
-                + "The taller the fall, the wider it spreads.")
+            .text("Hot rivers follow the land. At a drop they churn the pool below. Taller falls spread wider. "
+                + "Side by side, you can hear each fall from its own direction.")
             .pointAt(util.vector().blockSurface(FALL, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showControls(util.vector().topOf(LOWER), Pointing.DOWN, 90)

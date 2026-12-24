@@ -170,8 +170,13 @@ public class MaterialsGameTests {
         h.setBlock(pos, HSDecor.get("wash_faucet"));
         use(h, pos);
         h.assertBlockProperty(pos, FaucetBlock.OPEN, true);
-        h.runAfterDelay(FaucetBlock.RUN_TICKS - 10, () -> h.assertBlockProperty(pos, FaucetBlock.OPEN, true));
-        h.runAfterDelay(FaucetBlock.RUN_TICKS + 5, () -> {
+        h.runAfterDelay(10, () -> {
+            use(h, pos);
+            h.assertBlockProperty(pos, FaucetBlock.OPEN, false);
+        });
+        h.runAfterDelay(20, () -> use(h, pos));
+        h.runAfterDelay(FaucetBlock.RUN_TICKS + 10, () -> h.assertBlockProperty(pos, FaucetBlock.OPEN, true));
+        h.runAfterDelay(FaucetBlock.RUN_TICKS + 25, () -> {
             h.assertBlockProperty(pos, FaucetBlock.OPEN, false);
             h.succeed();
         });

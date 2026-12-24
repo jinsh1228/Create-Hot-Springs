@@ -1,12 +1,12 @@
 package net.createhotsprings.spa;
 
 import com.mojang.serialization.MapCodec;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -90,6 +91,9 @@ public class ElectrodeBlock extends HorizontalDirectionalBlock {
         for (var plate : partner == null ? new BlockPos[] {pos} : new BlockPos[] {pos, partner}) {
             var next = level.getBlockState(plate).setValue(STRENGTH, strength).setValue(LIVE, false);
             level.setBlock(plate, next, UPDATE_ALL);
+            if (level instanceof ServerLevel server && server.getBlockTicks().hasScheduledTick(plate, next.getBlock())) {
+                server.getBlockTicks().clearArea(new BoundingBox(plate));
+            }
             if (strength > 0) {
                 level.scheduleTick(plate, next.getBlock(), START_TICKS);
             }
@@ -98,7 +102,6 @@ public class ElectrodeBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        // A tick left over from an earlier setting comes too soon only when the plate was set again within three seconds.
         if (state.getValue(STRENGTH) > 0 && !state.getValue(LIVE)) {
             level.setBlock(pos, state.setValue(LIVE, true), UPDATE_ALL);
         }
@@ -109,7 +112,7 @@ public class ElectrodeBlock extends HorizontalDirectionalBlock {
         if (!level.isClientSide) {
             int strength = player.isShiftKeyDown() ? 0 : (state.getValue(STRENGTH) + 1) % VOLTS.length;
             set(level, pos, strength);
-            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, .45f, .5f + strength * .08f);
+            level.playSound(null, pos, HSSounds.POWER_DIAL.get(), SoundSource.BLOCKS, .45f, .9f + strength * .05f);
             boolean paired = partner(level, pos, state) != null;
             player.displayClientMessage(!paired ? Component.translatable("japanese_hot_springs.electric.no_partner", MAX_GAP).withStyle(ChatFormatting.GOLD)
                 : strength == 0 ? Component.translatable("japanese_hot_springs.electric.off")

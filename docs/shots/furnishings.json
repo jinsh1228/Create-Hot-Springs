@@ -157,7 +157,7 @@
         "id": "japanese_hot_springs:bath_counter"
       },
       "openWait": 25,
-      "wait": 55,
+      "wait": 340,
       "output": "docs/images/ponder-furnishings.png",
       "width": 950
     }

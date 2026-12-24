@@ -8,7 +8,7 @@ from scipy import signal
 
 from generate_flow_sounds import RATE, ROOT, verify, write_mp3, write_ogg
 
-PREVIEW = ROOT.parents[5] / "docs/audio/drip-floor.mp3"
+PREVIEW = ROOT.parent / "drip-floor.mp3"
 
 
 def tap(seed, knock, length=.17):
@@ -33,6 +33,7 @@ def tap(seed, knock, length=.17):
 
 
 def main():
+    ROOT.mkdir(parents=True, exist_ok=True)
     drops = []
     for number, (seed, knock) in enumerate(((21, 540), (22, 470), (23, 610)), 1):
         samples = tap(seed, knock)

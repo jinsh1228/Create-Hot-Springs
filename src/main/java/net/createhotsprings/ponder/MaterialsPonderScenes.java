@@ -5,11 +5,14 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createhotsprings.decor.FaucetBlock;
 import net.createhotsprings.decor.LockerBlock;
 import net.createhotsprings.decor.OnsenSignBlock;
+import net.createhotsprings.registry.HSItems;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.Vec3;
 
@@ -93,6 +96,34 @@ public final class MaterialsPonderScenes {
         scene.markAsFinished();
     }
 
+    public static void yukata(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = open(builder, "yukata", "Yukata and geta");
+        scene.world().showSection(util.select().fromTo(0, 1, 6, 8, 4, 8), Direction.DOWN);
+        scene.idle(20);
+        double x = 1.5;
+        for (var yukata : HSItems.YUKATA.values()) {
+            double at = x;
+            scene.world().createEntity(level -> {
+                var stand = BathPonderScenes.stand(level, at, 1, 4, EquipmentSlot.CHEST, new ItemStack(yukata.get()));
+                stand.setItemSlot(EquipmentSlot.FEET, new ItemStack(HSItems.GETA.get()));
+                return stand;
+            });
+            x += 2;
+            scene.idle(8);
+        }
+        say(scene, "Seven carpets and a dye make a yukata: white with blue, blue with white, pink with red, or green with yellow.",
+            new Vec3(3.5, 2.3, 4));
+        scene.overlay().showControls(new Vec3(5.5, 3, 4), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.YUKATA.get("sakura_yukata").get()));
+        say(scene, "Right-click to put it on, or place it in the chestplate slot. It covers you from the shoulders to the ankles.",
+            new Vec3(5.5, 2.3, 4));
+        scene.overlay().showControls(new Vec3(3.5, 1.4, 4), Pointing.UP, 60).rightClick().withItem(new ItemStack(HSItems.GETA.get()));
+        say(scene, "Two strings above two wooden slabs make a pair of geta. They go in the boots slot.", new Vec3(3.5, 1.1, 4));
+        say(scene, "Both are clothing for a stroll after the bath: they give no protection and no effects, and never wear out.",
+            new Vec3(3.5, 2.3, 4));
+        scene.markAsFinished();
+    }
+
     public static void washing(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = open(builder, "washing_place", "The washing place and the rim of the bath");
         scene.world().showSection(util.select().fromTo(0, 1, 7, 8, 4, 8), Direction.DOWN);
@@ -102,9 +133,12 @@ public final class MaterialsPonderScenes {
         scene.idle(15);
         scene.overlay().showControls(util.vector().centerOf(faucet), Pointing.DOWN, 40).rightClick();
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, true), false);
-        say(scene, "Fix mirrors and faucets to the wall. A faucet runs for five seconds and stops; its water is only for show.",
-            util.vector().centerOf(faucet));
+        scene.overlay().showText(120)
+            .text("Mount mirrors and faucets on the wall. Each press starts five seconds of decorative water. Press again to stop it early.")
+            .pointAt(util.vector().centerOf(faucet)).placeNearTarget().attachKeyFrame();
+        scene.idle(FaucetBlock.RUN_TICKS);
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, false), false);
+        scene.idle(130 - FaucetBlock.RUN_TICKS);
         var locker = new BlockPos(6, 1, 6);
         scene.overlay().showControls(util.vector().centerOf(locker), Pointing.DOWN, 40).rightClick();
         scene.world().modifyBlock(locker, state -> state.setValue(LockerBlock.OPEN, true), false);

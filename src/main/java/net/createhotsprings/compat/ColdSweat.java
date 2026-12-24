@@ -18,10 +18,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  */
 public final class ColdSweat {
     public static final String MOD_ID = "cold_sweat";
-    /** The longest Warmth a bath leaves with Cold Sweat. */
-    public static final int MAX_WARMTH = 12000;
+    /** The longest Warmth and 清涼 a bath leaves with Cold Sweat. */
+    public static final int MAX_TICKS = 12000;
     /** Every tick in the bath leaves this many ticks of Warmth: the most after {@link Bathing#FULL_SOAK}. */
-    private static final int WARMTH_PER_TICK = MAX_WARMTH / Bathing.FULL_SOAK;
+    private static final int WARMTH_PER_TICK = MAX_TICKS / Bathing.FULL_SOAK;
 
     /** Near the most, Warmth is topped up only once this much has run out, not sent to the client at every look. */
     private static final int TOP_UP = 60;
@@ -44,8 +44,9 @@ public final class ColdSweat {
      * The same against Cold Sweat's heat: the body temperature stops rising in any heat and falls back to normal, and a body still too hot takes
      * no damage. Cold is left alone.
      */
-    public static MobEffect cool(MobEffect cooled) {
-        return shield(cooled, "heat", "effect.cooled");
+    public static MobEffect cool(MobEffect refreshed) {
+        // The id of ひんやり, merged into 清涼 in 0.6.167: players save their modifiers.
+        return shield(refreshed, "heat", "effect.cooled");
     }
 
     private static MobEffect shield(MobEffect effect, String side, String modifier) {
@@ -58,13 +59,6 @@ public final class ColdSweat {
         return effect;
     }
 
-    /** {@code player} drank something ice-cold that keeps the heat off for {@code ticks}. Without Cold Sweat there is no heat to keep off. */
-    public static void drinkCold(Player player, int ticks) {
-        if (isLoaded()) {
-            player.addEffect(new MobEffectInstance(HSMobEffects.COOLED, ticks));
-        }
-    }
-
     /** {@code player} soaked for {@code ticks} more. Water too cool for the afterglow does not warm; a foot bath warms at its share. */
     public static void soak(Player player, Bathing.Conditions conditions, int ticks, boolean foot) {
         if (!isLoaded() || conditions.band() == Bathing.Band.COOL) {
@@ -72,19 +66,19 @@ public final class ColdSweat {
         }
         var warmth = player.getEffect(HSMobEffects.WARMTH);
         int left = warmth == null ? 0 : warmth.getDuration();
-        if (left > MAX_WARMTH - TOP_UP) {
+        if (left > MAX_TICKS - TOP_UP) {
             return;
         }
         // The time that ran out during these ticks is given back, so Warmth only grows in the water.
         double gained = ticks * (1 + WARMTH_PER_TICK * (foot ? Bathing.FOOT_BATH : 1));
-        int next = (int) Math.min(MAX_WARMTH, left + gained);
+        int next = (int) Math.min(MAX_TICKS, left + gained);
         if (next > left && (warmth == null || !warmth.isInfiniteDuration())) {
             player.addEffect(new MobEffectInstance(HSMobEffects.WARMTH, next));
         }
     }
 
-    /** The Warmth of a chloride spring, which outlasts {@link #MAX_WARMTH} only without Cold Sweat. */
-    public static int limit(int warmth) {
-        return isLoaded() ? Math.min(MAX_WARMTH, warmth) : warmth;
+    /** The Warmth of a chloride spring or the 清涼 of a hydrogen carbonate spring, which outlast {@link #MAX_TICKS} only without Cold Sweat. */
+    public static int limit(int ticks) {
+        return isLoaded() ? Math.min(MAX_TICKS, ticks) : ticks;
     }
 }

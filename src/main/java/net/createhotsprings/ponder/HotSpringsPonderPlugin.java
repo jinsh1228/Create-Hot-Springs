@@ -57,6 +57,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_boiler", BathPonderScenes::boiler);
         helper.forComponents(CreateHotSprings.id("towel"), CreateHotSprings.id("wet_towel"))
             .addStoryBoard("bath", BathPonderScenes::towel);
+        helper.forComponents(java.util.stream.Stream.concat(net.createhotsprings.item.ClothingItem.YUKATA.stream(), java.util.stream.Stream.of("geta"))
+                .map(CreateHotSprings::id).toArray(ResourceLocation[]::new))
+            .addStoryBoard("japanese_room", MaterialsPonderScenes::yukata);
         helper.forComponents(woods("shower_spout").toArray(ResourceLocation[]::new))
             .addStoryBoard("shower_spout", ShowerPonderScenes::shower);
         helper.forComponents(net.createhotsprings.registry.HSBlocks.OUTLET_BLOCKS.keySet().stream()

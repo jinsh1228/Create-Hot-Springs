@@ -153,6 +153,20 @@
       "wait": 120,
       "width": 960,
       "output": "docs/images/shader-seus.png"
+    },
+    {
+      "name": "shader-nostalgia",
+      "shaderPack": "Nostalgia.zip",
+      "camera": [
+        8.7,
+        -53.4,
+        9,
+        128,
+        23
+      ],
+      "wait": 120,
+      "width": 960,
+      "output": "docs/images/shader-nostalgia.png"
     }
   ]
 }

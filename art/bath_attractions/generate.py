@@ -229,19 +229,6 @@ state('yumomi_rack', {f'boards={n},facing={f}': turned(f'yumomi_rack_{n}', f) fo
 write(ASSETS / 'models/item/yumomi_rack.json', {'parent': f'{NS}:block/yumomi_rack_3', 'display': {
     'gui': {'rotation': [20, 205, 0], 'translation': [0, -3, 0], 'scale': [.45, .45, .45]}}})
 
-# ---- The icon of the effect ----------------------------------------------------------------------------------------------------------------
-ICON = [
-    '..................', '......kkkkk.......', '.....kSsssSk......', '.....ksssssk......', '.....kdsssdk......', '......kddsk.......',
-    '.w..kkksssskkk..w.', 'w.wksssssssssskw.w', '.w.kSssssssssdk.w.', 'w.wkSssddddssdkw.w', '.w.kSsdssssdsdk.w.', 'w.wkSssssssssdkw.w',
-    '.w.kksssssssdkk.w.', '....kSssssssdk....', '....kSssssssdk....', '....kddddddddk....', '.....kkkkkkkk.....', '..................']
-icon = Image.new('RGBA', (18, 18), (0, 0, 0, 0))
-for y, row in enumerate(ICON):
-    for x, c in enumerate(row):
-        if c != '.':
-            icon.putpixel((x, y), rgb({'k': '4a342c', 's': 'e6b893', 'S': 'f3d2b2', 'd': 'c78f6c', 'w': '7fd0c8'}[c]))
-icon.save(HERE / 'loosened.png')
-icon.save(ASSETS / 'textures/mob_effect/loosened.png')
-
 # ---- Recipes, drops, tags, names -----------------------------------------------------------------------------------------------------------
 shaped('yumomi_board', 1, ['S', 'S', 'S'], S='#minecraft:wooden_slabs')
 shaped('yumomi_rack', 1, ['T T', 'TRT', 'SSS'], T='stick', R='string', S='#minecraft:wooden_slabs')

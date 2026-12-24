@@ -55,9 +55,9 @@ public final class ColdSweatGameTests {
         h.assertTrue(warmth(soaked(h, water(40, false), 1000, true)) == 3500, "A foot bath warms at half the pace");
         h.assertTrue(warmth(soaked(h, water(30, false), 1000, false)) == 0, "Cool water does not warm");
         var chloride = soaked(h, water(40, true), 3000, false);
-        h.assertTrue(warmth(chloride) == ColdSweat.MAX_WARMTH, "At most ten minutes: " + warmth(chloride));
+        h.assertTrue(warmth(chloride) == ColdSweat.MAX_TICKS, "At most ten minutes: " + warmth(chloride));
         Bathing.getOut(chloride);
-        h.assertTrue(warmth(chloride) == ColdSweat.MAX_WARMTH, "also out of a chloride spring: " + warmth(chloride));
+        h.assertTrue(warmth(chloride) == ColdSweat.MAX_TICKS, "also out of a chloride spring: " + warmth(chloride));
         h.assertTrue(chloride.getEffect(HSMobEffects.AFTERGLOW).getDuration() == 18000, "The afterglow keeps its own length");
         h.succeed();
     }
@@ -139,13 +139,13 @@ public final class ColdSweatGameTests {
             for (var drink : java.util.List.of(HSItems.MINERAL_WATER, HSItems.YOTSUYA_CIDER)) {
                 var player = h.makeMockPlayer(GameType.SURVIVAL);
                 new net.minecraft.world.item.ItemStack(drink.get()).finishUsingItem(h.getLevel(), player);
-                int ticks = player.getEffect(HSMobEffects.COOLED).getDuration();
+                int ticks = player.getEffect(HSMobEffects.REFRESHED).getDuration();
                 h.assertTrue(ticks == (drink == HSItems.YOTSUYA_CIDER ? 6000 : 2400), drink.getId() + " lasts " + ticks);
                 double body = heat(player, 120, 200);
                 h.assertTrue(body < 110 && player.getHealth() == player.getMaxHealth(), "An overheated body cools down unhurt: " + body);
                 body = heat(player, body, 1500);
                 h.assertTrue(body == 0, "all the way, in the same heat: " + body);
-                player.removeEffect(HSMobEffects.COOLED);
+                player.removeEffect(HSMobEffects.REFRESHED);
                 h.assertTrue(heat(player, 0, 200) > 1, "and the heat is back once the drink wears off");
             }
 

@@ -44,6 +44,8 @@ public class ChillGameTests {
         h.assertTrue(!player.hasEffect(HSMobEffects.WET), "Wiping ends the wet effect");
         h.assertTrue(player.getInventory().contains(new ItemStack(HSItems.WET_TOWEL.get())) || player.getMainHandItem().is(HSItems.WET_TOWEL.get()), "The used towel is wet");
         h.assertTrue(player.getMainHandItem().is(HSItems.TOWEL.get()), "One dry towel is left");
+        // With a free head it would go there (ClothingGameTests).
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
         var again = player.getMainHandItem().getItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
         h.assertTrue(!again.getResult().consumesAction() && player.getMainHandItem().getCount() == 1, "A dry body needs no towel");
         h.succeed();

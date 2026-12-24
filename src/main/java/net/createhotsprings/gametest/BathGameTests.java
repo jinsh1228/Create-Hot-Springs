@@ -470,7 +470,7 @@ public class BathGameTests {
     }
 
     @GameTest(template = "empty", batch = "bath_overheat")
-    public static void ironAndIodineBathsHaveTheirOwnEffects(GameTestHelper h) {
+    public static void springTypesHaveTheirOwnEffects(GameTestHelper h) {
         long now = h.getLevel().getGameTime();
         var iron = new Bathing.Conditions(313.15, true, Set.of(SpringType.IRON), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
         Player first = h.makeMockPlayer(GameType.SURVIVAL);
@@ -482,12 +482,58 @@ public class BathGameTests {
         Bathing.soak(second, iodine, Bathing.FULL_SOAK, now);
         Bathing.getOut(second);
         h.assertTrue(second.hasEffect(MobEffects.WATER_BREATHING) && !second.hasEffect(MobEffects.HEALTH_BOOST), "Iodine water lets one breathe under water");
-        var acidic = new Bathing.Conditions(313.15, true, Set.of(SpringType.ACIDIC), Map.of(), false, false, BathHygiene.Quality.FRESH, 0, false);
-        Player third = h.makeMockPlayer(GameType.SURVIVAL);
-        Bathing.soak(third, acidic, Bathing.FULL_SOAK, now);
-        Bathing.getOut(third);
-        h.assertTrue(third.hasEffect(MobEffects.JUMP) && !third.hasEffect(MobEffects.HEALTH_BOOST), "Acidic water gives a spring in the step");
+        var bicarbonate = bathed(h, SpringType.HYDROGEN_CARBONATE, false, Bathing.ROUGH_SKIN_TICKS + 10);
+        h.assertTrue(bicarbonate.hasEffect(HSMobEffects.REFRESHED) && bicarbonate.getEffect(HSMobEffects.BEAUTY).getDuration() == Bathing.BEAUTY_TICKS,
+            "Hydrogen carbonate water refreshes and is kind to the skin");
+        for (var type : List.of(SpringType.ACIDIC, SpringType.SULFUR)) {
+            var skin = bathed(h, type, false, Bathing.ROUGH_SKIN_TICKS);
+            h.assertTrue(skin.getEffect(HSMobEffects.BEAUTY).getDuration() == Bathing.BEAUTY_TICKS && !skin.hasEffect(MobEffects.WEAKNESS), type + " is good for the skin");
+            h.assertTrue(!skin.hasEffect(MobEffects.JUMP) && !skin.hasEffect(HSMobEffects.LIGHTNESS), type + " gives nothing else");
+            var rough = bathed(h, type, false, Bathing.ROUGH_SKIN_TICKS + 10);
+            h.assertTrue(!rough.hasEffect(HSMobEffects.BEAUTY) && rough.hasEffect(MobEffects.WEAKNESS), type + " roughens the skin of who stays too long");
+        }
+        h.assertTrue(bathed(h, SpringType.SULFUR, true, Bathing.FULL_SOAK).getEffect(HSMobEffects.LIGHTNESS).getAmplifier() == 0, "Hydrogen sulfide water lightens");
+        var light = bathed(h, SpringType.CARBON_DIOXIDE, false, Bathing.FULL_SOAK);
+        h.assertTrue(light.getEffect(HSMobEffects.LIGHTNESS).getAmplifier() == 1 && !light.hasEffect(MobEffects.MOVEMENT_SPEED) && !light.hasEffect(MobEffects.DIG_SPEED),
+            "Carbon dioxide water lightens more, as one effect");
         h.succeed();
+    }
+
+    private static Player bathed(GameTestHelper h, SpringType type, boolean hydrogenSulfide, int ticks) {
+        var conditions = new Bathing.Conditions(313.15, true, Set.of(type), Map.of(), false, hydrogenSulfide, BathHygiene.Quality.FRESH, 0, false);
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        Bathing.soak(player, conditions, ticks, h.getLevel().getGameTime());
+        Bathing.getOut(player);
+        return player;
+    }
+
+    /** Level II of 軽快 is Speed I and Haste I, and worlds saved with ほぐれ and ひんやり load them as the effects they were merged into. */
+    @GameTest(template = "empty", batch = "bath_overheat")
+    public static void mergedEffectsKeepWorking(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        var attributes = List.of(Attributes.MOVEMENT_SPEED, Attributes.BLOCK_BREAK_SPEED, Attributes.ATTACK_SPEED);
+        var before = attributes.stream().map(player::getAttributeValue).toList();
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(HSMobEffects.LIGHTNESS, 200, 1));
+        double[] faster = {1.2, 1.2, 1.1};
+        for (int i = 0; i < faster.length; i++) {
+            near(h, player.getAttributeValue(attributes.get(i)) / before.get(i), faster[i]);
+        }
+        player.removeEffect(HSMobEffects.LIGHTNESS);
+        for (int i = 0; i < faster.length; i++) {
+            near(h, player.getAttributeValue(attributes.get(i)) / before.get(i), 1);
+        }
+        for (var merged : Map.of("loosened", HSMobEffects.LIGHTNESS, "cooled", HSMobEffects.REFRESHED).entrySet()) {
+            var saved = new net.minecraft.nbt.CompoundTag();
+            saved.putString("id", net.createhotsprings.CreateHotSprings.MOD_ID + ":" + merged.getKey());
+            saved.putInt("duration", 200);
+            var loaded = net.minecraft.world.effect.MobEffectInstance.load(saved);
+            h.assertTrue(loaded != null && loaded.is(merged.getValue()), merged.getKey() + " loads as " + loaded);
+        }
+        h.succeed();
+    }
+
+    private static void near(GameTestHelper h, double actual, double expected) {
+        h.assertTrue(Math.abs(actual - expected) < 0.0001, "Expected " + expected + ", got " + actual);
     }
 
     @GameTest(template = "empty", batch = "bath_overheat")

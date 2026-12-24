@@ -405,9 +405,9 @@ final class HotStreamClient {
                 var at = new Vec3(pos.getX() + .5, nearest, pos.getZ() + .5);
                 float rate = Math.min(16, reach.flow() * 0.6f);
                 if (drop > 0) {
-                    ChannelEffects.audio.emit(level, at, WaterSound.FALL, rate, drop);
+                    ChannelEffects.audio.emit(level, at, WaterSound.FALL, rate, drop, BlockPos.asLong(pos.getX(), column.top(), pos.getZ()));
                 } else {
-                    ChannelEffects.audio.emit(level, at, WaterSound.STREAM, rate * 0.5f, 0);
+                    ChannelEffects.audio.emit(level, at, WaterSound.STREAM, rate * 0.5f, 0, pos.asLong());
                 }
             }
         }

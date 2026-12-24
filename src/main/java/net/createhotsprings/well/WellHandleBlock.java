@@ -2,10 +2,10 @@ package net.createhotsprings.well;
 
 import com.mojang.serialization.MapCodec;
 
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -98,7 +98,7 @@ public class WellHandleBlock extends HorizontalDirectionalBlock implements net.m
             if (level.getBlockEntity(pos) instanceof WellHandleBlockEntity lever) {
                 lever.stroke(level.getGameTime());
             }
-            level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, .8f, .7f + level.random.nextFloat() * .2f);
+            level.playSound(null, pos, HSSounds.WELL_PUMP.get(), SoundSource.BLOCKS, .8f, 1);
         } else {
             player.displayClientMessage(Component.translatable(KEY + (wellhead.flowingSource().isEmpty() ? "dry" : "nothing_beside")), true);
         }

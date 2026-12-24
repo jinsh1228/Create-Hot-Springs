@@ -1,5 +1,6 @@
 package net.createhotsprings.bath;
 
+import net.createhotsprings.item.TowelItem;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSMobEffects;
@@ -10,6 +11,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -86,9 +88,12 @@ public final class Chill {
 
     /**
      * A towel taken into a bath in the hand gets wet through, which is bad manners. A whole held stack is in the water: one wet towel stays in
-     * the hand and the others go to the inventory.
+     * the hand and the others go to the inventory. One worn on the head stays out of the water, as it should.
      */
     public static void dipTowel(Player player) {
+        if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof TowelItem) {
+            HSAdvancements.grant(player, "towel_on_head");
+        }
         boolean dipped = false;
         for (var hand : InteractionHand.values()) {
             var held = player.getItemInHand(hand);

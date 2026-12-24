@@ -9,6 +9,23 @@
     "wet_towel_drop": "japanese_hot_springs:block/wet_towel_drop"
   },
   "display": {
+    "head": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        15.2,
+        0
+      ],
+      "scale": [
+        1.2,
+        1,
+        1.2
+      ]
+    },
     "gui": {
       "rotation": [
         30,

@@ -1,26 +1,15 @@
-# 温泉の水音
+# 温泉の水音と設備の効果音
 
-[実録音版の溢れ・着水・吐水口を聴く（MP3・20秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills.mp3)
+試聴用に音を重ねたり、操作の間隔を短くしたりしています。ゲームでは位置や流量、操作のタイミングで聞こえ方が変わります。追加のリソースパックは不要です。
 
-[3音が同時に鳴るゲーム内録音（ステレオMP3・8秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills-game.mp3)
-
-20秒版は各6秒、間に1秒の無音があります。冒頭は縁を越える湯、7秒から着地のしぶき、14秒から吐水口です。
-
-[新しい水滴4種を聴く（MP3・4秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drips.mp3)
-
-[天井の水滴が床に落ちる音3種を聴く（MP3）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drip-floor.mp3)
-
-[水音を試聴する（MP3・29秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water.mp3)
-
-- 0〜10秒　湯どいを流れる湯。流量を0.25、4、16 mB/tickの順に増やしています。
-- 10〜15秒　滝の水が落ちる音
-- 15〜20秒　打たせ湯のしぶき
-- 20〜25秒　バイブラの泡
-- 25〜29秒　4種類の水滴
-
-試聴用に各音を並べ、音量を調整しています。ゲーム内では距離や落差も影響します。
-
-[実ゲームでの録音（ステレオMP3・9秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/in-game.mp3) は、湯どいから打たせ湯に湯を送り、浴槽の床でバイブラを運転したときの音です。Minecraftの出力を切り出し、音量を上げて両端にフェードをかけています。
+| 試聴（MP3） | 聞きどころ |
+| --- | --- |
+| [浴槽・18秒](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/bath.mp3) | 吐水口、縁を越える湯、着水のしぶき、バイブラの泡、打たせ湯 |
+| [湯どいと滝・24秒](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/flow.mp3) | 0秒から流量の変化、14秒から落差の変化 |
+| [水滴・18秒](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drops-bath.mp3) | 湯面と床の違い、浴室の水音の中での聞こえ方。試聴用に反響を付けています。 |
+| [サウナと庭・15秒](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/onsen.mp3) | ひしゃく、ロウリュ、熱波、7.2秒から湯もみ、10.7秒から鹿威し |
+| [湯と蒸気・21秒](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water-tools.mp3) | 噴気孔、6.6秒から川湯、10.6秒から井戸、13秒から蛇口、19.2秒から採水 |
+| [設備と道具・19秒](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/tools.mp3) | 電気風呂と噴出口、5.2秒から蒸籠、7.8秒からロッカー・タオル・ゆず、13.7秒からへらと湯どい |
 
 ## 音が変わる条件
 
@@ -30,27 +19,22 @@
 - 辺用・角用の吐水口は注ぎ口と着水点の両方で鳴ります。流量が増すと注ぎ口の音が強くなります。
 - 排水口は排水時もオーバーフロー時も無音です。
 - バイブラは湯に浸かった運転中の噴出口で泡の音が鳴ります。
-- 音量設定は「ブロック」です。16マス以内で音の種類ごとに聞こえやすい位置を4 tickごとに選び、音量を徐々に変えます。同じ録音を重ねず、連続音は合計9本までです。
-
-- [天井の水滴](../bath.md#湿度と結露)は、湯に落ちると従来の水滴の音、床に落ちると低く短い音が鳴ります。
+- 上記の連続する水音は「ブロック」で音量を調整できます。16マス以内で、同じ種類の音を最大4か所から同時に鳴らします。例えば左右に滝があると、両方の方向から水音が聞こえます。片方が止まっても、もう片方の音はその場で続きます。
+- 4 tickごとに距離と水の勢いから聞こえやすい場所を選びます。音量が近いときは再生中の音を優先し、入れ替わるときは古い音を4 tickかけて消します。音が重なるときは再生速度をわずかにずらし、全体の音量を抑えます。
+- [天井の水滴](../bath.md#湿度と結露)は湯面に落ちたときは4種類、床に落ちたときは3種類から選びます。
+- 熱波・湯もみ・井戸のハンドルにはそれぞれ2種類の音があり、操作ごとにどちらかが鳴ります。鹿威しは竹が傾くと水が流れ、8 tick後に竹が石を打ちます。
+- 蛇口は押す音、流水、止まる音が別々です。5秒以内に閉めても、その蛇口の流水音が止まります。
+- 洞窟の噴気孔は前兆の2秒と噴出の4秒で音が変わります。真上を塞ぐと音も止まります。地獄谷の間欠泉とは別の音です。
+- 電気風呂は強さを切り替えてから3秒後に通電します。同じ蒸籠で同時に複数の食材が蒸し上がったときは、完成音が1回だけ鳴ります。
 
 ## Sound Physics Remastered
 
-[Sound Physics Remastered](https://modrinth.com/mod/sound-physics-remastered) をクライアントに入れると、水滴や打たせ湯は着水点、バイブラは湯面、湯どいは勾配に合わせた位置から鳴ります。複数の設備の間で音の位置を切り替えるときも、間の壁の中に音源が移動しないようにしています。反響や壁越しの減衰は同MODの設定に従います。導入は任意です。
+[Sound Physics Remastered](https://modrinth.com/mod/sound-physics-remastered) をクライアントに入れると、水滴や打たせ湯は着水点、バイブラは湯面、湯どいは勾配に合わせた位置から鳴ります。各設備の音はそれぞれの発生場所から鳴り、設備同士を隔てる壁の中へ音源が移動することはありません。反響や壁越しの減衰は同MODの設定に従います。導入は任意です。
 
 連続音を再生中も移動や壁の変化に合わせて再計算するには、Sound Physics Remasteredの設定で `update_moving_sounds=true` を指定します。NeoForge 1.21.1版1.5.5では初期値はfalse、更新間隔は5 tickです。設定ファイルは `config/sound_physics_remastered/soundphysics.properties` です。
 
-## 音源と利用条件
+## 音源
 
-溢れる湯、着地、吐水口の3種には、それぞれ異なる水流の録音を使いました。気泡などの合成音を加えず、原音の再生速度を保っています。流量と落差に応じて音量が変化します。
+OpenAI Sound で生成した音を編集し、44.1 kHz・モノラルの Ogg Vorbis で収録しています。[49個の音源](../../src/main/resources/assets/japanese_hot_springs/sounds)と[41件のサウンドイベント](../../src/main/resources/assets/japanese_hot_springs/sounds.json)が本体に含まれます。
 
-[Stream Sounds](https://opengameart.org/content/stream-sounds) by kurt（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。録音から使う部分を選び、モノラル化、サンプルレート変換、帯域調整、ループ加工を行いました。従来の湯どい、滝、打たせ湯、バイブラにはしぶき・泡などの合成音も重ねています。加工した連続音と試聴音源は同じCC BY 3.0で配布します。水滴4種はIndependent.nuの [Dripping Water Loop](https://opengameart.org/content/dripping-water-loop)（CC0）から別々の滴りを切り出し、低い環境音と音量を調整しました。天井の水滴が床に落ちる音3種は録音を使わず、`tools/generate_drip_sounds.py` で合成しました（CC0）。[各ファイルの対応と原音](../../src/main/resources/WATER-SOUNDS.txt)
-
-上記の2ページからstream-waterfall.zipとatmosbasement.mp3_.flacを取得し、NumPy、SciPy、Ogg VorbisとMP3に対応したlibsndfileを用意すると、リポジトリ直下で次のコマンドからゲーム用音源と3本の試聴用MP3を生成できます。
-
-```sh
-python3 tools/generate_flow_sounds.py /path/to/stream-waterfall.zip /path/to/atmosbasement.mp3_.flac
-python3 -B tools/generate_spill_sounds.py /path/to/stream-waterfall.zip
-```
-
-8秒版はCreate導入時のMinecraftの音声出力を録音し、音量をそろえて両端に短いフェードをかけたものです。使用音源は上記のkurt作「Stream Sounds」で、録音もCC BY 3.0で配布します。
+旧版の試聴ファイル（water、in-game、spills、spills-game、drips、drip-floor）の[原音・加工内容と利用条件](legacy-credits.txt)を残しています。旧版用の `tools/generate_*_sounds.py` の出力先は `build/legacy-audio/` です。

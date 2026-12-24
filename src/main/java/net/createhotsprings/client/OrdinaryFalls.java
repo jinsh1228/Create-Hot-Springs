@@ -117,7 +117,8 @@ public final class OrdinaryFalls {
             double y = Math.clamp(eye.y, fall.surface() + .5, fall.top() + .5);
             var at = new Vec3(p.getX() + .5, y, p.getZ() + .5);
             if (eye.distanceToSqr(at) < 256) {
-                ChannelEffects.audio.emit(level, at, ChannelEffects.WaterSound.FALL, fall.amount() * .6f, fall.top() - fall.surface());
+                ChannelEffects.audio.emit(level, at, ChannelEffects.WaterSound.FALL, fall.amount() * .6f, fall.top() - fall.surface(),
+                    BlockPos.asLong(p.getX(), fall.top(), p.getZ()));
             }
         });
     }

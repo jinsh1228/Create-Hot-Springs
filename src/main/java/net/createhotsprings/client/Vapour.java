@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -19,7 +20,6 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
-import org.lwjgl.opengl.GL30;
 
 /**
  * The puffs of vapour for shader packs, each in many strengths. Many packs read the opacity of a vertex as the shade in a corner between blocks,
@@ -44,7 +44,6 @@ public final class Vapour extends AbstractTexture {
     private static final MultiBufferSource.BufferSource MARKS = MultiBufferSource.immediate(new ByteBufferBuilder(65536));
     private static boolean made;
     private static boolean drawn;
-    private static boolean colorOnly;
     private static boolean thinned;
 
     private Vapour() { }
@@ -52,6 +51,9 @@ public final class Vapour extends AbstractTexture {
     /** Where to put vapour. Every vertex has to end with its light. */
     static VertexConsumer buffer(MultiBufferSource buffers) {
         thinned = ShaderPacks.thinsParticles();
+        if (LateVapour.ready() && ShaderPacks.spoilsVapour()) {
+            return LateVapour.buffer();
+        }
         return ShaderPacks.solidParticles() ? ShaderWater.lit(buffers.getBuffer(GLASS), MARKS.getBuffer(DEPTH)) : buffers.getBuffer(PARTICLES);
     }
 
@@ -61,13 +63,6 @@ public final class Vapour extends AbstractTexture {
         MARKS.endBatch(DEPTH);
     }
 
-    /** Lets a pack write to all it keeps of the picture besides the colour, or not. */
-    private static void others(boolean write) {
-        for (int i = 1; i < 8; i++) {
-            GL30.glColorMaski(i, write, write, write, write);
-        }
-    }
-
     private static RenderType layer(String name, VertexFormat format, VertexFormat.Mode mode, RenderStateShard.ShaderStateShard shader,
             RenderStateShard.WriteMaskStateShard writes) {
         return RenderType.create(name, format, mode, 262144, false, false, RenderType.CompositeState.builder()
@@ -75,25 +70,14 @@ public final class Vapour extends AbstractTexture {
             .setTextureState(new RenderStateShard.TextureStateShard(SHEET, true, false) {
                 @Override
                 public void setupRenderState() {
-                    var textures = Minecraft.getInstance().getTextureManager();
-                    if (!made) {
-                        made = true;
-                        textures.register(SHEET, new Vapour());
-                    }
+                    make();
                     super.setupRenderState();
                     drawn = true;
-                    colorOnly = ShaderPacks.flattensUnderParticles();
-                    if (colorOnly) {
-                        others(false);
-                    }
                 }
 
                 @Override
                 public void clearRenderState() {
                     drawn = false;
-                    if (colorOnly) {
-                        others(true);
-                    }
                     super.clearRenderState();
                 }
             })
@@ -102,6 +86,21 @@ public final class Vapour extends AbstractTexture {
             .setCullState(RenderStateShard.NO_CULL)
             .setWriteMaskState(writes)
             .createCompositeState(false));
+    }
+
+    private static void make() {
+        if (!made) {
+            made = true;
+            Minecraft.getInstance().getTextureManager().register(SHEET, new Vapour());
+        }
+    }
+
+    /** Makes the puffs the first texture of the shader that draws next. */
+    static void select() {
+        make();
+        var sheet = Minecraft.getInstance().getTextureManager().getTexture(SHEET);
+        sheet.setFilter(true, false);
+        RenderSystem.setShaderTexture(0, SHEET);
     }
 
     /** Whether vapour is being drawn, all of which is to be seen. The game leaves out of a particle what is less than a tenth opaque. */

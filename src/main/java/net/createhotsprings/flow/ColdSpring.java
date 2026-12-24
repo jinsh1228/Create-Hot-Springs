@@ -5,12 +5,12 @@ import java.util.Optional;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSSounds;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -53,7 +53,7 @@ public final class ColdSpring {
         var water = new ItemStack(HSItems.MINERAL_WATER.get());
         water.set(HSComponents.SPRING.get(), source(server, pos));
         player.setItemInHand(hand, ItemUtils.createFilledResult(player.getItemInHand(hand), player, water));
-        level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1, 1);
+        level.playSound(null, pos, HSSounds.SAMPLE_BOTTLE.get(), SoundSource.PLAYERS, 1, 1);
     }
 
     /** The falling water is no block, so a bottle held into it is an item used in the air or on what lies behind. */

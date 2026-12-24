@@ -38,6 +38,7 @@ public class HotSpringsClient {
         modEventBus.addListener(SlopeModel::wrap);
         modEventBus.addListener(WellHandleRenderer::register);
         modEventBus.addListener(SaunaHud::register);
+        modEventBus.addListener(SteamLayer::onReload);
         net.createhotsprings.flow.ChannelEffects.distanceSquared = pos -> {
             var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
@@ -60,14 +61,21 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(YuzuRenderer::pick);
         FogFinger.register(NeoForge.EVENT_BUS);
         WetBody.register(modEventBus);
+        YukataModel.register(modEventBus);
+        GetaModel.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(CavernSteam::tick);
         NeoForge.EVENT_BUS.addListener(CavernSteam::fog);
         NeoForge.EVENT_BUS.addListener(CavernSteam::colour);
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
         NeoForge.EVENT_BUS.addListener(RiverWaterRenderer::finish);
+        NeoForge.EVENT_BUS.addListener(SteamLayer::tick);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
+        NeoForge.EVENT_BUS.addListener(LateVapour::render);
+        modEventBus.addListener(LateVapour::register);
+        NeoForge.EVENT_BUS.addListener(SteamLayer::onLoggingOut);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         net.createhotsprings.flow.ChannelEffects.audio = WaterAudio::emit;
+        net.createhotsprings.flow.ChannelEffects.fixtureAudio = FixtureSound::play;
         NeoForge.EVENT_BUS.addListener(HotStreamClient::tick);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onLoggingOut);

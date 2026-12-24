@@ -4,10 +4,10 @@ import com.mojang.serialization.MapCodec;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSAdvancements;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
@@ -66,7 +66,7 @@ public class JetNozzleBlock extends HorizontalDirectionalBlock {
         if (!level.isClientSide) {
             var next = state.cycle(ENABLED);
             level.setBlock(pos, next, UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, .45f, next.getValue(ENABLED) ? .65f : .5f);
+            level.playSound(null, pos, next.getValue(ENABLED) ? HSSounds.BUTTON_ON.get() : HSSounds.BUTTON_OFF.get(), SoundSource.BLOCKS, .45f, 1);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -171,7 +171,7 @@ public class JetNozzleBlock extends HorizontalDirectionalBlock {
             double y = jet.pos().getY() + NOZZLE_Y;
             if (distance < 256) {
                 ChannelEffects.audio.emit(level, new Vec3(jet.pos().getX() + .5 + facing.getStepX(), surface, jet.pos().getZ() + .5 + facing.getStepZ()),
-                    ChannelEffects.WaterSound.BUBBLES, 1, 0);
+                    ChannelEffects.WaterSound.BUBBLES, 1, 0, jet.pos().asLong());
             }
             var random = level.random;
             for (int side = -1; side <= 1; side += 2) {

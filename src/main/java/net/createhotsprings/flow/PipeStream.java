@@ -304,6 +304,9 @@ public final class PipeStream {
         color = tag.contains("Color") ? tag.getInt("Color") : BathWaterColor.CLEAR;
         bottom = tag.getFloat("Bottom");
         runs = Direction.from2DDataValue(tag.getInt("Runs"));
+        sentFlow = flow;
+        sentBottom = bottom;
+        sentKelvin = kelvin;
         known = true;
     }
 }

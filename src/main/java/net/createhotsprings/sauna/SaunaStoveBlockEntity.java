@@ -6,12 +6,12 @@ import java.util.List;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -162,7 +162,7 @@ public class SaunaStoveBlockEntity extends BlockEntity implements IItemHandler {
         double x = worldPosition.getX() + .5, y = worldPosition.getY() + 1, z = worldPosition.getZ() + .5;
         // One message; the client makes the cloud of it (a count of 0 sends the three numbers as they are).
         level.sendParticles(ChannelEffects.LOYLY.get(), x, y, z, 0, ladles, share, 0, 1);
-        level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .35f + .1f * Math.min(4, ladles), 1.3f - .08f * Math.min(4, ladles));
+        level.playSound(null, worldPosition, HSSounds.LOYLY.get(), SoundSource.BLOCKS, .35f + .1f * Math.min(4, ladles), 1.3f - .08f * Math.min(4, ladles));
         return true;
     }
 

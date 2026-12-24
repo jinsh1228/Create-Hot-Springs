@@ -16,6 +16,9 @@ final class SteamParticle extends WaterParticle {
     private final int look = random.nextInt(Vapour.LOOKS);
     /** Whether to draw {@link Vapour} and not a puff of the game's own pixels. */
     boolean soft;
+    /** {@link SteamLayer} tick when this particle was registered or last ticked. */
+    long seen;
+    boolean ticked;
     private float strength;
 
     SteamParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, boolean plume) {
@@ -35,7 +38,7 @@ final class SteamParticle extends WaterParticle {
         friction = plume ? .987f : .991f;
         alpha = 0;
         setSize(.08f, .08f);
-        SteamLayer.add(this);
+        SteamLayer.add(this, level);
     }
 
     /** The dense, lively steam off the stones of a sauna stove: smaller than a cloud over a spring, but much thicker than its wisps. */
@@ -86,6 +89,7 @@ final class SteamParticle extends WaterParticle {
 
     @Override
     public void tick() {
+        SteamLayer.seen(this);
         super.tick();
         oRoll = roll;
         roll += spin;
