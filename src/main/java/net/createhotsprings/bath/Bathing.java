@@ -262,6 +262,11 @@ public final class Bathing {
             return full;
         }
 
+        /** Whether one of the mod's waters, a bath or a stream, has the bather in it now. */
+        public boolean soaking(long now) {
+            return soakTicks > 0 && now - lastSoak <= LEAVE_TICKS;
+        }
+
         void reset() {
             full = false;
             soakTicks = 0;
