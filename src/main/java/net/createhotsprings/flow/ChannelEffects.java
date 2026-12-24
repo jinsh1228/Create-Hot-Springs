@@ -40,7 +40,8 @@ public final class ChannelEffects {
 
     @FunctionalInterface
     public interface Audio {
-        void emit(Level level, Vec3 pos, WaterSound kind, float rate, float drop);
+        // The audible position can move with the listener or the water level. The source block stays put.
+        void emit(Level level, Vec3 pos, WaterSound kind, float rate, float drop, long key);
     }
 
     @FunctionalInterface
@@ -48,7 +49,7 @@ public final class ChannelEffects {
         void play(Level level, BlockPos pos, SoundEvent sound, float volume);
     }
 
-    public static Audio audio = (level, pos, kind, rate, drop) -> { };
+    public static Audio audio = (level, pos, kind, rate, drop, key) -> { };
     public static FixtureAudio fixtureAudio = (level, pos, sound, volume) -> { };
 
     public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, CreateHotSprings.MOD_ID);
@@ -81,11 +82,11 @@ public final class ChannelEffects {
     private static void spillSound(Level level, BlockPos wall, net.minecraft.core.Direction side, double rim, float drop, float rate) {
         var lip = new Vec3(wall.getX() + .5 + side.getStepX() * .48, rim,
             wall.getZ() + .5 + side.getStepZ() * .48);
-        audio.emit(level, lip, WaterSound.OVERFLOW, rate, 0);
+        audio.emit(level, lip, WaterSound.OVERFLOW, rate, 0, wall.asLong());
         // 24 is the spill ray's no-floor sentinel.
         if (drop > .09f && drop < 24) {
             audio.emit(level, new Vec3(wall.getX() + .5 + side.getStepX() * .6, rim - drop + .05,
-                wall.getZ() + .5 + side.getStepZ() * .6), WaterSound.SPILL_IMPACT, rate, drop);
+                wall.getZ() + .5 + side.getStepZ() * .6), WaterSound.SPILL_IMPACT, rate, drop, wall.asLong());
         }
     }
 
@@ -257,9 +258,9 @@ public final class ChannelEffects {
         if (now % 4 == 0) {
             float rate = stream.flow() / (float) PipeStream.INTERVAL;
             audio.emit(level, new Vec3(pos.getX() + .5 + stream.runs().getStepX() * .5, stream.lip(), pos.getZ() + .5 + stream.runs().getStepZ() * .5),
-                WaterSound.OUTLET, rate, 0);
+                WaterSound.OUTLET, rate, 0, pos.asLong());
             if (fall > .09) {
-                audio.emit(level, at.add(0, .04, 0), WaterSound.SPILL_IMPACT, rate, (float) fall);
+                audio.emit(level, at.add(0, .04, 0), WaterSound.SPILL_IMPACT, rate, (float) fall, pos.asLong());
             }
         }
     }
@@ -298,11 +299,11 @@ public final class ChannelEffects {
             float drop = (float) (lipY - surface);
             var landing = new Vec3(cx, surface + .04, cz);
             if (nozzle.kind() == NozzleBlock.Kind.SHOWER) {
-                audio.emit(level, landing, WaterSound.SHOWER, rate, drop);
+                audio.emit(level, landing, WaterSound.SHOWER, rate, drop, pos.asLong());
             } else {
-                audio.emit(level, new Vec3(cx - ax * reach, lipY, cz - az * reach), WaterSound.OUTLET, rate, 0);
+                audio.emit(level, new Vec3(cx - ax * reach, lipY, cz - az * reach), WaterSound.OUTLET, rate, 0, pos.asLong());
                 if (drop > .09f) {
-                    audio.emit(level, landing, WaterSound.SPILL_IMPACT, rate, drop);
+                    audio.emit(level, landing, WaterSound.SPILL_IMPACT, rate, drop, pos.asLong());
                 }
             }
         }
@@ -355,7 +356,7 @@ public final class ChannelEffects {
         }
         if (now % 4 == 0 && distance <= 256) {
             audio.emit(level, Vec3.atBottomCenterOf(pos).add(0, .48 + (channel.inletOffset() + channel.outletOffset()) / 2, 0), WaterSound.STREAM, rate * (channel.covered() ? .18f : 1),
-                Math.abs(channel.inletOffset() - channel.outletOffset()));
+                Math.abs(channel.inletOffset() - channel.outletOffset()), pos.asLong());
         }
         for (int i = 0; i < 3; i++) {
             if (!FlumePorts.open(channel.getBlockState(), 1 << i)) continue;
@@ -384,7 +385,7 @@ public final class ChannelEffects {
                 var rng = level.random;
                 if (now % 4 == 0 && range <= 256) {
                     audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
-                        rate / Math.max(1, outlets), channel.fall(i));
+                        rate / Math.max(1, outlets), channel.fall(i), BlockPos.asLong(hit.getX(), pos.getY(), hit.getZ()));
                 }
                 int spray = sprayCount(channel.flow(), channel.fall(i));
                 double energy = Math.min(1, Math.sqrt(channel.fall(i) / 7.0));

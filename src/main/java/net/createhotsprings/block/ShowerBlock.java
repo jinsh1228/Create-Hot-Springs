@@ -121,7 +121,7 @@ public final class ShowerBlock extends Block {
         }
         if (level.isClientSide) {
             var head = Vec3.atBottomCenterOf(pos).add(0, .55, 0);
-            ChannelEffects.audio.emit(level, head, ChannelEffects.WaterSound.SHOWER, 5, depth + .55f);
+            ChannelEffects.audio.emit(level, head, ChannelEffects.WaterSound.SHOWER, 5, depth + .55f, pos.asLong());
             // Down to the top of whatever it lands on: a slab or a carpet reaches less high than a full block.
             var below = pos.below(depth + 1);
             var floor = level.getBlockState(below);

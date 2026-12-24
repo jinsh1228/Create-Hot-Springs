@@ -98,7 +98,7 @@ public final class VibraBlock extends Block {
             }
             if (distance < 256 && cells.get(cell).contains(cell)) {
                 ChannelEffects.audio.emit(level, new net.minecraft.world.phys.Vec3(cell.getX() + .5, surface + .04, cell.getZ() + .5),
-                    ChannelEffects.WaterSound.BUBBLES, 1, 0);
+                    ChannelEffects.WaterSound.BUBBLES, 1, 0, cell.asLong());
             }
             int bottom = spout.shape().bottomY(cell);
             int rate = distance < 100 ? Math.min(17, 240 / cells.size() + 1) : 3;

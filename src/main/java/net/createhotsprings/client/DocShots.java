@@ -37,6 +37,7 @@ import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.core.Direction;
@@ -71,6 +72,7 @@ public final class DocShots {
     private static final String WORLD = "chs-doc-shots";
     private static JsonObject spec;
     private static List<JsonObject> shots;
+    private static final List<SoundInstance> waterfalls = new ArrayList<>();
     private static int shot = -1;
     private static int step;
     private static int wait;
@@ -944,6 +946,14 @@ public final class DocShots {
             ready = true;
             wait = 0;
             mc.options.hideGui = true;
+            if (shots.stream().anyMatch(s -> s.has("waterfallX"))) {
+                var fall = CreateHotSprings.id("falling_water");
+                mc.getSoundManager().addListener((sound, sounds, range) -> {
+                    if (sound.getLocation().equals(fall)) {
+                        waterfalls.add(sound);
+                    }
+                });
+            }
             var setup = new JsonArray();
             for (String rule : List.of("doDaylightCycle false", "doWeatherCycle false", "doMobSpawning false", "sendCommandFeedback false",
                 "announceAdvancements false", "doImmediateRespawn true")) {
@@ -1205,6 +1215,18 @@ public final class DocShots {
                     }
                 }
                 String name = current.get("name").getAsString();
+                if (current.has("waterfallX")) {
+                    var expected = new ArrayList<Integer>();
+                    for (var x : current.getAsJsonArray("waterfallX")) {
+                        expected.add(x.getAsInt());
+                    }
+                    var active = waterfalls.stream().filter(mc.getSoundManager()::isActive)
+                        .map(sound -> (int) Math.floor(sound.getX())).sorted().toList();
+                    LOG.info("DOC SHOTS: {} has waterfalls at x {}, {} starts", name, active, waterfalls.size());
+                    if (!active.equals(expected) || current.has("waterfallStarts") && waterfalls.size() != current.get("waterfallStarts").getAsInt()) {
+                        throw new IllegalStateException("Unexpected waterfall sounds in " + name);
+                    }
+                }
                 int frames = current.has("frames") ? current.get("frames").getAsInt() : 1;
                 String file = frames > 1 ? String.format("%s-%02d.png", name, frame) : name + ".png";
                 Screenshot.grab(mc.gameDirectory, file, mc.getMainRenderTarget(), message -> { });

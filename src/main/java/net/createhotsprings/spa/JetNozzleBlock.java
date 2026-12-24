@@ -171,7 +171,7 @@ public class JetNozzleBlock extends HorizontalDirectionalBlock {
             double y = jet.pos().getY() + NOZZLE_Y;
             if (distance < 256) {
                 ChannelEffects.audio.emit(level, new Vec3(jet.pos().getX() + .5 + facing.getStepX(), surface, jet.pos().getZ() + .5 + facing.getStepZ()),
-                    ChannelEffects.WaterSound.BUBBLES, 1, 0);
+                    ChannelEffects.WaterSound.BUBBLES, 1, 0, jet.pos().asLong());
             }
             var random = level.random;
             for (int side = -1; side <= 1; side += 2) {
