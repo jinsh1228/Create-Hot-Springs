@@ -18,7 +18,7 @@
         "id": "japanese_hot_springs:rest_chair"
       },
       "openWait": 40,
-      "wait": 250,
+      "wait": 190,
       "width": 900,
       "output": "docs/images/ponder-totonou.png"
     }

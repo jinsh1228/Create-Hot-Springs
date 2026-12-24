@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,water=none": {
+      "model": "japanese_hot_springs:block/yuoke"
+    },
+    "facing=north,water=cold": {
+      "model": "japanese_hot_springs:block/yuoke_filled"
+    },
+    "facing=north,water=hot": {
+      "model": "japanese_hot_springs:block/yuoke_filled"
+    },
+    "facing=east,water=none": {
+      "model": "japanese_hot_springs:block/yuoke",
+      "y": 90
+    },
+    "facing=east,water=cold": {
+      "model": "japanese_hot_springs:block/yuoke_filled",
+      "y": 90
+    },
+    "facing=east,water=hot": {
+      "model": "japanese_hot_springs:block/yuoke_filled",
+      "y": 90
+    },
+    "facing=south,water=none": {
+      "model": "japanese_hot_springs:block/yuoke",
+      "y": 180
+    },
+    "facing=south,water=cold": {
+      "model": "japanese_hot_springs:block/yuoke_filled",
+      "y": 180
+    },
+    "facing=south,water=hot": {
+      "model": "japanese_hot_springs:block/yuoke_filled",
+      "y": 180
+    },
+    "facing=west,water=none": {
+      "model": "japanese_hot_springs:block/yuoke",
+      "y": 270
+    },
+    "facing=west,water=cold": {
+      "model": "japanese_hot_springs:block/yuoke_filled",
+      "y": 270
+    },
+    "facing=west,water=hot": {
+      "model": "japanese_hot_springs:block/yuoke_filled",
+      "y": 270
+    }
+  }
+}

@@ -1023,6 +1023,33 @@ def effect_totonou():
     return image
 
 
+SWEATY_EFFECT = {".": None, "k": (40, 30, 28), "r": (240, 150, 120), "R": (214, 104, 88), "c": (96, 170, 224), "C": (190, 226, 248)}
+
+
+def effect_sweaty():
+    """Sweaty, after a sauna: a flushed face running with drops."""
+    return draw([
+        "..................",
+        ".......kkkk.......",
+        ".....kkrrrrkk.....",
+        "..k.krrrrrrrrk....",
+        ".kCkrrrrrrrrrrk.k.",
+        ".kccrkkrrrrkkrkkCk",
+        "..kkrrrrrrrrrrkcck",
+        "...krRRrrrrRRrkkk.",
+        "...krrrrkkrrrrk...",
+        "....krrkkkkrrk....",
+        ".....kkrrrrkk.....",
+        "..k....kkkk....k..",
+        ".kCk..........kCk.",
+        "kCcck.........kcck",
+        "kcccck.........kk.",
+        ".kccck............",
+        "..kkk.............",
+        "..................",
+    ], SWEATY_EFFECT)
+
+
 WET_EFFECT = {".": None, "k": (40, 30, 28), "c": (96, 170, 224), "C": (190, 226, 248), "b": (50, 110, 170)}
 CHILL_EFFECT = {".": None, "k": (40, 30, 28), "c": (150, 200, 235), "C": (232, 246, 255), "b": (70, 120, 180), "r": (222, 96, 96)}
 
@@ -1303,6 +1330,7 @@ TEXTURES = {
     "item/sauna_ladle_filled": ("sauna_ladle", lambda: sauna_ladle(True)),
     "mob_effect/totonou": ("bath_effects", effect_totonou),
     "mob_effect/wet": ("bath_effects", effect_wet),
+    "mob_effect/sweaty": ("bath_effects", effect_sweaty),
     "mob_effect/chill": ("bath_effects", effect_chill),
 }
 

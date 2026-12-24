@@ -85,6 +85,10 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("condensation", BathPonderScenes::condensation);
         helper.forComponents(CreateHotSprings.id("rest_chair"), CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_bench"))
             .addStoryBoard("sauna", SaunaPonderScenes::totonou);
+        helper.forComponents(CreateHotSprings.id("yuoke"), CreateHotSprings.id("shower"), CreateHotSprings.id("wash_faucet"))
+            .addStoryBoard("kakeyu", SaunaPonderScenes::kakeyu);
+        helper.forComponents(CreateHotSprings.id("yuoke"), CreateHotSprings.id("shower"))
+            .addStoryBoard("sauna", SaunaPonderScenes::totonou);
         helper.forComponents(CreateHotSprings.id("vibra"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("vibra", ExtrasPonderScenes::vibra);
         helper.forComponents(CreateHotSprings.id("yumomi_board"), CreateHotSprings.id("yumomi_rack"))

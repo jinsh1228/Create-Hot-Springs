@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,water=0": {
+      "model": "japanese_hot_springs:block/sauna_ladle"
+    },
+    "facing=north,water=1": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled"
+    },
+    "facing=north,water=2": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled"
+    },
+    "facing=north,water=3": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled"
+    },
+    "facing=north,water=4": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled"
+    },
+    "facing=east,water=0": {
+      "model": "japanese_hot_springs:block/sauna_ladle",
+      "y": 90
+    },
+    "facing=east,water=1": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 90
+    },
+    "facing=east,water=2": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 90
+    },
+    "facing=east,water=3": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 90
+    },
+    "facing=east,water=4": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 90
+    },
+    "facing=south,water=0": {
+      "model": "japanese_hot_springs:block/sauna_ladle",
+      "y": 180
+    },
+    "facing=south,water=1": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 180
+    },
+    "facing=south,water=2": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 180
+    },
+    "facing=south,water=3": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 180
+    },
+    "facing=south,water=4": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 180
+    },
+    "facing=west,water=0": {
+      "model": "japanese_hot_springs:block/sauna_ladle",
+      "y": 270
+    },
+    "facing=west,water=1": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 270
+    },
+    "facing=west,water=2": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 270
+    },
+    "facing=west,water=3": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 270
+    },
+    "facing=west,water=4": {
+      "model": "japanese_hot_springs:block/sauna_ladle_filled",
+      "y": 270
+    }
+  }
+}

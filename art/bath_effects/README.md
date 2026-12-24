@@ -12,6 +12,7 @@
 | `totonou.png` | ととのい（`japanese_hot_springs:totonou`。[サウナ](../../docs/sauna.md#ととのい効果)） | 静かな水の輪 | `#96E2EC` |
 | `wet.png` | 濡れ（`japanese_hot_springs:wet`。[濡れと風邪](../../docs/bathing.md#湯上がりの濡れと風邪)） | 水のしずく | `#60AAE0` |
 | `chill.png` | 風邪（`japanese_hot_springs:chill`） | 雪の結晶 | `#96C8EB` |
+| `sweaty.png` | 汗だく（`japanese_hot_springs:sweaty`。[汗とかけ湯](../../docs/sauna.md#汗とかけ湯)） | 赤らんだ顔と汗のしずく | `#F29A7E` |
 
 ## 進捗
 
@@ -22,3 +23,4 @@
 | 2026-12-21 | ととのいのアイコンを作り、0.6.93で組込み |
 | 2026-12-24 | 0.6.167で「ほぐれ」を軽快に、「ひんやり」を清涼にまとめ、2つのアイコンを廃止 |
 | 2026-12-22 | 濡れ・風邪のアイコンを作り、組込み |
+| 2026-12-24 | 汗だくのアイコンを作り、0.6.172で組込み |

@@ -157,18 +157,21 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
         builder.add(FACING);
     }
 
-    /** Placed against what was clicked: the back of the spout faces the flume or pipe, so it runs on in the direction of the click. */
+    /**
+     * Placed against what was clicked: the back of the spout faces the flume or pipe, so it runs on in the direction of the click. On a floor or
+     * a ceiling its mouth faces whoever sets it down.
+     */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         if (kind == Kind.SEAT) {
             return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
         }
         if (kind.diagonal) {
-            // The water leaves along the diagonal the player looks along: FACING is the side just anticlockwise of it.
-            return defaultBlockState().setValue(FACING, Direction.fromYRot(context.getRotation() - 45));
+            // The mouth looks back along the player's diagonal: FACING is the side just anticlockwise of the way the water leaves.
+            return defaultBlockState().setValue(FACING, Direction.fromYRot(context.getRotation() + 135));
         }
         var face = context.getClickedFace();
-        var facing = face.getAxis().isHorizontal() ? face : context.getHorizontalDirection();
+        var facing = face.getAxis().isHorizontal() ? face : context.getHorizontalDirection().getOpposite();
         return defaultBlockState().setValue(FACING, facing);
     }
 

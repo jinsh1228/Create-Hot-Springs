@@ -67,6 +67,7 @@ public final class Totonou {
                 || player.hasData(HSAttachments.BATHING) && player.getData(HSAttachments.BATHING).soaking(now)) {
             return;
         }
+        Sweat.plunged(player);
         plunge(player, Bathing.Conditions.NONE, ticks, now, false);
     }
 

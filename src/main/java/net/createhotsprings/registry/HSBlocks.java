@@ -282,6 +282,17 @@ public final class HSBlocks {
     public static final DeferredBlock<net.createhotsprings.block.WetTowelBlock> WET_TOWEL = BLOCKS.register("wet_towel",
         () -> new net.createhotsprings.block.WetTowelBlock(towel(MapColor.COLOR_LIGHT_BLUE)));
 
+    /** A ladle and a bath pail set down on top of a block. */
+    public static final DeferredBlock<net.createhotsprings.sauna.LadleBlock> SAUNA_LADLE = BLOCKS.register("sauna_ladle",
+        () -> new net.createhotsprings.sauna.LadleBlock(tool()));
+    public static final DeferredBlock<net.createhotsprings.block.YuokeBlock> YUOKE = BLOCKS.register("yuoke",
+        () -> new net.createhotsprings.block.YuokeBlock(tool()));
+
+    private static BlockBehaviour.Properties tool() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instabreak().sound(SoundType.WOOD).noOcclusion().noCollission()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+    }
+
     private static BlockBehaviour.Properties towel(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).instabreak().sound(SoundType.WOOL).noOcclusion().noCollission()
             .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);

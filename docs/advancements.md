@@ -1,6 +1,6 @@
 # 進捗
 
-進捗画面に、タブ「日本の温泉」が加わります。源泉を探すところから、井戸・湯どい・浴槽・飲泉・湯の花・独自の効果・泉質めぐりまでを案内する全77個（課題・目標・挑戦）の木構造です。進捗は `data/japanese_hot_springs/advancement/*.json` が正本で、タイトルと説明は言語ファイル（`advancements.japanese_hot_springs.<ID>.title` / `.description`）にあります。
+進捗画面に、タブ「日本の温泉」が加わります。源泉を探すところから、井戸・湯どい・浴槽・飲泉・湯の花・独自の効果・泉質めぐりまでを案内する全78個（課題・目標・挑戦）の木構造です。進捗は `data/japanese_hot_springs/advancement/*.json` が正本で、タイトルと説明は言語ファイル（`advancements.japanese_hot_springs.<ID>.title` / `.description`）にあります。
 
 進捗には3つの種類があり、このMODでは次のように使い分けます。
 
@@ -72,6 +72,7 @@
               - おかわり三杯目（`three_sets`）【目標】
               - サウナから帰れない人（`totonou_master`）【挑戦】
           - 熱風のおすそわけ（`aufguss`）
+          - 汗も流さずに（`unwashed_plunge`）（隠し）
           - 石の上にも一分（`stone_bath`）
         - おならではありません（`vibra`）
           - 腰が喜んでおります（`jet_bath`）
@@ -122,6 +123,7 @@
 | `sauna` | `bath` | 灼熱の我慢大会 | 熱いサウナで1分間汗をかく | ゲーム内の動作 |
 | `aufguss` | `sauna` | 熱風のおすそわけ | サウナの蒸気をタオルであおぐ | ゲーム内の動作 |
 | `cold_plunge` | `sauna` | 心臓がキュッ | サウナのあとに水風呂で身体を冷やす | ゲーム内の動作 |
+| `unwashed_plunge` | `sauna` | 汗も流さずに（隠し） | 汗だくのまま水風呂や湯に浸かる | ゲーム内の動作 |
 | `totonou` | `cold_plunge` | 宇宙と交信中（目標） | サウナと水風呂のあと、青空の下の椅子で休む | 効果が付く |
 | `survey` | `root` | 地面に聞き込み | 地熱探査計を作り、源泉を探す | アイテムを手に入れる |
 | `vibra` | `bath` | おならではありません | バイブラを作り、泡立つ湯船にする | アイテムを手に入れる |

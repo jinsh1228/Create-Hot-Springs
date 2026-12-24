@@ -117,7 +117,7 @@ public final class BathPonderScenes {
         scene.world().showSection(util.select().position(SPOUT), Direction.EAST);
         scene.idle(10);
         scene.overlay().showText(100)
-            .text("The Bath Spout is a block of the rim, level with the water, facing into the bath. Placed from outside, it faces inward.")
+            .text("The Bath Spout is a block of the rim, level with the water, facing into the bath. Placed from inside the bath, it faces inward.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
 
