@@ -129,6 +129,18 @@ public final class HSItems {
         ITEMS.registerItem("towel", properties -> new net.createhotsprings.item.TowelItem(HSBlocks.TOWEL.get(), properties, false), new Item.Properties().stacksTo(16));
     public static final DeferredItem<net.createhotsprings.item.TowelItem> WET_TOWEL =
         ITEMS.registerItem("wet_towel", properties -> new net.createhotsprings.item.TowelItem(HSBlocks.WET_TOWEL.get(), properties, true), new Item.Properties().stacksTo(1));
+    /** The yukata of every pattern, by the name of the item. */
+    public static final Map<String, DeferredItem<net.createhotsprings.item.ClothingItem>> YUKATA = new java.util.LinkedHashMap<>();
+    static {
+        for (var name : net.createhotsprings.item.ClothingItem.YUKATA) {
+            YUKATA.put(name, ITEMS.registerItem(name, properties -> new net.createhotsprings.item.ClothingItem(name,
+                net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, properties),
+                new Item.Properties().stacksTo(1)));
+        }
+    }
+    public static final DeferredItem<net.createhotsprings.item.ClothingItem> GETA = ITEMS.registerItem("geta",
+        properties -> new net.createhotsprings.item.ClothingItem("geta", net.minecraft.world.item.ArmorItem.Type.BOOTS, properties),
+        new Item.Properties().stacksTo(1));
     public static final DeferredItem<net.createhotsprings.item.YuzuItem> YUZU = ITEMS.registerItem("yuzu", net.createhotsprings.item.YuzuItem::new, new Item.Properties());
     public static final DeferredItem<YunohanaItem> YUNOHANA = ITEMS.registerItem("yunohana", YunohanaItem::new, new Item.Properties());
     /** An egg whose yolk set in 65 to 70 °C water while the white stayed soft. */

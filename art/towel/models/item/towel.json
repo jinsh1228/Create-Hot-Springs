@@ -1,6 +1,23 @@
 {
   "parent": "japanese_hot_springs:block/towel",
   "display": {
+    "head": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        15.2,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
     "gui": {
       "rotation": [
         30,

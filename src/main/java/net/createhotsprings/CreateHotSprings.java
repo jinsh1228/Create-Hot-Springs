@@ -58,6 +58,7 @@ public class CreateHotSprings {
         net.createhotsprings.flow.ChannelEffects.PARTICLES.register(modEventBus);
         HSBlockEntities.register(modEventBus);
         HSFeatures.register(modEventBus);
+        net.createhotsprings.item.ClothingItem.register(modEventBus);
         HSItems.register(modEventBus);
         HSCreativeTabs.register(modEventBus);
         HSRecipes.register(modEventBus);

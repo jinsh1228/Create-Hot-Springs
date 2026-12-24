@@ -61,6 +61,8 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(YuzuRenderer::pick);
         FogFinger.register(NeoForge.EVENT_BUS);
         WetBody.register(modEventBus);
+        YukataModel.register(modEventBus);
+        GetaModel.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(CavernSteam::tick);
         NeoForge.EVENT_BUS.addListener(CavernSteam::fog);
         NeoForge.EVENT_BUS.addListener(CavernSteam::colour);
