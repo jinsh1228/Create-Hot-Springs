@@ -20,6 +20,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /** The falls or the mineral crust of a hot river in a Ponder scene, whose blocks do not go through the meshes of a chunk. Loaded only with Create. */
 public final class StreamFilmElement extends AnimatedSceneElementBase {
@@ -93,9 +95,26 @@ public final class StreamFilmElement extends AnimatedSceneElementBase {
             survey(level);
         }
         if (type == RenderType.translucent() && deposits == null && buffer instanceof SuperRenderTypeBuffer buffers) {
-            // After all the water, and without any depth of its own: among the water it would cut holes into what is drawn after it.
-            feet.draw(level, graphics.pose(), buffers.getLateBuffer(StreamFoot.LAYER), Vec3.ZERO, Vec3.ZERO, 64,
-                (AnimationTickHolder.getTicks() + pt) / 20f);
+            // After all the water, and without any depth of its own: among the water it would cut holes into what is drawn after it. All of it goes
+            // into one layer, which keeps the order in which it is drawn here.
+            var pose = graphics.pose();
+            var out = buffers.getLateBuffer(StreamFoot.LAYER);
+            float time = (AnimationTickHolder.getTicks() + pt) / 20f;
+            // A scene is seen from very far away.
+            var way = new Matrix4f(pose.last().pose()).invertAffine().transformDirection(new Vector3f(0, 0, 1)).normalize(1000);
+            var eye = new Vec3(way.x, way.y, way.z);
+            feet.drawFoam(level, pose, out, Vec3.ZERO, Vec3.ZERO, 64, time);
+            feet.drawHeaps(level, pose, out, Vec3.ZERO, eye, Double.MAX_VALUE, time, StreamFoot.Heaps.BEHIND);
+            for (int x = box.minX(); x <= box.maxX(); x++) {
+                for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                    var column = column(x, z);
+                    if (column != null) {
+                        StreamFall.draw(level, pose, out, BlockPos.ZERO, this::column, x, z, column,
+                            HotStreamClient.color(level, new BlockPos(x, column.surface(), z)), box.minY(), box.maxY() + 1);
+                    }
+                }
+            }
+            feet.drawHeaps(level, pose, out, Vec3.ZERO, eye, Double.MAX_VALUE, time, StreamFoot.Heaps.BEFORE);
         }
         if (type != RenderType.cutout()) {
             return;
@@ -110,9 +129,9 @@ public final class StreamFilmElement extends AnimatedSceneElementBase {
                 var column = column(x, z);
                 if (film != null) {
                     film.column(x, z, box.minY(), box.maxY() + 1);
-                } else if (column != null) {
-                    StreamFall.draw(level, graphics.pose(), out, BlockPos.ZERO, this::column, x, z, column,
-                        HotStreamClient.color(level, new BlockPos(x, column.surface(), z)), box.minY(), box.maxY() + 1);
+                } else if (column != null && column.falls()) {
+                    StreamFall.pool(level, graphics.pose().last(), out, BlockPos.ZERO, x, z, column,
+                        HotStreamClient.color(level, new BlockPos(x, column.surface(), z)), true);
                 }
             }
         }

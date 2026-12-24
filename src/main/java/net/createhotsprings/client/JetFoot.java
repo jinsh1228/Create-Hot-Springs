@@ -132,7 +132,7 @@ final class JetFoot {
             known.foot().drawFoam(level, pose, out, from, near, RANGE, time);
         }
         if (heaps) {
-            known.foot().drawHeaps(level, pose, out, from, near, RANGE, time);
+            known.foot().drawHeaps(level, pose, out, from, near, RANGE, time, StreamFoot.Heaps.ALL);
         }
     }
 

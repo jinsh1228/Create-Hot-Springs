@@ -18,8 +18,13 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 abstract class WaterFallMixin {
     @Inject(method = "renderLiquid", at = @At("HEAD"), cancellable = true)
     private void replaceFall(BlockPos pos, BlockAndTintGetter level, VertexConsumer out, BlockState block, FluidState water, CallbackInfo ci) {
-        if (level instanceof RenderChunkRegion && block.is(Blocks.WATER) && OrdinaryFalls.replace(level, pos, water)) {
+        if (!(level instanceof RenderChunkRegion) || !block.is(Blocks.WATER)) {
+            return;
+        }
+        if (OrdinaryFalls.replace(level, pos, water)) {
             ci.cancel();
+        } else {
+            OrdinaryFalls.pool(level, pos, out);
         }
     }
 }

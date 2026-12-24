@@ -26,11 +26,12 @@ import net.minecraft.world.phys.Vec2;
  * The falls of a hot river. Water leaves the lip as from a flume, in strands that bend over it and turn white. In a tall fall the strands soon
  * break up: torn white masses go down in ribbons with soft, ragged sides that lie over one another, turn about the fall and open like a fan as
  * {@link FallFan} says, with loose drops around them and mist drifting off the sides. The ribbons stand still and their texture runs, so a fall is drawn
- * once into a mesh: the strands into that of the chunk section, the ribbons into one of {@link FallCurtains}.
+ * once into a mesh of {@link FallCurtains}. The mesh of the chunk section has none of it: there the film at the lip would cut holes into the river.
  */
 final class StreamFall {
     /** Where the surface of a river lies in its uppermost block. */
     static final float LIP = 0.875f;
+    private static final int[][] POOL = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 0 } };
     private static final int LANES = 7;
     private static final int CORNER_LANES = 4;
     /** Broad water is churned by the rock sooner than the smooth sheet from a flume. */
@@ -79,14 +80,11 @@ final class StreamFall {
         return Math.min(.86f, .4f * Mth.sqrt(height));
     }
 
-    /** The part of a column's low falls between two heights, relative to origin. {@link #tear} draws the tall ones. */
+    /** The part of a column's low falls between two heights, relative to origin, for a scene. {@link #tear} draws those of the world. */
     static void draw(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, BlockPos origin, FallFan.Columns columns, int x, int z,
             StreamChunk.Water fall, int color, int from, int to) {
         if (!fall.falls()) {
             return;
-        }
-        if (fall.surface() >= from && fall.surface() < to) {
-            pool(level, pose.last(), out, origin, x, z, fall, color);
         }
         for (var side : Direction.Plane.HORIZONTAL) {
             var lip = FallFan.lip(columns, x, z, fall, side);
@@ -100,16 +98,21 @@ final class StreamFall {
         }
     }
 
-    /** The pool under a fall has water above it, so the game leaves out its surface. */
-    private static void pool(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, BlockPos origin, int x, int z, StreamChunk.Water fall,
-            int color) {
+    /**
+     * The pool under a fall has water above it, so the game leaves out its surface.
+     *
+     * @param below whether to draw it as seen from below as well, for a layer that is culled
+     */
+    static void pool(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, BlockPos origin, int x, int z, StreamChunk.Water fall,
+            int color, boolean below) {
         var foam = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ChannelRenderer.FOAM);
         int light = LevelRenderer.getLightColor(level, new BlockPos(x, fall.surface(), z));
         int tint = ChannelRenderer.aerated(color, .9f, 1);
         float px = x - origin.getX();
         float py = fall.surface() + 1 - origin.getY();
         float pz = z - origin.getZ();
-        for (int[] corner : new int[][] { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 0 } }) {
+        for (int i = 0; i < (below ? 2 : 1) * POOL.length; i++) {
+            var corner = POOL[i < POOL.length ? i : 2 * POOL.length - 1 - i];
             out.addVertex(p, px + corner[0], py, pz + corner[1]).setColor(FastColor.ARGB32.color(FastColor.ARGB32.alpha(color), tint))
                 .setUv(foam.getU(corner[0]), foam.getV(corner[1])).setLight(light).setNormal(p, 0, 1, 0);
         }
@@ -120,21 +123,16 @@ final class StreamFall {
         return new Fall(level, out, x, z, lip, LIP - (fall.surface() + 1 - lip) + .03f, side, color, fall.direction(), from, to, new int[fall.top() - fall.surface() + 3]);
     }
 
-    /** Whether any part of a column's falls is high enough to break up. */
-    static boolean tears(StreamChunk.Water fall) {
-        return fall.top() - fall.surface() >= WHOLE;
-    }
-
     /**
-     * The parts of a column's falls that break up, from the lip to the pool, relative to origin.
+     * A column's falls from the lip to the pool, relative to origin.
      *
      * @param solid takes what is dense enough to hide the things behind the fall
-     * @param low whether to draw the falls that stay whole as well
+     * @param pool whether to draw the surface of the pool under it as well
      */
     static void tear(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, VertexConsumer solid, BlockPos origin, FallFan.Falls falls, int x, int z,
-            StreamChunk.Water fall, int color, boolean low) {
-        if (low && fall.reach() != -1) {
-            pool(level, pose.last(), out, origin, x, z, fall, color);
+            StreamChunk.Water fall, int color, boolean pool) {
+        if (pool && fall.reach() != -1) {
+            pool(level, pose.last(), out, origin, x, z, fall, color, false);
         }
         for (var side : Direction.Plane.HORIZONTAL) {
             var lip = FallFan.lip(falls.columns(), x, z, fall, side);
@@ -142,11 +140,11 @@ final class StreamFall {
                 continue;
             }
             var over = over(level, out, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE);
-            if (low && over.torn() == 0) {
+            if (over.torn() == 0) {
                 over.strands(pose, origin, falls.columns(), null, true);
                 over(level, solid, x, z, fall, side, lip, color, Integer.MIN_VALUE, Integer.MAX_VALUE)
                     .strands(pose, origin, falls.columns(), null, false);
-            } else if (over.torn() > 0) {
+            } else {
                 var fan = falls.at(x, z);
                 over.strands(pose, origin, falls.columns(), fan, true);
                 over.masses(pose.last(), origin, falls.columns(), fan);
