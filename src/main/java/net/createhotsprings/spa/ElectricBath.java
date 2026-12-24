@@ -103,7 +103,7 @@ public final class ElectricBath {
             SpaState.knead(player, volts >= 5 ? 1 : 0, ticks);
             return;
         }
-        player.removeEffect(HSMobEffects.LOOSENED);
+        player.removeEffect(HSMobEffects.LIGHTNESS);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, REST_TICKS, 0));
         player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, REST_TICKS, 0));
         if (before <= LIMIT_TICKS) {

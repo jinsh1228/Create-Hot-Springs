@@ -184,13 +184,13 @@ public class BathAttractionGameTests {
     public static void aMassageAddsUpToFiveMinutes(GameTestHelper h) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         SpaState.knead(player, 0, 10);
-        h.assertTrue(player.hasEffect(HSMobEffects.LOOSENED) && player.getEffect(HSMobEffects.LOOSENED).getDuration() < 200, "A moment leaves little");
+        h.assertTrue(player.hasEffect(HSMobEffects.LIGHTNESS) && player.getEffect(HSMobEffects.LIGHTNESS).getDuration() < 200, "A moment leaves little");
         for (int i = 0; i < 300; i++) {
             SpaState.knead(player, 0, 10);
         }
-        h.assertTrue(player.getEffect(HSMobEffects.LOOSENED).getDuration() == SpaState.LOOSENED_TICKS, "At most five minutes");
+        h.assertTrue(player.getEffect(HSMobEffects.LIGHTNESS).getDuration() == SpaState.MASSAGE_TICKS, "At most five minutes");
         SpaState.knead(player, 1, 10);
-        h.assertTrue(player.getEffect(HSMobEffects.LOOSENED).getAmplifier() == 1, "A stronger one takes over");
+        h.assertTrue(player.getEffect(HSMobEffects.LIGHTNESS).getAmplifier() == 1, "A stronger one takes over");
         h.succeed();
     }
 

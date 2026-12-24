@@ -38,7 +38,7 @@
 | 打たせ湯の注ぎ口 | [shower_spout](shower_spout/README.md) | 11種の木材の仮モデル（組込み済み） |
 | 冷鉱泉の湧き水 | [cold_spring](cold_spring/README.md) | 実装済み |
 | タオル（アイテムと置いたブロック） | [towel](towel/README.md) | 実装済み |
-| ミネラルウォーターとひんやり | [mineral_water](mineral_water/README.md) | 実装済み |
+| ミネラルウォーター | [mineral_water](mineral_water/README.md) | 実装済み |
 | 四ツ矢サイダーと爽快 | [yotsuya_cider](yotsuya_cider/README.md) | 実装済み |
 | Maiji フルーツとMaiji コーヒー | [maiji_drinks](maiji_drinks/README.md) | 実装済み |
 | 吐水口 | [bath_outlet](bath_outlet/README.md) | 3種の石の仮モデル（組込み済み・Create専用） |

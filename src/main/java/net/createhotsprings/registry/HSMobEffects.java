@@ -23,16 +23,25 @@ public final class HSMobEffects {
         () -> new BathEffect(BathEffect.Kind.AFTERGLOW, MobEffectCategory.BENEFICIAL, 0xF2B06B));
     public static final DeferredHolder<MobEffect, MobEffect> WARMTH = EFFECTS.register("warmth",
         () -> net.createhotsprings.compat.ColdSweat.protect(new BathEffect(BathEffect.Kind.WARMTH, MobEffectCategory.BENEFICIAL, 0xE86A3A)));
+    /**
+     * 清涼, from a hydrogen carbonate bath and from cold drinks: fire goes out sooner, and with Cold Sweat it holds off that mod's heat as Warmth
+     * holds off its cold.
+     */
     public static final DeferredHolder<MobEffect, MobEffect> REFRESHED = EFFECTS.register("refreshed",
-        () -> new BathEffect(BathEffect.Kind.REFRESHED, MobEffectCategory.BENEFICIAL, 0x7CD6E0));
+        () -> net.createhotsprings.compat.ColdSweat.cool(new BathEffect(BathEffect.Kind.REFRESHED, MobEffectCategory.BENEFICIAL, 0x7CD6E0)));
     public static final DeferredHolder<MobEffect, MobEffect> OVERHEATED = EFFECTS.register("overheated",
         () -> new BathEffect(BathEffect.Kind.OVERHEATED, MobEffectCategory.HARMFUL, 0xD84A6A));
 
-    /** Lightness, from drinking water of the metabolism spring types: a little faster on foot. */
+    /**
+     * 軽快, whatever gets the blood moving: carbon dioxide and hydrogen sulfide baths, massages by jets, falling water or a current, a good sweat, and
+     * drinking water of the metabolism spring types. Each level walks and digs 10% faster and swings 5% faster, so level II is Speed I and Haste I.
+     */
     public static final DeferredHolder<MobEffect, MobEffect> LIGHTNESS = EFFECTS.register("lightness",
         () -> new BathEffect(BathEffect.Kind.LIGHTNESS, MobEffectCategory.BENEFICIAL, 0xB8E07A)
-            .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.lightness"), 0.1,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.lightness"), 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            // The ids of ほぐれ, merged into this in 0.6.167: players save their modifiers, so others would leave the old ones on them for good.
+            .addAttributeModifier(Attributes.BLOCK_BREAK_SPEED, CreateHotSprings.id("effect.loosened"), 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(Attributes.ATTACK_SPEED, CreateHotSprings.id("effect.loosened"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
     /** Water at 44 °C and more (data/japanese_hot_springs/damage_type/scald.json). */
     public static final ResourceKey<DamageType> SCALD = ResourceKey.create(Registries.DAMAGE_TYPE, CreateHotSprings.id("scald"));
@@ -63,15 +72,6 @@ public final class HSMobEffects {
         () -> new net.createhotsprings.effect.ChillEffect().addAttributeModifier(Attributes.MOVEMENT_SPEED, CreateHotSprings.id("effect.chill"), -0.1,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
-    /** The body loosened by the jets of a jet bath or the current of an electric bath: digging and swinging come a little easier. */
-    public static final DeferredHolder<MobEffect, MobEffect> LOOSENED = EFFECTS.register("loosened",
-        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x8FD0C4) { }
-            .addAttributeModifier(Attributes.BLOCK_BREAK_SPEED, CreateHotSprings.id("effect.loosened"), 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
-            .addAttributeModifier(Attributes.ATTACK_SPEED, CreateHotSprings.id("effect.loosened"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-
-    /** Cold mineral water or cider in the body, given only with Cold Sweat: it holds off that mod's heat as Warmth holds off its cold. */
-    public static final DeferredHolder<MobEffect, MobEffect> COOLED = EFFECTS.register("cooled",
-        () -> net.createhotsprings.compat.ColdSweat.cool(new MobEffect(MobEffectCategory.BENEFICIAL, 0x9ADCF2) { }));
     /** 爽快, from a cider after a bath (see {@code CiderItem}): light feet, quick hands and a clear head. */
     public static final DeferredHolder<MobEffect, MobEffect> INVIGORATED = EFFECTS.register("invigorated",
         () -> new net.createhotsprings.effect.InvigoratedEffect()
@@ -84,6 +84,9 @@ public final class HSMobEffects {
     private HSMobEffects() { }
 
     public static void register(IEventBus bus) {
+        // ほぐれ and ひんやり of worlds saved before 0.6.167.
+        EFFECTS.addAlias(CreateHotSprings.id("loosened"), CreateHotSprings.id("lightness"));
+        EFFECTS.addAlias(CreateHotSprings.id("cooled"), CreateHotSprings.id("refreshed"));
         EFFECTS.register(bus);
     }
 }

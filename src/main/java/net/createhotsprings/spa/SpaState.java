@@ -7,9 +7,9 @@ import net.minecraft.world.entity.LivingEntity;
 /** How long a bather has been in an electric bath and on a stone bath without a rest. It is not saved. */
 public final class SpaState {
     /** The longest a massage by jets or by electricity lasts: five minutes. */
-    public static final int LOOSENED_TICKS = 6000;
+    public static final int MASSAGE_TICKS = 6000;
     /** Every tick in the jet or the current leaves this many ticks of the effect. */
-    public static final int LOOSENED_PER_TICK = 5;
+    public static final int MASSAGE_PER_TICK = 5;
 
     public int electricTicks;
     public long lastElectric = Long.MIN_VALUE / 2;
@@ -17,15 +17,15 @@ public final class SpaState {
     public long lastStone = Long.MIN_VALUE / 2;
     public int strokes;
 
-    /** {@code ticks} more of a massage: the effect grows with the time spent, up to {@link #LOOSENED_TICKS}. */
+    /** {@code ticks} more of a massage: the effect grows with the time spent, up to {@link #MASSAGE_TICKS}. */
     public static void knead(LivingEntity body, int amplifier, int ticks) {
-        var now = body.getEffect(HSMobEffects.LOOSENED);
+        var now = body.getEffect(HSMobEffects.LIGHTNESS);
         int left = now == null ? 0 : now.getDuration();
         if (now != null && now.getAmplifier() > amplifier) {
             return;
         }
         // The effect itself runs down by the ticks since the last call.
-        int next = Math.min(LOOSENED_TICKS, left + ticks * (LOOSENED_PER_TICK + 1));
-        body.addEffect(new MobEffectInstance(HSMobEffects.LOOSENED, next, amplifier, true, true));
+        int next = Math.min(MASSAGE_TICKS, left + ticks * (MASSAGE_PER_TICK + 1));
+        body.addEffect(new MobEffectInstance(HSMobEffects.LIGHTNESS, next, amplifier, true, true));
     }
 }

@@ -100,7 +100,7 @@ public final class SpaPonderScenes {
         }
         say(scene, 110, mouth, "While the nozzles are under water, they blow the water of the bath out with air drawn into it. Its amount and temperature do not change.");
         scene.idle(120);
-        say(scene, 110, new Vec3(3.5, 2.9, 4), "The stream reaches 2.5 blocks and pushes you gently. Within 2 blocks of the wall it leaves you Loosened.");
+        say(scene, 110, new Vec3(3.5, 2.9, 4), "The stream reaches 2.5 blocks and pushes you gently. Within 2 blocks of the wall it grants Lightness.");
         scene.idle(120);
         scene.overlay().showControls(util.vector().topOf(jet), Pointing.DOWN, 60).rightClick();
         scene.world().modifyBlock(jet, state -> state.setValue(JetNozzleBlock.ENABLED, false), false);
@@ -153,7 +153,7 @@ public final class SpaPonderScenes {
             }
         };
         scene.effects().emitParticles(new Vec3(3.5, 2.35, 3.5), sparks, 1, 120);
-        say(scene, 110, new Vec3(3.5, 2.9, 3.5), "Power comes on three seconds after the last adjustment. Soaking between the plates grants Loosened, more so at medium and strong.");
+        say(scene, 110, new Vec3(3.5, 2.9, 3.5), "Power comes on three seconds after the last adjustment. Soaking between the plates grants Lightness, stronger at medium and strong.");
         scene.idle(120);
         for (var pos : new BlockPos[] {west, east}) {
             scene.world().modifyBlock(pos, state -> state.setValue(ElectrodeBlock.STRENGTH, 4).setValue(ElectrodeBlock.LIVE, false), false);

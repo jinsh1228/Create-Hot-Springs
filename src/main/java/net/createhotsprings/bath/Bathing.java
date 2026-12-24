@@ -50,6 +50,8 @@ public final class Bathing {
     public static final double HYPERTONIC_OVERHEAT = 0.75;
     /** Acidic and sulfur water roughens the skin after this long. */
     public static final int ROUGH_SKIN_TICKS = 2400;
+    /** Ticks of radiant skin that hydrogen carbonate, acidic and sulfur water leave after a full soak, at the threshold. */
+    public static final int BEAUTY_TICKS = 6000;
     /** Player data: the game time until which long-soak debuffs are protected from cleansing. */
     private static final String SOAK_DEBUFF = "chs_soak_debuff";
     /** Only spring water flowing through untreated (源泉かけ流し) makes the effects last this much longer. */
@@ -67,6 +69,9 @@ public final class Bathing {
 
     /** Five minutes of Luck from a full hinoki bath. */
     public static final int HINOKI_LUCK_TICKS = 6000;
+
+    /** The spring types kind to the skin. */
+    private static final List<SpringType> BEAUTY = List.of(SpringType.HYDROGEN_CARBONATE, SpringType.ACIDIC, SpringType.SULFUR);
 
     private Bathing() { }
 
@@ -461,7 +466,7 @@ public final class Bathing {
                 give(player, HSMobEffects.WARMTH, net.createhotsprings.compat.ColdSweat.limit(afterglow), 0);
             }
             if (conditions.has(SpringType.HYDROGEN_CARBONATE)) {
-                give(player, HSMobEffects.REFRESHED, afterglow, 0);
+                give(player, HSMobEffects.REFRESHED, net.createhotsprings.compat.ColdSweat.limit(afterglow), 0);
             }
         }
         if (foot) {
@@ -475,18 +480,22 @@ public final class Bathing {
         }
         if (conditions.has(SpringType.CARBON_DIOXIDE)) {
             int ticks = duration(conditions, SpringType.CARBON_DIOXIDE, 3600, share, band.carbonDioxide());
-            give(player, MobEffects.MOVEMENT_SPEED, ticks, conditions.amplifier(SpringType.CARBON_DIOXIDE));
-            give(player, MobEffects.DIG_SPEED, ticks, conditions.amplifier(SpringType.CARBON_DIOXIDE));
+            give(player, HSMobEffects.LIGHTNESS, ticks, 1 + conditions.amplifier(SpringType.CARBON_DIOXIDE));
         }
         if (conditions.has(SpringType.SULFUR) && conditions.hydrogenSulfideType()) {
-            give(player, MobEffects.MOVEMENT_SPEED, duration(conditions, SpringType.SULFUR, 2400, share, band.strength()), conditions.amplifier(SpringType.SULFUR));
+            give(player, HSMobEffects.LIGHTNESS, duration(conditions, SpringType.SULFUR, 2400, share, band.strength()), conditions.amplifier(SpringType.SULFUR));
         }
         if (conditions.has(SpringType.IRON)) {
             give(player, MobEffects.HEALTH_BOOST, duration(conditions, SpringType.IRON, 2400, share, band.strength()), conditions.amplifier(SpringType.IRON));
         }
-        if (conditions.has(SpringType.ACIDIC)) {
-            give(player, MobEffects.JUMP, duration(conditions, SpringType.ACIDIC, 2400, share, band.strength()), conditions.amplifier(SpringType.ACIDIC));
+        int beauty = 0;
+        for (var type : BEAUTY) {
+            // Acidic and sulfur water is good for the skin until it roughens it.
+            if (conditions.has(type) && (type == SpringType.HYDROGEN_CARBONATE || soaked <= ROUGH_SKIN_TICKS)) {
+                beauty = Math.max(beauty, duration(conditions, type, BEAUTY_TICKS, share, band.strength()));
+            }
         }
+        give(player, HSMobEffects.BEAUTY, beauty, 0);
         if (conditions.has(SpringType.IODINE)) {
             give(player, MobEffects.WATER_BREATHING, duration(conditions, SpringType.IODINE, 3600, share, band.strength()), 0);
         }

@@ -96,14 +96,6 @@
         }
       }
     },
-    "loosened": {
-      "trigger": "minecraft:effects_changed",
-      "conditions": {
-        "effects": {
-          "japanese_hot_springs:loosened": {}
-        }
-      }
-    },
     "invigorated": {
       "trigger": "minecraft:effects_changed",
       "conditions": {
@@ -143,9 +135,6 @@
     ],
     [
       "totonou"
-    ],
-    [
-      "loosened"
     ],
     [
       "invigorated"
