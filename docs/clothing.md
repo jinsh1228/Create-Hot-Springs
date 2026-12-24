@@ -63,4 +63,4 @@ Create導入時は、4柄の浴衣と下駄から「浴衣と下駄」を開け�
 | `yukataAndGetaAreWornAndGuardAgainstNothing` | 右クリックで胴・足に着られる、防御力0、傷まずエンチャントもできない、属性が表示されない |
 | `yukataAndGetaAreCrafted` | 4柄の浴衣と下駄のレシピ |
 | `aDryBodyLaysTheTowelOnTheHead` | 濡れた身体では拭くほうが先、乾いていれば1枚だけ頭に乗る、すでに乗っていれば減らない |
-| `aTowelOnTheHeadStaysDryInTheBath`（`-Pstandalone` のみ） | 頭のタオルは湯で濡れず、隠し進捗「これぞ湯の正装」が付く |
+| `aTowelOnTheHeadStaysDryInTheBath`（`-Pstandalone` のみ） | 頭のタオルは湯で濡れず、隠し進捗「頭の上の湯ニフォーム」が付く |
