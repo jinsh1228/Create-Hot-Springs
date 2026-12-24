@@ -736,10 +736,14 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             keepShown();
             return;
         }
-        between = shownFlow > 0 && period != INTERVAL && time >= flowedAt && time - flowedAt < MISSED_TICKS;
+        boolean wasShown = shownFlow > 0;
+        between = wasShown && period != INTERVAL && time >= flowedAt && time - flowedAt < MISSED_TICKS;
         if (!between) {
             shownFlow = 0;
             period = 0;
+            if (wasShown) {
+                dirty = true;
+            }
         }
     }
 
@@ -889,6 +893,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
                 visibleFlow = lastFlow;
                 visibleTicks = 3 * INTERVAL;
                 System.arraycopy(falls, 0, visibleDrops, 0, 3);
+            } else {
+                visibleFlow = 0;
+                visibleTicks = 0;
+                Arrays.fill(visibleDrops, -1);
             }
         }
     }
