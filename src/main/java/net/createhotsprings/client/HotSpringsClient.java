@@ -53,6 +53,7 @@ public class HotSpringsClient {
             DocShots.register();
         }
         LyingPose.register();
+        NeoForge.EVENT_BUS.addListener(SectionBanners::render);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onTick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::tick);
         NeoForge.EVENT_BUS.addListener(IndoorSteam::render);

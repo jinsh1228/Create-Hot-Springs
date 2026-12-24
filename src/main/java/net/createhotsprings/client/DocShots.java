@@ -142,6 +142,28 @@ public final class DocShots {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(DocShots::client);
     }
 
+    /** "creativeTab": the ID of a tab; opens the creative inventory on it. "clicks", "scroll" and "keys" then work on the screen. */
+    private static void openCreativeTab(Minecraft mc, String id) {
+        var tab = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(ResourceLocation.parse(id));
+        var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,
+            mc.player.connection.enabledFeatures(), false);
+        mc.setScreen(screen);
+        for (int i = 0; i < net.neoforged.neoforge.common.CreativeModeTabRegistry.getSortedCreativeModeTabs().size() / 10 + 2; i++) {
+            if (screen.getCurrentPage().getVisibleTabs().contains(tab)) {
+                break;
+            }
+            // The page button to the right.
+            screen.mouseClicked(screen.getGuiLeft() + screen.getXSize() - 10, screen.getGuiTop() - 40, 0);
+        }
+        try {
+            var select = screen.getClass().getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+            select.setAccessible(true);
+            select.invoke(screen, tab);
+        } catch (ReflectiveOperationException e) {
+            LOG.error("DOC SHOTS: cannot open creative tab {}", id, e);
+        }
+    }
+
     private static void run(Minecraft mc, JsonArray commands) {
         if (commands == null || commands.isEmpty()) {
             return;
@@ -1133,6 +1155,9 @@ public final class DocShots {
                     var tab = advancements.get(net.createhotsprings.CreateHotSprings.id("root"));
                     advancements.setSelectedTab(tab, false);
                     mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(advancements));
+                }
+                if (current.has("creativeTab")) {
+                    openCreativeTab(mc, current.get("creativeTab").getAsString());
                 }
                 if (current.has("ponder")) {
                     var p = current.getAsJsonObject("ponder");
