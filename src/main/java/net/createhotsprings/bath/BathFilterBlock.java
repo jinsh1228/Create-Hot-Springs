@@ -29,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The circulation filter (循環ろ過器): a sand filter on the pipe that takes bath water back to the spout. Water goes in at the back and out at
- * the front, which faces where the player looked when placing it. Sneaking with an empty hand backwashes the sand.
+ * the front, which faces whoever placed it. Sneaking with an empty hand backwashes the sand.
  */
 public class BathFilterBlock extends BaseEntityBlock {
     public static final MapCodec<BathFilterBlock> CODEC = simpleCodec(BathFilterBlock::new);
@@ -52,7 +52,7 @@ public class BathFilterBlock extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
     @Override

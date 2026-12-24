@@ -28,4 +28,4 @@
 
 | 日付 | 内容 |
 | --- | --- |
-| 2026-12-24 | 0.6.171で組込み。置いた状態と手に持った状態を実画面で確認（`docs/images/kakeyu.png`・`kakeyu-hand.png`） |
+| 2026-12-24 | 0.6.172で組込み。置いた状態と手に持った状態を実画面で確認（`docs/images/kakeyu.png`・`kakeyu-hand.png`） |

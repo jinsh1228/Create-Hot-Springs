@@ -67,10 +67,10 @@ public class BathSpoutBlock extends BaseEntityBlock {
         builder.add(FACING);
     }
 
-    /** Placed from outside the bath, it faces where the player looks: into the bath. */
+    /** It faces whoever places it, so it is placed from inside the bath to face into it. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
     @Override
