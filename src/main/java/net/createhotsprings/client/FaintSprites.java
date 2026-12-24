@@ -43,7 +43,7 @@ final class FaintSprites implements SpriteSource {
         for (int i = 0; i < 3; i++) {
             names.add(CreateHotSprings.id("block/mineral_scale_corner_" + i));
         }
-        for (var name : new String[] { "water_still", "water_flow", "snow" }) {
+        for (var name : new String[] { "water_still", "water_flow", "snow", "white_concrete" }) {
             names.add(ResourceLocation.withDefaultNamespace("block/" + name));
         }
         return List.copyOf(names);

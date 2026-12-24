@@ -37,6 +37,11 @@ public final class ShaderWater {
 
     private static final Vector3f UP = new Vector3f(0, 1, 0);
 
+    /** How much the cloudiness of a shallow river hides of its bed at most, under the surface with its own colour and gleam. */
+    private static final float VEIL = .36f;
+    /** The sun shines on it as on white stone. */
+    private static final int DULL = 0xFFB4B4B4;
+
     private ShaderWater() { }
 
     /** Where to put a surface of water that belongs to a level. */
@@ -115,6 +120,16 @@ public final class ShaderWater {
         }
     }
 
+    /** The same for water so shallow that its bed is to be seen: a thin veil. For the translucent layer. */
+    static void veil(Matrix4f matrix, VertexConsumer out, TextureAtlasSprite sprite, BlockPos cell, float x, float y, float z, int color, int light) {
+        int thin = Math.round((color >>> 24) * VEIL) << 24;
+        for (int i = 0; i < 4; i++) {
+            int dx = i >> 1;
+            int dz = i == 1 || i == 2 ? 1 : 0;
+            Mesh.vertex(matrix, out, x + dx, y, z + dz, thin | FastColor.ARGB32.multiply(color, DULL) & 0xFFFFFF, sprite.getU(dx), sprite.getV(dz), light, UP);
+        }
+    }
+
     /** One corner of it: north-west, south-west, south-east and north-east. */
     static void body(Matrix4f matrix, VertexConsumer out, TextureAtlasSprite sprite, BlockPos cell, int corner, float x, float y, float z, int color,
         int light) {
@@ -188,9 +203,9 @@ public final class ShaderWater {
         }
 
         /** Iris lights each quad by the way it faces, which turns the strands of a fall into planks. Triangles keep the light they are given. */
-        void evenly(VertexConsumer out) {
+        void evenly(VertexConsumer out, Vector3f facing) {
             for (int i : TWO) {
-                corner(out, i).setNormal(0, 1, 0);
+                corner(out, i).setNormal(facing.x, facing.y, facing.z);
             }
         }
 
@@ -268,7 +283,7 @@ public final class ShaderWater {
             @Override
             void quad() {
                 if (fade()) {
-                    evenly(out);
+                    evenly(out, UP);
                 }
             }
         };
@@ -285,7 +300,7 @@ public final class ShaderWater {
 
             @Override
             void quad() {
-                evenly(out);
+                evenly(out, UP);
                 mark(depth);
             }
         };
@@ -309,6 +324,7 @@ public final class ShaderWater {
         private final RenderType type;
         private final boolean water;
         private BufferBuilder builder;
+        private Vector3f facing = UP;
 
         Batch(String name, VertexFormat.Mode mode, RenderStateShard.WriteMaskStateShard writes, boolean water) {
             this.water = water;
@@ -343,6 +359,8 @@ public final class ShaderWater {
             }
             if (builder == null) {
                 builder = new BufferBuilder(bytes, type.mode(), type.format());
+                var mc = Minecraft.getInstance();
+                facing = ShaderPacks.facing(mc.level, mc.getTimer().getGameTimeDeltaPartialTick(false));
                 if (water) {
                     ShaderPacks.asWater(builder);
                 }
@@ -350,7 +368,7 @@ public final class ShaderWater {
             if (type.mode() == VertexFormat.Mode.QUADS) {
                 corners(builder);
             } else {
-                evenly(builder);
+                evenly(builder, facing);
             }
         }
     }

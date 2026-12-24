@@ -134,12 +134,14 @@ final class HotStreamClient {
             var solid = here != null && packs ? context.getOrCreateChunkBuffer(RenderType.solid()) : null;
             var film = new StreamFilm(context.getRegion(), context.getPoseStack().last(), packs ? ShaderWater.faint(out) : out, origin, HotStreamClient::source,
                 pos -> true);
+            boolean veiled = ShaderPacks.glaresUnderWater();
+            var thin = packs ? ShaderWater.faint(out) : out;
             for (int x = origin.getX(); x < origin.getX() + 16; x++) {
                 for (int z = origin.getZ(); z < origin.getZ() + 16; z++) {
                     film.column(x, z, origin.getY(), origin.getY() + 16);
                     var column = column(x, z);
                     if (solid != null && column != null && column.surface() >= origin.getY() && column.surface() < origin.getY() + 16) {
-                        body(context.getRegion(), context.getPoseStack().last(), solid, origin, x, z, column, here.clearness()[column.reach()]);
+                        body(context.getRegion(), context.getPoseStack().last(), veiled ? thin : solid, veiled, origin, x, z, column, here.clearness()[column.reach()]);
                     }
                     // Only the water that lies flat. All that hangs over other water is in FallCurtains, for shader packs this as well.
                     if (column != null && column.falls() && !packs && column.surface() >= origin.getY() && column.surface() < origin.getY() + 16) {
@@ -152,8 +154,8 @@ final class HotStreamClient {
     }
 
     /** What clouds the water, for shader packs. */
-    private static void body(BlockAndTintGetter level, PoseStack.Pose pose, VertexConsumer out, BlockPos origin, int x, int z, StreamChunk.Water column,
-            float clearness) {
+    private static void body(BlockAndTintGetter level, PoseStack.Pose pose, VertexConsumer out, boolean veiled, BlockPos origin, int x, int z,
+            StreamChunk.Water column, float clearness) {
         var pos = new BlockPos(x, column.surface(), z);
         var fluid = level.getFluidState(pos);
         float y = column.surface() + fluid.getOwnHeight() - .03f - clearness;
@@ -161,8 +163,12 @@ final class HotStreamClient {
             return;
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(BathSpoutRenderer.CLOUD);
-        ShaderWater.body(pose.pose(), out, sprite, pos, x - origin.getX(), y - origin.getY(), z - origin.getZ(), blended(pos),
-            LevelRenderer.getLightColor(level, pos.above()));
+        int light = LevelRenderer.getLightColor(level, pos.above());
+        if (veiled) {
+            ShaderWater.veil(pose.pose(), out, sprite, pos, x - origin.getX(), y - origin.getY(), z - origin.getZ(), blended(pos), light);
+        } else {
+            ShaderWater.body(pose.pose(), out, sprite, pos, x - origin.getX(), y - origin.getY(), z - origin.getZ(), blended(pos), light);
+        }
     }
 
     /** Whether river water is near enough to a section to mark its rock. */
