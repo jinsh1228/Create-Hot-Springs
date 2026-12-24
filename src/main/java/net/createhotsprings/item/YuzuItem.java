@@ -1,8 +1,8 @@
 package net.createhotsprings.item;
 
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -37,7 +37,7 @@ public final class YuzuItem extends Item {
             }
             fruit.consume(1, player);
             var p = surface.point();
-            server.playSound(null, p.x, p.y, p.z, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.BLOCKS, .25f, 1.45f);
+            server.playSound(null, p.x, p.y, p.z, HSSounds.YUZU_DROP.get(), SoundSource.BLOCKS, .25f, 1);
             player.displayClientMessage(Component.translatable("japanese_hot_springs.yuzu.count", surface.bath().yuzu().size()), true);
         }
         // Wait for release instead of placing another fruit every four ticks.

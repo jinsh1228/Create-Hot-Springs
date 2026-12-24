@@ -132,19 +132,19 @@ public final class SpaPonderScenes {
         BathPonderScenes.pour(scene, new BlockPos(3, 2, 5), 8300);
         say(scene, 100, plate, "Set two Electric Bath Plates into the walls of a bath, facing each other across 1 to 4 blocks of water.");
         scene.idle(110);
+        say(scene, 130, plate, "Each right-click steps through weak (3 V), medium (5 V), strong (7 V), full (10 V) and off. Both plates change together.");
+        scene.idle(50);
         for (int strength = 1; strength <= 2; strength++) {
             int set = strength;
             scene.overlay().showControls(util.vector().topOf(east), Pointing.DOWN, 20).rightClick();
             for (var pos : new BlockPos[] {west, east}) {
                 scene.world().modifyBlock(pos, state -> state.setValue(ElectrodeBlock.STRENGTH, set), false);
             }
-            scene.idle(5);
             if (strength == 1) {
-                say(scene, 130, plate, "Each right-click steps through weak (3 V), medium (5 V), strong (7 V), full (10 V) and off. Both plates change together.");
+                scene.idle(30);
             }
-            scene.idle(25);
         }
-        scene.idle(85);
+        powerOn(scene, west, east);
         ParticleEmitter sparks = (level, x, y, z) -> {
             if (level.random.nextInt(5) == 0) {
                 boolean left = level.random.nextBoolean();
@@ -152,22 +152,30 @@ public final class SpaPonderScenes {
                     left ? .4 : -.4, .05, 0);
             }
         };
-        scene.effects().emitParticles(new Vec3(3.5, 2.35, 3.5), sparks, 1, 230);
-        say(scene, 110, new Vec3(3.5, 2.9, 3.5), "The current comes on three seconds later. Soaking between the plates leaves you Loosened, more so at medium and strong.");
+        scene.effects().emitParticles(new Vec3(3.5, 2.35, 3.5), sparks, 1, 120);
+        say(scene, 110, new Vec3(3.5, 2.9, 3.5), "Power comes on three seconds after the last adjustment. Soaking between the plates grants Loosened, more so at medium and strong.");
         scene.idle(120);
-        scene.effects().emitParticles(new Vec3(3.5, 2.4, 3.5), sparks, 5, 110);
         for (var pos : new BlockPos[] {west, east}) {
-            scene.world().modifyBlock(pos, state -> state.setValue(ElectrodeBlock.STRENGTH, 4), false);
+            scene.world().modifyBlock(pos, state -> state.setValue(ElectrodeBlock.STRENGTH, 4).setValue(ElectrodeBlock.LIVE, false), false);
         }
+        powerOn(scene, west, east);
+        scene.effects().emitParticles(new Vec3(3.5, 2.4, 3.5), sparks, 5, 110);
         say(scene, 120, plate, "Full strength always gives a shock, and strong does so close to a plate. Iron, gold or chain armor makes it feel stronger.");
         scene.idle(130);
         for (var pos : new BlockPos[] {west, east}) {
-            scene.world().modifyBlock(pos, state -> state.setValue(ElectrodeBlock.STRENGTH, 0), false);
+            scene.world().modifyBlock(pos, state -> state.setValue(ElectrodeBlock.STRENGTH, 0).setValue(ElectrodeBlock.LIVE, false), false);
         }
         scene.overlay().showControls(util.vector().topOf(east), Pointing.DOWN, 60).rightClick().whileSneaking();
         say(scene, 110, plate, "Three minutes is the limit; after that you feel sluggish. Sneak and right-click to switch it off at once.");
         scene.idle(120);
         scene.markAsFinished();
+    }
+
+    private static void powerOn(CreateSceneBuilder scene, BlockPos west, BlockPos east) {
+        scene.idle(ElectrodeBlock.START_TICKS);
+        for (var pos : new BlockPos[] {west, east}) {
+            scene.world().modifyBlock(pos, state -> state.setValue(ElectrodeBlock.LIVE, true), false);
+        }
     }
 
     public static void sittingBath(SceneBuilder builder, SceneBuildingUtil util) {

@@ -1,7 +1,7 @@
 package net.createhotsprings.bath;
 
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.createhotsprings.flow.ChannelEffects;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -120,7 +120,7 @@ public final class VibraBlock extends Block {
         if (!level.isClientSide) {
             var next = state.cycle(ENABLED);
             level.setBlock(pos, next, UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, .45f, next.getValue(ENABLED) ? .65f : .5f);
+            level.playSound(null, pos, next.getValue(ENABLED) ? HSSounds.BUTTON_ON.get() : HSSounds.BUTTON_OFF.get(), SoundSource.BLOCKS, .45f, 1);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

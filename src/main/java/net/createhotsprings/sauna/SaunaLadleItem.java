@@ -2,8 +2,8 @@ package net.createhotsprings.sauna;
 
 import java.util.List;
 import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
@@ -48,7 +48,7 @@ public class SaunaLadleItem extends Item {
 
     private static void fill(Level level, Player player, ItemStack stack) {
         set(stack, CAPACITY);
-        level.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1, .9f);
+        level.playSound(null, player.blockPosition(), HSSounds.LADLE_SCOOP.get(), SoundSource.PLAYERS, 1, 1);
     }
 
     /** A cauldron gives one of its three levels. */

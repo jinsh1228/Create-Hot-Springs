@@ -1,12 +1,12 @@
 package net.createhotsprings.decor;
 
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
@@ -51,7 +51,7 @@ public class LockerEntity extends BaseContainerBlockEntity {
 
     private static void swing(Level level, BlockPos pos, BlockState state, boolean open) {
         level.setBlock(pos, state.setValue(LockerBlock.OPEN, open), 3);
-        level.playSound(null, pos, open ? SoundEvents.BARREL_OPEN : SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, .5f, 1.2f);
+        level.playSound(null, pos, open ? HSSounds.LOCKER_OPEN.get() : HSSounds.LOCKER_CLOSE.get(), SoundSource.BLOCKS, .5f, 1);
     }
 
     @Override

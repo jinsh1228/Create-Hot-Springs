@@ -2,10 +2,10 @@ package net.createhotsprings.food;
 
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
@@ -102,7 +102,7 @@ public final class FoodSteamerBlock extends BaseEntityBlock {
                 return ItemInteractionResult.CONSUME;
             }
             if (steamer.add(player.hasInfiniteMaterials() ? stack.copy() : stack)) {
-                level.playSound(null, pos, SoundEvents.BAMBOO_WOOD_PLACE, SoundSource.BLOCKS, .6f, 1.2f);
+                level.playSound(null, pos, HSSounds.STEAMER_LOAD.get(), SoundSource.BLOCKS, .6f, 1);
                 return ItemInteractionResult.SUCCESS;
             }
         }

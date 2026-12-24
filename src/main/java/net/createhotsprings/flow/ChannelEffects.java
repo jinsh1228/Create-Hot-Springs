@@ -43,8 +43,13 @@ public final class ChannelEffects {
         void emit(Level level, Vec3 pos, WaterSound kind, float rate, float drop);
     }
 
-    public static Audio audio = (level, pos, kind, rate, drop) -> { };
+    @FunctionalInterface
+    public interface FixtureAudio {
+        void play(Level level, BlockPos pos, SoundEvent sound, float volume);
+    }
 
+    public static Audio audio = (level, pos, kind, rate, drop) -> { };
+    public static FixtureAudio fixtureAudio = (level, pos, sound, volume) -> { };
 
     public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, CreateHotSprings.MOD_ID);
     public static final Supplier<SimpleParticleType> STEAM = PARTICLES.register("steam", () -> new SimpleParticleType(false) { });

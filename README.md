@@ -8,9 +8,9 @@
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
-Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.163.jar) ・ [SHA-256](dist/SHA256SUMS)
+Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.164.jar) ・ [SHA-256](dist/SHA256SUMS)
 
-> **開発中（0.6.163）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
+> **開発中（0.6.164）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
 
 **v1.0をCurseForgeで公開するまで、新機能の追加を休止します。** 既存機能の不具合修正や使い勝手の改善に集中し、公開後に新機能の開発を再開します。
 
@@ -28,15 +28,9 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-sp
 
 ## 水音を試聴する
 
-[実録音版の溢れ・着水・吐水口を聴く（MP3・20秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills.mp3)
+[湯船のそばで聞こえる音（MP3・18秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/bath.mp3) ・ [湯どいの流量と滝の落差による変化（MP3・24秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/flow.mp3) ・ [ロウリュと湯もみ、鹿威し（MP3・15秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/onsen.mp3)
 
-[3音が同時に鳴るゲーム内録音（ステレオMP3・8秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/spills-game.mp3)
-
-[水滴4種類だけを聴く（MP3・4秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/drips.mp3)
-
-[流量による変化と設備別の音を聴く（MP3・29秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/water.mp3) ・ [ゲーム内での録音（MP3・9秒）](https://raw.githubusercontent.com/jinsh1228/Japanese-Hot-Springs/main/docs/audio/in-game.mp3)
-
-冒頭10秒は湯どいの流量が増える様子です。続いて滝、打たせ湯、バイブラ、滴りの順に流れます。[再生の仕組みと音源の出典](docs/audio/README.md)
+[水滴・噴気孔・洗い場などの試聴と、音が変わる条件](docs/audio/README.md)
 
 ## 依存MOD
 

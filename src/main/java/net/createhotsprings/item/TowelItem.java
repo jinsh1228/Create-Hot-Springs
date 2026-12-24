@@ -2,8 +2,8 @@ package net.createhotsprings.item;
 
 import net.createhotsprings.bath.Chill;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -64,7 +64,7 @@ public class TowelItem extends ItemNameBlockItem {
         }
         Chill.wipe(player);
         net.createhotsprings.registry.HSAdvancements.grant(player, "towel");
-        level.playSound(null, player.blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1, 1.1f);
+        level.playSound(null, player.blockPosition(), HSSounds.TOWEL_WIPE.get(), SoundSource.PLAYERS, 1, 1);
         player.displayClientMessage(Component.translatable("japanese_hot_springs.towel.wiped"), true);
         var used = Chill.wetTowel();
         stack.shrink(1);

@@ -3,10 +3,10 @@ package net.createhotsprings.block;
 import net.createhotsprings.StateShapes;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSMobEffects;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -84,7 +84,7 @@ public final class ShowerBlock extends Block {
         if (!level.isClientSide) {
             level.setBlock(pos, state.cycle(OPEN), UPDATE_ALL);
             if (!state.getValue(OPEN)) level.scheduleTick(pos, this, 1);
-            level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, .55f, state.getValue(OPEN) ? .65f : .95f);
+            level.playSound(null, pos, state.getValue(OPEN) ? HSSounds.BUTTON_OFF.get() : HSSounds.BUTTON_ON.get(), SoundSource.BLOCKS, .55f, 1);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

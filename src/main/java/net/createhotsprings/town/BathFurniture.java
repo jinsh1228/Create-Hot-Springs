@@ -2,6 +2,7 @@ package net.createhotsprings.town;
 
 import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -125,10 +126,8 @@ public class BathFurniture extends HorizontalDirectionalBlock {
             }
             if (tipping || wet) {
                 world.setBlock(pos, state.cycle(BlockStateProperties.OPEN), UPDATE_CLIENTS);
-                if (tipping) {
-                    world.playSound(null, pos, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_HIT,
-                        net.minecraft.sounds.SoundSource.BLOCKS, .85f, .65f);
-                }
+                world.playSound(null, pos, tipping ? HSSounds.SHISHI_KNOCK.get() : HSSounds.SHISHI_TIP.get(),
+                    net.minecraft.sounds.SoundSource.BLOCKS, .85f, 1);
             }
             world.scheduleTick(pos, this, !tipping && wet ? 8 : 75 + random.nextInt(45));
         }
