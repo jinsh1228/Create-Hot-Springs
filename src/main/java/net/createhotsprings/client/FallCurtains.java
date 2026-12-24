@@ -32,6 +32,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
+import org.lwjgl.opengl.GL20;
 
 /**
  * The torn water of the tall falls. Its ribbons lie over one another and are mostly holes, so they may not write any depth while they are
@@ -253,9 +254,18 @@ final class FallCurtains {
         }
     }
 
+    /** Turns what faces up the way the pack in use lights evenly, as seen by the camera. */
+    private static float[] turned(RenderLevelStageEvent event) {
+        var way = ShaderPacks.facing(Minecraft.getInstance().level, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        event.getModelViewMatrix().transformDirection(way);
+        return new float[] {0, 0, 0, way.x, way.y, way.z, 0, 0, 0};
+    }
+
     private static void draw(RenderLevelStageEvent event, List<Curtain> seen, RenderType layer, Vec3 eye) {
         layer.setupRenderState();
         var shader = RenderSystem.getShader();
+        // The meshes are kept while the sun moves on, so where the light depends on it they are turned as they are drawn.
+        float[] facing = layer == LAYER && ShaderPacks.turnsFaces() ? turned(event) : null;
         for (var curtain : seen) {
             var origin = curtain.origin;
             if (shader.CHUNK_OFFSET != null) {
@@ -263,7 +273,19 @@ final class FallCurtains {
             }
             var mesh = layer == DEPTH ? curtain.solid : curtain.mesh;
             mesh.bind();
-            mesh.drawWithShader(event.getModelViewMatrix(), event.getProjectionMatrix(), shader);
+            if (facing == null) {
+                mesh.drawWithShader(event.getModelViewMatrix(), event.getProjectionMatrix(), shader);
+                continue;
+            }
+            shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, event.getModelViewMatrix(), event.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+            shader.apply();
+            // All of these meshes face up, whichever way that is said to be.
+            int normals = GL20.glGetUniformLocation(shader.getId(), "iris_NormalMat");
+            if (normals >= 0) {
+                GL20.glUniformMatrix3fv(normals, false, facing);
+            }
+            mesh.draw();
+            shader.clear();
         }
         if (shader.CHUNK_OFFSET != null) {
             shader.CHUNK_OFFSET.set(0f, 0f, 0f);

@@ -2,7 +2,10 @@ package net.createhotsprings.client;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
+import org.joml.Vector3f;
 
 /**
  * What the shader pack in use is, without depending on Iris: all that knows its classes is {@link IrisLink}. With a pack the water, the white
@@ -58,6 +61,40 @@ final class ShaderPacks {
     /** Whether particles are drawn as thin as the square of their opacity, as Solas does. */
     static boolean thinsParticles() {
         return named("solas");
+    }
+
+    /**
+     * Whether the pack in use turns round every face of its water program that is seen from behind, as Complementary and those made from it do.
+     * What looks up would then be lit from below above the height of the eye, and the horizon be drawn across every fall.
+     */
+    static boolean turnsFaces() {
+        return named("complementary") || named("rethinking");
+    }
+
+    /** Whether pale ground under water shines so in the sun that the cloudy body of a shallow river looks like a white floor. */
+    static boolean glaresUnderWater() {
+        return turnsFaces();
+    }
+
+    /**
+     * The way falling water, foam and mist face for the pack in use. A pack that turns faces round is given one level and square to the
+     * sun and moon: that is lit the same from both sides, whatever the hour.
+     */
+    static Vector3f facing(Level level, float partial) {
+        if (level == null || !turnsFaces()) {
+            return new Vector3f(0, 1, 0);
+        }
+        float hour = level.getTimeOfDay(partial) * Mth.TWO_PI;
+        float tilt;
+        try {
+            tilt = IrisLink.sunTilt() * Mth.DEG_TO_RAD;
+        } catch (LinkageError e) {
+            tilt = 0;
+        }
+        float sunX = -Mth.sin(hour);
+        float sunZ = -Mth.sin(tilt) * Mth.cos(hour);
+        float length = Mth.sqrt(sunX * sunX + sunZ * sunZ);
+        return length < 1e-3f ? new Vector3f(1, 0, 0) : new Vector3f(sunZ / length, 0, -sunX / length);
     }
 
     private static boolean named(String word) {

@@ -14,6 +14,8 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathWaterColor;
+import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWater;
@@ -500,6 +502,9 @@ public final class DocShots {
         server.execute(() -> {
             try {
                 var level = server.overworld();
+                if (find.has("cloudyRivers")) {
+                    findCloudyRivers(level, find.get("cloudyRivers").getAsInt());
+                }
                 if (find.has("river")) {
                     findRiver(level, find.getAsJsonArray("river"));
                     return;
@@ -734,6 +739,22 @@ public final class DocShots {
         }
         if (!plan.rivers().isEmpty()) {
             poolVent = plan.rivers().getFirst().head().centre();
+        }
+    }
+
+    /** "findPool": {"cloudyRivers": 6, ...} logs the rivers of cloudy water within that many squares of the middle of the world. */
+    private static void findCloudyRivers(net.minecraft.server.level.ServerLevel level, int radius) {
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                var plan = net.createhotsprings.river.HotRivers.region(level, x, z);
+                for (var river : plan.rivers()) {
+                    int color = BathWaterColor.of(plan.reaches().get(river.reaches().getFirst()).water(), BathHygiene.Quality.FRESH);
+                    if (color >>> 24 > 0x99) {
+                        LOG.info("DOC SHOTS: cloudy river {} in {},{} from {} over {} to {}", Integer.toHexString(color), x, z, river.course().getFirst(),
+                            river.course().get(river.course().size() / 2), river.course().getLast());
+                    }
+                }
+            }
         }
     }
 

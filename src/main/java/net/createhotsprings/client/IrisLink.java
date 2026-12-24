@@ -39,6 +39,11 @@ public final class IrisLink {
         return name != null && name.toLowerCase(Locale.ROOT).contains(word);
     }
 
+    /** How far the pack in use tilts the way of the sun over the sky, in degrees. */
+    static float sunTilt() {
+        return IrisApi.getInstance().getSunPathRotation();
+    }
+
     /** What a number among the settings of the pack in use is set to. */
     static float option(String name, float otherwise) {
         var pack = Iris.getCurrentPack().orElse(null);
