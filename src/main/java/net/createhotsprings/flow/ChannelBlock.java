@@ -172,15 +172,24 @@ public class ChannelBlock extends BaseEntityBlock {
         if (context instanceof FlumeBlockItem.Attachment attachment) {
             return connected(attachment.state(), context.getLevel(), context.getClickedPos());
         }
-        Direction facing = context.getHorizontalDirection();
+        // The water runs toward whoever sets the flume down, so a ramp goes down to them.
+        Direction facing = context.getHorizontalDirection().getOpposite();
         var state = defaultBlockState().setValue(FACING, facing);
         if (this instanceof HalfSlope) {
-            var previous = context.getLevel().getBlockState(context.getClickedPos().relative(facing.getOpposite()));
-            if (previous.getBlock() instanceof HalfSlope && previous.getValue(FACING) == facing && previous.getValue(UPPER)) {
+            // Half ramps take turns whether they are laid from the top down or from the bottom up.
+            var level = context.getLevel();
+            var pos = context.getClickedPos();
+            var downhill = pos.relative(facing);
+            if (upperHalf(level.getBlockState(pos.relative(facing.getOpposite())), facing)
+                || level.getBlockState(downhill).isAir() && upperHalf(level.getBlockState(downhill.below()), facing)) {
                 state = state.setValue(UPPER, false);
             }
         }
         return connected(state, context.getLevel(), context.getClickedPos());
+    }
+
+    private static boolean upperHalf(BlockState state, Direction facing) {
+        return state.getBlock() instanceof HalfSlope && state.getValue(FACING) == facing && state.getValue(UPPER);
     }
 
     /** The sides water leaves by, in the port bits of {@link FlumePorts}: 1 front, 2 left, 4 right. A flat flume derives them from its neighbours. */
