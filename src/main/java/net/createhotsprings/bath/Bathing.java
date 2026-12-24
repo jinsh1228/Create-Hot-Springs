@@ -315,6 +315,9 @@ public final class Bathing {
         state.full |= !foot;
         whileIn(player, state, conditions, before, state.soakTicks, foot);
         net.createhotsprings.compat.ColdSweat.soak(player, conditions, ticks, foot);
+        if (!foot) {
+            net.createhotsprings.sauna.Sweat.plunged(player);
+        }
         net.createhotsprings.sauna.Totonou.plunge(player, conditions, ticks, now, foot);
     }
 

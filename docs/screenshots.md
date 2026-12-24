@@ -200,3 +200,7 @@ python3 tools/doc_shots.py docs/shots/yuzu-spill.json
 ./gradlew runClient -PdocShots=docs/shots/yuzu-ponder.json
 python3 tools/doc_shots.py docs/shots/yuzu-ponder.json
 ```
+
+## 汗だくと湯桶
+
+`./gradlew runClient -PdocShots=docs/shots/kakeyu.json` の後に `python3 tools/doc_shots.py docs/shots/kakeyu.json` を実行します。シャワーと蛇口の洗い場、湯桶と置いたひしゃく、手に持った湯桶と「汗だく」の表示、Ponder「かけ湯と湯桶」を撮影します。

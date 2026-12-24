@@ -4,6 +4,7 @@ import net.createhotsprings.StateShapes;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSMobEffects;
 import net.createhotsprings.registry.HSSounds;
+import net.createhotsprings.sauna.Sweat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -108,8 +109,10 @@ public final class ShowerBlock extends Block {
         }
         var area = new AABB(pos.getX() + .2, pos.getY() - depth, pos.getZ() + .2,
                 pos.getX() + .8, pos.getY() + .55, pos.getZ() + .8);
-        for (var bather : level.getEntitiesOfClass(LivingEntity.class, area, e -> e.hasEffect(HSMobEffects.MUDDY))) {
+        for (var bather : level.getEntitiesOfClass(LivingEntity.class, area,
+                e -> e.hasEffect(HSMobEffects.MUDDY) || e.hasEffect(HSMobEffects.SWEATY))) {
             bather.removeEffect(HSMobEffects.MUDDY);
+            Sweat.rinse(bather);
         }
         level.blockEvent(pos, this, 1, depth);
     }

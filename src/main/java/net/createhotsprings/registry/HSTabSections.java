@@ -86,7 +86,7 @@ public final class HSTabSections {
         if (create) {
             out.add(HSItems.BATH_FILTER);
         }
-        out.addAll(List.of(HSItems.BATH_COVER, HSItems.SHOWER, HSItems.TOWEL, HSItems.WET_TOWEL));
+        out.addAll(List.of(HSItems.BATH_COVER, HSItems.SHOWER, HSItems.YUOKE, HSItems.TOWEL, HSItems.WET_TOWEL));
         out.addAll(HSItems.YUKATA.values());
         out.addAll(List.of(HSItems.GETA, HSItems.VENTILATION_FAN, HSItems.VIBRA, HSItems.JET_NOZZLE, HSItems.BATH_ELECTRODE));
         HSBlocks.SITTING_BATHS.values().forEach(out::add);

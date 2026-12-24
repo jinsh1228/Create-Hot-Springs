@@ -2,6 +2,10 @@ package net.createhotsprings.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
+import net.createhotsprings.block.YuokeBlock;
+import net.createhotsprings.decor.FaucetBlock;
+import net.createhotsprings.item.YuokeItem;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.sauna.SaunaStoveBlock;
 import net.createhotsprings.sauna.SaunaThermometerBlock;
@@ -23,6 +27,9 @@ public final class SaunaPonderScenes {
     private static final BlockPos LOW_BENCH = new BlockPos(3, 1, 3);
     private static final BlockPos HIGH_BENCH = new BlockPos(2, 2, 3);
     private static final BlockPos CHAIR = new BlockPos(9, 1, 3);
+    private static final BlockPos LADLE = new BlockPos(4, 1, 2);
+    private static final BlockPos SHOWER = new BlockPos(8, 3, 2);
+    private static final BlockPos PAIL = new BlockPos(7, 1, 2);
 
     private SaunaPonderScenes() { }
 
@@ -92,6 +99,11 @@ public final class SaunaPonderScenes {
         scene.overlay().showText(110).text("Pour water on the hot stones with a ladle for löyly. A cloud of steam bursts up: it raises the humidity and the heat you feel, but too much water cools the stones.")
             .pointAt(util.vector().topOf(STOVE)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
+        scene.world().showSection(util.select().position(LADLE), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(80).text("The ladle can be set down on a block. An empty hand picks it up again.")
+            .pointAt(util.vector().centerOf(LADLE)).placeNearTarget().attachKeyFrame();
+        scene.idle(90);
         scene.overlay().showControls(util.vector().topOf(LOW_BENCH), Pointing.DOWN, 60).withItem(new ItemStack(HSItems.TOWEL.get()));
         scene.idle(10);
         scene.effects().emitParticles(util.vector().centerOf(4, 2, 3), scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(-.12, .02, 0)), 3, 12);
@@ -122,6 +134,13 @@ public final class SaunaPonderScenes {
         scene.overlay().showText(100).text("Sweat in the sauna until the gauge on the left of the screen passes its first mark, about a minute. Leave before the second.")
             .pointAt(util.vector().topOf(HIGH_BENCH)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
+        // The shower stands on a length of wall beside the room, with a pail under it.
+        scene.world().showSection(util.select().fromTo(7, 1, 1, 8, 3, 1), Direction.DOWN);
+        scene.world().showSection(util.select().position(SHOWER).add(util.select().position(PAIL)), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(110).text("The sauna leaves you sweaty. Rinse under a shower, or pour a bath pail over yourself, before the cold bath.")
+            .pointAt(util.vector().centerOf(SHOWER)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
         scene.overlay().showText(110).text("Cool down in cold water for ten seconds: a bath of 25 °C or less, or simply water, in a pool, a river or the sea. Cold springs work too.")
             .pointAt(util.vector().centerOf(new BlockPos(6, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(120);
@@ -134,6 +153,50 @@ public final class SaunaPonderScenes {
         scene.overlay().showText(110).text("Go round again within twenty minutes for a second and a third set. Each one makes the effect stronger.")
             .pointAt(util.vector().topOf(STOVE)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
+        scene.markAsFinished();
+    }
+
+    public static void kakeyu(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("kakeyu", "Rinsing off with a bath pail");
+        scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(.9f);
+        scene.showBasePlate();
+        var water = new BlockPos(4, 1, 2);
+        var faucet = new BlockPos(2, 2, 4);
+        var under = new BlockPos(2, 1, 4);
+        var floor = new BlockPos(1, 1, 2);
+        var shower = new BlockPos(5, 3, 4);
+        scene.world().showSection(util.select().fromTo(3, 1, 0, 6, 1, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(water), Pointing.DOWN, 50).rightClick().withItem(new ItemStack(HSItems.YUOKE.get()));
+        scene.overlay().showText(100).text("The bath pail scoops water: use it on water, a bath, a hot river or a cauldron.")
+            .pointAt(util.vector().topOf(water)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        var pail = util.vector().centerOf(floor).add(0, 1.6, 0);
+        scene.overlay().showControls(pail, Pointing.DOWN, 40).rightClick().withItem(YuokeItem.holding(YuokeBlock.Water.COLD));
+        scene.idle(10);
+        scene.effects().emitParticles(pail, scene.effects().simpleParticleEmitter(ParticleTypes.FALLING_WATER, Vec3.ZERO), 4, 20);
+        scene.overlay().showText(110).text("Use it again to pour it over yourself. Like a shower, this washes off the sweat of a sauna.")
+            .pointAt(pail).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.world().setBlock(floor, HSBlocks.YUOKE.get().defaultBlockState().setValue(YuokeBlock.WATER, YuokeBlock.Water.COLD), false);
+        scene.world().showSection(util.select().position(floor), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(120).text("An empty pail is set down on any block, a full one while sneaking. An empty hand pours a full one over you and picks an empty one up.")
+            .pointAt(util.vector().centerOf(floor)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.world().showSection(util.select().fromTo(1, 1, 5, 6, 3, 5), Direction.DOWN);
+        scene.world().showSection(util.select().position(faucet).add(util.select().position(under)).add(util.select().position(shower)), Direction.NORTH);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().centerOf(faucet), Pointing.DOWN, 40).rightClick();
+        scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, true), false);
+        scene.world().modifyBlock(under, state -> state.setValue(YuokeBlock.WATER, YuokeBlock.Water.COLD), false);
+        scene.overlay().showText(100).text("A running faucet fills a pail held to it, or one set under it.")
+            .pointAt(util.vector().centerOf(faucet)).placeNearTarget().attachKeyFrame();
+        scene.idle(FaucetBlock.RUN_TICKS);
+        scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, false), false);
+        scene.idle(10);
         scene.markAsFinished();
     }
 }

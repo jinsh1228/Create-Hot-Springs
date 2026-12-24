@@ -1,5 +1,6 @@
 package net.createhotsprings.bath;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.createhotsprings.registry.HSMobEffects;
 import java.util.ArrayList;
@@ -481,6 +482,45 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     public BathWater water() {
         return water;
+    }
+
+    /**
+     * The bath whose water lies between two points, the nearer first, among the loaded ones. Bath water is no block, so a pail dipped into it is
+     * found this way.
+     */
+    public static Optional<BathSpoutBlockEntity> pointed(Level level, Vec3 start, Vec3 end) {
+        BathSpoutBlockEntity found = null;
+        double length = start.distanceTo(end);
+        double nearest = length;
+        var step = end.subtract(start).normalize();
+        // A natural pool is the widest bath, and its spout may be that far from the water looked at.
+        int reach = (net.createhotsprings.worldgen.AlpinePool.MAX_WIDTH >> 4) + 1;
+        int chunkX = Mth.floor(end.x) >> 4;
+        int chunkZ = Mth.floor(end.z) >> 4;
+        for (int x = chunkX - reach; x <= chunkX + reach; x++) {
+            for (int z = chunkZ - reach; z <= chunkZ + reach; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (var entity : chunk.getBlockEntities().values()) {
+                    if (!(entity instanceof BathSpoutBlockEntity spout) || !spout.shape().whole() || spout.water().isEmpty()
+                            || !spout.shape().bounds().intersects(start, end)) {
+                        continue;
+                    }
+                    double surface = spout.shape().surface(spout.water().amount());
+                    for (double along = 0; along < nearest; along += .05) {
+                        var at = start.add(step.scale(along));
+                        if (spout.shape().containsWater(Mth.floor(at.x), at.y, Mth.floor(at.z), surface)) {
+                            nearest = along;
+                            found = spout;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return Optional.ofNullable(found);
     }
 
     public Ledger ledger() {

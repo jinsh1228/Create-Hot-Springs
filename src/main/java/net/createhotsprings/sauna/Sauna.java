@@ -122,6 +122,7 @@ public final class Sauna {
         if (gain <= 0 || player.isSpectator()) {
             return;
         }
+        Sweat.breakOut(player);
         var state = player.getData(HSAttachments.SAUNA);
         if (state.cooledAt != NEVER) {
             // A fresh round begins when the bather goes back in after having cooled.

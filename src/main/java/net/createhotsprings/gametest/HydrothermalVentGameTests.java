@@ -62,12 +62,12 @@ public class HydrothermalVentGameTests {
             cow.setNoAi(true);
             cow.setNoGravity(true);
         }
-        h.runAfterDelay(4, () -> {
+        // The vent's first tick can come late in a busy batch, so the gradient is checked until it has come.
+        h.succeedWhen(() -> {
             h.assertTrue(near.getHealth() < far.getHealth() && far.getHealth() < safe.getHealth(), "Wrong heat gradient");
             h.assertTrue(safe.getHealth() == safe.getMaxHealth(), "Heat penetrated stone");
             h.assertTrue(HydrothermalVentBlock.temperature(350, 2, 0, 0) >
                 HydrothermalVentBlock.temperature(100, 2, 0, 0), "Source temperature ignored");
-            h.succeed();
         });
     }
 

@@ -2,6 +2,7 @@ package net.createhotsprings.sauna;
 
 import java.util.List;
 import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
@@ -10,23 +11,31 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.phys.HitResult;
 
 /** The ladle for löyly (ひしゃく). It is filled from any water or from a cauldron and wets the stones of a sauna stove a little at a time. */
-public class SaunaLadleItem extends Item {
+public class SaunaLadleItem extends ItemNameBlockItem {
     /** Pours in a full ladle. */
     public static final int CAPACITY = 4;
 
-    public SaunaLadleItem(Properties properties) {
-        super(properties);
+    public SaunaLadleItem(Block block, Properties properties) {
+        super(block, properties);
+    }
+
+    /** A ladle holding {@code ladles} pours. */
+    public static ItemStack holding(int ladles) {
+        var stack = new ItemStack(HSItems.SAUNA_LADLE.get());
+        set(stack, ladles);
+        return stack;
     }
 
     public static int ladles(ItemStack stack) {
@@ -51,14 +60,17 @@ public class SaunaLadleItem extends Item {
         level.playSound(null, player.blockPosition(), HSSounds.LADLE_SCOOP.get(), SoundSource.PLAYERS, 1, 1);
     }
 
-    /** A cauldron gives one of its three levels. */
+    /** A cauldron gives one of its three levels. Held at water the ladle is dipped into it; anywhere else it is set down. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         var level = context.getLevel();
         var pos = context.getClickedPos();
         var state = level.getBlockState(pos);
-        if (context.getPlayer() == null || !state.is(Blocks.WATER_CAULDRON) || ladles(context.getItemInHand()) == CAPACITY) {
-            return InteractionResult.PASS;
+        var player = context.getPlayer();
+        if (player == null || !state.is(Blocks.WATER_CAULDRON) || ladles(context.getItemInHand()) == CAPACITY) {
+            var look = player == null ? null : getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
+            return look != null && look.getType() == HitResult.Type.BLOCK && level.getFluidState(look.getBlockPos()).is(FluidTags.WATER)
+                ? InteractionResult.PASS : super.useOn(context);
         }
         if (!level.isClientSide) {
             LayeredCauldronBlock.lowerFillLevel(state, level, pos);

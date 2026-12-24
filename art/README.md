@@ -50,7 +50,8 @@
 | 水門 | [sluice_gate](sluice_gate/README.md) | 全5開度の仮モデル・形状プレビュー |
 | サウナストーブ（ブロック） | [sauna_stove](sauna_stove/README.md) | 0.6.158で作り直し |
 | サウナベンチ（ブロック） | [sauna_bench](sauna_bench/README.md) | 0.6.158で組込み済み |
-| ひしゃく | [sauna_ladle](sauna_ladle/README.md) | 0.6.158で組込み済み |
+| ひしゃく | [sauna_ladle](sauna_ladle/README.md) | 0.6.158で組込み済み。0.6.171で設置に対応 |
+| 湯桶 | [yuoke](yuoke/README.md) | 実装済み（0.6.171） |
 
 ## 仮テクスチャの作り直し
 

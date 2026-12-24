@@ -112,6 +112,8 @@ public class HotSpringsClient {
     private static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(net.createhotsprings.registry.HSItems.SAUNA_LADLE.get(),
             CreateHotSprings.id("filled"), (stack, level, entity, seed) -> net.createhotsprings.sauna.SaunaLadleItem.ladles(stack) > 0 ? 1 : 0));
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(net.createhotsprings.registry.HSItems.YUOKE.get(),
+            CreateHotSprings.id("filled"), (stack, level, entity, seed) -> stack.has(net.createhotsprings.registry.HSComponents.YUOKE_HOT.get()) ? 1 : 0));
         event.enqueueWork(() -> {
             for (var fluid : HSFluids.all()) {
                 fluid.forms().forEach(form -> ItemBlockRenderTypes.setRenderLayer(form, RenderType.translucent()));

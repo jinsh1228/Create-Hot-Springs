@@ -324,6 +324,8 @@ public class SaunaGameTests {
                 double reached = SaunaStoveBlockEntity.target(room, room.stoves().size());
                 h.assertTrue(!room.leaky() && reached >= 75, building + ": the sauna reaches " + reached + " °C, open " + room.leaky());
                 h.assertTrue(room.thermometers().size() == 1, building + " has a thermometer in its sauna");
+                h.assertTrue(template.filterBlocks(origin, new StructurePlaceSettings(), HSBlocks.SHOWER.get()).stream()
+                    .anyMatch(shower -> shower.pos().distManhattan(info.pos()) <= 9), building + ": no shower by its sauna");
                 found++;
             }
             int benches = 0;

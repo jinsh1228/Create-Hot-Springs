@@ -134,7 +134,7 @@ public final class MaterialsPonderScenes {
         scene.overlay().showControls(util.vector().centerOf(faucet), Pointing.DOWN, 40).rightClick();
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, true), false);
         scene.overlay().showText(120)
-            .text("Mount mirrors and faucets on the wall. Each press starts five seconds of decorative water. Press again to stop it early.")
+            .text("Mount mirrors and faucets on the wall. Each press starts five seconds of water; press again to stop it early. Only a bath pail fills from it.")
             .pointAt(util.vector().centerOf(faucet)).placeNearTarget().attachKeyFrame();
         scene.idle(FaucetBlock.RUN_TICKS);
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, false), false);

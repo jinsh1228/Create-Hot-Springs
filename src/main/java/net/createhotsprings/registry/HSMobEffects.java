@@ -56,6 +56,13 @@ public final class HSMobEffects {
             public void fillEffectCures(java.util.Set<net.neoforged.neoforge.common.EffectCure> cures,
                     net.minecraft.world.effect.MobEffectInstance instance) { }
         });
+    /** 汗だく, the sweat of a sauna, until a shower or a pail of water washes it off (see {@code Sweat}). Milk does not. */
+    public static final DeferredHolder<MobEffect, MobEffect> SWEATY = EFFECTS.register("sweaty",
+        () -> new MobEffect(MobEffectCategory.NEUTRAL, 0xF29A7E) {
+            @Override
+            public void fillEffectCures(java.util.Set<net.neoforged.neoforge.common.EffectCure> cures,
+                    net.minecraft.world.effect.MobEffectInstance instance) { }
+        });
     public static final DeferredHolder<MobEffect, MobEffect> BEAUTY = EFFECTS.register("beauty",
         () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xFFAFBA) { });
 

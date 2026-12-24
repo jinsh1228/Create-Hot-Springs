@@ -7,6 +7,8 @@ import com.mojang.serialization.MapCodec;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
+import net.createhotsprings.block.YuokeBlock;
+import net.createhotsprings.item.YuokeItem;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
 import net.createhotsprings.spring.SpringData;
@@ -185,6 +187,11 @@ public class BathSpoutBlock extends BaseEntityBlock {
             player.displayClientMessage(Component.translatable(KEY + "yunohana_added"), true);
             level.playSound(null, pos, SoundEvents.SAND_PLACE, SoundSource.BLOCKS, 0.7f, 1.4f);
             return ItemInteractionResult.CONSUME;
+        }
+        if (stack.is(HSItems.YUOKE.get()) && YuokeItem.water(stack) == YuokeBlock.Water.NONE
+                && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity tub && tub.shape().whole() && !tub.water().isEmpty()) {
+            YuokeItem.fillFrom(level, player, stack, tub.water().kelvin());
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         boolean bottle = stack.is(Items.GLASS_BOTTLE);
         boolean sheet = stack.is(HSItems.ANALYSIS_SHEET.get());
