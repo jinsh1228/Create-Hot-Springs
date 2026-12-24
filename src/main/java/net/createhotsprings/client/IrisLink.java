@@ -39,6 +39,23 @@ public final class IrisLink {
         return name != null && name.toLowerCase(Locale.ROOT).contains(word);
     }
 
+    /** What a number among the settings of the pack in use is set to. */
+    static float option(String name, float otherwise) {
+        var pack = Iris.getCurrentPack().orElse(null);
+        if (pack == null) {
+            return otherwise;
+        }
+        var options = pack.getShaderPackOptions();
+        if (!options.getOptionSet().getStringOptions().containsKey(name)) {
+            return otherwise;
+        }
+        try {
+            return Float.parseFloat(options.getOptionValues().getStringValueOrDefault(name));
+        } catch (NumberFormatException e) {
+            return otherwise;
+        }
+    }
+
     /** What a program of a pack does with the opacity of what it draws. */
     public interface BlendingShader {
         /** Whether it leaves it aside. */

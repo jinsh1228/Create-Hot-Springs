@@ -66,6 +66,8 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(PoolMist::tick);
         NeoForge.EVENT_BUS.addListener(RiverWaterRenderer::finish);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
+        NeoForge.EVENT_BUS.addListener(LateVapour::render);
+        modEventBus.addListener(LateVapour::register);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         net.createhotsprings.flow.ChannelEffects.audio = WaterAudio::emit;
         NeoForge.EVENT_BUS.addListener(HotStreamClient::tick);

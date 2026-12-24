@@ -41,12 +41,18 @@ final class ShaderPacks {
         }
     }
 
-    /**
-     * Whether particles take the light and the water away from the ground they are seen against. SEUS lights the world after everything is
-     * drawn, and its particles write over what it keeps of the ground for that.
-     */
-    static boolean flattensUnderParticles() {
-        return named("seus");
+    /** Whether the pack in use spoils vapour however it is drawn, so that it has to wait for {@link LateVapour}. */
+    static boolean spoilsVapour() {
+        return named("nostalgia") || named("seus");
+    }
+
+    /** How much of the breadth and height of the screen the pack draws the world in, before it enlarges the picture. */
+    static float depthScale() {
+        try {
+            return named("nostalgia") ? IrisLink.option("ResolutionScale", 1) : 1;
+        } catch (LinkageError e) {
+            return 1;
+        }
     }
 
     /** Whether particles are drawn as thin as the square of their opacity, as Solas does. */
