@@ -31,8 +31,11 @@ final class StreamFilm {
     private static final double BESIDE = 2.4;
     private static final double ABOVE = 1.7;
     private static final double BELOW = 2.6;
-    /** Clear of the face of the rock; a chunk is seen from much further away than a flume. */
-    private static final float GAP = 0.006f;
+    /**
+     * Clear of the face of the rock. A chunk is seen from much further away than a flume and its mesh stays as it is, so this has to be enough to
+     * tell the two apart from a hundred blocks away. Still below the water that runs over the rim of a pool.
+     */
+    private static final float GAP = 0.018f;
     /** Each face is cut into this many pieces each way. */
     private static final int PIECES = 2;
 

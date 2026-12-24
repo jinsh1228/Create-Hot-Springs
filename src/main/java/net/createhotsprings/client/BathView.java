@@ -47,6 +47,14 @@ final class BathView {
         int depth;
         float left;
         float right;
+        /** Whether the block has water on its other sides too, seen from the pool, and whether an outside corner is covered from a side. */
+        boolean topLeft;
+        boolean topRight;
+        boolean topBehind;
+        boolean topCovered;
+        /** Whether another stained wall meets this one there, so that the crusts on the floor below would lie over each other. */
+        boolean floorLeft;
+        boolean floorRight;
     }
 
     static BathView of(BathSpoutBlockEntity bath) {
@@ -167,9 +175,20 @@ final class BathView {
         }
         stain.flat = 1;
         stain.topLight = LevelRenderer.getLightColor(level, cursor.setWithOffset(wall, 0, 1, 0));
+        var shape = bath.shape();
         if (edge.other() != null) {
+            stain.topCovered = false;
+            for (var side : SIDES) {
+                stain.topCovered |= wet(shape, wall, side);
+            }
             return stain;
         }
+        var left = edge.side().getOpposite().getCounterClockWise();
+        stain.topLeft = wet(shape, wall, left);
+        stain.topRight = wet(shape, wall, left.getOpposite());
+        stain.topBehind = wet(shape, wall, edge.side());
+        stain.floorLeft = meets(level, shape, wall, edge.side(), left);
+        stain.floorRight = meets(level, shape, wall, edge.side(), left.getOpposite());
         var pool = cursor.setWithOffset(wall, edge.side().getOpposite());
         stain.depth = bath.shape().depthAt(pool.getX(), pool.getZ());
         stain.poolLight = LevelRenderer.getLightColor(level, pool);
@@ -179,6 +198,15 @@ final class BathView {
             }
         }
         return stain;
+    }
+
+    private static boolean wet(BathShape shape, BlockPos wall, Direction side) {
+        return shape.contains(wall.getX() + side.getStepX(), wall.getZ() + side.getStepZ());
+    }
+
+    private boolean meets(Level level, BathShape shape, BlockPos wall, Direction side, Direction end) {
+        cursor.setWithOffset(wall, end.getStepX() - side.getStepX(), 0, end.getStepZ() - side.getStepZ());
+        return !shape.contains(cursor.getX(), cursor.getZ()) && level.hasChunkAt(cursor) && MineralFilm.flat(level, cursor);
     }
 
     private boolean flat(Level level, BlockPos wall, int down) {

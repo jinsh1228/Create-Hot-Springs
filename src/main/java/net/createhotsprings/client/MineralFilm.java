@@ -1,7 +1,9 @@
 package net.createhotsprings.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
@@ -12,11 +14,14 @@ import net.createhotsprings.flow.NozzleBlock;
 import net.createhotsprings.flow.NozzleEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.Level;
 
 /** Local coordinates in texels, with the outlet facing north. */
 final class MineralFilm {
@@ -30,6 +35,26 @@ final class MineralFilm {
     private static final double VIEW = 96;
     /** An even crust for whole faces; how thick it is comes from the colours of the corners. */
     static final ResourceLocation STAIN = CreateHotSprings.id("block/mineral_stain");
+    /** Clear of the surface close by, in texels. */
+    private static final float LIFT = .035f;
+    /** How much more with the square of the distance: what tells two depths apart grows coarser like that. */
+    private static final float LIFT_AFAR = 4e-5f;
+    /** Still below the water that runs over a rim. */
+    private static final float MOST_LIFT = .3f;
+    /**
+     * The crust of baths. It writes no depth: the crusts of two baths, or of a bath and a river, may lie on one block, and whichever is drawn last
+     * would else cut the other to pieces, differently in every frame.
+     */
+    private static final RenderType BATH = RenderType.create("hot_spring_crust", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 65536, false, false,
+        RenderType.CompositeState.builder()
+            .setShaderState(RenderStateShard.RENDERTYPE_TRANSLUCENT_SHADER)
+            .setTextureState(RenderStateShard.BLOCK_SHEET_MIPPED)
+            .setLightmapState(RenderStateShard.LIGHTMAP)
+            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+            .setOutputState(RenderStateShard.TRANSLUCENT_TARGET)
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .createCompositeState(false));
+    private float lift = LIFT;
     private final VertexConsumer out;
     private TextureAtlasSprite sprite;
     private final TextureAtlasSprite stain;
@@ -38,13 +63,26 @@ final class MineralFilm {
     private boolean mirrored;
     private final int color;
 
-    private MineralFilm(net.minecraft.world.level.Level level, MineralDeposit deposit, MultiBufferSource buffers, int light) {
-        this.out = ShaderWater.crust(level, buffers);
+    private MineralFilm(VertexConsumer out, MineralDeposit deposit, int light) {
+        this.out = out;
         this.sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(mask(deposit.stage()));
         this.stain = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(STAIN);
         this.spread = deposit.stage() / 3f;
         this.light = light;
         this.color = tint(deposit);
+    }
+
+    /** Where to put the crust of a bath. */
+    private static VertexConsumer bath(Level level, MultiBufferSource buffers) {
+        return level == Minecraft.getInstance().level && !ShaderPacks.active() ? buffers.getBuffer(BATH) : ShaderWater.crust(level, buffers);
+    }
+
+    /** Lifts what is drawn next far enough off its surface to be told apart from it at that distance. */
+    private void liftFor(Level level, double x, double y, double z) {
+        if (level == Minecraft.getInstance().level) {
+            double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z);
+            lift = (float) Math.min(MOST_LIFT, LIFT + LIFT_AFAR * away);
+        }
     }
 
     static ResourceLocation mask(int stage) {
@@ -78,21 +116,23 @@ final class MineralFilm {
         float u0 = .5f - half / 16;
         float u1 = .5f + half / 16;
         float deep = Math.min(1, Math.max(left - leftFoot, right - rightFoot) / 16);
-        corner(p, -half, leftFoot, z - .035f, u0, deep, foot * leftUneven, false);
-        corner(p, -half, left, z - .035f, u0, 0, head * leftUneven, false);
-        corner(p, half, right, z - .035f, u1, 0, head * rightUneven, false);
-        corner(p, half, rightFoot, z - .035f, u1, deep, foot * rightUneven, false);
+        corner(p, -half, leftFoot, z - lift, u0, deep, foot * leftUneven, false);
+        corner(p, -half, left, z - lift, u0, 0, head * leftUneven, false);
+        corner(p, half, right, z - lift, u1, 0, head * rightUneven, false);
+        corner(p, half, rightFoot, z - lift, u1, deep, foot * rightUneven, false);
     }
 
-    /** Across a floor away from the foot of a wall. */
+    /** Across a floor away from the foot of a wall. Where another wall meets it at an end, the two share the corner along its diagonal. */
     private void floor(PoseStack.Pose p, float half, float z, float left, float right, float width, float near, float far, float leftUneven,
-            float rightUneven) {
+            float rightUneven, boolean leftMeets, boolean rightMeets) {
         float u0 = .5f - half / 16;
         float u1 = .5f + half / 16;
-        corner(p, -half, left + .035f, z - width, u0, width / 16, far * leftUneven, true);
-        corner(p, -half, left + .035f, z, u0, 0, near * leftUneven, true);
-        corner(p, half, right + .035f, z, u1, 0, near * rightUneven, true);
-        corner(p, half, right + .035f, z - width, u1, width / 16, far * rightUneven, true);
+        float leftCut = leftMeets ? width : 0;
+        float rightCut = rightMeets ? width : 0;
+        corner(p, -half + leftCut, left + lift, z - width, u0 + leftCut / 16, width / 16, far * leftUneven, true);
+        corner(p, -half, left + lift, z, u0, 0, near * leftUneven, true);
+        corner(p, half, right + lift, z, u1, 0, near * rightUneven, true);
+        corner(p, half - rightCut, right + lift, z - width, u1 - rightCut / 16, width / 16, far * rightUneven, true);
     }
 
     /** How the crust thickens and thins along an edge: a function of the place, so that neighbouring blocks join up. */
@@ -103,14 +143,26 @@ final class MineralFilm {
     // Grow inward from the wet edge across the top, and cover the front below it.
     private void band(PoseStack.Pose p, float half, float z, float left, float right, float width, float drip) {
         if (width > 0) {
-            vertex(p, -half, left + .035f, z, 0, 0, true);
-            vertex(p, -half, left + .035f, z + width, 0, 1, true);
-            vertex(p, half, right + .035f, z + width, 1, 1, true);
-            vertex(p, half, right + .035f, z, 1, 0, true);
+            vertex(p, -half, left + lift, z, 0, 0, true);
+            vertex(p, -half, left + lift, z + width, 0, 1, true);
+            vertex(p, half, right + lift, z + width, 1, 1, true);
+            vertex(p, half, right + lift, z, 1, 0, true);
         }
         if (drip > 0) {
             wall(p, half, z, left, right, left - drip, right - drip, 1, .35f + .4f * spread, 1, 1);
         }
+    }
+
+    /** The crust on top of a wall block, growing in from its wet edge. With more sides of the block wet, each has what lies nearest to it. */
+    private void top(PoseStack.Pose p, float width, BathView.Stain stain) {
+        float deep = Math.min(width, stain.topBehind || stain.topLeft && stain.topRight ? 8 : 16);
+        float left = stain.topLeft ? deep : 0;
+        float right = stain.topRight ? deep : 0;
+        float v = deep / width;
+        vertex(p, -8, 16 + lift, -8, 0, 0, true);
+        vertex(p, -8 + left, 16 + lift, -8 + deep, left / 16, v, true);
+        vertex(p, 8 - right, 16 + lift, -8 + deep, 1 - right / 16, v, true);
+        vertex(p, 8, 16 + lift, -8, 1, 0, true);
     }
 
     private static ResourceLocation[] textures(String name, int count) {
@@ -126,10 +178,10 @@ final class MineralFilm {
     }
 
     /** The scale of ages over the whole top of a rim block. The wall below it is covered like that of any other bath. */
-    private void scale(PoseStack.Pose p, int seed) {
+    private void scale(PoseStack.Pose p, int seed, BathView.Stain stain) {
         use(SCALE, seed >>> 8);
         mirrored = (seed & 1) != 0;
-        band(p, 8, -8, 16, 16, 16, 0);
+        top(p, 16, stain);
     }
 
     /** The scale round an outside corner: {@code dx} and {@code dz} lead away from the water. */
@@ -142,7 +194,7 @@ final class MineralFilm {
             int z = i == 1 || i == 2 ? 1 : 0;
             int u = dx > 0 ? x : 1 - x;
             int v = dz > 0 ? z : 1 - z;
-            vertex(p, 16 * x, 16.035f, 16 * z, turned ? v : u, turned ? u : v, true);
+            vertex(p, 16 * x, 16 + lift, 16 * z, turned ? v : u, turned ? u : v, true);
         }
     }
 
@@ -152,7 +204,7 @@ final class MineralFilm {
     }
 
     /** Whether a wall of the bath gives the film a flat face to lie on. */
-    static boolean flat(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    static boolean flat(Level level, net.minecraft.core.BlockPos pos) {
         var state = level.getBlockState(pos);
         return state.isCollisionShapeFullBlock(level, pos) || state.is(net.createhotsprings.registry.HSDecor.get("bath_boulder"));
     }
@@ -161,7 +213,7 @@ final class MineralFilm {
         if (bath.deposit().stage() == 0 || bath.getLevel() == null || !bath.shape().whole()) {
             return;
         }
-        var film = new MineralFilm(bath.getLevel(), bath.deposit(), buffers, light);
+        var film = new MineralFilm(bath(bath.getLevel(), buffers), bath.deposit(), light);
         var origin = bath.getBlockPos();
         var camera = bath.getLevel() == Minecraft.getInstance().level ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition() : null;
         var view = BathView.of(bath);
@@ -176,9 +228,10 @@ final class MineralFilm {
                 continue;
             }
             var stain = view.stain(bath, edges, i);
-            if (stain.flat == 0) {
+            if (stain.flat == 0 || edge.other() != null && stain.topCovered) {
                 continue;
             }
+            film.liftFor(bath.getLevel(), wall.getX() + .5, wall.getY() + .5, wall.getZ() + .5);
             pose.pushPose();
             pose.translate(wall.getX() - origin.getX(), wall.getY() - origin.getY(), wall.getZ() - origin.getZ());
             film.light = stain.topLight;
@@ -190,12 +243,12 @@ final class MineralFilm {
                     continue;
                 }
                 align(pose, edge.side().getOpposite());
-                film.scale(pose.last(), seed);
+                film.scale(pose.last(), seed, stain);
             } else {
                 align(pose, edge.side().getOpposite());
                 int seed = wall.hashCode() * 0x9e3779b9;
                 film.mirrored = seed < 0;
-                film.band(pose.last(), 8, -8, 16, 16, 4 + ((seed >>> 16) & 3), 0);
+                film.top(pose.last(), 4 + ((seed >>> 16) & 3), stain);
             }
             // Local -X is to the left along the wall.
             float one = stain.left;
@@ -209,13 +262,15 @@ final class MineralFilm {
                     film.wall(pose.last(), 8, -8, 16 - 16 * down, 16 - 16 * down, -16 * down, -16 * down, head, foot, one, two);
                 }
             }
-            film.floor(pose.last(), 8, -8, 16 - 16 * depth, 16 - 16 * depth, 8 * film.spread, .45f, 0, one, two);
+            film.floor(pose.last(), 8, -8, 16 - 16 * depth, 16 - 16 * depth, 8 * film.spread, .45f, 0, one, two,
+                stain.floorLeft, stain.floorRight);
             pose.popPose();
         }
         if (bath.getBlockState().is(net.createhotsprings.registry.HSBlocks.BATH_SPOUT.get())) {
             pose.pushPose();
             align(pose, bath.facing());
             film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(), origin.above());
+            film.liftFor(bath.getLevel(), origin.getX() + .5, origin.getY() + .5, origin.getZ() + .5);
             film.band(pose.last(), 3, -12, 13, 13, 4, 3);
             pose.popPose();
         }
@@ -225,7 +280,9 @@ final class MineralFilm {
         if (channel.deposit().stage() == 0 || channel.gate() || channel.covered()) {
             return;
         }
-        var film = new MineralFilm(channel.getLevel(), channel.deposit(), buffers, light);
+        var film = new MineralFilm(ShaderWater.crust(channel.getLevel(), buffers), channel.deposit(), light);
+        var at = channel.getBlockPos();
+        film.liftFor(channel.getLevel(), at.getX() + .5, at.getY() + .5, at.getZ() + .5);
         pose.pushPose();
         align(pose, channel.facing());
         for (int sign = -1; sign <= 1; sign += 2) {
@@ -240,7 +297,7 @@ final class MineralFilm {
             float left = sign < 0 ? low : high;
             float right = sign < 0 ? high : low;
             film.band(pose.last(), 8, 5, left, right, 3, 7);
-            film.floor(pose.last(), 8, 5, left - 7, right - 7, 5, .35f + .3f * film.spread, .25f * film.spread, 1, 1);
+            film.floor(pose.last(), 8, 5, left - 7, right - 7, 5, .35f + .3f * film.spread, .25f * film.spread, 1, 1, false, false);
             pose.popPose();
         }
         pose.popPose();
@@ -250,7 +307,9 @@ final class MineralFilm {
         if (nozzle.deposit().stage() == 0 || nozzle.kind() == NozzleBlock.Kind.SEAT) {
             return;
         }
-        var film = new MineralFilm(nozzle.getLevel(), nozzle.deposit(), buffers, light);
+        var film = new MineralFilm(ShaderWater.crust(nozzle.getLevel(), buffers), nozzle.deposit(), light);
+        var at = nozzle.getBlockPos();
+        film.liftFor(nozzle.getLevel(), at.getX() + .5, at.getY() + .5, at.getZ() + .5);
         pose.pushPose();
         align(pose, nozzle.facing());
         if (nozzle.kind().diagonal()) {
