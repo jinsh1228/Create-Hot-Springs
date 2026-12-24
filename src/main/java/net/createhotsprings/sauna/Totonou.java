@@ -1,5 +1,6 @@
 package net.createhotsprings.sauna;
 
+import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSAttachments;
@@ -7,6 +8,7 @@ import net.createhotsprings.registry.HSMobEffects;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -56,6 +58,18 @@ public final class Totonou {
         }
     }
 
+    /**
+     * The game's own water, wherever it is, is a cold bath too: a pool that was only filled with buckets, a river or the sea. It counts as the
+     * plain water of a bath (15 °C). Where the mod's water has the bather ({@link Bathing}), that water's temperature decides instead.
+     */
+    public static void wade(Player player, int ticks, long now) {
+        if (player.isSpectator() || player.getFluidTypeHeight(NeoForgeMod.WATER_TYPE.value()) < BathSpoutBlockEntity.SOAK_DEPTH
+                || player.hasData(HSAttachments.BATHING) && player.getData(HSAttachments.BATHING).soaking(now)) {
+            return;
+        }
+        plunge(player, Bathing.Conditions.NONE, ticks, now, false);
+    }
+
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         var player = event.getEntity();
         if (player.level().isClientSide || player.tickCount % 20 != 0 || !player.hasData(HSAttachments.SAUNA)) {
@@ -63,6 +77,7 @@ public final class Totonou {
         }
         var state = player.getData(HSAttachments.SAUNA);
         long now = player.level().getGameTime();
+        wade(player, 20, now);
         round(player, state, now);
         var gauge = SaunaGauge.of(state, now);
         if (!gauge.equals(player.getExistingData(HSAttachments.SAUNA_GAUGE).orElse(SaunaGauge.NONE))) {

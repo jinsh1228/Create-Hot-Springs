@@ -371,4 +371,34 @@ public class SaunaGameTests {
         h.assertTrue(!SeatEntity.sit(h.getLevel(), h.absolutePos(chair), h.makeMockPlayer(GameType.SURVIVAL)), "Only one sits on a chair");
         h.succeed();
     }
+
+    @GameTest(template = "empty", batch = "sauna")
+    public static void theGamesOwnWaterIsAColdBath(GameTestHelper h) {
+        var sauna = net.createhotsprings.registry.HSAttachments.SAUNA;
+        long now = h.getLevel().getGameTime();
+        var pool = new BlockPos(2, 1, 2);
+        h.setBlock(pool, Blocks.WATER);
+        h.setBlock(pool.above(), Blocks.WATER);
+
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        heat(player, 80, 1, 1000, now);
+        var dry = h.absoluteVec(Vec3.atBottomCenterOf(pool.east(3)));
+        player.setPos(dry.x, dry.y, dry.z);
+        player.baseTick();
+        Totonou.wade(player, Totonou.PLUNGE_TICKS, now);
+        h.assertTrue(player.getData(sauna).coolTicks == 0, "Out of the water nothing cools");
+
+        var wet = h.absoluteVec(Vec3.atBottomCenterOf(pool));
+        player.setPos(wet.x, wet.y, wet.z);
+        player.baseTick();
+        var warm = new net.createhotsprings.bath.Bathing.Conditions(310.15, false, java.util.Set.of(), java.util.Map.of(), false, false,
+            net.createhotsprings.bath.BathHygiene.Quality.FRESH, 0, false);
+        net.createhotsprings.bath.Bathing.soak(player, warm, 10, now);
+        Totonou.wade(player, Totonou.PLUNGE_TICKS, now);
+        h.assertTrue(player.getData(sauna).coolTicks == 0, "A warm bath of the mod is not taken for plain water");
+
+        Totonou.wade(player, Totonou.PLUNGE_TICKS, now + 100);
+        h.assertTrue(player.getData(sauna).cooledAt == now + 100, "Standing in a pool of water is a cold plunge");
+        h.succeed();
+    }
 }

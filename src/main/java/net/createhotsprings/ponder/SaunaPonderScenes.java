@@ -122,7 +122,7 @@ public final class SaunaPonderScenes {
         scene.overlay().showText(100).text("Sweat in the sauna until the gauge on the left of the screen passes its first mark, about a minute. Leave before the second.")
             .pointAt(util.vector().topOf(HIGH_BENCH)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showText(110).text("Cool down in cold water for ten seconds: a bath of 25 °C or less. Plain water and cold springs both work.")
+        scene.overlay().showText(110).text("Cool down in cold water for ten seconds: a bath of 25 °C or less, or simply water, in a pool, a river or the sea. Cold springs work too.")
             .pointAt(util.vector().centerOf(new BlockPos(6, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.overlay().showText(110).text("Sit in a rest chair under the open sky for fifteen seconds. Standing does not count.")
