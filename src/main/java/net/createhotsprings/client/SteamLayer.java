@@ -9,12 +9,17 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
@@ -34,18 +39,87 @@ final class SteamLayer {
     private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new ByteBufferBuilder(1048576));
     private static final List<SteamParticle> PARTICLES = new ArrayList<>();
     private static ClientLevel world;
+    /** Counts client ticks in which {@link net.minecraft.client.particle.ParticleEngine#tick()} ran. */
+    private static long clock;
+    private static Class<?> ponderScreen;
+    private static boolean lookedPonder;
 
     private SteamLayer() { }
 
-    static void add(SteamParticle particle) {
-        var level = Minecraft.getInstance().level;
+    static void onReload(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) resources -> clear());
+    }
+
+    static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+        world = null;
+    }
+
+    static void clear() {
+        PARTICLES.clear();
+    }
+
+    static void tick(ClientTickEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        if (mc.level != world) {
+            PARTICLES.clear();
+            world = mc.level;
+        }
+        if (mc.level == null || mc.isPaused() || !mc.level.tickRateManager().runsNormally()) {
+            return;
+        }
+        clock++;
+    }
+
+    static void add(SteamParticle particle, ClientLevel level) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || level != mc.level || inPonder(mc.screen)) {
+            return;
+        }
         if (level != world) {
             PARTICLES.clear();
             world = level;
         } else if (PARTICLES.size() > 4096) {
-            PARTICLES.removeIf(p -> !p.isAlive());
+            PARTICLES.removeIf(SteamLayer::drop);
         }
+        particle.seen = clock;
         PARTICLES.add(particle);
+    }
+
+    static void seen(SteamParticle particle) {
+        particle.seen = clock;
+        particle.ticked = true;
+    }
+
+    /**
+     * A particle is live only while {@link net.minecraft.client.particle.ParticleEngine} keeps ticking it.
+     * Eviction from {@code EvictingQueue}, resource or shader reloads, Ponder cleanup, and particle-limit mods
+     * can discard a {@code NO_RENDER} particle without calling {@link SteamParticle#remove()}.
+     */
+    private static boolean drop(SteamParticle particle) {
+        if (!particle.isAlive()) {
+            return true;
+        }
+        if (clock < particle.seen || clock - particle.seen > (particle.ticked ? 1 : 2)) {
+            particle.remove();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean inPonder(Screen screen) {
+        if (screen == null) {
+            return false;
+        }
+        if (!lookedPonder) {
+            lookedPonder = true;
+            try {
+                ponderScreen = Class.forName("net.createmod.ponder.foundation.ui.AbstractPonderScreen");
+            } catch (ClassNotFoundException | LinkageError e) {
+                ponderScreen = null;
+            }
+        }
+        return ponderScreen != null && ponderScreen.isInstance(screen);
     }
 
     /** Where to put vapour while a shader pack is in use, with a place in {@link Vapour} and full opacity. */
@@ -66,13 +140,16 @@ final class SteamLayer {
             var camera = mc.gameRenderer.getMainCamera();
             float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
             boolean packs = ShaderPacks.active();
-            var out = packs ? buffer() : BUFFER.getBuffer(QUADS);
+            VertexConsumer out = null;
             var it = PARTICLES.iterator();
             while (it.hasNext()) {
                 var particle = it.next();
-                if (!particle.isAlive()) {
+                if (drop(particle)) {
                     it.remove();
                 } else {
+                    if (out == null) {
+                        out = packs ? buffer() : BUFFER.getBuffer(QUADS);
+                    }
                     particle.soft = packs;
                     particle.render(out, camera, partial);
                 }

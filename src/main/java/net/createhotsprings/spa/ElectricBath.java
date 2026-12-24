@@ -5,12 +5,12 @@ import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSMobEffects;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -118,8 +118,7 @@ public final class ElectricBath {
         }
         body.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, body.getX(), body.getY() + body.getBbHeight() * .5, body.getZ(), 18, .3, .4, .3, .6);
-        level.playSound(null, body.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .25f, 2);
-        level.playSound(null, body.blockPosition(), SoundEvents.BEE_STING, SoundSource.BLOCKS, .7f, .6f);
+        level.playSound(null, body.blockPosition(), HSSounds.BATH_SHOCK.get(), SoundSource.BLOCKS, .7f, 1);
         if (body instanceof Player player) {
             player.displayClientMessage(Component.translatable("japanese_hot_springs.electric.shocked"), true);
             HSAdvancements.grant(player, HSAdvancements.ELECTRIC_SHOCK);
@@ -159,6 +158,6 @@ public final class ElectricBath {
     }
 
     private static void hum(Level level, BlockPos plate, int volts) {
-        level.playLocalSound(plate.getX() + .5, plate.getY() + .5, plate.getZ() + .5, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, .05f + volts * .015f, 1.9f, false);
+        level.playLocalSound(plate.getX() + .5, plate.getY() + .5, plate.getZ() + .5, HSSounds.BATH_HUM.get(), SoundSource.BLOCKS, .05f + volts * .015f, 1, false);
     }
 }

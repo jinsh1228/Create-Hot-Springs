@@ -6,6 +6,7 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -93,7 +94,7 @@ public class WellheadBlock extends BaseEntityBlock {
             var sample = new ItemStack(HSItems.HOT_SPRING_SAMPLE.get());
             sample.set(HSComponents.SPRING.get(), spring);
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, sample));
-            level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0f, 1.0f);
+            level.playSound(null, pos, HSSounds.SAMPLE_BOTTLE.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
             return ItemInteractionResult.CONSUME;
         }
         if (!spring.equals(stack.get(HSComponents.SPRING.get()))) {

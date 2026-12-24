@@ -102,9 +102,12 @@ public final class MaterialsPonderScenes {
         scene.idle(15);
         scene.overlay().showControls(util.vector().centerOf(faucet), Pointing.DOWN, 40).rightClick();
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, true), false);
-        say(scene, "Fix mirrors and faucets to the wall. A faucet runs for five seconds and stops; its water is only for show.",
-            util.vector().centerOf(faucet));
+        scene.overlay().showText(120)
+            .text("Mount mirrors and faucets on the wall. Each press starts five seconds of decorative water. Press again to stop it early.")
+            .pointAt(util.vector().centerOf(faucet)).placeNearTarget().attachKeyFrame();
+        scene.idle(FaucetBlock.RUN_TICKS);
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, false), false);
+        scene.idle(130 - FaucetBlock.RUN_TICKS);
         var locker = new BlockPos(6, 1, 6);
         scene.overlay().showControls(util.vector().centerOf(locker), Pointing.DOWN, 40).rightClick();
         scene.world().modifyBlock(locker, state -> state.setValue(LockerBlock.OPEN, true), false);

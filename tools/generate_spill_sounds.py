@@ -16,7 +16,7 @@ from scipy import signal
 from generate_flow_sounds import TARGET_RMS, rms, RATE, ROOT, field, preview_clip, verify, write_mp3, write_ogg
 
 
-PREVIEW = ROOT.parents[5] / "docs/audio/spills.mp3"
+PREVIEW = ROOT.parent / "spills.mp3"
 
 # Recording, start (s), loop duration (s), and filter passband (Hz).
 # These three takes are independent of the other continuous water sounds.

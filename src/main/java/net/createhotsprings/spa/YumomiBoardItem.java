@@ -4,11 +4,11 @@ import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.item.SpringWaterReading;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSAttachments;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -97,7 +97,7 @@ public class YumomiBoardItem extends Item {
             level.sendParticles(ChannelEffects.SPRAY.get(), point.x + look.x * i * .1, point.y + .04, point.z + look.z * i * .1, 0,
                 Math.cos(turn) * .07 * side, .13, Math.sin(turn) * .07 * side, 1);
         }
-        level.playSound(null, point.x, point.y, point.z, SoundEvents.BOAT_PADDLE_WATER, SoundSource.PLAYERS, .8f, .8f + level.random.nextFloat() * .2f);
+        level.playSound(null, point.x, point.y, point.z, HSSounds.YUMOMI.get(), SoundSource.PLAYERS, .8f, 1);
     }
 
     @Override

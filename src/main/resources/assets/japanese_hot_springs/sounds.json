@@ -69,5 +69,188 @@
     "sounds": [
       "japanese_hot_springs:outlet"
     ]
+  },
+  "ladle_scoop": {
+    "subtitle": "subtitles.japanese_hot_springs.ladle_scoop",
+    "sounds": [
+      "japanese_hot_springs:ladle_scoop"
+    ]
+  },
+  "loyly": {
+    "subtitle": "subtitles.japanese_hot_springs.loyly",
+    "sounds": [
+      "japanese_hot_springs:loyly"
+    ]
+  },
+  "aufguss": {
+    "subtitle": "subtitles.japanese_hot_springs.aufguss",
+    "sounds": [
+      "japanese_hot_springs:aufguss_1",
+      "japanese_hot_springs:aufguss_2"
+    ]
+  },
+  "yumomi": {
+    "subtitle": "subtitles.japanese_hot_springs.yumomi",
+    "sounds": [
+      "japanese_hot_springs:yumomi_1",
+      "japanese_hot_springs:yumomi_2"
+    ]
+  },
+  "shishi_tip": {
+    "subtitle": "subtitles.japanese_hot_springs.shishi_tip",
+    "sounds": [
+      "japanese_hot_springs:shishi_tip"
+    ]
+  },
+  "shishi_knock": {
+    "subtitle": "subtitles.japanese_hot_springs.shishi_knock",
+    "sounds": [
+      "japanese_hot_springs:shishi_knock"
+    ]
+  },
+  "vent_warning": {
+    "subtitle": "subtitles.japanese_hot_springs.vent_warning",
+    "sounds": [
+      "japanese_hot_springs:vent_warning"
+    ]
+  },
+  "vent_burst": {
+    "subtitle": "subtitles.japanese_hot_springs.vent_burst",
+    "sounds": [
+      "japanese_hot_springs:vent_burst"
+    ]
+  },
+  "river_seep": {
+    "subtitle": "subtitles.japanese_hot_springs.river_seep",
+    "sounds": [
+      "japanese_hot_springs:river_seep"
+    ]
+  },
+  "river_bubbles": {
+    "subtitle": "subtitles.japanese_hot_springs.river_bubbles",
+    "sounds": [
+      "japanese_hot_springs:river_bubbles"
+    ]
+  },
+  "well_pump": {
+    "subtitle": "subtitles.japanese_hot_springs.well_pump",
+    "sounds": [
+      "japanese_hot_springs:well_pump_1",
+      "japanese_hot_springs:well_pump_2"
+    ]
+  },
+  "tap_open": {
+    "subtitle": "subtitles.japanese_hot_springs.tap_open",
+    "sounds": [
+      "japanese_hot_springs:tap_open"
+    ]
+  },
+  "tap_run": {
+    "subtitle": "subtitles.japanese_hot_springs.tap_run",
+    "sounds": [
+      "japanese_hot_springs:tap_run"
+    ]
+  },
+  "tap_close": {
+    "subtitle": "subtitles.japanese_hot_springs.tap_close",
+    "sounds": [
+      "japanese_hot_springs:tap_close"
+    ]
+  },
+  "sample_bottle": {
+    "subtitle": "subtitles.japanese_hot_springs.sample_bottle",
+    "sounds": [
+      "japanese_hot_springs:sample_bottle"
+    ]
+  },
+  "bath_hum": {
+    "subtitle": "subtitles.japanese_hot_springs.bath_hum",
+    "sounds": [
+      "japanese_hot_springs:bath_hum"
+    ]
+  },
+  "bath_shock": {
+    "subtitle": "subtitles.japanese_hot_springs.bath_shock",
+    "sounds": [
+      "japanese_hot_springs:bath_shock"
+    ]
+  },
+  "power_dial": {
+    "subtitle": "subtitles.japanese_hot_springs.power_dial",
+    "sounds": [
+      "japanese_hot_springs:power_dial"
+    ]
+  },
+  "button_on": {
+    "subtitle": "subtitles.japanese_hot_springs.button_on",
+    "sounds": [
+      "japanese_hot_springs:button_on"
+    ]
+  },
+  "button_off": {
+    "subtitle": "subtitles.japanese_hot_springs.button_off",
+    "sounds": [
+      "japanese_hot_springs:button_off"
+    ]
+  },
+  "steamer_load": {
+    "subtitle": "subtitles.japanese_hot_springs.steamer_load",
+    "sounds": [
+      "japanese_hot_springs:steamer_load"
+    ]
+  },
+  "steamer_done": {
+    "subtitle": "subtitles.japanese_hot_springs.steamer_done",
+    "sounds": [
+      "japanese_hot_springs:steamer_done"
+    ]
+  },
+  "locker_open": {
+    "subtitle": "subtitles.japanese_hot_springs.locker_open",
+    "sounds": [
+      "japanese_hot_springs:locker_open"
+    ]
+  },
+  "locker_close": {
+    "subtitle": "subtitles.japanese_hot_springs.locker_close",
+    "sounds": [
+      "japanese_hot_springs:locker_close"
+    ]
+  },
+  "towel_wipe": {
+    "subtitle": "subtitles.japanese_hot_springs.towel_wipe",
+    "sounds": [
+      "japanese_hot_springs:towel_wipe"
+    ]
+  },
+  "yuzu_drop": {
+    "subtitle": "subtitles.japanese_hot_springs.yuzu_drop",
+    "sounds": [
+      "japanese_hot_springs:yuzu_drop"
+    ]
+  },
+  "scrape": {
+    "subtitle": "subtitles.japanese_hot_springs.scrape",
+    "sounds": [
+      "japanese_hot_springs:scrape"
+    ]
+  },
+  "flume_lid_on": {
+    "subtitle": "subtitles.japanese_hot_springs.flume_lid_on",
+    "sounds": [
+      "japanese_hot_springs:flume_lid_on"
+    ]
+  },
+  "flume_lid_off": {
+    "subtitle": "subtitles.japanese_hot_springs.flume_lid_off",
+    "sounds": [
+      "japanese_hot_springs:flume_lid_off"
+    ]
+  },
+  "flume_wrench": {
+    "subtitle": "subtitles.japanese_hot_springs.flume_wrench",
+    "sounds": [
+      "japanese_hot_springs:flume_wrench"
+    ]
   }
 }

@@ -130,14 +130,18 @@ public class BathAttractionGameTests {
             h.assertTrue(bath.fittings().fields().size() == 1, "One pair: " + bath.fittings());
             var player = h.makeMockPlayer(GameType.SURVIVAL);
             click(h, WEST_PLATE, player);
-            click(h, EAST_PLATE, player);
-            for (var plate : new BlockPos[] {WEST_PLATE, EAST_PLATE}) {
-                h.assertTrue(h.getBlockState(plate).getValue(ElectrodeBlock.STRENGTH) == 2, "Either plate sets both");
-            }
+            h.runAfterDelay(10, () -> {
+                click(h, EAST_PLATE, player);
+                for (var plate : new BlockPos[] {WEST_PLATE, EAST_PLATE}) {
+                    h.assertTrue(h.getBlockState(plate).getValue(ElectrodeBlock.STRENGTH) == 2, "Either plate sets both");
+                }
+            });
             double surface = bath.shape().surface(bath.water().amount());
             var field = bath.fittings().fields().getFirst();
             h.assertTrue(ElectricBath.volts(h.getLevel(), field, surface) == 0, "No current at first");
-            h.runAfterDelay(ElectrodeBlock.START_TICKS + 2, () -> {
+            h.runAfterDelay(ElectrodeBlock.START_TICKS + 5, () ->
+                h.assertTrue(ElectricBath.volts(h.getLevel(), field, surface) == 0, "A new setting restarts the delay"));
+            h.runAfterDelay(ElectrodeBlock.START_TICKS + 12, () -> {
                 h.assertTrue(ElectricBath.volts(h.getLevel(), field, surface) == 5, "Five volts at the second setting");
                 h.assertTrue(ElectricBath.volts(h.getLevel(), field, surface - .8) == 0, "none when the plates stand out of the water");
                 player.setShiftKeyDown(true);

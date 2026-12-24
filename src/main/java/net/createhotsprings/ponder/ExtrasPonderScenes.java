@@ -428,7 +428,7 @@ public final class ExtrasPonderScenes {
             .pointAt(util.vector().topOf(new BlockPos(5, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)
-            .text("Read the clock by right-clicking it. Place the deer scarer beside water to hear bamboo knock.")
+            .text("Right-click the clock to read it. Beside water, the deer scarer pours out water, then taps the stone as it swings back.")
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)

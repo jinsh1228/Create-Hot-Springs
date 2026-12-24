@@ -2,11 +2,10 @@ package net.createhotsprings.worldgen;
 
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSMobEffects;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,20 +48,39 @@ public final class SteamVentBlock extends Block {
     /** Open cells above the vent, up to {@link #HEIGHT}: steam stops at whatever covers it. */
     public static int reach(Level level, BlockPos pos) {
         for (int i = 1; i <= HEIGHT; i++) {
-            if (!level.getBlockState(pos.above(i)).getCollisionShape(level, pos.above(i)).isEmpty()
-                || !level.getFluidState(pos.above(i)).isEmpty()) {
+            if (blocked(level, pos.above(i))) {
                 return i - 1;
             }
         }
         return HEIGHT;
     }
 
+    public static boolean blocked(Level level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return !state.getCollisionShape(level, pos).isEmpty() || !state.getFluidState().isEmpty();
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int event, int data) {
+        if (event != 1 && event != 2) {
+            return false;
+        }
+        if (level.isClientSide) {
+            boolean warning = event == 1;
+            ChannelEffects.fixtureAudio.play(level, pos, warning ? HSSounds.VENT_WARNING.get() : HSSounds.VENT_BURST.get(), warning ? .25f : .9f);
+        }
+        return true;
+    }
+
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         int t = phase(pos, level.getGameTime());
         boolean active = t < BURST;
-        boolean warning = t >= period(pos) - WARNING;
-        level.scheduleTick(pos, this, active ? 2 : warning ? 5 : 20);
+        int warningStart = period(pos) - WARNING;
+        boolean warning = t >= warningStart;
+        // Land exactly on both sound cues even when the vent first ticks midway through a cycle.
+        int delay = active ? 2 : warning ? Math.min(5, warningStart + WARNING - t) : Math.min(20, warningStart - t);
+        level.scheduleTick(pos, this, delay);
         int reach = reach(level, pos);
         if (reach == 0) {
             return;
@@ -73,8 +91,8 @@ public final class SteamVentBlock extends Block {
         if (!active) {
             level.sendParticles(ChannelEffects.STEAM.get(), x, y, z, 0, random.nextGaussian() * .01, warning ? .09 : .035,
                 random.nextGaussian() * .01, 1);
-            if (warning) {
-                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .25f, .5f);
+            if (t == warningStart) {
+                level.blockEvent(pos, this, 1, 0);
             }
             return;
         }
@@ -84,8 +102,8 @@ public final class SteamVentBlock extends Block {
             level.sendParticles(ChannelEffects.STEAM.get(), x, y + random.nextDouble(), z, 0, random.nextGaussian() * .03, .3,
                 random.nextGaussian() * .03, 1);
         }
-        if (t % 16 < 2) {
-            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .9f, .55f + random.nextFloat() * .1f);
+        if (t == 0) {
+            level.blockEvent(pos, this, 2, 0);
         }
         if (t % 10 < 2) {
             var type = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(HSMobEffects.SCALD);

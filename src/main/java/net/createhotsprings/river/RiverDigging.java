@@ -10,12 +10,12 @@ import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.registry.HSSounds;
 import net.createhotsprings.worldgen.SpringPool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -130,7 +130,7 @@ public final class RiverDigging {
         double x = hole.getX() + 0.5;
         double z = hole.getZ() + 0.5;
         level.sendParticles(ChannelEffects.STEAM.get(), x, hole.getY() + 0.6, z, 14, 0.3, 0.3, 0.3, 0.03);
-        level.playSound(null, hole, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 0.6f, 0.9f);
+        level.playSound(null, hole, HSSounds.RIVER_SEEP.get(), SoundSource.BLOCKS, 0.6f, 1);
         return true;
     }
 

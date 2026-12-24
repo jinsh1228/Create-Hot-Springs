@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSMobEffects;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -178,7 +179,7 @@ public final class Sauna {
         var at = player.getEyePosition().add(look.scale(1.1));
         level.sendParticles(net.createhotsprings.flow.ChannelEffects.STEAM.get(), at.x, at.y, at.z, 0, look.x, look.y * .5, look.z, .12);
         level.sendParticles(ParticleTypes.CLOUD, at.x, at.y - .2, at.z, 0, look.x, look.y * .5, look.z, .25);
-        level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.PHANTOM_FLAP, net.minecraft.sounds.SoundSource.PLAYERS, .5f, 1.2f);
+        level.playSound(null, player.blockPosition(), HSSounds.AUFGUSS.get(), net.minecraft.sounds.SoundSource.PLAYERS, .5f, 1);
         tell(player, "fanned");
         HSAdvancements.grant(player, "aufguss");
     }

@@ -13,6 +13,6 @@
 | 寸法 | 曇りはガラスの面から0.004ブロック室内側。板ガラスは板の面に付く |
 | 流れた跡・指の跡 | 1ブロックを32×32のマスに分け（指と跡の幅は2マス＝模様の1画素）、マスごとに膜の透け方を変える（`client/WindowFog.java`） |
 | 注意 | 身体に静止した粒を並べない（多いと気味が悪いというユーザーの指摘、2026-12-23）。1つの面に、しずくは多くて1つ |
-| 音 | `sounds/drip_floor_1〜3.ogg`（`tools/generate_drip_sounds.py`） |
+| 音 | `sounds/drip_floor_1〜3.ogg`（[効果音の制作と試聴](../../docs/audio/README.md)） |
 
 進捗：完了（0.6.139）。実画面は `docs/images/window-fog.png`・`ceiling-drops.png`・`wet-front.png`。
