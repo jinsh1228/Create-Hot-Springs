@@ -57,6 +57,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - `use` はその座標のブロックの面を右クリックし、`ponder` はアイテムIDのPonderを開いて `time`（tick）まで進めます。
 - `clicks` は開いた画面の `[x, y, ボタン]` をクリックし、`keys` は開いた画面にキーコード（GLFW）を送ります。Ponderの次の場面は `"keys": [68]`（Dキー）で開きます。
 - 待ち時間は `commandWait`（既定10 tick）、`openWait`（20）、`wait`（撮影前、60）です。
+- `fallReport`（チャンク数）は、プレイヤーの周りの落ちる水を数え、滝として描くものとブロックのまま描くものをログに書きます。
 - ゲームの時刻は正午に固定し、天候・昼夜・モブの湧きを止めて撮ります。
 - `crop` は `[x, y, 幅, 高さ]`、`width` は縮小後の幅です。拡張子が `.jpg` なら品質90で保存します。
 
@@ -117,6 +118,9 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/valley.json` | 通常ワールド（シード12345）の地獄谷。湖から落ちる滝、山の上の湖、野湯、間欠泉（`burst` に噴出口の座標を指定すると噴き上がる時刻まで待つ）、地獄谷と間欠泉のPonder（Createあり） |
 | `docs/shots/artesian-well.json` | 通常ワールド（シード12345）の自噴井戸とそのPonder（Createあり） |
 | `docs/shots/waterfall.json` | 通常の水を石の縁から落とした滝と滝つぼ |
+| `docs/shots/cave-cascade.json` | 通常ワールド（シード1）の洞窟で、生成されたままの水が岩の段を伝って落ちる様子 |
+| `docs/shots/stopped-water.json` | 平らなワールドの石の壁で、ヒカリゴケの上で止まる水と、鍾乳石の横の水 |
+| `docs/shots/hot-river-dug.json` | 川岸を掘って広げた温泉の川と、川底の穴から地下の空洞へ落ちる湯。`commands` の `fill` で掘る |
 | `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した岩、合流、滝（下・正面・川と源泉近くの落ち口）、滝つぼ、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
 | `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中、湖底、約165ブロック離れた遠景。`findPool.alpine` は12×12チャンクの区画を探索し、`kind` に `summit`・`crater`・`slope`・`valley` を指定すると種類を絞れます。`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
 | `docs/shots/lakes.json` | 通常ワールド（シード12345）の谷の湖、地獄谷の谷底の硫黄泉と含鉄泉の湖、三日月形と入り江の多い湖（Createあり） |

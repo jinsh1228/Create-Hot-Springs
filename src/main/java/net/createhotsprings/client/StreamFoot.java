@@ -80,10 +80,39 @@ final class StreamFoot {
                 .12f + .85f * force, .3f + .95f * force + .42f * opened, .8f + 5.4f * force + .45f * opened, leftEnd, rightEnd, true);
         }
 
+        /** One side of water that comes straight down: it is thrown outward, and lands less than a block from where it left. */
+        static Landing hanging(BlockPos pool, Direction side, float drop, int flow, boolean leftEnd, boolean rightEnd, FallFan fan) {
+            float force = ChannelEffects.force(drop, flow);
+            double away = .5 - StreamFall.HANGING;
+            float opened = fan.opened(drop, drop);
+            var drift = fan.drift(pool.getX() + .5 + side.getStepX() * .5, pool.getZ() + .5 + side.getStepZ() * .5, drop, drop, .5f);
+            var strike = new Vec3(pool.getX() + .5 + side.getStepX() * away + drift.x, pool.getY() + 1, pool.getZ() + .5 + side.getStepZ() * away + drift.y);
+            return new Landing(strike, side.getStepX(), side.getStepZ(), .5f * fan.breadth(drop, drop), force, .12f + .85f * force,
+                .3f + .95f * force + .42f * opened, .8f + 5.4f * force + .45f * opened, leftEnd, rightEnd, false);
+        }
+
         /** A fall much narrower than a block. */
         static Landing jet(Vec3 strike, float dx, float dz, float half, float force) {
             return new Landing(strike, dx, dz, half, force, .06f + .9f * force, .1f + .3f * half + .95f * force, .3f + half + 3.4f * force,
                 true, true, true);
+        }
+
+        /**
+         * The same where the water has only the room of a step before it falls on.
+         *
+         * @param room  how far there is water before the fall
+         * @param left  the same to its left, and right to its right
+         */
+        Landing onto(float drop, float room, float left, float right) {
+            float hard = Mth.clamp(drop / 5, .2f, 1);
+            float broad = Math.min(half, Math.max(.5f, Math.max(left, right)));
+            return new Landing(strike, dx, dz, broad, force * hard, Math.min(height, .05f + .2f * drop), Math.min(length, Math.max(.1f, room)), spread,
+                leftEnd && left > broad, rightEnd && right > broad, free);
+        }
+
+        /** The same on ground that has no water on it, over which the foam does not run far. */
+        Landing soaking() {
+            return new Landing(strike, dx, dz, half, force, height, length, Math.min(spread, half + .7f), leftEnd, rightEnd, free);
         }
 
         /** A weak jet only clouds the water around it. */
@@ -142,22 +171,61 @@ final class StreamFoot {
             }
             var along = side.getClockWise();
             var pool = new BlockPos(x, fall.surface(), z);
-            var landing = Landing.river(pool, side, lip + StreamFall.LIP - fall.surface() - 1, flow,
-                !joins(columns, x, z, fall.surface(), side, along), !joins(columns, x, z, fall.surface(), side, along.getOpposite()), fan);
-            add(landing, pool.getY(), (cx, cz) -> {
+            boolean left = !joins(columns, x, z, fall.surface(), side, along);
+            boolean right = !joins(columns, x, z, fall.surface(), side, along.getOpposite());
+            // Water that hangs is thrown the other way, so its ends change places.
+            var landing = OrdinaryFalls.hangs(fall) ? Landing.hanging(pool, side, lip - fall.surface(), flow, right, left, fan)
+                : Landing.river(pool, side, lip + StreamFall.LIP - fall.surface() - 1, flow, left, right, fan);
+            boolean ground = level != null && OrdinaryFalls.seems(fall) && level.getFluidState(pool).isEmpty();
+            Water around = (cx, cz) -> {
+                if (ground) {
+                    // The game has no water there, or only a little. It splashes over the ground and is gone.
+                    var floor = new BlockPos(cx, pool.getY(), cz);
+                    if (level.hasChunkAt(floor) && OrdinaryFalls.water(level.getBlockState(floor.above()))) {
+                        var heights = surface(level, floor.above());
+                        for (int corner = 0; corner < heights.length; corner++) {
+                            heights[corner]++;
+                        }
+                        return Cell.whole(heights);
+                    }
+                    return level.hasChunkAt(floor) && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
+                        && !level.getBlockState(floor.above()).isSolid() ? Cell.whole(1.014f, 1.014f, 1.014f, 1.014f) : null;
+                }
                 var water = columns.at(cx, cz);
                 var pos = new BlockPos(cx, pool.getY(), cz);
                 if (water != null) {
                     return water.surface() == pool.getY() && seen.test(cx, cz) ? Cell.whole(heights(columns, pos, StreamFall.LIP + .014f)) : null;
                 }
-                // Continue the same foam across exposed, level sea and river water.
-                if (level == null || !level.hasChunkAt(pos) || !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.WATER)
-                        || !level.getFluidState(pos).isSource() || !level.getBlockState(pos.above()).isAir()) {
+                // Continue the same foam across exposed water of the sea, of a river or on the floor of a cave.
+                if (level == null || !level.hasChunkAt(pos) || !OrdinaryFalls.water(level.getBlockState(pos)) || !level.getBlockState(pos.above()).isAir()) {
                     return null;
                 }
-                return Cell.whole(heights(columns, pos, .902f));
-            });
+                return Cell.whole(surface(level, pos));
+            };
+            if (level != null && fall.reach() == OrdinaryFalls.NO_REACH) {
+                float drop = lip + StreamFall.LIP - fall.surface() - 1;
+                float across = landing.half() + .3f;
+                // The ends are named as seen along the way the white water runs.
+                landing = landing.onto(drop, room(landing, landing.dx(), landing.dz(), .1f, landing.length(), around),
+                    room(landing, landing.dz(), -landing.dx(), .1f, across, around), room(landing, -landing.dz(), landing.dx(), .1f, across, around));
+                if (ground) {
+                    landing = landing.soaking();
+                }
+            }
+            add(landing, pool.getY(), around);
         }
+    }
+
+    /** How far there is water from the place where a fall strikes, looking from one distance to another. */
+    private static float room(Landing landing, float dx, float dz, float from, float to, Water water) {
+        float room = 0;
+        for (float away = from; away <= to; away += .1f) {
+            if (water.at(Mth.floor(landing.strike().x + dx * away), Mth.floor(landing.strike().z + dz * away)) == null) {
+                return room;
+            }
+            room = away;
+        }
+        return room;
     }
 
     private static boolean joins(Columns columns, int x, int z, int surface, Direction side, Direction along) {
@@ -213,6 +281,35 @@ final class StreamFoot {
                     heights[corner] = 1;
                 }
             }
+        }
+        return heights;
+    }
+
+    /** The surface of water at its four corners as the game draws it: the mean of the blocks that meet there. */
+    static float[] surface(BlockAndTintGetter level, BlockPos pos) {
+        var kind = level.getFluidState(pos).getType();
+        // Each block around it once: three by three.
+        var around = new float[9];
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 9; i++) {
+            var state = level.getBlockState(cursor.setWithOffset(pos, i % 3 - 1, 0, i / 3 - 1));
+            boolean water = kind.isSame(state.getFluidState().getType());
+            around[i] = !water ? state.isSolid() ? -1 : 0
+                : kind.isSame(level.getFluidState(cursor.move(Direction.UP)).getType()) ? 1 : state.getFluidState().getOwnHeight();
+        }
+        var heights = new float[4];
+        for (int corner = 0; corner < 4; corner++) {
+            float sum = 0;
+            float weight = 0;
+            boolean full = false;
+            for (int touching = 0; touching < 4; touching++) {
+                float height = around[(corner & 1) + (touching & 1) + 3 * ((corner >> 1) + (touching >> 1))];
+                full |= height >= 1;
+                float counts = height < 0 ? 0 : height >= .8f ? 10 : 1;
+                sum += counts * height;
+                weight += counts;
+            }
+            heights[corner] = full ? 1 : sum / weight + .013f;
         }
         return heights;
     }

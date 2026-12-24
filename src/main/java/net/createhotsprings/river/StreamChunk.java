@@ -35,6 +35,16 @@ public final class StreamChunk {
             Codec.INT.fieldOf("flow").forGetter(Reach::flow),
             SpringData.CODEC.fieldOf("water").forGetter(Reach::water)
         ).apply(instance, Reach::new));
+
+        static void write(RegistryFriendlyByteBuf buffer, Reach reach) {
+            buffer.writeDouble(reach.kelvin());
+            buffer.writeVarInt(reach.flow());
+            SpringData.STREAM_CODEC.encode(buffer, reach.water());
+        }
+
+        static Reach read(RegistryFriendlyByteBuf buffer) {
+            return new Reach(buffer.readDouble(), buffer.readVarInt(), SpringData.STREAM_CODEC.decode(buffer));
+        }
     }
 
     /** One column of water: the rock under it, the surface of its pool and the top of the water falling into it. */
@@ -78,9 +88,7 @@ public final class StreamChunk {
         public void write(RegistryFriendlyByteBuf buffer, StreamChunk water, boolean initial) {
             buffer.writeVarInt(water.reaches.size());
             for (var reach : water.reaches) {
-                buffer.writeDouble(reach.kelvin());
-                buffer.writeVarInt(reach.flow());
-                SpringData.STREAM_CODEC.encode(buffer, reach.water());
+                Reach.write(buffer, reach);
             }
             buffer.writeLongArray(water.packed());
         }
@@ -90,7 +98,7 @@ public final class StreamChunk {
             int count = buffer.readVarInt();
             var reaches = new ArrayList<Reach>();
             for (int i = 0; i < count; i++) {
-                reaches.add(new Reach(buffer.readDouble(), buffer.readVarInt(), SpringData.STREAM_CODEC.decode(buffer)));
+                reaches.add(Reach.read(buffer));
             }
             var water = new StreamChunk(reaches, buffer.readLongArray());
             if (holder instanceof LevelChunk chunk) {
@@ -148,12 +156,15 @@ public final class StreamChunk {
     /** What the water does to a bather. It is untreated spring water that keeps running. */
     private Bathing.Conditions conditions(int reach) {
         if (conditions[reach] == null) {
-            var stretch = reaches.get(reach);
-            var water = new BathWater();
-            water.add(new BathWater.Incoming(Optional.of(stretch.water()), stretch.kelvin(), 0, 0, false, 0, 0, 0, false, 0), 1000, 1000);
-            conditions[reach] = Bathing.Conditions.of(water, true);
+            conditions[reach] = conditions(reaches.get(reach));
         }
         return conditions[reach];
+    }
+
+    static Bathing.Conditions conditions(Reach stretch) {
+        var water = new BathWater();
+        water.add(new BathWater.Incoming(Optional.of(stretch.water()), stretch.kelvin(), 0, 0, false, 0, 0, 0, false, 0), 1000, 1000);
+        return Bathing.Conditions.of(water, true);
     }
 
     public Optional<Bathing.Conditions> conditions(BlockPos pos) {

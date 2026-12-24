@@ -8,9 +8,9 @@ import net.createhotsprings.flow.ColdSpring;
 import net.createhotsprings.flow.NozzleBlock;
 import net.createhotsprings.flow.NozzleEntity;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotStreams;
 import net.createhotsprings.river.RiverPool;
 import net.createhotsprings.river.RiverSprings;
-import net.createhotsprings.river.StreamChunk;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringSources;
 import net.createhotsprings.well.WellheadBlockEntity;
@@ -125,7 +125,7 @@ public record SpringWaterReading(double kelvin, SpringData spring, Optional<Spri
                 return Optional.of(pool(level, river.get()));
             }
             if (level.getBlockState(hitBlock).is(HSBlocks.HOT_STREAM.get())) {
-                return StreamChunk.at(level, hitBlock).flatMap(water -> water.reach(hitBlock))
+                return HotStreams.reach(level, hitBlock)
                     .map(reach -> new SpringWaterReading(reach.kelvin(), reach.water()));
             }
             var entity = level.getBlockEntity(hitBlock);

@@ -1,5 +1,6 @@
 package net.createhotsprings.client;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -84,7 +85,8 @@ final class FallCurtains {
     }
 
     /** A finished mesh on its way from the thread that built it to the graphics card. */
-    private record Built(ByteBufferBuilder bytes, ByteBufferBuilder more, MeshData mesh, MeshData solid, BlockPos origin, AABB box) {
+    private record Built(ByteBufferBuilder bytes, ByteBufferBuilder more, MeshData mesh, MeshData solid, BlockPos origin, AABB box,
+            List<StreamChunk.Water> ordinary) {
         void close() {
             if (mesh != null) {
                 mesh.close();
@@ -175,7 +177,9 @@ final class FallCurtains {
             var building = each.next();
             if (building.getValue().isDone()) {
                 each.remove();
-                replace(building.getKey(), building.getValue().join().upload());
+                var built = building.getValue().join();
+                replace(building.getKey(), built.upload());
+                OrdinaryFalls.drawn(level, building.getKey(), built.ordinary);
             }
         }
         for (var each = CHANGED.iterator(); each.hasNext() && BUILDING.size() < AT_ONCE;) {
@@ -183,14 +187,26 @@ final class FallCurtains {
             if (BUILDING.containsKey(key)) {
                 continue;
             }
-            each.remove();
             var here = falls.apply(key);
+            if (!here.isEmpty() && !lit(level, new ChunkPos(key), here.getFirst().surface())) {
+                continue;
+            }
+            each.remove();
             if (here.isEmpty()) {
                 replace(key, null);
+                OrdinaryFalls.drawn(level, key, List.of());
             } else {
-                BUILDING.put(key, CompletableFuture.supplyAsync(() -> build(level, new ChunkPos(key), here, columns, colors, even), Util.backgroundExecutor()));
+                // As they are now, however far the water runs on in the meantime.
+                var ordinary = OrdinaryFalls.fans();
+                BUILDING.put(key, CompletableFuture.supplyAsync(() -> build(level, new ChunkPos(key), here, columns, ordinary, colors, even),
+                    Util.backgroundExecutor()));
             }
         }
+    }
+
+    /** Whether the light of a chunk has arrived, which comes after its blocks. Until then a fall would stand there black. */
+    private static boolean lit(ClientLevel level, ChunkPos chunk, int y) {
+        return level.getLightEngine().lightOnInSection(SectionPos.of(chunk, SectionPos.blockToSectionCoord(y)));
     }
 
     private static void replace(long key, Curtain curtain) {
@@ -200,12 +216,12 @@ final class FallCurtains {
         }
     }
 
-    private static Built build(ClientLevel level, ChunkPos chunk, List<StreamChunk.Water> here, FallFan.Columns columns, Colors colors, boolean even) {
+    private static Built build(ClientLevel level, ChunkPos chunk, List<StreamChunk.Water> here, FallFan.Columns columns,
+            FallFan.Falls ordinary, Colors colors, boolean even) {
         int low = here.stream().mapToInt(StreamChunk.Water::surface).min().orElseThrow();
         int high = here.stream().mapToInt(StreamChunk.Water::top).max().orElseThrow();
         var origin = new BlockPos(chunk.getMinBlockX(), low, chunk.getMinBlockZ());
         var fans = new FallFan.Falls(columns);
-        var ordinary = OrdinaryFalls.fans();
         var bytes = new ByteBufferBuilder(LAYER.bufferSize());
         var more = new ByteBufferBuilder(DEPTH.bufferSize());
         try {
@@ -214,21 +230,20 @@ final class FallCurtains {
             var solid = new BufferBuilder(more, DEPTH.mode(), DEPTH.format());
             var hiding = new Hiding(even ? ShaderWater.faint(solid) : solid);
             var pose = new PoseStack();
+            var drawn = new ArrayList<StreamChunk.Water>();
             for (var fall : here) {
                 int x = chunk.getBlockX(fall.x());
                 int z = chunk.getBlockZ(fall.z());
-                if (fall.reach() == -1) {
-                    if (fall.equals(ordinary.columns().at(x, z))) {
-                        int tint = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, new BlockPos(x, fall.top(), z));
-                        StreamFall.tear(level, pose, out, hiding, origin, ordinary, x, z, fall, 0xdf000000 | tint, false);
-                    }
+                if (fall.reach() == OrdinaryFalls.NO_REACH) {
+                    drawn.add(fall);
+                    StreamFall.tear(level, pose, out, hiding, origin, ordinary, x, z, fall, OrdinaryFalls.color(level, x, z, fall), even);
                     continue;
                 }
                 StreamFall.tear(level, pose, out, hiding, origin, fans, x, z, fall, colors.at(new BlockPos(x, fall.surface(), z)), even);
             }
             float wide = FallFan.WIDEST + 6;
             var box = new AABB(origin.getX() - wide, low, origin.getZ() - wide, origin.getX() + 16 + wide, high + 1, origin.getZ() + 16 + wide);
-            return new Built(bytes, more, mesh.build(), solid.build(), origin, box);
+            return new Built(bytes, more, mesh.build(), solid.build(), origin, box, drawn);
         } catch (RuntimeException e) {
             bytes.close();
             more.close();

@@ -7,7 +7,9 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createhotsprings.bath.MineralDeposit;
 import net.createhotsprings.client.StreamFilmElement;
 import net.createhotsprings.flow.ChannelEffects;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createmod.catnip.math.Pointing;
@@ -93,6 +95,20 @@ public final class HotRiverPonderScenes {
         scene.overlay().showText(130)
             .text("Minerals settle on the rock a river has always run over: rust from iron, yellow from sulfur and white from calcium and bicarbonate.")
             .pointAt(util.vector().topOf(new BlockPos(2, 1, 2))).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.world().setBlock(new BlockPos(0, 2, 2), Blocks.AIR.defaultBlockState(), false);
+        for (int x = 2; x >= 0; x--) {
+            scene.world().destroyBlock(new BlockPos(x, 1, 2));
+            scene.idle(6);
+        }
+        for (int x = 2; x >= 0; x--) {
+            scene.world().setBlock(new BlockPos(x, 1, 2), HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(HotStreamBlock.SPILLED, true)
+                .setValue(HotStreamBlock.AMOUNT, 5 + x), false);
+            scene.idle(5);
+        }
+        scene.overlay().showText(130)
+            .text("Dig into the banks or the bed and the water runs on as ordinary water does, as hot and as rich as the river. Close the gap and it dries up again.")
+            .pointAt(util.vector().topOf(new BlockPos(1, 0, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
     }

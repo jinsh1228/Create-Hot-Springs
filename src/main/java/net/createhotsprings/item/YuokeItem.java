@@ -11,7 +11,7 @@ import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
-import net.createhotsprings.river.StreamChunk;
+import net.createhotsprings.river.HotStreams;
 import net.createhotsprings.sauna.Sweat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -108,7 +108,7 @@ public class YuokeItem extends BlockItem {
         var fluid = level.getFluidState(pos);
         if (HSFluids.spring(fluid.getType())) {
             return level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())
-                ? StreamChunk.at(level, pos).flatMap(water -> water.reach(pos)).map(reach -> of(reach.kelvin())).orElse(Water.HOT) : Water.HOT;
+                ? HotStreams.reach(level, pos).map(reach -> of(reach.kelvin())).orElse(Water.HOT) : Water.HOT;
         }
         return fluid.is(FluidTags.WATER) ? Water.COLD : Water.NONE;
     }

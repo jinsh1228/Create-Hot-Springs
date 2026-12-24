@@ -66,7 +66,9 @@ public record FallFan(double x, double z, Vec2 out, float half, float strength) 
 
     /** The height of the water that runs into a falling column from a side, or null. */
     public static Integer lip(Columns columns, int x, int z, StreamChunk.Water fall, Direction from) {
-        if (fall.reach() == -1) return (fall.feeds() & (1 << from.get2DDataValue())) != 0 ? fall.top() : null;
+        if (fall.reach() == -1) {
+            return (fall.feeds() & 1 << from.get2DDataValue()) != 0 ? fall.top() : null;
+        }
         int ax = x + from.getStepX();
         int az = z + from.getStepZ();
         var above = columns.at(ax, az);

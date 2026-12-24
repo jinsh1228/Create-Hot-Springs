@@ -26,8 +26,7 @@ final class PoolMist {
         double above = eye.y - surface;
         if (above < 0 && !pool.shape().uniform()
             && eye.y >= pool.shape().bottomY(Mth.floor(eye.x), Mth.floor(eye.z))) {
-            submerged = 5;
-            waterColour = net.createhotsprings.bath.BathWaterColor.of(pool.water());
+            submerge(net.createhotsprings.bath.BathWaterColor.of(pool.water()));
             return;
         }
         if (above < -.2 || above > 7 || Math.max(pool.water().kelvin(), pool.ventKelvin()) < 313 || mc.level == null) return;
@@ -50,6 +49,12 @@ final class PoolMist {
             remaining = 5;
             target = amount;
         }
+    }
+
+    /** The eye is under water of this colour. To be told again every few ticks. */
+    static void submerge(int colour) {
+        submerged = 5;
+        waterColour = colour;
     }
 
     static void tick(ClientTickEvent.Post event) {

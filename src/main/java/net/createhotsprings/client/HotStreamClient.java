@@ -15,6 +15,8 @@ import net.createhotsprings.flow.ChannelEffects.WaterSound;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.river.FallFan;
+import net.createhotsprings.river.HotStreamBlock;
+import net.createhotsprings.river.SpillChunk;
 import net.createhotsprings.river.StreamChunk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -53,17 +55,16 @@ final class HotStreamClient {
     private static final int FEET = 5;
     private static final Map<Long, Tinted> CHUNKS = new ConcurrentHashMap<>();
 
+    /** Water that has left the river, with the colour and clearness of each stretch it comes from. */
+    private record Spilled(SpillChunk water, int[] colors, float[] clearness) { }
+
+    private static final Map<Long, Spilled> SPILLS = new ConcurrentHashMap<>();
+
     private HotStreamClient() { }
 
     static void receive(LevelChunk chunk, StreamChunk water) {
-        int[] colors = water.reaches().stream().mapToInt(reach -> {
-            int color = BathWaterColor.of(reach.water(), BathHygiene.Quality.FRESH);
-            return lighten(FastColor.ARGB32.color(Math.max(LEAST_ALPHA, FastColor.ARGB32.alpha(color)), color), RUNNING_LIGHT);
-        }).toArray();
-        float[] clearness = new float[colors.length];
-        for (int i = 0; i < clearness.length; i++) {
-            clearness[i] = ShaderWater.clearness(BathWaterColor.of(water.reaches().get(i).water(), BathHygiene.Quality.FRESH));
-        }
+        int[] colors = colors(water.reaches());
+        float[] clearness = clearness(water.reaches());
         int low = water.columns().stream().mapToInt(StreamChunk.Water::floor).min().orElse(0);
         int high = water.columns().stream().mapToInt(StreamChunk.Water::top).max().orElse(-1);
         var deposits = water.reaches().stream().map(reach -> MineralDeposit.lasting(reach.water())).toList();
@@ -82,8 +83,40 @@ final class HotStreamClient {
         }
     }
 
+    private static int[] colors(List<StreamChunk.Reach> reaches) {
+        return reaches.stream().mapToInt(reach -> {
+            int color = BathWaterColor.of(reach.water(), BathHygiene.Quality.FRESH);
+            return lighten(FastColor.ARGB32.color(Math.max(LEAST_ALPHA, FastColor.ARGB32.alpha(color)), color), RUNNING_LIGHT);
+        }).toArray();
+    }
+
+    private static float[] clearness(List<StreamChunk.Reach> reaches) {
+        float[] clearness = new float[reaches.size()];
+        for (int i = 0; i < clearness.length; i++) {
+            clearness[i] = ShaderWater.clearness(BathWaterColor.of(reaches.get(i).water(), BathHygiene.Quality.FRESH));
+        }
+        return clearness;
+    }
+
+    /** @param late whether the blocks are there already. Otherwise the water is about to come, and the mesh is built then. */
+    static void spilled(LevelChunk chunk, SpillChunk water, boolean late) {
+        SPILLS.put(chunk.getPos().toLong(), new Spilled(water, colors(water.reaches()), clearness(water.reaches())));
+        if (late && chunk.getLevel() instanceof ClientLevel level) {
+            var pos = chunk.getPos();
+            Minecraft.getInstance().execute(() -> {
+                for (int i = 0; i < chunk.getSectionsCount(); i++) {
+                    if (chunk.getSection(i).maybeHas(state -> state.is(HSBlocks.HOT_STREAM.get()))) {
+                        level.setSectionDirtyWithNeighbors(pos.x, chunk.getSectionYFromSectionIndex(i), pos.z);
+                    }
+                }
+            });
+        }
+    }
+
     static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
+            SPILLS.remove(event.getChunk().getPos().toLong());
+            OrdinaryFalls.unloaded(event.getChunk().getPos());
             if (CHUNKS.remove(event.getChunk().getPos().toLong()) != null) {
                 FallCurtains.changedAround(event.getChunk().getPos());
                 changed = true;
@@ -93,6 +126,7 @@ final class HotStreamClient {
 
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         CHUNKS.clear();
+        SPILLS.clear();
         OrdinaryFalls.clear();
         FallCurtains.clear();
         JetFoot.clear();
@@ -120,13 +154,29 @@ final class HotStreamClient {
     /** Draws the pools under the falls of the river and the crust on the rock around it into the mesh of a chunk section. */
     static void onSectionGeometry(AddSectionGeometryEvent event) {
         var origin = event.getSectionOrigin().immutable();
-        if (CHUNKS.isEmpty() || event.getLevel() != Minecraft.getInstance().level || !near(origin)) {
+        if (event.getLevel() != Minecraft.getInstance().level) {
+            return;
+        }
+        long place = ChunkPos.asLong(origin.getX() >> 4, origin.getZ() >> 4);
+        OrdinaryFalls.rebuilt(place);
+        if (OrdinaryFalls.surfaces(origin)) {
+            event.addRenderer(context -> OrdinaryFalls.surfaces(context.getRegion(), context.getPoseStack().last(),
+                context.getOrCreateChunkBuffer(RenderType.translucent()), origin, ShaderPacks.active()));
+        }
+        if (StoppedWater.any(Minecraft.getInstance().level, origin)) {
+            event.addRenderer(context -> StoppedWater.draw(context.getRegion(), context.getPoseStack().last(), context.getOrCreateChunkBuffer(RenderType.translucent()), origin));
+        }
+        var spill = SPILLS.get(place);
+        if (spill != null && ShaderPacks.active()) {
+            event.addRenderer(context -> bodies(context, origin, spill));
+        }
+        if (CHUNKS.isEmpty() || !near(origin)) {
             return;
         }
         // A section is built again when a block or the light in it has changed.
-        var here = CHUNKS.get(ChunkPos.asLong(origin.getX() >> 4, origin.getZ() >> 4));
+        var here = CHUNKS.get(place);
         if (here != null && !here.falls().isEmpty()) {
-            FallCurtains.changed(ChunkPos.asLong(origin.getX() >> 4, origin.getZ() >> 4));
+            FallCurtains.changed(place);
         }
         event.addRenderer(context -> {
             var out = context.getOrCreateChunkBuffer(RenderType.translucent());
@@ -141,7 +191,8 @@ final class HotStreamClient {
                     film.column(x, z, origin.getY(), origin.getY() + 16);
                     var column = column(x, z);
                     if (solid != null && column != null && column.surface() >= origin.getY() && column.surface() < origin.getY() + 16) {
-                        body(context.getRegion(), context.getPoseStack().last(), veiled ? thin : solid, veiled, origin, x, z, column, here.clearness()[column.reach()]);
+                        body(context.getRegion(), context.getPoseStack().last(), veiled ? thin : solid, veiled, origin,
+                            new BlockPos(x, column.surface(), z), column.floor(), here.clearness()[column.reach()]);
                     }
                     // Only the water that lies flat. All that hangs over other water is in FallCurtains, for shader packs this as well.
                     if (column != null && column.falls() && !packs && column.surface() >= origin.getY() && column.surface() < origin.getY() + 16) {
@@ -153,13 +204,41 @@ final class HotStreamClient {
         });
     }
 
-    /** What clouds the water, for shader packs. */
-    private static void body(BlockAndTintGetter level, PoseStack.Pose pose, VertexConsumer out, boolean veiled, BlockPos origin, int x, int z,
-            StreamChunk.Water column, float clearness) {
-        var pos = new BlockPos(x, column.surface(), z);
+    /** The same for the water that has left the river, wherever it stands in this section. */
+    private static void bodies(AddSectionGeometryEvent.SectionRenderingContext context, BlockPos origin, Spilled spill) {
+        var level = context.getRegion();
+        boolean veiled = ShaderPacks.glaresUnderWater();
+        var out = veiled ? ShaderWater.faint(context.getOrCreateChunkBuffer(RenderType.translucent())) : context.getOrCreateChunkBuffer(RenderType.solid());
+        for (int x = origin.getX(); x < origin.getX() + 16; x++) {
+            for (int z = origin.getZ(); z < origin.getZ() + 16; z++) {
+                int reach = spill.water().index(x, z);
+                if (reach < 0 || reach >= spill.clearness().length) {
+                    continue;
+                }
+                for (int y = origin.getY(); y < origin.getY() + 16; y++) {
+                    var pos = new BlockPos(x, y, z);
+                    var state = level.getBlockState(pos);
+                    if (state.is(HSBlocks.HOT_STREAM.get()) && !HotStreamBlock.river(state) && !level.getBlockState(pos.above()).is(HSBlocks.HOT_STREAM.get())) {
+                        body(level, context.getPoseStack().last(), out, veiled, origin, pos, y - 1, spill.clearness()[reach]);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * What clouds the water, for shader packs.
+     *
+     * @param pos   the uppermost water
+     * @param floor the rock under it
+     */
+    private static void body(BlockAndTintGetter level, PoseStack.Pose pose, VertexConsumer out, boolean veiled, BlockPos origin, BlockPos pos, int floor,
+            float clearness) {
+        int x = pos.getX();
+        int z = pos.getZ();
         var fluid = level.getFluidState(pos);
-        float y = column.surface() + fluid.getOwnHeight() - .03f - clearness;
-        if (y < column.floor() + 1.02f || !level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
+        float y = pos.getY() + fluid.getOwnHeight() - .03f - clearness;
+        if (y < floor + 1.02f || !level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
             return;
         }
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(BathSpoutRenderer.CLOUD);
@@ -300,7 +379,9 @@ final class HotStreamClient {
                     (dz * Math.cos(angle) + dx * Math.sin(angle)) * speed);
             }
         }
-        ChannelEffects.billow(level, at, dx, dz, landing.half(), force, random);
+        if (force > .35f) {
+            ChannelEffects.billow(level, at, dx, dz, landing.half(), force, random);
+        }
     }
 
     /** The colour at a place of the river, blended with the water around it. A Ponder scene is a level of its own and shows plain water. */
@@ -347,6 +428,7 @@ final class HotStreamClient {
         int count = 0;
         long at = ChunkPos.INVALID_CHUNK_POS;
         Tinted chunk = null;
+        Spilled spill = null;
         for (int dx = -BLEND; dx <= BLEND; dx++) {
             for (int dz = -BLEND; dz <= BLEND; dz++) {
                 int x = pos.getX() + dx;
@@ -355,12 +437,14 @@ final class HotStreamClient {
                 if (key != at) {
                     at = key;
                     chunk = CHUNKS.get(key);
+                    spill = SPILLS.get(key);
                 }
                 var column = chunk == null ? null : chunk.water().at(x, z);
-                if (column == null) {
+                int spilled = column != null || spill == null ? -1 : spill.water().index(x, z);
+                if (column == null && (spilled < 0 || spilled >= spill.colors().length)) {
                     continue;
                 }
-                int color = chunk.colors()[column.reach()];
+                int color = column != null ? chunk.colors()[column.reach()] : spill.colors()[spilled];
                 alpha += FastColor.ARGB32.alpha(color);
                 red += FastColor.ARGB32.red(color);
                 green += FastColor.ARGB32.green(color);
@@ -380,10 +464,16 @@ final class HotStreamClient {
             return;
         }
         long now = mc.level.getGameTime();
-        if (now % 5 == 0 && OrdinaryFalls.tick(mc.level)) changed = true;
+        if (now % 2 == 0 && OrdinaryFalls.tick(mc.level, mc.gameRenderer.getMainCamera().getBlockPosition().getY())) {
+            changed = true;
+        }
         var eye = mc.gameRenderer.getMainCamera().getPosition();
-        var centre = new ChunkPos(BlockPos.containing(eye));
-        if (now % 20 == 0 && (changed || !centre.equals(feetCentre))) {
+        var at = BlockPos.containing(eye);
+        var centre = new ChunkPos(at);
+        if (mc.level.getBlockState(at).is(HSBlocks.HOT_STREAM.get()) && eye.y < at.getY() + mc.level.getFluidState(at).getHeight(mc.level, at)) {
+            PoolMist.submerge(color(mc.level, at));
+        }
+        if (now % 10 == 0 && (changed || !centre.equals(feetCentre))) {
             changed = false;
             feetCentre = centre;
             feet = feet(centre);
@@ -391,8 +481,12 @@ final class HotStreamClient {
         for (var landing : feet.landings()) {
             spray(mc.level, landing, eye);
         }
-        if (now % 4 == 0) OrdinaryFalls.sound(mc.level, eye);
-        if (CHUNKS.isEmpty()) return;
+        if (now % 4 == 0) {
+            OrdinaryFalls.sound(mc.level, eye);
+        }
+        if (CHUNKS.isEmpty()) {
+            return;
+        }
         for (int x = centre.x - 2; x <= centre.x + 2; x++) {
             for (int z = centre.z - 2; z <= centre.z + 2; z++) {
                 var chunk = CHUNKS.get(ChunkPos.asLong(x, z));

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.RiverPool;
 import net.createhotsprings.river.RiverSprings;
 import net.createhotsprings.item.YunohanaItem;
@@ -289,7 +290,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             x1 = Math.max(x1, column.getX());
             z1 = Math.max(z1, column.getZ());
         }
-        return new BlockCache(level).mayHold(x0 - 1, y - 1, z0 - 1, x1 + 1, y, z1 + 1, state -> state.is(HSBlocks.HOT_STREAM.get()));
+        return new BlockCache(level).mayHold(x0 - 1, y - 1, z0 - 1, x1 + 1, y, z1 + 1, HotStreamBlock::river);
     }
 
     /** Whether a natural pool pours its surplus into a hot river that begins at its side. */
@@ -303,7 +304,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             for (var side : Direction.Plane.HORIZONTAL) {
                 for (int down = 0; down < 2; down++) {
                     cursor.set(column.getX() + side.getStepX(), y - down, column.getZ() + side.getStepZ());
-                    if (level.hasChunkAt(cursor) && level.getBlockState(cursor).is(HSBlocks.HOT_STREAM.get())) {
+                    if (level.hasChunkAt(cursor) && HotStreamBlock.river(level.getBlockState(cursor))) {
                         return true;
                     }
                 }

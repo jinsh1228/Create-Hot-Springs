@@ -5,6 +5,8 @@ import java.util.function.Supplier;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.effect.OdorExposure;
+import net.createhotsprings.river.SpillChunk;
+import net.createhotsprings.river.StreamSpill;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -44,6 +46,11 @@ public final class HSAttachments {
     public static final Supplier<AttachmentType<net.createhotsprings.river.StreamChunk>> STREAM = TYPES.register("stream",
         () -> AttachmentType.builder(() -> new net.createhotsprings.river.StreamChunk(java.util.List.of(), new long[0]))
             .serialize(net.createhotsprings.river.StreamChunk.CODEC).sync(net.createhotsprings.river.StreamChunk.SYNC).build());
+
+    /** Where the water of a hot river has run out of its bed ({@link StreamSpill}). */
+    public static final Supplier<AttachmentType<SpillChunk>> SPILL = TYPES.register("spill",
+        () -> AttachmentType.builder(SpillChunk::new)
+            .serialize(SpillChunk.CODEC).sync(SpillChunk.SYNC).build());
 
     /** The time until which a player looks wet ({@link net.createhotsprings.bath.Wetness}), for all who see them. */
     public static final Supplier<AttachmentType<Long>> WET_UNTIL = TYPES.register("wet_until",

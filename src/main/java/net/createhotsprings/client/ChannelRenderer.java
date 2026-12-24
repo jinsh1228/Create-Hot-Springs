@@ -690,6 +690,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int colorA, int colorB,
         Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
+        strip(p, out, sprite, light, light, colorA, colorB, a, b, x0, h0, x1, h1, from, to);
+    }
+
+    static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int lightA, int lightB, int colorA, int colorB,
+        Section a, Section b, float x0, float h0, float x1, float h1, float from, float to) {
         float nx = (h0 - h1) * .5f;
         float ny = (x1 - x0) * .5f;
         float nz = 0;
@@ -706,10 +711,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float v1 = sprite.getV(Mth.clamp(to, 0, 1));
         float u0 = sprite.getU(.25f);
         float u1 = sprite.getU(Math.min(.999f, .25f + Math.abs(x1 - x0) * a.w + Math.abs(h1 - h0) * .09f));
-        out.addVertex(p, a.x + a.w*x0, a.y + a.dy*h0, a.z + a.dz*h0).setColor(colorA).setUv(u0, v0).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, a.x + a.w*x1, a.y + a.dy*h1, a.z + a.dz*h1).setColor(colorA).setUv(u1, v0).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, b.x + b.w*x1, b.y + b.dy*h1, b.z + b.dz*h1).setColor(colorB).setUv(u1, v1).setLight(light).setNormal(p, nx, ny, nz);
-        out.addVertex(p, b.x + b.w*x0, b.y + b.dy*h0, b.z + b.dz*h0).setColor(colorB).setUv(u0, v1).setLight(light).setNormal(p, nx, ny, nz);
+        out.addVertex(p, a.x + a.w*x0, a.y + a.dy*h0, a.z + a.dz*h0).setColor(colorA).setUv(u0, v0).setLight(lightA).setNormal(p, nx, ny, nz);
+        out.addVertex(p, a.x + a.w*x1, a.y + a.dy*h1, a.z + a.dz*h1).setColor(colorA).setUv(u1, v0).setLight(lightA).setNormal(p, nx, ny, nz);
+        out.addVertex(p, b.x + b.w*x1, b.y + b.dy*h1, b.z + b.dz*h1).setColor(colorB).setUv(u1, v1).setLight(lightB).setNormal(p, nx, ny, nz);
+        out.addVertex(p, b.x + b.w*x0, b.y + b.dy*h0, b.z + b.dz*h0).setColor(colorB).setUv(u0, v1).setLight(lightB).setNormal(p, nx, ny, nz);
     }
 
     @Override

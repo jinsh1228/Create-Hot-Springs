@@ -321,6 +321,8 @@ public class HotRiverGameTests {
         for (int amount : HotStreamBlock.AMOUNT.getPossibleValues()) {
             var fluid = HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(HotStreamBlock.AMOUNT, amount).getFluidState();
             h.assertTrue(fluid.getAmount() == 8, "Full water in a block of " + amount + ": " + fluid.getAmount());
+            var left = HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(HotStreamBlock.AMOUNT, amount).setValue(HotStreamBlock.SPILLED, true).getFluidState();
+            h.assertTrue(left.getAmount() == amount && !left.isSource(), "Water that has left the river stands as high as it is: " + left);
         }
         h.succeed();
     }
@@ -369,18 +371,36 @@ public class HotRiverGameTests {
 
     // ---- the water in a world ----
 
-    /** A level reach of river running east, with its record in every chunk it crosses. */
+    /** A level reach of river running east, with its record in every chunk it crosses. Other tests may have laid theirs in the same chunk. */
     static void lay(GameTestHelper h, BlockPos at, int length, double celsius) {
-        var reaches = List.of(new StreamChunk.Reach(celsius + 273.15, 8, BathGameTests.chloride(h, 60)));
-        Map<ChunkPos, List<Long>> chunks = new HashMap<>();
+        var level = h.getLevel();
+        var reach = new StreamChunk.Reach(celsius + 273.15, 8, BathGameTests.chloride(h, 60));
+        Map<ChunkPos, List<BlockPos>> chunks = new HashMap<>();
         for (int i = 0; i < length; i++) {
             var pos = h.absolutePos(at.east(i));
-            var column = new StreamChunk.Water(pos.getX() & 15, pos.getZ() & 15, pos.getY() - 1, pos.getY(), pos.getY(), 0, 8, 0);
-            chunks.computeIfAbsent(new ChunkPos(pos), ignored -> new ArrayList<>()).add(column.packed());
-            h.getLevel().setBlockAndUpdate(pos, column.state(pos.getY()).orElseThrow());
+            chunks.computeIfAbsent(new ChunkPos(pos), ignored -> new ArrayList<>()).add(pos);
         }
-        chunks.forEach((chunk, columns) -> h.getLevel().getChunk(chunk.x, chunk.z).setData(HSAttachments.STREAM,
-            new StreamChunk(reaches, columns.stream().mapToLong(Long::longValue).toArray())));
+        chunks.forEach((chunk, places) -> {
+            var reaches = new ArrayList<StreamChunk.Reach>();
+            var columns = new HashMap<Integer, Long>();
+            StreamChunk.at(level, places.getFirst()).ifPresent(before -> {
+                reaches.addAll(before.reaches());
+                for (var column : before.columns()) {
+                    var there = new BlockPos(chunk.getBlockX(column.x()), column.surface(), chunk.getBlockZ(column.z()));
+                    if (level.getBlockState(there).is(HSBlocks.HOT_STREAM.get())) {
+                        columns.put(column.x() << 4 | column.z(), column.packed());
+                    }
+                }
+            });
+            for (var pos : places) {
+                var column = new StreamChunk.Water(pos.getX() & 15, pos.getZ() & 15, pos.getY() - 1, pos.getY(), pos.getY(), 0, 8, reaches.size());
+                columns.put(column.x() << 4 | column.z(), column.packed());
+                level.setBlockAndUpdate(pos, column.state(pos.getY()).orElseThrow());
+            }
+            reaches.add(reach);
+            level.getChunk(chunk.x, chunk.z).setData(HSAttachments.STREAM,
+                new StreamChunk(List.copyOf(reaches), columns.values().stream().mapToLong(Long::longValue).toArray()));
+        });
     }
 
     @GameTest(template = "empty", batch = "hot_river_source", timeoutTicks = 200)

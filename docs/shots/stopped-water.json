@@ -1,0 +1,39 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "time set 1800",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p 0 80 10",
+    "fill -15 60 -12 15 76 -3 stone",
+    "fill -15 60 -2 15 60 14 stone",
+    "fill -6 61 -3 -5 63 -3 andesite",
+    "fill 3 66 -3 5 67 -3 tuff",
+    "fill -4 66 -2 0 66 -2 stone",
+    "setblock -5 67 -2 stone",
+    "setblock -4 67 -2 water",
+    "setblock 1 66 -2 glow_lichen[north=true]",
+    "setblock 1 65 -2 glow_lichen[north=true]",
+    "setblock 2 67 -2 stone",
+    "fill -4 67 -1 1 67 -1 stone_brick_slab",
+    "fill 2 64 -3 3 65 -3 glow_lichen replace air"
+  ],
+  "setupWait": 300,
+  "shots": [
+    {
+      "name": "stopped-water",
+      "camera": [
+        4,
+        65.5,
+        4.5,
+        150,
+        16
+      ],
+      "commandWait": 60,
+      "wait": 60,
+      "width": 1080,
+      "output": "docs/images/stopped-water.png"
+    }
+  ]
+}

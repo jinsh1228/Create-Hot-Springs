@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotStreamBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -384,7 +385,7 @@ public final class BathShape {
         if (spout(state)) {
             traits |= SPOUT;
         }
-        if (natural && (state.is(HSBlocks.HOT_STREAM.get()) || sculk(state) || state.is(Tags.Blocks.ORES) || state.is(Blocks.MOSS_BLOCK))) {
+        if (natural && (HotStreamBlock.river(state) || sculk(state) || state.is(Tags.Blocks.ORES) || state.is(Blocks.MOSS_BLOCK))) {
             traits |= WALL;
         } else if (!natural || !(state.getBlock() instanceof FallingBlock)) {
             traits |= wall(state) ? WALL : 0;

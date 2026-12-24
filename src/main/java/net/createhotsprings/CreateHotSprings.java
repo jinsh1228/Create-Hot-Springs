@@ -52,6 +52,8 @@ public class CreateHotSprings {
         net.createhotsprings.town.TownLine.TYPES.register(modEventBus);
         net.createhotsprings.town.TownPieces.TYPES.register(modEventBus);
         net.createhotsprings.town.TownPlacement.TYPES.register(modEventBus);
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+            event.enqueueWork(net.createhotsprings.river.StreamSpill::registerInteractions));
         modEventBus.addListener(net.createhotsprings.flow.ChannelEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.flow.NozzleEntity::registerCapabilities);
         net.createhotsprings.flow.ChannelEffects.SOUNDS.register(modEventBus);

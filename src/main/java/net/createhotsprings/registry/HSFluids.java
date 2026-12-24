@@ -51,11 +51,16 @@ public final class HSFluids {
         return HOT_SPRING_WATER.is(fluid) || ACIDIC_HOT_SPRING_WATER.is(fluid);
     }
 
+    public static boolean spring(FluidType type) {
+        return type == HOT_SPRING_WATER.type().get() || type == ACIDIC_HOT_SPRING_WATER.type().get();
+    }
+
     private static Entry liquid(String name, int color) {
         Entry[] entry = new Entry[1];
         var type = TYPES.register(name, () -> new FluidType(FluidType.Properties.create()
-            .descriptionId("fluid." + CreateHotSprings.MOD_ID + "." + name).density(1000).temperature(293).supportsBoating(false).canConvertToSource(false)
-            .canExtinguish(true).fallDistanceModifier(0)
+            .descriptionId("fluid." + CreateHotSprings.MOD_ID + "." + name).density(1000).temperature(293)
+            // A boat floats and slows a fall as on water. Farmland drinks it, but not the acid one.
+            .supportsBoating(true).canHydrate(!name.startsWith("acidic")).canConvertToSource(false).canExtinguish(true).fallDistanceModifier(0)
             // Stalactites under a spring shaft drip. A chance of 0 never fills a cauldron: only the particles are wanted.
             .addDripstoneDripping(0, net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, net.minecraft.world.level.block.Blocks.WATER_CAULDRON, null)));
         DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(properties(entry[0])) {
@@ -77,14 +82,14 @@ public final class HSFluids {
             @Override
             public Vec3 getFlow(BlockGetter level, BlockPos pos, FluidState state) {
                 var block = level.getBlockState(pos);
-                return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamBlock.current(block) : super.getFlow(level, pos, state);
+                return HotStreamBlock.river(block) ? HotStreamBlock.current(block) : super.getFlow(level, pos, state);
             }
         });
         entry[0] = new Entry(name, color, type, source, flowing);
         return entry[0];
     }
 
-    /** Water the world generator laid as part of the ground: it never spreads and never dries up. */
+    /** Water that a block of its own looks after: that of a shaft never moves, and that of a river spreads by {@link HotStreamBlock}. */
     private static boolean standing(BlockState state) {
         return state.is(HSBlocks.SPRING_COLUMN.get()) || state.is(HSBlocks.HOT_STREAM.get());
     }

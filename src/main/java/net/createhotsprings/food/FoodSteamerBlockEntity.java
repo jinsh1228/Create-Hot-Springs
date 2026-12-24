@@ -9,7 +9,7 @@ import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSRecipes;
 import net.createhotsprings.registry.HSSounds;
-import net.createhotsprings.river.StreamChunk;
+import net.createhotsprings.river.HotStreams;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -82,7 +82,7 @@ public final class FoodSteamerBlockEntity extends BlockEntity {
             return !state.hasProperty(BlockStateProperties.LIT) || state.getValue(BlockStateProperties.LIT);
         }
         if (state.is(HSBlocks.HOT_STREAM.get())) {
-            return StreamChunk.at(level, below).flatMap(water -> water.reach(below)).filter(reach -> reach.kelvin() >= LEAST_KELVIN).isPresent();
+            return HotStreams.reach(level, below).filter(reach -> reach.kelvin() >= LEAST_KELVIN).isPresent();
         }
         return level.getBlockEntity(below) instanceof ChannelEntity channel && !channel.covered() && channel.amount() + channel.flow() > 0
             && channel.kelvin() >= LEAST_KELVIN;

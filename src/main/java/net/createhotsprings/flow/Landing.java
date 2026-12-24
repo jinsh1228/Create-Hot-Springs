@@ -1,8 +1,10 @@
 package net.createhotsprings.flow;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -13,6 +15,7 @@ import net.createhotsprings.worldgen.AlpinePool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -162,7 +165,29 @@ public record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade)
         return null;
     }
 
-    private static boolean contains(ServerLevel level, BathSpoutBlockEntity bath, BlockPos cell) {
+    /** The baths whose water may reach into a chunk, among the loaded ones. */
+    public static List<BathSpoutBlockEntity> around(ServerLevel level, ChunkPos chunk) {
+        var found = new ArrayList<BathSpoutBlockEntity>();
+        int radius = (AlpinePool.MAX_WIDTH >> 4) + 1;
+        for (int x = chunk.x - radius; x <= chunk.x + radius; x++) {
+            for (int z = chunk.z - radius; z <= chunk.z + radius; z++) {
+                var near = level.getChunkSource().getChunkNow(x, z);
+                if (near == null) {
+                    continue;
+                }
+                for (var entity : near.getBlockEntities().values()) {
+                    if (entity instanceof BathSpoutBlockEntity bath && bath.shape().whole() && bath.shape().bounds().intersects(chunk.getMinBlockX(),
+                        level.getMinBuildHeight(), chunk.getMinBlockZ(), chunk.getMaxBlockX() + 1, level.getMaxBuildHeight(), chunk.getMaxBlockZ() + 1)) {
+                        found.add(bath);
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Whether a place lies in a bath, up to its rim. */
+    public static boolean contains(ServerLevel level, BathSpoutBlockEntity bath, BlockPos cell) {
         var shape = bath.shape();
         return !bath.isRemoved() && shape.whole() && shape.bounds().contains(cell.getCenter())
             && cell.getY() <= shape.columns().getFirst().getY()

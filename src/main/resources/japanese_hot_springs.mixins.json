@@ -3,13 +3,18 @@
   "package": "net.createhotsprings.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BubbleParticleMixin",
     "CreativeModeInventoryScreenMixin",
     "ItemPickerMenuMixin",
     "WaterFallMixin"
   ],
   "mixins": [
     "BiomeSourceMixin",
-    "MultiNoiseBiomeSourceMixin"
+    "EntityMixin",
+    "FishingHookMixin",
+    "MultiNoiseBiomeSourceMixin",
+    "PlayerMixin",
+    "ProjectileMixin"
   ],
   "injectors": {
     "defaultRequire": 1

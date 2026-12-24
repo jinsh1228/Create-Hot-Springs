@@ -1,0 +1,58 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "river": [
+      -5,
+      -6
+    ]
+  },
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p -1712 141 -2030",
+    "effect give @p night_vision infinite 0 true"
+  ],
+  "setupWait": 300,
+  "shots": [
+    {
+      "name": "hot-river-dug",
+      "commands": [
+        "fill -1714 134 -2038 -1712 139 -2030 air",
+        "fill -1722 134 -2024 -1714 139 -2020 air",
+        "fill -1712 122 -2030 -1704 130 -2022 air"
+      ],
+      "camera": [
+        -1716,
+        142,
+        -2042,
+        -30,
+        40
+      ],
+      "commandWait": 150,
+      "wait": 120,
+      "width": 1080,
+      "output": "docs/images/hot-river-dug.png"
+    },
+    {
+      "name": "hot-river-hole",
+      "commands": [
+        "fill -1708 131 -2028 -1707 133 -2028 air"
+      ],
+      "camera": [
+        -1711.5,
+        124,
+        -2023,
+        -145,
+        -10
+      ],
+      "commandWait": 100,
+      "wait": 100,
+      "width": 1080,
+      "output": "docs/images/hot-river-hole.png"
+    }
+  ]
+}

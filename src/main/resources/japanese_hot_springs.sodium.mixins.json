@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "net.createhotsprings.mixin.sodium",
+  "plugin": "net.createhotsprings.compat.SodiumMixins",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FluidMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

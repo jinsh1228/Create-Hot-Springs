@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.api.distmarker.Dist;
@@ -82,6 +83,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onSectionGeometry);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onRender);
         net.createhotsprings.river.StreamChunk.received = HotStreamClient::receive;
+        net.createhotsprings.river.SpillChunk.received = HotStreamClient::spilled;
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
@@ -164,6 +166,10 @@ public class HotSpringsClient {
                 public boolean renderFluid(FluidState state, BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState block) {
                     if (!block.is(HSBlocks.HOT_STREAM.get())) {
                         return false;
+                    }
+                    if (block.getValue(HotStreamBlock.SPILLED)) {
+                        // This water is found by its blocks, as ordinary water is. A scene has no other falls than those of its river.
+                        return !(level instanceof Level) && OrdinaryFalls.replace(level, pos, block);
                     }
                     if (block.getValue(HotStreamBlock.FALLING)) {
                         return true;

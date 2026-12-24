@@ -1,5 +1,7 @@
 package net.createhotsprings.river;
 
+import java.util.Optional;
+
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.bath.Chill;
@@ -8,6 +10,7 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -27,6 +31,17 @@ public final class HotStreams {
     private static final int INTERVAL = 10;
 
     private HotStreams() { }
+
+    /** The stretch of river that the water at a place belongs to, in its bed or where it has run out of it. */
+    public static Optional<StreamChunk.Reach> reach(Level level, BlockPos pos) {
+        var river = StreamChunk.at(level, pos).flatMap(water -> water.reach(pos));
+        return river.isPresent() ? river : SpillChunk.at(level, pos).flatMap(spill -> spill.reach(pos));
+    }
+
+    private static Optional<Bathing.Conditions> conditions(Level level, BlockPos pos) {
+        var river = StreamChunk.at(level, pos).flatMap(water -> water.conditions(pos));
+        return river.isPresent() ? river : SpillChunk.at(level, pos).flatMap(spill -> spill.conditions(pos));
+    }
 
     /** A river is a bath that runs: whoever stands in it soaks in the water of that stretch. */
     public static void onEntityTick(EntityTickEvent.Post event) {
@@ -41,7 +56,7 @@ public final class HotStreams {
     public static void soak(LivingEntity entity) {
         var level = entity.level();
         var pos = entity.blockPosition();
-        var conditions = StreamChunk.at(level, pos).flatMap(water -> water.conditions(pos));
+        var conditions = conditions(level, pos);
         if (conditions.isEmpty()) {
             return;
         }
@@ -85,7 +100,7 @@ public final class HotStreams {
             return;
         }
         var pos = hit.getBlockPos();
-        var reach = StreamChunk.at(level, pos).flatMap(water -> water.reach(pos));
+        var reach = reach(level, pos);
         if (reach.isEmpty() || !level.mayInteract(player, pos)) {
             return;
         }

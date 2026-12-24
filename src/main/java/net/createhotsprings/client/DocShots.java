@@ -786,6 +786,43 @@ public final class DocShots {
         return Optional.of(new double[] {x, y, z, yaw, pitch});
     }
 
+    /** "fallReport": 4 logs the falling water in that many chunks around the player, and which of it is drawn as a fall and which as blocks. */
+    private static void fallReport(Minecraft mc, int radius) {
+        var level = mc.level;
+        var middle = mc.player.chunkPosition();
+        var counts = new java.util.TreeMap<String, Integer>();
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int x = (middle.x - radius) * 16; x < (middle.x + radius + 1) * 16; x++) {
+            for (int z = (middle.z - radius) * 16; z < (middle.z + radius + 1) * 16; z++) {
+                for (int y = level.getMaxBuildHeight() - 1; y > level.getMinBuildHeight(); y--) {
+                    if (!OrdinaryFalls.falling(level.getBlockState(cursor.set(x, y, z)))) {
+                        continue;
+                    }
+                    int from = y;
+                    while (OrdinaryFalls.falling(level.getBlockState(cursor.set(x, y, z)))) {
+                        y--;
+                    }
+                    var top = level.getFluidState(cursor.set(x, from + 1, z));
+                    var line = (OrdinaryFalls.measure(level, new BlockPos(x, from + 1, z)) != null ? "fall" : "blocks") + ", " + (from - y > 1 ? "2 or more" : "1")
+                        + " high, under " + (top.isSource() ? "a source" : top.isEmpty() ? "nothing" : "running water");
+                    counts.merge(line, 1, Integer::sum);
+                    if (from - y > 1) {
+                        var around = new StringBuilder();
+                        for (var side : Direction.Plane.HORIZONTAL) {
+                            var edge = new BlockPos(x, from + 1, z).relative(side);
+                            var water = level.getFluidState(edge);
+                            var below = level.getFluidState(edge.below());
+                            around.append(side.getName().charAt(0)).append(water.getAmount()).append(water.isSource() ? "s" : OrdinaryFalls.falling(level.getBlockState(edge)) ? "f" : "")
+                                .append('/').append(below.getAmount()).append(below.isSource() ? "s" : OrdinaryFalls.falling(level.getBlockState(edge.below())) ? "f" : "").append(' ');
+                        }
+                        LOG.info("DOC SHOTS: falling water at {} {} {}, {} high, {}, top {}, beside {}", x, from, z, from - y, line, top.getAmount(), around);
+                    }
+                }
+            }
+        }
+        LOG.info("DOC SHOTS: falling water {}", counts);
+    }
+
     private static BlockPos position(JsonArray p) {
         return new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
     }
@@ -1297,6 +1334,9 @@ public final class DocShots {
                     server.execute(() -> TownSurvey.find(server.overworld(), position(spec.getAsJsonArray("naturalTown"))).ifPresentOrElse(
                         start -> TownSurvey.report(server.overworld(), start).forEach(line -> LOG.info("DOC SHOTS: {}", line)),
                         () -> LOG.warn("DOC SHOTS: no town at {}", spec.get("naturalTown"))));
+                }
+                if (current.has("fallReport")) {
+                    fallReport(mc, current.get("fallReport").getAsInt());
                 }
                 LOG.info("DOC SHOTS: saved {} ({}/{}), screen {}", name, shot + 1, shots.size(), mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
                 delay = 5;

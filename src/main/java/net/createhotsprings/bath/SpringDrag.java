@@ -1,28 +1,40 @@
 package net.createhotsprings.bath;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.level.Level;
 
-/**\n * Virtual bath and lake water is not a vanilla fluid, so what water does to a swimmer is done here: resistance at any depth, slow sinking,\n * swimming up with the jump key, and hopping out onto the rim. The local player is predicted too.\n */
+/**
+ * Virtual bath and lake water is not a vanilla fluid, so what water does to a swimmer is done here: resistance at any depth, slow sinking, swimming up
+ * with the jump key, and hopping out onto the rim. The local player is predicted too. Dropped items and floats come up, and burning things go out.
+ */
 public final class SpringDrag {
+    /** How deep a dropped item lies in the water. */
+    private static final double FLOATS = .2;
+
     private SpringDrag() {
     }
 
     public static void apply(Level level, BathShape shape, int amount) {
         double surface = shape.surface(amount);
-        for (var body : level.getEntitiesOfClass(LivingEntity.class, shape.bounds())) {
-            if (body.isSpectator() || body.isPassenger() || body.isInWater() || body.isFallFlying()
-                    || level.isClientSide && !body.isControlledByLocalInstance()
+        for (var entity : level.getEntities((Entity) null, shape.bounds(), entity -> !entity.isSpectator() && !entity.isPassenger() && !entity.isInWater())) {
+            var feet = entity.blockPosition();
+            double depth = surface - entity.getY();
+            if (depth <= .02 || !shape.containsWater(feet.getX(), entity.getY(), feet.getZ(), surface)) {
+                continue;
+            }
+            SpringBody.touch(entity, surface);
+            if (!level.isClientSide && depth > .1 && entity.isOnFire()) {
+                entity.clearFire();
+            }
+            if (entity instanceof ItemEntity || entity instanceof FishingHook) {
+                lift(entity, depth);
+            }
+            if (!(entity instanceof LivingEntity body) || body.isFallFlying() || level.isClientSide && !body.isControlledByLocalInstance()
                     || body instanceof Player player && player.getAbilities().flying) {
-                continue;
-            }
-            var feet = body.blockPosition();
-            if (!shape.containsWater(feet.getX(), body.getY(), feet.getZ(), surface)) {
-                continue;
-            }
-            double depth = surface - body.getY();
-            if (depth <= .02) {
                 continue;
             }
             var velocity = body.getDeltaMovement();
@@ -47,5 +59,15 @@ public final class SpringDrag {
             }
             body.setDeltaMovement(velocity.x * drag, vertical, velocity.z * drag);
         }
+    }
+
+    /** Light things come up and lie in the surface. They have to outdo the weight that they get as they move. */
+    private static void lift(Entity entity, double depth) {
+        if (depth < FLOATS / 2) {
+            return;
+        }
+        var velocity = entity.getDeltaMovement();
+        double up = Math.clamp((depth - FLOATS) * .2, -.06, .06);
+        entity.setDeltaMovement(velocity.x * .97, up + entity.getGravity(), velocity.z * .97);
     }
 }

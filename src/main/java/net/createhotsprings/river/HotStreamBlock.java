@@ -1,6 +1,7 @@
 package net.createhotsprings.river;
 
 import net.createhotsprings.bath.SnowMelt;
+import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSFluids;
 import net.minecraft.core.BlockPos;
@@ -27,8 +28,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The water of a hot river. It looks and pushes like running water but never spreads, never dries up and is never a source, so a long river
- * costs no fluid ticks and cannot be bucketed or pumped. What the water is stands in the chunk's {@link StreamChunk}.
+ * The water of a hot river. It looks and pushes like running water but is never a source, so it cannot be bucketed or pumped. The river as it was
+ * generated never changes and costs no fluid ticks. Where its bed or its banks were dug away the water runs on as {@link #SPILLED} water,
+ * by the rules of {@link StreamSpill}. What the water is stands in the chunk's {@link StreamChunk} and {@link SpillChunk}.
  */
 public final class HotStreamBlock extends Block implements LiquidBlockContainer {
     /** The value of {@link #DIRECTION} for water that stands. */
@@ -36,12 +38,34 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
     /** Eighths of a turn from east through south, or {@link #STILL}. */
     public static final IntegerProperty DIRECTION = IntegerProperty.create("direction", 0, STILL);
     public static final BooleanProperty FALLING = BooleanProperty.create("falling");
-    /** Kept for the rivers of older worlds. The water is always full: it once sank before a fall and rose again at the lip. */
-    public static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 5, 8);
+    /** How high spilled water stands, in eighths. The river itself is always full, whatever the rivers of older worlds have here. */
+    public static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 1, 8);
+    /** Whether the water has left the river. Only this water spreads and dries up. */
+    public static final BooleanProperty SPILLED = BooleanProperty.create("spilled");
 
     public HotStreamBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(DIRECTION, STILL).setValue(FALLING, false).setValue(AMOUNT, 8));
+        registerDefaultState(stateDefinition.any().setValue(DIRECTION, STILL).setValue(FALLING, false).setValue(AMOUNT, 8).setValue(SPILLED, false));
+    }
+
+    /** Whether this is the river itself, as it was generated. */
+    public static boolean river(BlockState state) {
+        return state.is(HSBlocks.HOT_STREAM.get()) && !state.getValue(SPILLED);
+    }
+
+    /** Whether this is water that has left the river and falls. */
+    public static boolean spilledFall(BlockState state) {
+        return state.is(HSBlocks.HOT_STREAM.get()) && state.getValue(SPILLED) && state.getValue(FALLING);
+    }
+
+    /** How much water a block of it has, in eighths. */
+    static int amount(BlockState state) {
+        return state.getValue(SPILLED) ? state.getValue(AMOUNT) : 8;
+    }
+
+    /** Whether it stands full, which is what a source is among ordinary water. */
+    static boolean full(BlockState state) {
+        return state.is(HSBlocks.HOT_STREAM.get()) && !state.getValue(FALLING) && amount(state) == 8;
     }
 
     static BlockState water(HotRiverPlan.Column column, int y) {
@@ -55,12 +79,12 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(DIRECTION, FALLING, AMOUNT);
+        builder.add(DIRECTION, FALLING, AMOUNT, SPILLED);
     }
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return HSFluids.HOT_SPRING_WATER.flowing().get().getFlowing(8, state.getValue(FALLING));
+        return HSFluids.HOT_SPRING_WATER.flowing().get().getFlowing(amount(state), state.getValue(FALLING));
     }
 
     /** Which way the water runs. It follows the bed rather than the heights around it, so level reaches carry things along too. */
@@ -100,27 +124,57 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
         if (!level.getFluidState(pos.above()).isEmpty()) {
             return;
         }
-        StreamChunk.at(level, pos).flatMap(water -> water.reach(pos))
+        HotStreams.reach(level, pos)
             .ifPresent(reach -> SnowMelt.within(level, pos, HotRivers.thaw(reach.kelvin() - 273.15)));
     }
 
-    /** Water comes back where a block that stood in the stream was taken away. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean moved) {
+        super.onPlace(state, level, pos, before, moved);
+        if (!level.isClientSide && state.getValue(SPILLED)) {
+            level.scheduleTick(pos, this, StreamSpill.STEP);
+        }
+    }
+
+    /** Water comes back where a block that stood in the stream was taken away, and runs out where its bed or its banks were. */
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
         super.neighborChanged(state, level, pos, block, from, moved);
-        if (!level.isClientSide && level.getBlockState(from).isAir()) {
-            level.scheduleTick(pos, this, 5);
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+        if (state.getValue(SPILLED)) {
+            level.scheduleTick(pos, this, StreamSpill.STEP);
+        } else if (level.getBlockState(from).isAir()) {
+            StreamSpill.opened(server, pos, from, block);
+            level.scheduleTick(pos, this, StreamSpill.STEP);
         }
     }
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(SPILLED)) {
+            StreamSpill.step(level, pos, state);
+            return;
+        }
         for (var side : Direction.values()) {
             var beside = pos.relative(side);
             if (level.isLoaded(beside) && level.getBlockState(beside).isAir()) {
-                StreamChunk.at(level, beside).flatMap(water -> water.column(beside.getX(), beside.getZ()))
-                    .flatMap(column -> column.state(beside.getY())).ifPresent(water -> level.setBlockAndUpdate(beside, water));
+                var river = StreamSpill.recorded(level, beside);
+                if (river != null) {
+                    StreamSpill.restore(level, beside, river);
+                }
             }
+        }
+        StreamSpill.leave(level, pos, state);
+    }
+
+    /** The steam of the river comes from its columns. This water can be anywhere, so it steams by itself. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (state.getValue(SPILLED) && random.nextInt(4) == 0 && level.getBlockState(pos.above()).isAir()) {
+            HotStreams.reach(level, pos).ifPresent(reach ->
+                ChannelEffects.mist(level, pos, pos.getY() + state.getFluidState().getOwnHeight(), reach.kelvin(), .7, random, true));
         }
     }
 

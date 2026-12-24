@@ -15,7 +15,7 @@
     "gamemode spectator @p",
     "tp @p -1740 150 -2050"
   ],
-  "setupWait": 200,
+  "setupWait": 600,
   "shots": [
     {
       "name": "hot-river-outlet",
