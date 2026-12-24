@@ -14,9 +14,12 @@ import net.createhotsprings.bath.VentilationFanBlock;
 import net.createhotsprings.bath.BathFilterBlock;
 import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.SmallVentBlock;
 import net.createhotsprings.bath.SpringVentBlock;
+import net.createhotsprings.bath.UpwardVentBlock;
 import net.createhotsprings.bath.SpringColumnBlock;
 import net.createhotsprings.well.WellheadBlock;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -74,10 +77,6 @@ public final class HSBlocks {
     public static final DeferredBlock<WellheadBlock> WELLHEAD = BLOCKS.register("wellhead", () -> new WellheadBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));
 
-    /** The stone head of a natural artesian well, which the water runs over without end. */
-    public static final DeferredBlock<net.createhotsprings.well.ArtesianWellBlock> ARTESIAN_WELL = BLOCKS.register("artesian_well", () -> new net.createhotsprings.well.ArtesianWellBlock(BlockBehaviour.Properties.of()
-        .mapColor(MapColor.STONE).strength(3.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion()));
-
     public static final DeferredBlock<net.createhotsprings.well.WellHandleBlock> WELL_HANDLE = BLOCKS.register("well_handle",
         () -> new net.createhotsprings.well.WellHandleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f)
             .sound(SoundType.METAL).noOcclusion()));
@@ -87,6 +86,14 @@ public final class HSBlocks {
     /** Placed only by the world generator, at natural pools; drops nothing. */
     public static final DeferredBlock<SpringVentBlock> SPRING_VENT = BLOCKS.register("spring_vent", () -> new SpringVentBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.TERRACOTTA_WHITE).strength(3.0f, 6.0f).sound(SoundType.CALCITE).requiresCorrectToolForDrops()));
+    /** The vent in the floor of a pool whose spring is thrown up; drops nothing. */
+    public static final DeferredBlock<UpwardVentBlock> UPWARD_SPRING_VENT = BLOCKS.register("upward_spring_vent",
+        () -> new UpwardVentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(3.0f, 6.0f).sound(SoundType.CALCITE)
+            .requiresCorrectToolForDrops()));
+    /** Another place where the spring of a lake wells up; drops nothing. */
+    public static final DeferredBlock<SmallVentBlock> SMALL_SPRING_VENT = BLOCKS.register("small_spring_vent",
+        () -> new SmallVentBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(3.0f, 6.0f).sound(SoundType.CALCITE)
+            .requiresCorrectToolForDrops()));
     /** A cold mineral spring in a mountainside (docs/springs.md). Placed only by the world generator; drops nothing. */
     public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> COLD_SPRING = BLOCKS.register("cold_spring",
         () -> new net.createhotsprings.flow.NozzleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.0f, 6.0f).sound(SoundType.STONE)
@@ -302,6 +309,8 @@ public final class HSBlocks {
 
     public static void register(IEventBus bus) {
         Timber.register(BLOCKS, bus);
+        // The stone heads of the artesian wells of worlds saved before 0.6.182.
+        BLOCKS.addAlias(CreateHotSprings.id("artesian_well"), ResourceLocation.withDefaultNamespace("mossy_cobblestone"));
         BLOCKS.register(bus);
     }
 }

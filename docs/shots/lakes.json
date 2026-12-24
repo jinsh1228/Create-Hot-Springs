@@ -20,7 +20,7 @@
         74.5,
         29.1
       ],
-      "wait": 350,
+      "wait": 600,
       "width": 1120,
       "output": "docs/images/lake-valley.png"
     },
@@ -33,7 +33,7 @@
         80.5,
         27.5
       ],
-      "wait": 350,
+      "wait": 600,
       "width": 1120,
       "output": "docs/images/hell-lake-sulfur.png"
     },
@@ -46,7 +46,7 @@
         175.2,
         27.7
       ],
-      "wait": 350,
+      "wait": 600,
       "width": 1120,
       "output": "docs/images/hell-lake-iron.png"
     },
@@ -59,7 +59,7 @@
         175.6,
         35.6
       ],
-      "wait": 350,
+      "wait": 600,
       "width": 1120,
       "output": "docs/images/lake-crescent.png"
     },
@@ -72,7 +72,7 @@
         175.4,
         35.0
       ],
-      "wait": 350,
+      "wait": 600,
       "width": 1120,
       "output": "docs/images/lake-bays.png"
     }

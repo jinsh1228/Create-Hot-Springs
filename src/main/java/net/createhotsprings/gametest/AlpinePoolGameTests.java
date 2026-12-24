@@ -15,12 +15,14 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.worldgen.AlpinePool;
 import net.createhotsprings.worldgen.PlannedBasins;
+import net.createhotsprings.worldgen.SideVents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.SmallVentBlock;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.server.level.TicketType;
@@ -58,7 +60,18 @@ public class AlpinePoolGameTests {
         h.assertTrue(first.equals(second), "Every chunk builds the same shore regardless of generation order");
         h.assertTrue(first.get(site.vent()).is(HSBlocks.SPRING_VENT.get()), "The source vent is at the west shore");
         h.assertTrue(first.values().stream().filter(state -> state.is(HSBlocks.SPRING_VENT.get())).count() == 1,
-            "Exactly one vent");
+            "Exactly one vent feeds it");
+        var mouths = AlpinePool.mouths(site);
+        h.assertTrue(mouths.size() >= 3 && first.values().stream().filter(state -> state.is(HSBlocks.SMALL_SPRING_VENT.get())).count() == mouths.size(),
+            "The spring comes up in several more places: " + mouths);
+        h.assertTrue(mouths.stream().map(mouth -> new ChunkPos(mouth.pos())).distinct().count() > 1, "In more than one chunk: " + mouths);
+        h.assertTrue(mouths.stream().anyMatch(mouth -> mouth.facing() == Direction.UP) && mouths.stream().anyMatch(mouth -> mouth.facing() != Direction.UP),
+            "On the bed and in the shore: " + mouths);
+        for (var mouth : mouths) {
+            h.assertTrue(first.get(mouth.pos()).getValue(SmallVentBlock.FACING) == mouth.facing(), "The vent opens into the water: " + mouth);
+            h.assertTrue(mouth.pos().distSqr(site.vent()) >= SideVents.APART * SideVents.APART && mouths.stream().allMatch(other -> other == mouth
+                || other.pos().distSqr(mouth.pos()) >= SideVents.APART * SideVents.APART), "The vents lie apart: " + mouth);
+        }
         for (int y = site.vent().getY() - 1; y > -60; y--) {
             // Beside the basin itself the shaft is lined with mineral deposits rather than water; below that it is continuous.
             var written = first.get(site.vent().atY(y));
@@ -68,6 +81,8 @@ public class AlpinePoolGameTests {
         h.assertTrue(!first.containsKey(site.vent().atY(-60)), "Bedrock stays intact");
         var shape = BathShape.find(terrain(null, first), site.vent(), Direction.EAST);
         h.assertTrue(shape.whole() && shape.depth() >= 6 && shape.depth() <= 8, "The entire connected basin has a continuous sealed floor and rim");
+        h.assertTrue(java.util.Set.copyOf(shape.mouths()).equals(mouths.stream().map(SideVents.Mouth::pos).collect(java.util.stream.Collectors.toSet())),
+            "The bath knows every vent of the lake: " + shape.mouths());
         h.assertTrue(shape.columns().size() >= 2500 && shape.bounds().getXsize() >= 65 && shape.bounds().getZsize() >= 55,
             "A broad alpine pool across many chunks");
         h.assertTrue(shape.columns().stream().map(ChunkPos::new).distinct().count() > 12, "Water spans more than twelve chunks");

@@ -113,15 +113,22 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("meters", MeterPonderScenes::meters);
         helper.forComponents(timber())
             .addStoryBoard("timber", TimberPonderScenes::timber);
-        helper.forComponents(CreateHotSprings.id("spring_vent"))
+        // Each opens on its own scene.
+        helper.forComponents(CreateHotSprings.id("upward_spring_vent"))
+            .addStoryBoard("spouting_pool", NaturalPoolPonderScenes::spouting);
+        helper.forComponents(CreateHotSprings.id("small_spring_vent"))
+            .addStoryBoard("lake_vents", NaturalPoolPonderScenes::vents);
+        helper.forComponents(CreateHotSprings.id("spring_vent"), CreateHotSprings.id("upward_spring_vent"), CreateHotSprings.id("small_spring_vent"))
             .addStoryBoard("natural_pool", NaturalPoolPonderScenes::pool);
+        helper.forComponents(CreateHotSprings.id("spring_vent"), CreateHotSprings.id("upward_spring_vent"))
+            .addStoryBoard("lake_vents", NaturalPoolPonderScenes::vents);
+        helper.forComponents(CreateHotSprings.id("spring_vent"), CreateHotSprings.id("small_spring_vent"))
+            .addStoryBoard("spouting_pool", NaturalPoolPonderScenes::spouting);
         helper.forComponents(CreateHotSprings.id("hot_spring_gravel"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("sluice_gate"))
             .addStoryBoard("kawayu", KawayuPonderScenes::kawayu);
         helper.forComponents(CreateHotSprings.id("spring_vent"), CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"),
             CreateHotSprings.id("hot_spring_sample"))
             .addStoryBoard("hot_river", HotRiverPonderScenes::river);
-        helper.forComponents(CreateHotSprings.id("artesian_well"))
-            .addStoryBoard("artesian_well", NaturalPoolPonderScenes::artesian);
         helper.forComponents(CreateHotSprings.id("sulfur_crystal"), CreateHotSprings.id("dripping_sinter"), CreateHotSprings.id("steam_vent"),
                 CreateHotSprings.id("spring_vent"))
             .addStoryBoard("cave_spring", CaveSpringPonderScenes::cave);

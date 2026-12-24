@@ -1,0 +1,68 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 12345,
+  "setupWait": 600,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a 5956 95 3345",
+    "time set 5000"
+  ],
+  "shots": [
+    {
+      "name": "spouting-pool",
+      "camera": [
+        5961.5,
+        88.5,
+        3342,
+        132.0,
+        27.5
+      ],
+      "wait": 200,
+      "width": 1120,
+      "output": "docs/images/spouting-pool.png",
+      "crop": [
+        240,
+        200,
+        924,
+        520
+      ]
+    },
+    {
+      "name": "lake-vents",
+      "camera": [
+        -812,
+        99.4,
+        104,
+        163,
+        33
+      ],
+      "wait": 600,
+      "width": 1120,
+      "output": "docs/images/lake-vents.png"
+    },
+    {
+      "name": "ponder-spouting-pool",
+      "ponder": {
+        "id": "japanese_hot_springs:upward_spring_vent",
+        "time": 120
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-spouting-pool.png"
+    },
+    {
+      "name": "ponder-lake-vents",
+      "ponder": {
+        "id": "japanese_hot_springs:small_spring_vent",
+        "time": 120
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-lake-vents.png"
+    }
+  ]
+}

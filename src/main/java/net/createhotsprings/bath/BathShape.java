@@ -71,6 +71,7 @@ public final class BathShape {
     private final List<BlockPos> columns;
     private final int depth;
     private final List<BlockPos> drains;
+    private final List<BlockPos> mouths;
     private final boolean uniform;
     private final boolean hinoki;
     private final boolean muddy;
@@ -97,11 +98,17 @@ public final class BathShape {
     /** {@code columnDepths} is empty when every column is as deep as {@code depth}. */
     public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths,
             boolean hinoki, boolean muddy) {
+        this(problem, at, columns, depth, drains, columnDepths, hinoki, muddy, List.of());
+    }
+
+    public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths,
+            boolean hinoki, boolean muddy, List<BlockPos> mouths) {
         this.problem = problem;
         this.at = at;
         this.columns = List.copyOf(columns);
         this.depth = depth;
         this.drains = List.copyOf(drains);
+        this.mouths = List.copyOf(mouths);
         this.uniform = columnDepths.isEmpty();
         this.hinoki = hinoki;
         this.muddy = muddy;
@@ -198,6 +205,11 @@ public final class BathShape {
         return drains;
     }
 
+    /** The side vents in the walls and the floor that open into the bath. */
+    public List<BlockPos> mouths() {
+        return mouths;
+    }
+
     /** Whether every column is as deep as the others. */
     public boolean uniform() {
         return uniform;
@@ -223,12 +235,13 @@ public final class BathShape {
     public boolean equals(Object other) {
         return this == other || other instanceof BathShape shape && problem == shape.problem && depth == shape.depth && uniform == shape.uniform
             && hinoki == shape.hinoki && muddy == shape.muddy && at.equals(shape.at) && Arrays.equals(table, shape.table)
-            && Objects.equals(sparse, shape.sparse) && columns.equals(shape.columns) && drains.equals(shape.drains);
+            && Objects.equals(sparse, shape.sparse) && columns.equals(shape.columns) && drains.equals(shape.drains)
+            && mouths.equals(shape.mouths);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(problem, at, columns, depth, drains, hinoki, muddy);
+        return Objects.hash(problem, at, columns, depth, drains, hinoki, muddy, mouths);
     }
 
     @Override
@@ -378,6 +391,8 @@ public final class BathShape {
     private static final int FITTING = 32;
     private static final int MUD = 64;
     private static final int DRAIN = 128;
+    /** A side vent, which has to open into the bath to count. */
+    private static final int MOUTH = 256;
 
     /** What the survey asks about a block, whatever stands round it. */
     private static int traits(BlockState state, boolean natural) {
@@ -403,6 +418,9 @@ public final class BathShape {
         }
         if (state.is(HSBlocks.BATH_DRAIN.get())) {
             traits |= DRAIN;
+        }
+        if (state.getBlock() instanceof SmallVentBlock) {
+            traits |= MOUTH;
         }
         return traits;
     }
@@ -440,7 +458,14 @@ public final class BathShape {
                 return false;
             }
             var state = blocks.state(x, y, z);
-            return !natural || !state.is(HSBlocks.SPRING_VENT.get()) || state.getValue(BathSpoutBlock.FACING) == towardPool;
+            return !natural || !(state.getBlock() instanceof SpringVentBlock vent) || vent.mouth(state) == towardPool;
+        }
+
+        /** Notes a side vent that opens into the bath. Only from the cell before it, so once. */
+        void mouth(int found, int x, int y, int z, Direction towardPool, List<BlockPos> mouths) {
+            if ((found & MOUTH) != 0 && SmallVentBlock.opens(blocks.state(x, y, z), towardPool)) {
+                mouths.add(new BlockPos(x, y, z));
+            }
         }
 
         boolean wall(int found, int x, int y, int z) {
@@ -494,7 +519,7 @@ public final class BathShape {
             return NONE;
         }
         var spoutState = level.getBlockState(spout);
-        boolean natural = !catchment && spoutState.is(HSBlocks.SPRING_VENT.get());
+        boolean natural = !catchment && spoutState.getBlock() instanceof SpringVentBlock;
         boolean town = !natural && !catchment && level instanceof net.minecraft.world.level.Level
             && level.getBlockEntity(spout) instanceof BathSpoutBlockEntity bath && bath.townBath();
         var reader = new Reader(level, natural, town);
@@ -515,6 +540,7 @@ public final class BathShape {
         xs.add(start.getX());
         zs.add(start.getZ());
         seen.add(start.getX(), start.getZ());
+        var mouths = new ArrayList<BlockPos>(0);
         for (int index = 0; index < xs.size(); index++) {
             int x = xs.getInt(index);
             int z = zs.getInt(index);
@@ -539,10 +565,13 @@ public final class BathShape {
                     return failed(Problem.SECOND_SPOUT, new BlockPos(nx, top, nz));
                 } else if (!reader.wall(found, nx, top, nz)) {
                     return failed(Problem.OPEN, new BlockPos(nx, top, nz));
-                } else if (hinoki && (found & WOOD) != 0) {
-                    hasWood = true;
-                } else if (hinoki && (found & FITTING) == 0) {
-                    hinoki = false;
+                } else {
+                    reader.mouth(found, nx, top, nz, direction.getOpposite(), mouths);
+                    if (hinoki && (found & WOOD) != 0) {
+                        hasWood = true;
+                    } else if (hinoki && (found & FITTING) == 0) {
+                        hinoki = false;
+                    }
                 }
             }
         }
@@ -623,6 +652,7 @@ public final class BathShape {
                     if (!reader.wall(found, nx, y, nz)) {
                         return failed(Problem.OPEN, new BlockPos(nx, y, nz));
                     }
+                    reader.mouth(found, nx, y, nz, direction.getOpposite(), mouths);
                     if (hinoki && (found & WOOD) != 0) {
                         hasWood = true;
                     } else if (hinoki && (found & FITTING) == 0) {
@@ -633,12 +663,13 @@ public final class BathShape {
             int floor = top - localDepth;
             int found = reader.at(x, floor, z);
             muddy &= (found & MUD) != 0;
-            if (reader.secondSpout(found, x, floor, z, Direction.UP)) {
+            if (reader.secondSpout(found, x, floor, z, Direction.UP) && !(x == spout.getX() && floor == spout.getY() && z == spout.getZ())) {
                 return failed(Problem.SECOND_SPOUT, new BlockPos(x, floor, z));
             }
             if (!reader.wall(found, x, floor, z)) {
                 return failed(Problem.FLOOR, new BlockPos(x, floor, z));
             }
+            reader.mouth(found, x, floor, z, Direction.UP, mouths);
             if (hinoki && (found & WOOD) != 0) {
                 hasWood = true;
             } else if (hinoki && (found & FITTING) == 0) {
@@ -651,7 +682,7 @@ public final class BathShape {
         boolean wooden = hinoki && hasWood;
         if (known != null && known.whole() && known.depth == maxDepth && known.uniform == uniform && known.hinoki == wooden && known.muddy == muddy
                 && known.minX == minX && known.minZ == minZ && known.sizeZ == sizeZ && known.at.equals(spout) && known.columns.size() == count
-                && known.drains.equals(drains) && Arrays.equals(known.table, table) && sameOrder(known.columns, xs, top, zs)) {
+                && known.drains.equals(drains) && known.mouths.equals(mouths) && Arrays.equals(known.table, table) && sameOrder(known.columns, xs, top, zs)) {
             return known;
         }
         var columns = new ArrayList<BlockPos>(count);
@@ -664,7 +695,7 @@ public final class BathShape {
                 depths.put(columnKey(x, z), table[(x - minX) * sizeZ + z - minZ] - 1);
             }
         }
-        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, depths, wooden, muddy);
+        return new BathShape(Problem.WHOLE, spout, columns, maxDepth, drains, depths, wooden, muddy, mouths);
     }
 
     private static boolean sameOrder(List<BlockPos> columns, IntArrayList xs, int y, IntArrayList zs) {
@@ -745,6 +776,9 @@ public final class BathShape {
             tag.putIntArray("column_depths", columns.stream().mapToInt(this::depthAt).toArray());
         }
         tag.put("drains", new LongArrayTag(drains.stream().mapToLong(BlockPos::asLong).toArray()));
+        if (!mouths.isEmpty()) {
+            tag.put("mouths", new LongArrayTag(mouths.stream().mapToLong(BlockPos::asLong).toArray()));
+        }
         return tag;
     }
 
@@ -761,6 +795,10 @@ public final class BathShape {
         for (long packed : tag.getLongArray("drains")) {
             drains.add(BlockPos.of(packed));
         }
+        var mouths = new ArrayList<BlockPos>();
+        for (long packed : tag.getLongArray("mouths")) {
+            mouths.add(BlockPos.of(packed));
+        }
         var depths = new Long2IntOpenHashMap(columns.size());
         int[] savedDepths = tag.getIntArray("column_depths");
         if (savedDepths.length == columns.size()) {
@@ -770,6 +808,6 @@ public final class BathShape {
             }
         }
         return new BathShape(problems[Math.floorMod(tag.getInt("problem"), problems.length)], BlockPos.of(tag.getLong("at")), columns,
-            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"), tag.getBoolean("muddy"));
+            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"), tag.getBoolean("muddy"), mouths);
     }
 }

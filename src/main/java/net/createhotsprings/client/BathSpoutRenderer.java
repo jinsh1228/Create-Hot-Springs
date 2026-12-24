@@ -223,6 +223,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             IndoorSteam.drawScene(spout, poseStack, buffers);
         }
         Overflow.bath(spout, poseStack, buffers);
+        if (spout.vent() || !shape.mouths().isEmpty()) {
+            Welling.draw(spout, surface, partialTick, poseStack, buffers);
+        }
         JetFoot.bath(spout, poseStack, buffers);
         LakeSteam.draw(spout, surface, partialTick, poseStack);
     }

@@ -12,7 +12,9 @@
 | 温泉の試料 | [hot_spring_sample](hot_spring_sample/README.md) | 仮テクスチャ（組込み済み） |
 | 温泉分析書 | [analysis_sheet](analysis_sheet/README.md) | 仮テクスチャ（組込み済み） |
 | 湯口（ブロック） | [bath_spout](bath_spout/README.md) | 仮モデル・仮テクスチャ（0.3.0でゲームに組込み済み） |
-| 湧出口（ブロック） | [spring_vent](spring_vent/README.md) | 仮モデル・仮テクスチャ（0.5.1でゲームに組込み済み） |
+| 湧出口（ブロック） | [spring_vent](spring_vent/README.md) | 周りの岩に合わせて描く（0.6.182）。単独のときと手持ちは仮テクスチャ |
+| 上向きの湧出口（ブロック） | [upward_spring_vent](upward_spring_vent/README.md) | 0.6.182で組込み済み |
+| 小さな湧出口（ブロック） | [small_spring_vent](small_spring_vent/README.md) | 0.6.182で組込み済み |
 | 湯の湧く砂利（ブロック） | [hot_spring_gravel](hot_spring_gravel/README.md) | 仮テクスチャ6種（0.6.116でゲームに組込み済み） |
 | 排水口（ブロック） | [bath_drain](bath_drain/README.md) | 仮テクスチャ（0.3.0でゲームに組込み済み） |
 | 入浴の効果のアイコン | [bath_effects](bath_effects/README.md) | 仮アイコン（18×18、組込み済み） |

@@ -147,6 +147,9 @@ public final class CaveSpring {
         var source = SpringGenerator.caveSource(level.getLevel().getSeed(), level.getLevel().dimension(), new ChunkPos(vent.pos),
             SpringRegion.CAVE, HSConfig.settings());
         decorate(vent.pos, YunohanaDeposits.sulfurSpring(source.data()));
+        if (kind == Kind.LAKE) {
+            mouths(shore, vent.pos).forEach(mouth -> SideVents.set(level, mouth));
+        }
         return Optional.of(new Made(kind, vent.pos, area));
     }
 
@@ -510,6 +513,31 @@ public final class CaveSpring {
             }
         }
         return new BasinPlan(columns, java.util.stream.IntStream.range(0, water.length).filter(i -> water[i]).map(i -> depth(shore[i])).toArray());
+    }
+
+    /** Where the spring of a lake comes up besides its vent. */
+    private List<SideVents.Mouth> mouths(int[] distance, BlockPos vent) {
+        var banks = new ArrayList<SideVents.Mouth>();
+        var bed = new ArrayList<SideVents.Mouth>();
+        for (int i = 0; i < water.length; i++) {
+            if (water[i]) {
+                int depth = depth(distance[i]);
+                if (SideVents.bed(depth)) {
+                    bed.add(new SideVents.Mouth(at(i, waterline - depth), Direction.UP));
+                }
+                continue;
+            }
+            if (!shore(i) || !lining(state(i, waterline)) && !natural(state(i, waterline))) {
+                continue;
+            }
+            for (var side : Direction.Plane.HORIZONTAL) {
+                if (wet(i, side)) {
+                    banks.add(new SideVents.Mouth(at(i, waterline), side));
+                    break;
+                }
+            }
+        }
+        return SideVents.spread(banks, bed, vent, SideVents.count(area), RandomSource.create(vent.asLong() ^ 0x51DE_7E47L));
     }
 
     private record Vent(BlockPos pos, Direction facing, int bottom) { }

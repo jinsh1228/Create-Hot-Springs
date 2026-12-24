@@ -4,7 +4,7 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
 
-import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.SpringVentBlock;
 import net.createhotsprings.block.YunohanaClusterBlock;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringClassification;
@@ -44,8 +44,8 @@ public final class YunohanaDeposits {
                 for (int y = top; y >= top - 6; y--) {
                     var pos = new BlockPos(x, y, z);
                     var state = level.getBlockState(pos);
-                    if (state.is(HSBlocks.SPRING_VENT.get())) {
-                        placed += around(level, chunk, pos, state.getValue(BathSpoutBlock.FACING), random);
+                    if (state.getBlock() instanceof SpringVentBlock vent) {
+                        placed += around(level, chunk, pos, vent.mouth(state), random);
                     }
                 }
             }

@@ -11,6 +11,7 @@ import net.createhotsprings.item.NoticeBoardItem;
 import net.createhotsprings.item.GeothermalMeterItem;
 import net.createhotsprings.item.HotSpringSampleItem;
 import net.createhotsprings.item.YunohanaItem;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -36,11 +37,12 @@ public final class HSItems {
     }
 
     public static final DeferredItem<BlockItem> WELLHEAD = ITEMS.registerSimpleBlockItem(HSBlocks.WELLHEAD);
-    public static final DeferredItem<BlockItem> ARTESIAN_WELL = ITEMS.registerSimpleBlockItem(HSBlocks.ARTESIAN_WELL);
     public static final DeferredItem<BlockItem> WELL_HANDLE = ITEMS.registerSimpleBlockItem(HSBlocks.WELL_HANDLE);
     public static final DeferredItem<BlockItem> BATH_SPOUT = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_SPOUT);
     public static final DeferredItem<BlockItem> HOT_SPRING_GRAVEL = ITEMS.registerSimpleBlockItem(HSBlocks.HOT_SPRING_GRAVEL);
     public static final DeferredItem<BlockItem> SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SPRING_VENT);
+    public static final DeferredItem<BlockItem> UPWARD_SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.UPWARD_SPRING_VENT);
+    public static final DeferredItem<BlockItem> SMALL_SPRING_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.SMALL_SPRING_VENT);
     public static final DeferredItem<BlockItem> COLD_SPRING = ITEMS.registerSimpleBlockItem(HSBlocks.COLD_SPRING);
     public static final DeferredItem<BlockItem> SHOWER = ITEMS.registerSimpleBlockItem(HSBlocks.SHOWER);
     public static final DeferredItem<BlockItem> GEYSER = ITEMS.registerSimpleBlockItem(HSBlocks.GEYSER);
@@ -207,6 +209,8 @@ public final class HSItems {
     }
 
     public static void register(IEventBus bus) {
+        // As the block: the heads of the artesian wells of worlds saved before 0.6.182.
+        ITEMS.addAlias(CreateHotSprings.id("artesian_well"), ResourceLocation.withDefaultNamespace("mossy_cobblestone"));
         ITEMS.register(bus);
     }
 }

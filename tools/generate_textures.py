@@ -1152,6 +1152,33 @@ def spring_vent_front():
     return image
 
 
+def small_spring_vent_front():
+    """The same crust round a smaller, crooked cleft."""
+    image = sinter(5, stains=False)
+    rows = ("...##...", "..###...", "..####..", "...###..", "..###...", "...#....")
+    cleft = {(4 + x, 5 + y) for y, row in enumerate(rows) for x, mark in enumerate(row) if mark == "#"}
+    for x, y in cleft:
+        image.putpixel((x, y), OTHER["x"] + (255,))
+    for x, y in cleft:
+        for near in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if near not in cleft:
+                image.putpixel(near, SINTER["k" if near[1] > y else "y" if (near[0] + near[1]) % 3 else "d"] + (255,))
+    return image
+
+
+def spring_vent_throat():
+    """What lies behind the cleft of a vent: wet rock that loses itself in the dark, with a little ochre where the water has run."""
+    rng = random.Random(4127)
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            far = min(1, math.hypot(x - 7.5, y - 7.5) / 6)
+            level = 15 + 30 * far + rng.uniform(-6, 6)
+            red, green, blue = (1.35, 1.0, .72) if rng.random() < .16 * far else (1, .97, .92)
+            image.putpixel((x, y), (int(level * red), int(level * green), int(level * blue), 255))
+    return image
+
+
 def spring_vent_top():
     image = sinter(3, stains=False)
     # A crust of sulfur flowers on top.
@@ -1315,6 +1342,8 @@ TEXTURES = {
     "block/spring_vent_side": ("spring_vent", spring_vent_side),
     "block/spring_vent_front": ("spring_vent", spring_vent_front),
     "block/spring_vent_top": ("spring_vent", spring_vent_top),
+    "block/spring_vent_throat": ("spring_vent", spring_vent_throat),
+    "block/small_spring_vent_front": ("small_spring_vent", small_spring_vent_front),
     "block/sauna_stove_side": ("sauna_stove", sauna_stove_side),
     "block/sauna_stove_front": ("sauna_stove", sauna_stove_front),
     "block/sauna_stove_frame": ("sauna_stove", sauna_stove_frame),

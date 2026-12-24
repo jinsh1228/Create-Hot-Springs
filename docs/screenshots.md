@@ -118,7 +118,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/cave.json` | 洞窟の野湯、温泉湖2か所、蒸気噴出孔と滴る珪華のPonder（Createあり） |
 | `docs/shots/sea-cave.json` | 海食洞の熱い地面と、岸を石で囲った湯船。`findKawayu` の `"cave": true` で海食洞の熱い地面を探し、`from` で始める区画を指定する。`run/mods` にTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れて撮影（`-Pstandalone`） |
 | `docs/shots/valley.json` | 通常ワールド（シード12345）の地獄谷。湖から落ちる滝、山の上の湖、野湯、間欠泉（`burst` に噴出口の座標を指定すると噴き上がる時刻まで待つ）、地獄谷と間欠泉のPonder（Createあり） |
-| `docs/shots/artesian-well.json` | 通常ワールド（シード12345）の自噴井戸とそのPonder（Createあり） |
+| `docs/shots/spouting-pool.json` | 通常ワールド（シード12345）の噴き上がる野湯、温泉湖の湧出口と、上向きの湧出口・小さな湧出口のPonder（Createあり） |
+| `docs/shots/spring-vents.json` | 岩に合わせた湧出口の見た目 |
 | `docs/shots/waterfall.json` | 通常の水を石の縁から落とした滝と滝つぼ |
 | `docs/shots/cave-cascade.json` | 通常ワールド（シード1）の洞窟で、生成されたままの水が岩の段を伝って落ちる様子 |
 | `docs/shots/stopped-water.json` | 平らなワールドの石の壁で、ヒカリゴケの上で止まる水。普通の水の見た目を無効・有効にして撮り、無効へ戻るかも確かめる |

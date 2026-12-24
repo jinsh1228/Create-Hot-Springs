@@ -1,5 +1,6 @@
 package net.createhotsprings.worldgen;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,8 @@ public final class AlpinePool {
     static final double FOREST_SHARE = .12;
     private static final Map<ServerLevel, Map<Key, Optional<Site>>> CACHE = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<Key, Optional<Site>>> MOUNTAINS = new WeakHashMap<>();
+
+    private static final Map<Site, List<SideVents.Mouth>> MOUTHS = new ConcurrentHashMap<>();
 
     private record Key(int x, int z, SpringGenerator.Settings settings) { }
 
@@ -387,6 +390,7 @@ public final class AlpinePool {
         }
         var materials = site.materials();
         var lining = site.lining();
+        var mouths = mouths(site);
         boolean drawn = site.outline() instanceof LakeOutline.Drawn;
         var vent = site.vent();
         boolean ventChunk = new ChunkPos(vent).equals(chunk);
@@ -455,7 +459,47 @@ public final class AlpinePool {
                 }
             }
         }
+        for (var mouth : mouths) {
+            if (new ChunkPos(mouth.pos()).equals(chunk)) {
+                SideVents.set(level, mouth);
+            }
+        }
         return built;
+    }
+
+    /** Where the spring comes up besides the vent. It follows from the plan of the lake, so every chunk of it finds the same places. */
+    public static List<SideVents.Mouth> mouths(Site site) {
+        if (MOUTHS.size() >= 256) {
+            MOUTHS.clear();
+        }
+        return MOUTHS.computeIfAbsent(site, AlpinePool::findMouths);
+    }
+
+    private static List<SideVents.Mouth> findMouths(Site site) {
+        var outline = site.outline();
+        var shore = new ArrayList<SideVents.Mouth>();
+        var bed = new ArrayList<SideVents.Mouth>();
+        int y = site.centre().getY();
+        int columns = 0;
+        for (int x = outline.minX() - 1; x <= outline.maxX() + 1; x++) {
+            for (int z = outline.minZ() - 1; z <= outline.maxZ() + 1; z++) {
+                int depth = site.depth(x, z);
+                if (depth > 0) {
+                    columns++;
+                    if (SideVents.bed(depth)) {
+                        bed.add(new SideVents.Mouth(new BlockPos(x, y - depth, z), Direction.UP));
+                    }
+                    continue;
+                }
+                for (var side : Direction.Plane.HORIZONTAL) {
+                    if (site.water(x + side.getStepX(), z + side.getStepZ())) {
+                        shore.add(new SideVents.Mouth(new BlockPos(x, y, z), side));
+                        break;
+                    }
+                }
+            }
+        }
+        return SideVents.spread(shore, bed, site.vent(), SideVents.count(columns), RandomSource.create(site.vent().asLong() ^ 0x51DE_7E47L));
     }
 
     /** The minerals of the water lie in a belt of changing width along the shore. Beyond it the ground of the place comes back. */

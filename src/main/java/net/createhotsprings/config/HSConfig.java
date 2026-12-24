@@ -19,7 +19,7 @@ public final class HSConfig {
         .comment("Multiplies every region's chance of a spring per chunk.")
         .defineInRange("springs.chanceMultiplier", 1.0, 0.0, 10.0);
     public static final ModConfigSpec.DoubleValue ARTESIAN_SHARE = BUILDER
-        .comment("Share of springs under surface pressure (artesian); a rare few of them well up through a stone well when the chunk is generated.")
+        .comment("Share of springs under surface pressure (artesian); a rare few of the hot ones spout out of a natural pool when the chunk is generated.")
         .defineInRange("springs.artesianShare", SpringGenerator.Settings.DEFAULT.artesianShare(), 0.0, 1.0);
     private static final Map<SpringRegion, Region> REGIONS = new EnumMap<>(SpringRegion.class);
 

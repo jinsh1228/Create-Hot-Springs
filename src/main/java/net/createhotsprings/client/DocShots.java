@@ -565,7 +565,7 @@ public final class DocShots {
                             var loaded = level.getChunk(chunk.x, chunk.z);
                             for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
                                 chunk.getMaxBlockX(), level.getMaxBuildHeight() - 1, chunk.getMaxBlockZ())) {
-                                if (loaded.getBlockState(pos).is(HSBlocks.SPRING_VENT.get())) {
+                                if (loaded.getBlockState(pos).getBlock() instanceof net.createhotsprings.bath.SpringVentBlock) {
                                     if (large) {
                                         var shape = net.createhotsprings.bath.BathShape.find(level, pos,
                                             loaded.getBlockState(pos).getValue(BathSpoutBlock.FACING));

@@ -44,7 +44,8 @@ public final class HSBlockEntities {
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathSpoutBlockEntity>> BATH_SPOUT = TYPES.register("bath_spout",
         () -> BlockEntityType.Builder.<BathSpoutBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()
-            ? Goggles.makeBathSpout(pos, state) : new BathSpoutBlockEntity(pos, state), HSBlocks.BATH_SPOUT.get(), HSBlocks.SPRING_VENT.get(), HSBlocks.POOL_INLET.get(), HSBlocks.HOT_SPRING_GRAVEL.get()).build(null));
+            ? Goggles.makeBathSpout(pos, state) : new BathSpoutBlockEntity(pos, state), HSBlocks.BATH_SPOUT.get(), HSBlocks.SPRING_VENT.get(),
+                HSBlocks.UPWARD_SPRING_VENT.get(), HSBlocks.POOL_INLET.get(), HSBlocks.HOT_SPRING_GRAVEL.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<BathDrainBlockEntity>> BATH_DRAIN = TYPES.register("bath_drain",
         () -> BlockEntityType.Builder.<BathDrainBlockEntity>of((pos, state) -> CreateHotSprings.hasCreate()

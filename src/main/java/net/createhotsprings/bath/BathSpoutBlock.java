@@ -57,6 +57,11 @@ public class BathSpoutBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
+    /** The side its water comes out of. */
+    public Direction mouth(BlockState state) {
+        return state.getValue(FACING);
+    }
+
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
@@ -116,11 +121,8 @@ public class BathSpoutBlock extends BaseEntityBlock {
                     net.createhotsprings.spa.JetNozzleBlock.bubble(world, spout, surface);
                     net.createhotsprings.spa.ElectricBath.sparkle(world, spout, surface);
                 }
-                if (columns.size() <= 256 && spout.vent() && spout.ventKelvin() > 0) {
-                    var mouth = pos.relative(spout.facing());
-                    if (surface > spout.shape().bottomY(mouth) && !spout.covered(mouth)) {
-                        net.createhotsprings.flow.ChannelEffects.mist(world, mouth, surface, spout.ventKelvin(), 1.75, world.random, true);
-                    }
+                if (spout.vent() || !spout.shape().mouths().isEmpty()) {
+                    net.createhotsprings.flow.VentEffects.tick(world, spout, surface);
                 }
                 int samples = Math.min(columns.size() > 256 ? 0 : 20, (columns.size() + 4) / 5);
                 for (int i = 0; i < samples; i++) {

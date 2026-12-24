@@ -4,6 +4,7 @@ Each storyboard is listed here block by block, so a scene's world can be changed
 Usage: python3 tools/make_ponder_structures.py
 """
 import gzip
+import math
 import struct
 import sys
 from pathlib import Path
@@ -484,34 +485,51 @@ def kawayu():
     return s
 
 
-def artesian_well():
-    """A natural artesian well: a head on a stone foot in the middle of a round basin, water falling from it on all sides, and a rill to the south."""
-    s = Structure(7, 4, 7)
-    stream = "japanese_hot_springs:hot_stream"
-    around = {(1, 0): 0, (1, 1): 1, (0, 1): 2, (-1, 1): 3, (-1, 0): 4, (-1, -1): 5, (0, -1): 6, (1, -1): 7}
-    masonry = ["minecraft:mossy_stone_bricks", "minecraft:stone_bricks", "minecraft:cobblestone", "minecraft:cracked_stone_bricks", "minecraft:mossy_cobblestone"]
-    for x in range(7):
-        for z in range(7):
-            dx, dz = x - 3, z - 3
-            far = (dx * dx + dz * dz) ** .5
-            if (dx, dz) == (0, 0):
-                s.block(x, 0, z, "minecraft:stone_bricks")
-                s.block(x, 1, z, "minecraft:mossy_cobblestone")
-                s.block(x, 2, z, "minecraft:mossy_cobblestone")
-                s.block(x, 3, z, "japanese_hot_springs:artesian_well", flowing="true")
-            elif far < 2.6 or dx == 0 and dz == -3:
-                s.block(x, 0, z, masonry[(x * 3 + z * 5) % 5] if far < 2.6 else "minecraft:gravel")
-                direction = around[(max(-1, min(1, dx)) if abs(dx) * 2 >= abs(dz) else 0, max(-1, min(1, dz)) if abs(dz) * 2 >= abs(dx) else 0)]
-                s.block(x, 1, z, stream, amount="8" if far < 2.6 else "7", direction=str(direction), falling="false")
-                if abs(dx) + abs(dz) == 1:
-                    for y in (2, 3):
-                        s.block(x, y, z, stream, amount="8", direction=str(direction), falling="true")
-            else:
-                s.block(x, 0, z, "minecraft:dirt")
-                if far < 3.7:
-                    s.block(x, 1, z, masonry[(x * 5 + z * 3) % 5])
+def spouting_pool():
+    """A round pool over a spring under pressure: a mound in the middle with an upward vent under one block of water, two blocks of water round it."""
+    s = Structure(9, 3, 9)
+    rim = ["minecraft:calcite", "minecraft:calcite", "minecraft:tuff"]
+    inside = lambda x, z: math.hypot(x - 4, z - 4) < 2.9
+    for x in range(9):
+        for z in range(9):
+            around = [inside(x + dx, z + dz) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+            wet = inside(x, z)
+            deep = wet and all(around) and (x, z) != (4, 4)
+            s.block(x, 0, z, "minecraft:calcite" if wet else "minecraft:dirt")
+            if (x, z) == (4, 4):
+                s.block(x, 1, z, "japanese_hot_springs:upward_spring_vent", facing="north", origin="surface")
+            elif not deep:
+                s.block(x, 1, z, "minecraft:calcite" if wet else "minecraft:dirt")
+            if not wet:
+                if any(around):
+                    s.block(x, 2, z, rim[(x * 3 + z * 5) % 3])
                 else:
-                    s.block(x, 1, z, "minecraft:grass_block", snowy="false")
+                    s.block(x, 2, z, "minecraft:grass_block", snowy="false")
+    return s
+
+
+def lake_vents():
+    """A small lake with terraces: its spring vent in the west, small vents in two other shores and one on the bed, each in another rock."""
+    s = Structure(11, 4, 11)
+    far = lambda x, z: math.hypot(x - 5, z - 5)
+    for x in range(11):
+        for z in range(11):
+            depth = 0 if far(x, z) >= 3.9 else 1 if far(x, z) >= 3.1 else 2 if far(x, z) >= 2 else 3
+            edge = depth == 0 and any(far(x + dx, z + dz) < 3.9 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            rock = "minecraft:tuff" if z >= 7 else "minecraft:stone" if x >= 7 else "minecraft:calcite"
+            for y in range(4 - depth):
+                if (x, y, z) == (1, 3, 5):
+                    s.block(x, y, z, "japanese_hot_springs:spring_vent", facing="east", origin="surface")
+                elif (x, y, z) == (9, 3, 5):
+                    s.block(x, y, z, "japanese_hot_springs:small_spring_vent", facing="west")
+                elif (x, y, z) == (5, 3, 9):
+                    s.block(x, y, z, "japanese_hot_springs:small_spring_vent", facing="north")
+                elif (x, y, z) == (5, 0, 5):
+                    s.block(x, y, z, "japanese_hot_springs:small_spring_vent", facing="up")
+                elif y == 3 and not edge:
+                    s.block(x, y, z, "minecraft:grass_block", snowy="false")
+                else:
+                    s.block(x, y, z, rock)
     return s
 
 
@@ -1062,7 +1080,7 @@ def stone_bath():
     return s
 
 
-STORYBOARDS = {"yuzu_bath": yuzu_bath, "yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "kakeyu": kakeyu, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "condensation": condensation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "cold_spring": cold_spring, "hot_river": hot_river, "artesian_well": artesian_well, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"yuzu_bath": yuzu_bath, "yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "kakeyu": kakeyu, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "condensation": condensation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "cold_spring": cold_spring, "hot_river": hot_river, "spouting_pool": spouting_pool, "lake_vents": lake_vents, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

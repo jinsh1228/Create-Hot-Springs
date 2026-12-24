@@ -60,6 +60,7 @@ public final class LakeShapeGameTests {
             && vents.getFirst().getValue().getValue(BathSpoutBlock.FACING) == Direction.EAST, "One vent, on the western shore: " + site);
         var shape = BathShape.find(AlpinePoolGameTests.terrain(null, first, top), site.vent(), Direction.EAST);
         h.assertTrue(shape.whole(), "The bed and the rim hold the water (" + shape.problem() + "): " + site);
+        h.assertTrue(shape.mouths().size() == AlpinePool.mouths(site).size() && shape.mouths().size() >= 2, "Several more vents: " + shape.mouths() + ", " + site);
         var plan = PlannedBasins.lake(site);
         h.assertTrue(plan.columns().size() == shape.columns().size(), "The plan is the lake that was dug: " + plan.columns().size() + " of "
             + shape.columns().size() + ", " + site);

@@ -161,7 +161,7 @@
       "name": "ponder-hot-river",
       "ponder": {
         "id": "japanese_hot_springs:spring_vent",
-        "scene": 1,
+        "scene": 3,
         "time": 175
       },
       "openWait": 40,

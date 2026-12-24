@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Models of the wellhead, the well handle with its lever and the head of the artesian well, and their copies in art/."""
+"""Models of the wellhead and the well handle with its lever, and their copies in art/."""
 import json
 import pathlib
 
@@ -102,22 +102,6 @@ def handle_lever():
             box("grip", (6.9, 16.9, -14), (9.1, 19.1, -8), "grip", rotation=turn)]
 
 
-def artesian_well():
-    """A ring of old masonry. The water stands a little over the brim and runs off between the four corner stones."""
-    stone = "stone"
-    elements = [box("foot_0", (0, 0, 2), (16, 3, 14), stone), box("foot_1", (2, 0, 0), (14, 3, 16), stone),
-                box("bed", (4, 3, 4), (12, 4, 12), "inside")]
-    for name, low, high in (("north", (5, 3, 1), (11, 13, 4)), ("south", (5, 3, 12), (11, 13, 15)), ("west", (1, 3, 5), (4, 13, 11)),
-                            ("east", (12, 3, 5), (15, 13, 11))):
-        elements.append(box("wall_" + name, low, high, "wall", {"up": "brim"}))
-    for i, (x, z) in enumerate(((1.5, 1.5), (10.5, 1.5), (1.5, 10.5), (10.5, 10.5))):
-        elements.append(box(f"corner_{i}", (x, 3, z), (x + 4, 15.5, z + 4), "wall", {"up": "brim"}))
-    return {"parent": "minecraft:block/block",
-            "textures": {"particle": "minecraft:block/mossy_cobblestone", "stone": "minecraft:block/mossy_stone_bricks",
-                         "wall": "minecraft:block/mossy_cobblestone", "brim": "minecraft:block/stone", "inside": "minecraft:block/tuff"},
-            "elements": elements}
-
-
 def write(path, model, *copies):
     text = json.dumps(model, indent=2) + "\n"
     (MODELS / path).write_text(text)
@@ -137,4 +121,3 @@ write("item/well_handle.json", {
                 "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375, .375, .375]},
                 "firstperson_righthand": {"rotation": [0, 135, 0], "scale": [.4, .4, .4]},
                 "firstperson_lefthand": {"rotation": [0, 135, 0], "scale": [.4, .4, .4]}}})
-write("block/artesian_well.json", artesian_well(), "artesian_well/artesian_well.model.json")

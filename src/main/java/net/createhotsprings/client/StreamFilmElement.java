@@ -9,7 +9,6 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.StreamChunk;
-import net.createhotsprings.well.ArtesianWellBlock;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.createmod.ponder.api.level.PonderLevel;
@@ -65,10 +64,9 @@ public final class StreamFilmElement extends AnimatedSceneElementBase {
                 int top = Integer.MIN_VALUE;
                 for (int y = box.minY(); y <= box.maxY(); y++) {
                     var state = level.getBlockState(new BlockPos(x, y, z));
-                    boolean head = state.is(HSBlocks.ARTESIAN_WELL.get()) && state.getValue(ArtesianWellBlock.FLOWING);
-                    if (head || state.is(HSBlocks.HOT_STREAM.get())) {
+                    if (state.is(HSBlocks.HOT_STREAM.get())) {
                         floor = Math.min(floor, y - 1);
-                        surface = !head && state.getValue(HotStreamBlock.FALLING) ? surface : y;
+                        surface = state.getValue(HotStreamBlock.FALLING) ? surface : y;
                         top = y;
                     }
                 }

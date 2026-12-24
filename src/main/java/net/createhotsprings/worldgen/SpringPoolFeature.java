@@ -1,6 +1,7 @@
 package net.createhotsprings.worldgen;
 
 import net.createhotsprings.river.HotRivers;
+import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSources;
@@ -52,15 +53,13 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         long seed = level.getLevel().getSeed();
-        // A rare artesian spring rises in an old well and runs over its brim, where no natural pool wells up.
-        if (!source.get().exposed()) {
-            if (!source.get().artesian() || !SpringGenerator.artesianWell(seed, chunk)) {
-                return false;
-            }
-            return ArtesianWell.place(level, chunk, source.get(), context.random()).isPresent();
-        }
         boolean placed;
-        if (MountainPool.mountain(source.get().region())) {
+        if (!source.get().exposed()) {
+            boolean cold = SpringClassification.Temperature.of(source.get().data().sourceKelvin()) == SpringClassification.Temperature.COLD;
+            // A rare artesian spring is thrown up out of a pool of its own, where no other natural pool wells up.
+            placed = source.get().artesian() && !cold && SpringGenerator.spoutingPool(seed, chunk)
+                && SpoutingPool.place(level, chunk, source.get().region(), context.random()).isPresent();
+        } else if (MountainPool.mountain(source.get().region())) {
             placed = MountainPool.largeCandidate(chunk, seed) && MountainPool.placeLarge(level, chunk, source.get().region(), seed)
                 || MountainPool.place(level, chunk, source.get().region(), context.random());
         } else {

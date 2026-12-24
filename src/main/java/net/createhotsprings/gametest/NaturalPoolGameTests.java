@@ -6,23 +6,31 @@ import java.util.Optional;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
-import net.createhotsprings.registry.HSAttachments;
+import net.createhotsprings.bath.SmallVentBlock;
+import net.createhotsprings.bath.UpwardVentBlock;
+import net.createhotsprings.bath.VentRock;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringArchetype;
 import net.createhotsprings.spring.SpringData;
+import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
-import net.createhotsprings.worldgen.ArtesianWell;
+import net.createhotsprings.worldgen.SpoutingPool;
 import net.createhotsprings.worldgen.SpringPool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -56,70 +64,129 @@ public class NaturalPoolGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void artesianWellsAreRareAndTheSameEveryTime(GameTestHelper h) {
-        int wells = 0;
+    public static void spoutingPoolsAreRareAndTheSameEveryTime(GameTestHelper h) {
+        int pools = 0;
         for (int x = 0; x < 100; x++) {
             for (int z = 0; z < 100; z++) {
                 var chunk = new ChunkPos(x, z);
-                boolean once = net.createhotsprings.spring.SpringGenerator.artesianWell(12345L, chunk);
-                h.assertTrue(once == net.createhotsprings.spring.SpringGenerator.artesianWell(12345L, chunk), "Same world, same well");
-                wells += once ? 1 : 0;
+                boolean once = SpringGenerator.spoutingPool(12345L, chunk);
+                h.assertTrue(once == SpringGenerator.spoutingPool(12345L, chunk), "Same world, same pool");
+                pools += once ? 1 : 0;
             }
         }
-        double share = wells / 10000.0;
-        h.assertTrue(Math.abs(share - net.createhotsprings.spring.SpringGenerator.ARTESIAN_WELL_SHARE) < .03, "Share of artesian springs with a well: " + share);
+        double share = pools / 10000.0;
+        h.assertTrue(Math.abs(share - SpringGenerator.SPOUTING_POOL_SHARE) < .03, "Share of artesian springs that spout: " + share);
         h.succeed();
     }
 
-    /** The well stands on its own, over no vent and in no pool, and its water runs all round it. */
-    @GameTest(template = "empty", batch = "artesian_well", timeoutTicks = 200)
-    public static void anArtesianWellStandsAloneInRunningWater(GameTestHelper h) {
+    /** The pool the world generator digs over a spring under pressure is a whole bath that its upward vent fills. */
+    @GameTest(template = "empty", batch = "spouting_pool", timeoutTicks = 200)
+    public static void anUpwardVentFillsThePoolItSpoutsIn(GameTestHelper h) {
         var level = h.getLevel();
         var chunk = new ChunkPos(h.absolutePos(CENTRE));
         int ground = h.absolutePos(CENTRE).getY() + 14;
-        // Tests that ran here before may have left a river on record, blocks overhead or machines in the way of the shaft.
-        level.getChunk(chunk.x, chunk.z).removeData(HSAttachments.STREAM);
+        // Tests that ran here before may have left blocks overhead or machines in the way of the shaft.
         for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), h.absolutePos(BlockPos.ZERO).getY(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground + 12, chunk.getMaxBlockZ())) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
         }
-        for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 3, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground, chunk.getMaxBlockZ())) {
+        for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 4, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground, chunk.getMaxBlockZ())) {
             level.setBlock(pos, (pos.getY() == ground ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), 2);
         }
         var spring = placeSpring(h, CENTRE, 62, 6);
-        var site = ArtesianWell.place(level, chunk, spring, RandomSource.create(5)).orElseThrow();
-        var record = level.getChunk(chunk.x, chunk.z).getData(HSAttachments.STREAM);
+        var site = SpoutingPool.place(level, chunk, SpringRegion.PEAKS, RandomSource.create(5)).orElseThrow();
         h.runAfterDelay(60, () -> {
-            var head = site.head();
-            h.assertTrue(level.getBlockState(head).is(HSBlocks.ARTESIAN_WELL.get()) && !level.getFluidState(head).isEmpty(), "Water stands in the head");
+            var state = level.getBlockState(site.vent());
+            h.assertTrue(state.is(HSBlocks.UPWARD_SPRING_VENT.get()) && VentRock.mouth(state) == Direction.UP, "The vent opens upward: " + state);
+            var vent = (BathSpoutBlockEntity) level.getBlockEntity(site.vent());
+            var shape = vent.shape();
+            h.assertTrue(vent.vent() && shape.whole(), "The pool is a whole bath: " + shape);
+            h.assertTrue(shape.depthAt(site.centre()) == 1 && shape.depth() == 2 && shape.columns().size() >= 16, "One block of water over the mound: " + shape);
             for (var side : Direction.Plane.HORIZONTAL) {
-                var beside = head.relative(side);
-                h.assertTrue(level.getBlockState(beside).is(HSBlocks.HOT_STREAM.get()) && level.getBlockState(beside.below()).is(HSBlocks.HOT_STREAM.get())
-                    && level.getBlockState(beside.below(2)).is(HSBlocks.HOT_STREAM.get()), "It falls into the basin to the " + side);
+                h.assertTrue(shape.depthAt(site.centre().relative(side)) == 2, "Deeper water round the mound, to the " + side);
             }
-            int wet = 0;
-            for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 3, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground + 5, chunk.getMaxBlockZ())) {
-                h.assertTrue(!level.getBlockState(pos).is(HSBlocks.SPRING_VENT.get()), "There is no spring vent under a well");
-                if (level.getBlockState(pos).is(HSBlocks.HOT_STREAM.get())) {
-                    wet++;
-                    var column = record.column(pos.getX(), pos.getZ());
-                    h.assertTrue(column.isPresent() && pos.getY() <= column.get().top(), "All water is on record: " + pos);
-                    for (var side : Direction.Plane.HORIZONTAL) {
-                        var bank = pos.relative(side);
-                        h.assertTrue(pos.getY() > ground || !new ChunkPos(bank).equals(chunk) || !level.getBlockState(bank).isAir(), "The banks hold at " + bank);
-                    }
-                }
+            h.assertTrue(shape.columns().stream().allMatch(column -> new ChunkPos(column).equals(chunk)), "The pool stays in its chunk");
+            h.assertTrue(vent.water().amount() == vent.capacity() && vent.water().mainSpring().filter(spring.data()::equals).isPresent(),
+                "Full of the water of its spring: " + vent.water().amount());
+            BathGameTests.near(h, vent.water().kelvin(), spring.data().sourceKelvin(), 0, "As hot as the spring");
+            for (int up = 0; up <= Math.ceil(UpwardVentBlock.HEIGHT); up++) {
+                h.assertTrue(level.getBlockState(site.centre().above(up)).isAir(), "Nothing stands in the way of the water it throws up");
             }
-            h.assertTrue(wet > 28, "A basin with a rill: " + wet);
-            BathGameTests.near(h, record.reaches().getFirst().kelvin(), spring.data().sourceKelvin(), .01, "As hot as the spring");
-            level.setBlockAndUpdate(head, Blocks.AIR.defaultBlockState());
-            h.assertTrue(level.getBlockState(head).is(HSBlocks.HOT_STREAM.get()), "The water does not stop without the head");
-            level.setBlockAndUpdate(head, HSBlocks.ARTESIAN_WELL.get().defaultBlockState());
-            level.getChunk(chunk.x, chunk.z).removeData(HSAttachments.STREAM);
-            for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 4, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground + 6, chunk.getMaxBlockZ())) {
+            h.assertTrue(vent.renderBounds().maxY >= site.centre().getY() + 1 + UpwardVentBlock.HEIGHT, "The fountain is drawn as long as it can be seen");
+            h.assertTrue(level.getBlockState(site.vent().below()).is(HSBlocks.SPRING_COLUMN.get()), "The shaft of the spring comes up under it");
+            for (var pos : BlockPos.betweenClosed(chunk.getMinBlockX(), ground - 5, chunk.getMinBlockZ(), chunk.getMaxBlockX(), ground + 6, chunk.getMaxBlockZ())) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
             }
             h.succeed();
         });
+    }
+
+    /** More vents may open into a pool, in its wall and in its bed, and it stays one bath. Those that face elsewhere do not count. */
+    @GameTest(template = "empty", batch = "small_vents", timeoutTicks = 100)
+    public static void smallVentsBelongToThePoolTheyOpenInto(GameTestHelper h) {
+        var level = h.getLevel();
+        SpringPool.build(level, new SpringPool.Site(h.absolutePos(CENTRE), Direction.WEST), SpringRegion.PEAKS, RandomSource.create(7));
+        var ventPos = CENTRE.relative(Direction.WEST, 2);
+        var small = HSBlocks.SMALL_SPRING_VENT.get().defaultBlockState();
+        var wall = CENTRE.offset(2, 0, 0);
+        var bed = CENTRE.below();
+        var away = CENTRE.offset(0, 0, 2);
+        h.setBlock(wall, small.setValue(SmallVentBlock.FACING, Direction.WEST));
+        h.setBlock(bed, small.setValue(SmallVentBlock.FACING, Direction.UP));
+        h.setBlock(away, small.setValue(SmallVentBlock.FACING, Direction.SOUTH));
+        placeSpring(h, ventPos, 62, 6);
+        h.runAfterDelay(25, () -> {
+            var vent = (BathSpoutBlockEntity) h.getBlockEntity(ventPos);
+            var shape = vent.shape();
+            h.assertTrue(shape.whole() && shape.columns().size() == 9, "Still one whole pool: " + shape);
+            h.assertTrue(java.util.Set.copyOf(shape.mouths()).equals(java.util.Set.of(h.absolutePos(wall), h.absolutePos(bed))) && shape.mouths().size() == 2,
+                "Each vent that opens into the pool counts once: " + shape.mouths());
+            h.assertTrue(BathShape.load(shape.save()).equals(shape), "And is saved with it");
+            h.assertTrue(vent.water().amount() == vent.capacity(), "The pool is full");
+            h.setBlock(bed, Blocks.CALCITE);
+            vent.refreshShape();
+            h.assertTrue(vent.shape().whole() && vent.shape().mouths().equals(java.util.List.of(h.absolutePos(wall))), "A vent that is gone is forgotten");
+            h.succeed();
+        });
+    }
+
+    /** Worlds saved before 0.6.182 hold the stone heads of artesian wells: they read as the stone the heads stood on. */
+    @GameTest(template = "empty")
+    public static void theHeadsOfOldArtesianWellsTurnToStone(GameTestHelper h) {
+        var saved = new CompoundTag();
+        saved.putString("Name", CreateHotSprings.id("artesian_well").toString());
+        var block = BlockState.CODEC.parse(NbtOps.INSTANCE, saved).result();
+        h.assertTrue(block.isPresent() && block.get().is(Blocks.MOSSY_COBBLESTONE), "The block of an old world reads as " + block);
+        var held = new CompoundTag();
+        held.putString("id", CreateHotSprings.id("artesian_well").toString());
+        held.putInt("count", 3);
+        var stack = ItemStack.parseOptional(h.getLevel().registryAccess(), held);
+        h.assertTrue(stack.is(Items.MOSSY_COBBLESTONE) && stack.getCount() == 3, "The item of an old world reads as " + stack);
+        h.succeed();
+    }
+
+    /** A vent is drawn as the rock it opened in. */
+    @GameTest(template = "empty")
+    public static void aVentLooksLikeTheRockRoundIt(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(3, 2, 2);
+        for (var at : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+            h.setBlock(at, Blocks.AIR);
+        }
+        var vent = h.absolutePos(pos);
+        h.setBlock(pos, HSBlocks.SMALL_SPRING_VENT.get().defaultBlockState().setValue(SmallVentBlock.FACING, Direction.EAST));
+        h.assertTrue(VentRock.pick(level, vent, Direction.EAST) == null, "Alone it keeps its sinter");
+        h.setBlock(pos.east(), Blocks.GRANITE);
+        h.assertTrue(VentRock.pick(level, vent, Direction.EAST) == null, "What lies before its mouth does not count");
+        h.setBlock(pos.north(), Blocks.OAK_LOG);
+        h.setBlock(pos.south(), Blocks.GLASS);
+        h.setBlock(pos.below(), HSBlocks.SPRING_COLUMN.get());
+        h.assertTrue(VentRock.pick(level, vent, Direction.EAST) == null, "Nor do trunks, glass and its own shaft");
+        h.setBlock(pos.west(), Blocks.DIRT);
+        h.assertTrue(VentRock.pick(level, vent, Direction.EAST).is(Blocks.DIRT), "The ground behind it");
+        h.setBlock(pos.north(), Blocks.BLACKSTONE);
+        h.setBlock(pos.north().below(), Blocks.BLACKSTONE);
+        h.assertTrue(VentRock.pick(level, vent, Direction.EAST).is(Blocks.BLACKSTONE), "Rather the shore on both sides of it");
+        h.succeed();
     }
 
     /** The middle of the pool, at the height of the water. */

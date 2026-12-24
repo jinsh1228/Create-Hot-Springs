@@ -71,6 +71,7 @@
     "japanese_hot_springs:rusty_rock",
     "japanese_hot_springs:altered_clay",
     "japanese_hot_springs:fumarole_ash",
+    "japanese_hot_springs:small_spring_vent",
     {
       "id": "japanese_hot_springs:embedded_pipe",
       "required": false

@@ -5,8 +5,8 @@ import java.util.Map;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
-import net.createhotsprings.client.StreamFilmElement;
 import net.createhotsprings.flow.ChannelEffects;
+import net.createhotsprings.flow.VentEffects;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.Constituent;
@@ -17,7 +17,6 @@ import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -96,30 +95,76 @@ public final class NaturalPoolPonderScenes {
         scene.markAsFinished();
     }
 
-    public static void artesian(SceneBuilder builder, SceneBuildingUtil util) {
+    public static void spouting(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
-        scene.title("artesian_well", "Artesian wells");
-        scene.configureBasePlate(0, 0, 7);
+        scene.title("spouting_pool", "Vents that throw up their water");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(.85f);
         scene.showBasePlate();
         scene.idle(10);
-        var head = new BlockPos(3, 3, 3);
+        var vent = new BlockPos(4, 1, 4);
         scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
         scene.idle(15);
-        scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(1, 0, 1, 5, 4, 5))));
-        var steam = scene.effects().simpleParticleEmitter(ChannelEffects.STEAM.get(), new Vec3(0, .03, 0));
-        scene.effects().emitParticles(util.vector().topOf(head), steam, 1, 420);
+        pour(scene, vent, 40000, SULFUR.sourceKelvin());
+        double surface = 2.98;
+        well(scene, vent, Direction.UP, surface, true, 500);
+        var top = new Vec3(4.5, surface + 1.6, 4.5);
         scene.overlay().showText(130)
-            .text("Rarely, a spring under pressure rises in an old well of its own. Hot water always wells up through the stone head, falls from it on every side and runs off as a rill.")
-            .pointAt(util.vector().topOf(head)).placeNearTarget().attachKeyFrame();
+            .text("Rarely, a hot spring under pressure opens a pool of its own on level ground. An Upward Spring Vent in its bed throws the water about two blocks into the air.")
+            .pointAt(top).placeNearTarget().attachKeyFrame();
         scene.idle(140);
-        scene.overlay().showText(110)
-            .text("The basin around it is as hot as the chunk's spring. Measure it with a thermometer before stepping in.")
-            .pointAt(util.vector().topOf(new BlockPos(3, 1, 1))).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.overlay().showText(140)
+            .text("It is a natural pool like any other: it stays at its spring's temperature, never runs dry, and you can bathe in it. Measure the water with a thermometer before stepping in.")
+            .pointAt(util.vector().topOf(new BlockPos(4, 2, 2))).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
+        scene.world().hideSection(util.select().fromTo(0, 1, 0, 8, 2, 2), Direction.NORTH);
+        scene.idle(20);
+        scene.overlay().showText(120)
+            .text("The Upward Spring Vent lies in the floor, one block under the surface. It cannot be crafted, and gives nothing back when broken.")
+            .pointAt(util.vector().topOf(vent)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.markAsFinished();
+    }
+
+    public static void vents(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("lake_vents", "The many vents of a lake");
+        scene.configureBasePlate(0, 0, 11);
+        scene.scaleSceneView(.75f);
+        scene.showBasePlate();
+        scene.idle(10);
+        var vent = new BlockPos(1, 3, 5);
+        scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
+        scene.idle(15);
+        pour(scene, vent, 200000, SULFUR.sourceKelvin());
+        double surface = 3.98;
+        var bed = new BlockPos(5, 0, 5);
+        var shore = new BlockPos(9, 3, 5);
+        well(scene, vent, Direction.EAST, surface, false, 430);
+        well(scene, bed, Direction.UP, surface, false, 430);
+        well(scene, shore, Direction.WEST, surface, false, 430);
+        well(scene, new BlockPos(5, 3, 9), Direction.NORTH, surface, false, 430);
+        scene.overlay().showText(150)
+            .text("A hot spring lake is fed from several places at once: from the Spring Vent on its western shore, and from Small Spring Vents in the shore and on the bed. Look for bubbles and troubled water.")
+            .pointAt(new Vec3(5.5, surface, 5.5)).placeNearTarget().attachKeyFrame();
+        scene.idle(160);
         scene.overlay().showText(130)
-            .text("The Artesian Well Head is only masonry: set down elsewhere it stays dry. Draw the spring through a Wellhead of your own, with a Create pump or a Well Handle.")
-            .pointAt(util.vector().topOf(head)).placeNearTarget().attachKeyFrame();
+            .text("Vents take on the look of the rock round them, so follow the bubbles to find them. A lone vent among other blocks shows its pale crust of minerals.")
+            .pointAt(util.vector().blockSurface(shore, Direction.WEST)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(130)
+            .text("Only the Spring Vent keeps the water and its temperature. Breaking a Small Spring Vent opens a hole in the shore like any other block.")
+            .pointAt(util.vector().blockSurface(vent, Direction.EAST)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
+    }
+
+    /** What the bath shows at its vents in the world, where it ticks. */
+    private static void well(CreateSceneBuilder scene, BlockPos vent, Direction facing, double surface, boolean spouting, int ticks) {
+        var strike = VentEffects.strike(vent, facing, surface);
+        scene.effects().emitParticles(strike, (level, x, y, z) -> VentEffects.bubble(level, vent, facing, surface, spouting, level.random.nextInt(3) == 0),
+            .3f, ticks);
+        scene.effects().emitParticles(strike, scene.effects().particleEmitterWithinBlockSpace(ChannelEffects.STEAM.get(), new Vec3(0, .02, 0)),
+            spouting ? .5f : .2f, ticks);
     }
 }

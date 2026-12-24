@@ -56,7 +56,7 @@ public final class HSTabSections {
     private static Map<Item, Section> byItem;
 
     private static void springs(List<ItemLike> out) {
-        out.addAll(List.of(HSItems.WELLHEAD, HSItems.WELL_HANDLE, HSItems.ARTESIAN_WELL, HSItems.GEOTHERMAL_METER, HSItems.THERMOMETER,
+        out.addAll(List.of(HSItems.WELLHEAD, HSItems.WELL_HANDLE, HSItems.GEOTHERMAL_METER, HSItems.THERMOMETER,
             HSItems.SPRING_ANALYZER, HSItems.HOT_SPRING_SAMPLE, HSItems.ANALYSIS_SHEET, HSItems.NOTICE_BOARD, HSItems.REPORT_BOARD,
             HSItems.LARGE_REPORT_BOARD, HSItems.PORTRAIT_REPORT_BOARD, HSItems.LARGE_PORTRAIT_REPORT_BOARD));
     }
@@ -105,8 +105,8 @@ public final class HSTabSections {
     }
 
     private static void landscape(List<ItemLike> out) {
-        out.addAll(List.of(HSItems.SPRING_VENT, HSItems.COLD_SPRING, HSItems.HOT_SPRING_GRAVEL, HSItems.GEYSER, HSItems.STEAM_VENT,
-            HSItems.HYDROTHERMAL_VENT, HSItems.SILICA_ROCK, HSItems.RUSTY_ROCK, HSItems.ALTERED_CLAY, HSItems.FUMAROLE_ASH,
+        out.addAll(List.of(HSItems.SPRING_VENT, HSItems.UPWARD_SPRING_VENT, HSItems.SMALL_SPRING_VENT, HSItems.COLD_SPRING,
+            HSItems.HOT_SPRING_GRAVEL, HSItems.GEYSER, HSItems.STEAM_VENT, HSItems.HYDROTHERMAL_VENT, HSItems.SILICA_ROCK, HSItems.RUSTY_ROCK, HSItems.ALTERED_CLAY, HSItems.FUMAROLE_ASH,
             HSItems.YUNOHANA_BLOCK, HSItems.YUNOHANA_CLUSTER, HSItems.SULFUR_CRYSTAL, HSItems.DRIPPING_SINTER));
     }
 

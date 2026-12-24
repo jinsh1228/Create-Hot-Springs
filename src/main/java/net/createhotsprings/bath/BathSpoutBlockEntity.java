@@ -454,7 +454,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     }
 
     public Direction facing() {
-        return getBlockState().getValue(BathSpoutBlock.FACING);
+        return getBlockState().getBlock() instanceof BathSpoutBlock block ? block.mouth(getBlockState()) : getBlockState().getValue(BathSpoutBlock.FACING);
     }
 
     public BathShape shape() {
@@ -2137,6 +2137,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (riverbed()) {
             // The colour of its water reaches out over the river, above the gravel.
             return box.inflate(8, 0, 8).expandTowards(0, RiverPool.MAX_DEPTH + 1, 0);
+        }
+        if (getBlockState().getBlock() instanceof UpwardVentBlock) {
+            // The water it throws up falls back round it.
+            box = box.minmax(new AABB(worldPosition).inflate(2, 0, 2).expandTowards(0, UpwardVentBlock.HEIGHT + 1, 0));
         }
         // The surplus runs over the wall and falls below it.
         return spillRate() > 0 ? box.inflate(2).expandTowards(0, -24, 0) : box;
