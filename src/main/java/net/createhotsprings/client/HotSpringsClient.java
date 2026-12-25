@@ -95,6 +95,8 @@ public class HotSpringsClient {
         net.createhotsprings.river.StreamChunk.received = HotStreamClient::receive;
         net.createhotsprings.river.SpillChunk.received = HotStreamClient::spilled;
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
+        NeoForge.EVENT_BUS.addListener(WaterfallSounds::tick);
+        NeoForge.EVENT_BUS.addListener(WaterfallSounds::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onChunkUnload);
         NeoForge.EVENT_BUS.addListener(SteamParticles::onLoggingOut);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> ShowerStream.clear());

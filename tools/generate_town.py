@@ -289,6 +289,24 @@ class Build:
             """The cells over a trough that keep water from coming down to it from height y."""
             return [(c[0], h, c[1]) for h in range(level[c] + 1, y + 1) if self.name_at(c[0], h, c[1]) != AIR]
 
+        def carry(c, y):
+            """Lead the water on at this height round a corner, so that it comes down in a slope and not over a step of one block."""
+            assert self.name_at(c[0], y, c[1]) == AIR, (self.name, "no room for a slope", c)
+            level[c] = y
+            if c in last:
+                # The last trough pours from higher up instead.
+                ahead = (2 * c[0] - parent[c][0], 2 * c[1] - parent[c][1])
+                assert self.name_at(ahead[0], y, ahead[1]) == AIR, (self.name, "a spout walled in", c)
+            for child in children.get(c, []):
+                if child in slopes:
+                    carry(child, y - 1)
+                elif level[child] == y - 1:
+                    if straight(child):
+                        slopes.add(child)
+                    else:
+                        carry(child, y)
+            run[c] = 1 + max([run[child] for child in children.get(c, []) if level[child] == y], default=0)
+
         def settle(c):
             if c in last:
                 level[c], run[c] = last[c], 1
@@ -310,8 +328,12 @@ class Build:
                             self.put(*cell, AIR)
                         if y == level[beyond] + 1 and straight(beyond):
                             slopes.add(beyond)
+                        elif y == level[beyond] + 1:
+                            carry(beyond, y)
                 elif y == level[child] + 1 and straight(child):
                     slopes.add(child)
+                elif y == level[child] + 1:
+                    carry(child, y)
             run[c] = 1 + max([run[child] for child in children[c] if level[child] == y], default=0)
 
         root = paths[0][0]
@@ -330,6 +352,7 @@ class Build:
             falls = 0
             for child in below:
                 if level[child] < level[c] and child not in slopes:
+                    assert level[child] < level[c] - 1, (self.name, "a fall of one block", child)
                     out = way(c, child)
                     falls |= 1 if out == facing else 4 if out == RIGHT[facing] else 2
             if c in last:
@@ -3527,7 +3550,9 @@ def spring_tower():
     b.box(3, 2, 3, 6, 2, 7, MOD + "hinoki_planks")
     b.box(4, 2, 4, 5, 2, 6, AIR)
     b.put(4, 2, 7, MOD + "spring_vent", facing="north")
-    b.put(4, 1, 7, "stone_bricks")
+    # The heat exchanger of the reservoir: copper cools the water of a hot spring, magma warms that of a cool one.
+    b.put(4, 1, 7, "copper_block")
+    b.tags[4, 1, 7] = compound([named(TAG_BYTE, "town_heat", b"\1"), named(TAG_INT, "town_spring", struct.pack(">i", 0))])
     b.tags[4, 2, 7] = compound([named(TAG_BYTE, "town_source", b"\1")])
     b.pools.append(((4, 2, 6), 6))
     b.put(4, 2, 3, MOD + "sluice_gate", facing="north", opening=4)

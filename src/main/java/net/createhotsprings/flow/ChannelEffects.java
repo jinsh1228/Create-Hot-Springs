@@ -18,6 +18,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ChannelEffects {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, CreateHotSprings.MOD_ID);
+    /** How far the falling water of a fixture is heard at most, in blocks. */
+    public static final int HEARD = 48;
     public static final Supplier<SoundEvent> DRIP = SOUNDS.register("water_drip", SoundEvent::createVariableRangeEvent);
     /** A drop from the ceiling on a hard floor. */
     public static final Supplier<SoundEvent> DRIP_FLOOR = SOUNDS.register("drip_floor", SoundEvent::createVariableRangeEvent);
@@ -25,7 +27,7 @@ public final class ChannelEffects {
     public enum WaterSound {
         TRICKLE("trickle"), STREAM("running_water"), RUSH("torrent"),
         FALL("falling_water"), SHOWER("shower_jet"), BUBBLES("vibra"),
-        OVERFLOW("overflow"), SPILL_IMPACT("spill_impact"), OUTLET("outlet");
+        OVERFLOW("overflow"), SPILL_IMPACT("spill_impact"), OUTLET("outlet"), ROAR("waterfall_roar");
 
         public final Supplier<SoundEvent> event;
 
@@ -241,7 +243,7 @@ public final class ChannelEffects {
     /** The spray, mist and sound of the water that falls from the open end of a pipe. A drowned end only stirs the surface above it. */
     public static void pipe(PipeStream stream, Level level) {
         var pos = stream.pipe();
-        if (stream.flow() <= 0 || distanceSquared.applyAsDouble(pos) > 34 * 34) {
+        if (stream.flow() <= 0 || distanceSquared.applyAsDouble(pos) > HEARD * HEARD) {
             return;
         }
         long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
@@ -251,7 +253,10 @@ public final class ChannelEffects {
             return;
         }
         var at = stream.strike();
-        splash(level, now, at, stream.runs().getStepX(), stream.runs().getStepZ(), PipeStream.HALF_WIDTH, stream.force(), stream.flow(), stream.kelvin());
+        // Further off the stream is only heard.
+        if (distanceSquared.applyAsDouble(pos) <= 34 * 34) {
+            splash(level, now, at, stream.runs().getStepX(), stream.runs().getStepZ(), PipeStream.HALF_WIDTH, stream.force(), stream.flow(), stream.kelvin());
+        }
         if (stream.drowned()) {
             return;
         }
@@ -272,7 +277,7 @@ public final class ChannelEffects {
         }
         var pos = nozzle.getBlockPos();
         double distance = distanceSquared.applyAsDouble(pos);
-        if (distance > 34 * 34) {
+        if (distance > HEARD * HEARD) {
             return;
         }
         long now = level.getGameTime() + Math.floorMod(pos.hashCode(), 47);
@@ -290,9 +295,12 @@ public final class ChannelEffects {
         }
         double cx = pos.getX() + .5 + ax * span;
         double cz = pos.getZ() + .5 + az * span;
-        splash(level, now, new Vec3(cx, surface, cz), ax, az, nozzle.kind().streamHalf(),
-            jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), nozzle.kind().streamHalf()), nozzle.flow(),
-            nozzle.kind() == NozzleBlock.Kind.SPRING ? 0 : nozzle.kelvin());
+        // Further off the stream is only heard.
+        if (distance <= 34 * 34) {
+            splash(level, now, new Vec3(cx, surface, cz), ax, az, nozzle.kind().streamHalf(),
+                jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), nozzle.kind().streamHalf()), nozzle.flow(),
+                nozzle.kind() == NozzleBlock.Kind.SPRING ? 0 : nozzle.kelvin());
+        }
         if (now % 4 == 0) {
             float rate = nozzle.flow() / (float) NozzleEntity.INTERVAL;
             double lipY = pos.getY() + nozzle.kind().waterY();
@@ -354,7 +362,7 @@ public final class ChannelEffects {
         for (int i = 0; i < 3; i++) {
             if (FlumePorts.open(channel.getBlockState(), 1 << i) && channel.fall(i) >= 0) outlets++;
         }
-        if (now % 4 == 0 && distance <= 256) {
+        if (now % 4 == 0 && distance <= 20 * 20) {
             audio.emit(level, Vec3.atBottomCenterOf(pos).add(0, .48 + (channel.inletOffset() + channel.outletOffset()) / 2, 0), WaterSound.STREAM, rate * (channel.covered() ? .18f : 1),
                 Math.abs(channel.inletOffset() - channel.outletOffset()), pos.asLong());
         }
@@ -364,7 +372,7 @@ public final class ChannelEffects {
                 var dir = i == 0 ? channel.facing() : i == 1 ? channel.facing().getCounterClockWise() : channel.facing().getClockWise();
                 var hit = pos.relative(dir).below(channel.fall(i));
                 double range = distanceSquared.applyAsDouble(hit);
-                if (range > 34 * 34) {
+                if (range > HEARD * HEARD) {
                     continue;
                 }
                 double surface = hit.getY() + .32;
@@ -383,9 +391,13 @@ public final class ChannelEffects {
                 double reach = ChannelEntity.fallReach(channel.flow(), (float) (lip - surface), channel.inletOffset() - channel.outletOffset());
                 var strike = new Vec3(pos.getX() + .5 + dir.getStepX() * (.5 + reach), surface, pos.getZ() + .5 + dir.getStepZ() * (.5 + reach));
                 var rng = level.random;
-                if (now % 4 == 0 && range <= 256) {
+                if (now % 4 == 0 && range <= HEARD * HEARD) {
                     audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
                         rate / Math.max(1, outlets), channel.fall(i), BlockPos.asLong(hit.getX(), pos.getY(), hit.getZ()));
+                }
+                // Further off the fall is only heard.
+                if (range > 34 * 34) {
+                    continue;
                 }
                 int spray = sprayCount(channel.flow(), channel.fall(i));
                 double energy = Math.min(1, Math.sqrt(channel.fall(i) / 7.0));

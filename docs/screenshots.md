@@ -76,7 +76,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | 撮影設定 | 撮るもの |
 | --- | --- |
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
-| `docs/shots/water-audio.json` | 並んだ滝の再生位置と再生開始回数をゲーム内で検査（音声出力が必要） |
+| `docs/shots/water-audio.json` | 並んだ滝の再生位置と再生開始回数をゲーム内で検査（音声出力が必要。Sound Physics Remasteredを入れると鳴らし直しで回数が変わる） |
 | `docs/shots/ponders.json` | Ponder：へらの落とし口、支持台と保温ぶた、ハーブ湯とペースト、井戸のハンドル |
 | `docs/shots/well-handle.json` | 井戸頭の上に乗せた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
@@ -186,7 +186,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -Pstandalone -PdocShots=docs/shots/town.json` と `python3 tools/doc_shots.py docs/shots/town.json` を実行します。シード12345で構造物を有効にした通常ワールドを作り、観戦モードで `naturalTown` の座標の町へ移動します。構造や源泉の手動設置はありません。
 
-- `water-audio.json` は音声出力を有効にして実行します。`waterfallX` は再生中の滝のブロックX座標を昇順で指定します。`waterfallStarts` は検査開始からその場面までの滝の再生開始回数です。どちらも一致しなければ検査が失敗します。
+- `water-audio.json` は音声出力を有効にして実行します。`waterfallX` は再生中の滝のブロックX座標を昇順で指定します。`waterfallStarts` は検査開始からその場面までの滝の再生開始回数です。1ブロックおきまでに並んだ落水は1つの滝として、聞き手に最も近い所から鳴ります。どちらも一致しなければ検査が失敗します。
 - `residents.json` は時刻を6000から15000に変えて観察します。`checkResidents` は撮影地点から各軸160ブロック以内の読み込み済みの村人と住民、眠っている住民を数えます。`sleepCamera` は近くで眠っている村人の布団を足元側から撮ります。村人の位置は固定していません。
 - `townCamera` は `[建物の種類, 何棟目か, x, y, z, 向き, 俯角]` です。座標と向きは `tools/generate_town.py` の雛形（入口が北、z=0）で書き、実際に置かれた場所と向きに直して撮ります。その建物がない町では `the town has no` と記録します。
 - `inspectTown` を付けたカットでは、町の全浴槽の形・湯量・絶対温度をログに記録します。`whole true` なら浴槽として成立しています。

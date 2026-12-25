@@ -165,6 +165,19 @@ final class LateVapour {
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
     }
 
+    /** The same into a texture of the same kind, by way of a framebuffer. */
+    static void depth(RenderTarget from, int texture, int way) {
+        int drawn = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, way);
+        GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, texture, 0);
+        GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, from.width, from.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+        GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, 0, 0);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawn);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+    }
+
     private static void forget() {
         if (ground != null) {
             ground.destroyBuffers();

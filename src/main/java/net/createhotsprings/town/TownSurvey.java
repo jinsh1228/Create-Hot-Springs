@@ -66,6 +66,14 @@ public final class TownSurvey {
                             + " K " + channel.kelvin() : "is " + level.getBlockState(at)));
                 }
             }
+            if (placed.building() == TownBuilding.SPRING_TOWER) {
+                var head = placed.at(4, 2, -1);
+                for (int i = 0; i < 24 && level.hasChunkAt(head) && level.getBlockState(head).isAir(); i++) {
+                    head = head.below();
+                }
+                out.add("SPRING_TOWER first trough " + (level.hasChunkAt(head) && level.getBlockEntity(head) instanceof ChannelEntity channel
+                    ? channel.kelvin() + " flow " + channel.flow() : "is " + level.getBlockState(head)));
+            }
             if (placed.building().house()) {
                 var dark = new ArrayList<String>();
                 for (var cell : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) {
@@ -81,6 +89,16 @@ public final class TownSurvey {
             }
             for (var cell : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(size.getX() - 1, 3, size.getZ() - 1))) {
                 var at = placed.at(cell.getX(), cell.getY(), cell.getZ());
+                if (level.hasChunkAt(at) && level.getBlockEntity(at) instanceof BathSpoutBlockEntity) {
+                    // The troughs that end here hang above or beside the spout.
+                    for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        for (int up = 0; up < 4; up++) {
+                            if (level.getBlockEntity(at.relative(side).above(up)) instanceof ChannelEntity last && last.flow() > 0) {
+                                out.add(placed.building() + " last trough of " + at + " K " + last.kelvin());
+                            }
+                        }
+                    }
+                }
                 if (level.hasChunkAt(at) && level.getBlockEntity(at) instanceof BathSpoutBlockEntity bath) {
                     out.add(placed.building() + " bath " + at + " whole " + bath.shape().whole() + " water " + bath.water().amount() + " K "
                         + bath.water().kelvin() + " fed " + bath.townFed() + " spring "

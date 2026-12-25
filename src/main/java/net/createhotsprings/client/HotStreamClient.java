@@ -39,7 +39,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
-/** How a hot river looks and sounds: the colour of its water by stretch, steam over it, spray and the roar under its falls. */
+/** How a hot river looks and sounds: the colour of its water by stretch, steam over it, spray at its falls and the murmur of its bed. */
 public final class HotStreamClient {
     /** Water clearer than this could hardly be seen running over pale rock. */
     private static final int LEAST_ALPHA = 0x80;
@@ -87,6 +87,7 @@ public final class HotStreamClient {
             water.columns().stream().filter(StreamChunk.Water::falls).toList(), rows((x, z) -> water.at(x, z) != null)));
         FallCurtains.changedAround(chunk.getPos());
         changed = true;
+        WaterfallSounds.changed(chunk.getPos().toLong());
         if (chunk.getLevel() instanceof ClientLevel level && high >= low) {
             var pos = chunk.getPos();
             // The mesh may already have been built without the colour, and its neighbours blend with it.
@@ -172,6 +173,7 @@ public final class HotStreamClient {
         if (event.getLevel().isClientSide()) {
             SPILLS.remove(event.getChunk().getPos().toLong());
             OrdinaryFalls.unloaded(event.getChunk().getPos());
+            WaterfallSounds.unloaded(event.getChunk().getPos().toLong());
             if (CHUNKS.remove(event.getChunk().getPos().toLong()) != null) {
                 FallCurtains.changedAround(event.getChunk().getPos());
                 changed = true;
@@ -183,6 +185,7 @@ public final class HotStreamClient {
         CHUNKS.clear();
         SPILLS.clear();
         OrdinaryFalls.clear();
+        WaterfallSounds.clear();
         FallCurtains.clear();
         JetFoot.clear();
         RiverMouth.clear();
@@ -201,6 +204,13 @@ public final class HotStreamClient {
         return OrdinaryFalls.append(key, chunk == null ? List.of() : chunk.falls());
     }
 
+    /** How much water comes down at a place of a river, 1 for a full block of it. Elsewhere it is that. */
+    static float body(int x, int z) {
+        var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
+        var column = chunk == null ? null : chunk.water().at(x, z);
+        return column == null ? 1 : Mth.clamp(.6f + chunk.water().reaches().get(column.reach()).flow() / 50f, .6f, 1.5f);
+    }
+
     private static StreamChunk.Water column(int x, int z) {
         var chunk = CHUNKS.get(ChunkPos.asLong(x >> 4, z >> 4));
         return chunk == null ? null : chunk.water().at(x, z);
@@ -214,6 +224,7 @@ public final class HotStreamClient {
         }
         long place = ChunkPos.asLong(origin.getX() >> 4, origin.getZ() >> 4);
         OrdinaryFalls.rebuilt(place);
+        WaterfallSounds.changed(place);
         if (OrdinaryFalls.surfaces(origin)) {
             event.addRenderer(context -> OrdinaryFalls.surfaces(context.getRegion(), context.getPoseStack().last(),
                 context.getOrCreateChunkBuffer(RenderType.translucent()), origin, ShaderPacks.active()));
@@ -462,6 +473,7 @@ public final class HotStreamClient {
         }
         FallCurtains.draw(event);
         BehindWater.before();
+        BehindWater.lend(() -> FallCurtains.hide(event));
     }
 
     private static void heaps(RenderLevelStageEvent event, StreamFoot.Heaps which) {
@@ -612,6 +624,7 @@ public final class HotStreamClient {
         long now = mc.level.getGameTime();
         if (now % 2 == 0 && OrdinaryFalls.tick(mc.level, mc.gameRenderer.getMainCamera().getBlockPosition().getY())) {
             changed = true;
+            WaterfallSounds.regroup();
         }
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         var at = BlockPos.containing(eye);
@@ -629,9 +642,6 @@ public final class HotStreamClient {
         }
         for (var landing : feet.landings()) {
             spray(mc.level, landing, eye);
-        }
-        if (now % 4 == 0) {
-            OrdinaryFalls.sound(mc.level, eye);
         }
         if (CHUNKS.isEmpty()) {
             return;
@@ -655,10 +665,9 @@ public final class HotStreamClient {
                 continue;
             }
             boolean steams = random.nextInt(24) == 0;
-            // A tall fall is heard all the way down.
-            double nearest = Mth.clamp(eye.y, column.surface() + .5, column.top() + .5);
-            boolean sounds = now % 4 == 0
-                && eye.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, nearest, chunk.getMinBlockZ() + column.z() + .5) < 256;
+            // The falls are heard by WaterfallSounds. Here it is only the river that runs on.
+            boolean sounds = now % 4 == 0 && drop == 0
+                && eye.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, column.surface() + .5, chunk.getMinBlockZ() + column.z() + .5) < 400;
             if (!steams && !sounds) {
                 continue;
             }
@@ -672,13 +681,8 @@ public final class HotStreamClient {
                 ChannelEffects.mist(level, pos, surface, reach.kelvin(), 0.7, random, true);
             }
             if (sounds) {
-                var at = new Vec3(pos.getX() + .5, nearest, pos.getZ() + .5);
-                float rate = Math.min(16, reach.flow() * 0.6f);
-                if (drop > 0) {
-                    ChannelEffects.audio.emit(level, at, WaterSound.FALL, rate, drop, BlockPos.asLong(pos.getX(), column.top(), pos.getZ()));
-                } else {
-                    ChannelEffects.audio.emit(level, at, WaterSound.STREAM, rate * 0.5f, 0, pos.asLong());
-                }
+                var at = new Vec3(pos.getX() + .5, column.surface() + .5, pos.getZ() + .5);
+                ChannelEffects.audio.emit(level, at, WaterSound.STREAM, Math.min(16, reach.flow() * 0.6f) * 0.5f, 0, pos.asLong());
             }
         }
     }

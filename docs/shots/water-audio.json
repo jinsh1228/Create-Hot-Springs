@@ -120,12 +120,7 @@
         "setblock 15 -54 4 minecraft:water"
       ],
       "wait": 100,
-      "waterfallX": [
-        7,
-        9,
-        11,
-        13
-      ]
+      "waterfallX": [9]
     },
     {
       "name": "water-shift",
@@ -137,12 +132,7 @@
         -10
       ],
       "wait": 65,
-      "waterfallX": [
-        5,
-        7,
-        9,
-        11
-      ]
+      "waterfallX": [5]
     },
     {
       "name": "water-away",
@@ -154,6 +144,18 @@
         -10
       ],
       "wait": 50,
+      "waterfallX": [15]
+    },
+    {
+      "name": "water-far",
+      "camera": [
+        150.5,
+        -59,
+        7,
+        180,
+        -10
+      ],
+      "wait": 100,
       "waterfallX": []
     }
   ]

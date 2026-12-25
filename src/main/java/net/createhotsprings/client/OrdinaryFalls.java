@@ -12,7 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.HotStreamBlock;
@@ -32,7 +31,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The falls of water that runs by the rules of the game: ordinary water, and that of a hot river where it has left its bed. They are found among the
@@ -629,27 +627,19 @@ public final class OrdinaryFalls {
         }
     }
 
-    static void sound(ClientLevel level, Vec3 eye) {
-        if (!any()) {
-            return;
-        }
-        var centre = new ChunkPos(BlockPos.containing(eye));
-        for (int cx = centre.x - 1; cx <= centre.x + 1; cx++) {
-            for (int cz = centre.z - 1; cz <= centre.z + 1; cz++) {
-                for (var fall : in(ChunkPos.asLong(cx, cz))) {
-                    if (coming(fall)) {
-                        continue;
-                    }
-                    int x = (cx << 4) + fall.x();
-                    int z = (cz << 4) + fall.z();
-                    var at = new Vec3(x + .5, Math.clamp(eye.y, fall.surface() + .5, fall.top() + .5), z + .5);
-                    if (eye.distanceToSqr(at) < 256) {
-                        ChannelEffects.audio.emit(level, at, ChannelEffects.WaterSound.FALL, fall.amount() * .6f, fall.top() - fall.surface(),
-                            BlockPos.asLong(x, fall.top(), z));
-                    }
-                }
+    /** A fall of which part or all is only seen, from its lowest to its highest water. */
+    @FunctionalInterface
+    interface Seen {
+        void fall(int x, int z, int bottom, int top);
+    }
+
+    /** Tells of those, which cannot be found by their blocks: see {@link WaterfallSounds}. */
+    static void seen(Seen out) {
+        known.places().forEach((place, fall) -> {
+            if (seems(fall) && !coming(fall)) {
+                out.fall(BlockPos.getX(place), BlockPos.getZ(place), fall.surface() + 1, highest(fall));
             }
-        }
+        });
     }
 
     static void unloaded(ChunkPos chunk) {

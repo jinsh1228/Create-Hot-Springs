@@ -3,6 +3,7 @@ package net.createhotsprings.client;
 import java.io.IOException;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -25,6 +26,9 @@ final class BehindWater {
     private static RenderTarget ground;
     private static RenderTarget whole;
     private static boolean taken;
+    /** The texture of the pack in use that holds the falls while water is drawn, and a framebuffer to write to it. */
+    private static int lent;
+    private static int way;
 
     private BehindWater() { }
 
@@ -49,6 +53,25 @@ final class BehindWater {
         }
     }
 
+    /**
+     * Packs make water the denser the farther away what lies behind it is, and would hide a fall before a far cliff in it. So while they draw the
+     * water, they find the falls where they read how far that is.
+     */
+    static void lend(Runnable falls) {
+        lent = ShaderPacks.behindWater();
+        if (lent == 0) {
+            return;
+        }
+        if (way == 0) {
+            way = GlStateManager.glGenFramebuffers();
+        }
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        falls.run();
+        LateVapour.depth(main, lent, way);
+        LateVapour.depth(ground, main);
+    }
+
+
     /** With "Fabulous!" graphics water has a target of its own, and the depth of the main one stays as it was. */
     private static RenderTarget separate() {
         return ShaderPacks.active() ? null : Minecraft.getInstance().levelRenderer.getTranslucentTarget();
@@ -60,6 +83,10 @@ final class BehindWater {
             return false;
         }
         taken = false;
+        if (lent != 0) {
+            LateVapour.depth(ground, lent, way);
+            lent = 0;
+        }
         var main = Minecraft.getInstance().getMainRenderTarget();
         var separate = separate();
         var water = separate == null ? main : separate;
@@ -84,7 +111,7 @@ final class BehindWater {
         RenderSystem.enableCull();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.colorMask(true, true, true, true);
-        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, bound);
+        GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, bound);
         return true;
     }
 

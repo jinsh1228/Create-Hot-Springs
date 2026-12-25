@@ -23,6 +23,12 @@
       "japanese_hot_springs:falling_water"
     ]
   },
+  "waterfall_roar": {
+    "subtitle": "subtitles.japanese_hot_springs.waterfall_roar",
+    "sounds": [
+      "japanese_hot_springs:waterfall_roar"
+    ]
+  },
   "shower_jet": {
     "subtitle": "subtitles.japanese_hot_springs.shower_jet",
     "sounds": [

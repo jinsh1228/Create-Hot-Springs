@@ -404,13 +404,15 @@ public final class TownPieces {
             tag.putLongArray("springs", chunks);
             tag.putIntArray("numbers", java.util.Arrays.stream(lot.springs()).map(n -> n % springs.size()).toArray());
             tag.putInt("heated", lot.heated());
+            tag.putDouble("outlet", lot.outlet());
             return tag;
         }
 
         private static StructurePlaceSettings settings(Rotation rotation, CompoundTag line) {
             return new StructurePlaceSettings().setRotation(rotation).addProcessor(new TownLine(
                 java.util.Arrays.stream(line.getLongArray("springs")).boxed().toList(),
-                java.util.Arrays.stream(line.getIntArray("numbers")).boxed().toList(), line.getInt("heated")));
+                java.util.Arrays.stream(line.getIntArray("numbers")).boxed().toList(), line.getInt("heated"),
+                line.getDouble("outlet")));
         }
 
         @Override
@@ -502,7 +504,8 @@ public final class TownPieces {
                 var t = (CompoundTag) entry;
                 troughs.add(new TownPlanner.Trough(BlockPos.of(t.getLong("pos")), Direction.from2DDataValue(t.getByte("facing")),
                     Direction.from2DDataValue(t.getByte("from")), t.getBoolean("slope"), t.getByte("ports"), t.getByte("outputs"),
-                    t.getBoolean("covered"), t.getBoolean("post"), t.getBoolean("beam"), t.getInt("line")));
+                    t.getBoolean("covered"), t.getBoolean("post"), t.getBoolean("beam"), t.getInt("line"),
+                    t.getByte("fall"), t.getFloat("rate")));
             }
         }
 
@@ -521,6 +524,8 @@ public final class TownPieces {
                 t.putBoolean("post", trough.post());
                 t.putBoolean("beam", trough.beam());
                 t.putInt("line", trough.line());
+                t.putByte("fall", (byte) trough.fall());
+                t.putFloat("rate", trough.rate());
                 list.add(t);
             }
             tag.put("troughs", list);
@@ -543,14 +548,17 @@ public final class TownPieces {
             var tag = new CompoundTag();
             tag.putInt("ManualPorts", trough.ports());
             tag.putBoolean("Covered", trough.covered());
+            tag.putFloat("TownRate", trough.rate());
             var entity = level.getBlockEntity(pos);
             if (entity != null) {
                 entity.loadWithComponents(tag, level.registryAccess());
             }
-            if (!level.getBlockState(pos.above()).isAir()) {
-                level.setBlock(pos.above(), AIR, 2);
+            for (int i = 1; i <= trough.fall() + 1; i++) {
+                if (!level.getBlockState(pos.above(i)).isAir()) {
+                    level.setBlock(pos.above(i), AIR, 2);
+                }
             }
-            if (trough.beam()) {
+            if (trough.beam() && !trough.post()) {
                 level.setBlock(pos.below(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()
                     .setValue(RotatedPillarBlock.AXIS, trough.facing().getAxis()), 2);
             } else if (trough.post()) {
@@ -581,7 +589,7 @@ public final class TownPieces {
         void openAir(BoundingBox clip, java.util.function.BiConsumer<BlockPos, Integer> column) {
             for (var trough : troughs) {
                 if (clip.isInside(trough.pos())) {
-                    column.accept(trough.pos().above(), 3);
+                    column.accept(trough.pos().above(), Math.max(3, trough.fall() + 2));
                 }
             }
         }

@@ -60,7 +60,7 @@ public final class HotRiverPonderScenes {
         scene.effects().emitParticles(new Vec3(4.5, 1.95, 4.9), spray, 3, 560);
         scene.overlay().showText(140)
             .text("Hot rivers follow the land. At a drop they churn the pool below. Taller falls spread wider. "
-                + "Side by side, you can hear each fall from its own direction.")
+                + "Greater falls roar louder and further. Side by side, you can hear each from its own direction.")
             .pointAt(util.vector().blockSurface(FALL, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showControls(util.vector().topOf(LOWER), Pointing.DOWN, 90)

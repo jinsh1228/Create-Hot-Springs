@@ -8,7 +8,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
+import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
+import net.irisshaders.iris.targets.RenderTargets;
 import net.irisshaders.iris.vertices.BlockSensitiveBufferBuilder;
 import net.irisshaders.iris.vertices.sodium.terrain.ChunkVertexExtension;
 import net.minecraft.client.renderer.GameRenderer;
@@ -69,6 +71,25 @@ public final class IrisLink {
     public interface BlendingShader {
         /** Whether it leaves it aside. */
         boolean hotSprings$solid();
+    }
+
+    private static Field targets;
+
+    /** The texture in which the pack in use reads how far what lies behind water is, or 0 where there is none. */
+    static int behindWater() {
+        if (!(Iris.getPipelineManager().getPipelineNullable() instanceof IrisRenderingPipeline pipeline)) {
+            return 0;
+        }
+        try {
+            if (targets == null) {
+                var field = IrisRenderingPipeline.class.getDeclaredField("renderTargets");
+                field.setAccessible(true);
+                targets = field;
+            }
+            return ((RenderTargets) targets.get(pipeline)).getDepthTextureNoTranslucents().getTextureId();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 0;
+        }
     }
 
     static void asWater(BufferBuilder builder) {

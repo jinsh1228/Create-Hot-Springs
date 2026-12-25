@@ -51,6 +51,15 @@ final class ShaderPacks {
         return named("nostalgia") || named("seus");
     }
 
+    /** The texture in which the pack in use reads how far what lies behind water is, or 0. */
+    static int behindWater() {
+        try {
+            return active() ? IrisLink.behindWater() : 0;
+        } catch (LinkageError e) {
+            return 0;
+        }
+    }
+
     /** How much of the breadth and height of the screen the pack draws the world in, before it enlarges the picture. */
     static float depthScale() {
         try {
