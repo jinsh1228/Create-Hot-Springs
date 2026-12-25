@@ -3,16 +3,14 @@ package net.createhotsprings.client;
 import java.util.EnumMap;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEffects.WaterSound;
+import net.createhotsprings.flow.FallAcoustics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** Independent positional loops, with a bounded mix even on a wide river. */
@@ -22,7 +20,7 @@ final class WaterAudio {
     private static final EnumMap<WaterSound, Mix> mixes = new EnumMap<>(WaterSound.class);
     private static Level level;
     // SPR traces the normal positional sound sources. No second echo or low-pass filter.
-    private static final boolean PHYSICS = ModList.get().isLoaded("sound_physics_remastered");
+    private static final boolean PHYSICS = LoopSound.PHYSICS;
     private static int ticks;
     private static int nextDrop;
 
@@ -32,30 +30,33 @@ final class WaterAudio {
             reset(world);
         }
         if (!PHYSICS) pos = Vec3.atCenterOf(BlockPos.containing(pos));
-        double squared = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pos);
-        if (squared >= 256) return;
-        double distance = Math.sqrt(squared);
-        float near = 1 - (float)distance / 16;
         float flow = Mth.sqrt(Math.min(1, rate / 16));
         float energy = Mth.sqrt(Mth.clamp(drop / 12, 0, 1));
+        // Falling water carries further the harder it strikes. The rest is only heard close by.
+        boolean falls = kind == WaterSound.FALL || kind == WaterSound.SPILL_IMPACT;
+        float range = falls ? 20 + (ChannelEffects.HEARD - 20) * flow * energy : 20;
+        float reference = falls ? 3 + 4 * flow * energy : 3;
+        float near = FallAcoustics.carry(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(pos), reference, range);
+        if (near <= 0) return;
+        var heard = new Source(key, pos, near, reference, range);
         switch (kind) {
             case STREAM -> {
                 // Equal-power crossfades: quiet rivulets, open channel, then turbulent rush.
                 float mix = Mth.clamp(flow * 2 + .14f * drop, 0, 2);
                 float gain = (.054f + .36f * flow) * (1 + .18f * drop);
-                layer(key, pos, WaterSound.TRICKLE, near, gain * Mth.sqrt(Math.max(0, 1 - mix)), 1);
-                layer(key, pos, WaterSound.STREAM, near, gain * Mth.sqrt(1 - Math.abs(mix - 1)), 1);
-                layer(key, pos, WaterSound.RUSH, near, gain * Mth.sqrt(Math.max(0, mix - 1)), 1);
+                layer(heard, WaterSound.TRICKLE, gain * Mth.sqrt(Math.max(0, 1 - mix)), 1);
+                layer(heard, WaterSound.STREAM, gain * Mth.sqrt(1 - Math.abs(mix - 1)), 1);
+                layer(heard, WaterSound.RUSH, gain * Mth.sqrt(Math.max(0, mix - 1)), 1);
             }
             case FALL -> {
-                layer(key, pos, kind, near, (.045f + .55f * flow) * (.45f + energy), 1.07f - energy * .14f);
-                layer(key, pos, WaterSound.TRICKLE, near, .19f * (1 - flow), 1);
+                layer(heard, kind, (.12f + .6f * flow) * (.55f + energy), 1.07f - energy * .14f);
+                layer(heard, WaterSound.TRICKLE, .22f * (1 - flow), 1);
             }
-            case OVERFLOW -> layer(key, pos, kind, near, .055f + .35f * flow, 1);
-            case SPILL_IMPACT -> layer(key, pos, kind, near, (.075f + .45f * flow) * (.35f + energy), 1);
-            case OUTLET -> layer(key, pos, kind, near, .06f + .37f * flow, 1);
-            case SHOWER -> layer(key, pos, kind, near, (.10f + .61f * flow) * (.78f + energy), 1.04f - energy * .08f);
-            case BUBBLES -> layer(key, pos, kind, near, .38f, 1);
+            case OVERFLOW -> layer(heard, kind, .055f + .35f * flow, 1);
+            case SPILL_IMPACT -> layer(heard, kind, (.12f + .5f * flow) * (.45f + energy), 1);
+            case OUTLET -> layer(heard, kind, .06f + .37f * flow, 1);
+            case SHOWER -> layer(heard, kind, (.10f + .61f * flow) * (.78f + energy), 1.04f - energy * .08f);
+            case BUBBLES -> layer(heard, kind, .38f, 1);
             default -> { }
         }
         if ((kind == WaterSound.FALL || kind == WaterSound.SHOWER || kind == WaterSound.SPILL_IMPACT) && rate <= 2 && ticks >= nextDrop
@@ -66,10 +67,15 @@ final class WaterAudio {
         }
     }
 
-    private static void layer(long key, Vec3 pos, WaterSound kind, float near, float gain, float pitch) {
-        float score = gain * near;
+    /** A place that water is heard from. */
+    private record Source(long key, Vec3 pos, float near, float reference, float range) { }
+
+    private static void layer(Source source, WaterSound kind, float gain, float pitch) {
+        // Louder than the game can play is as loud as it can.
+        gain = Math.min(1, gain);
+        float score = gain * source.near;
         if (score >= .003f) {
-            mixes.computeIfAbsent(kind, Mix::new).offer(key, pos, score, gain, pitch);
+            mixes.computeIfAbsent(kind, Mix::new).offer(source, score, gain, pitch);
         }
     }
 
@@ -77,7 +83,7 @@ final class WaterAudio {
         for (var mix : mixes.values()) {
             for (var voice : mix.voices) {
                 if (voice != null) {
-                    voice.finish();
+                    Minecraft.getInstance().getSoundManager().stop(voice.sound);
                 }
             }
         }
@@ -98,8 +104,7 @@ final class WaterAudio {
     }
 
     private static final class Heard {
-        long key;
-        Vec3 pos;
+        Source source;
         float score;
         float gain;
         float pitch;
@@ -120,19 +125,18 @@ final class WaterAudio {
             }
         }
 
-        void offer(long key, Vec3 pos, float score, float gain, float pitch) {
+        void offer(Source source, float score, float gain, float pitch) {
             // Keep the existing loop when two sources at the edge of the mix are almost tied.
             float priority = score;
             for (var voice : voices) {
-                if (voice != null && voice.key == key) {
+                if (voice != null && voice.key == source.key) {
                     priority *= 1.08f;
                     break;
                 }
             }
-            var heard = candidate(key, priority);
+            var heard = candidate(source.key, priority);
             if (heard == null) return;
-            heard.key = key;
-            heard.pos = pos;
+            heard.source = source;
             heard.score = score;
             heard.priority = priority;
             heard.gain = gain;
@@ -144,7 +148,7 @@ final class WaterAudio {
             var weakest = best[0];
             for (int i = 0; i < count; i++) {
                 var heard = best[i];
-                if (heard.key == key) {
+                if (heard.source.key == key) {
                     return priority > heard.priority ? heard : null;
                 }
                 if (heard.priority < weakest.priority) {
@@ -159,16 +163,17 @@ final class WaterAudio {
             for (int i = 0; i < LIMIT; i++) {
                 var voice = voices[i];
                 if (voice == null) continue;
-                if (voice.isStopped() || !manager.isActive(voice)) {
+                if (voice.sound.isStopped() || !manager.isActive(voice.sound)) {
                     voices[i] = null;
                     continue;
                 }
                 // A server clock correction can skip a four-tick report.
                 if (ticks - voice.last >= 16) {
-                    voice.target = 0;
+                    voice.sound.silence();
+                    voice.score = 0;
                 }
                 for (int j = 0; j < count; j++) {
-                    if (best[j].key == voice.key) {
+                    if (best[j].source.key == voice.key) {
                         voice.listen(best[j]);
                         best[j].matched = true;
                         break;
@@ -179,11 +184,13 @@ final class WaterAudio {
                 if (best[i].matched) continue;
                 int slot = available();
                 if (voices[slot] != null) {
-                    voices[slot].fade();
+                    voices[slot].sound.retire();
                 }
-                var voice = new Voice(kind, best[i], slot);
+                // Loops of the same recording must not play in lockstep.
+                var voice = new Voice(best[i].source.key, new LoopSound(kind.event.get(), best[i].source.pos, SPEED[slot]));
+                voice.listen(best[i]);
                 voices[slot] = voice;
-                manager.play(voice);
+                manager.play(voice.sound);
             }
             count = 0;
 
@@ -191,15 +198,18 @@ final class WaterAudio {
             float power = 0;
             float peak = 0;
             for (var voice : voices) {
-                if (voice != null && voice.target > 0) {
+                if (voice != null && voice.score > 0) {
                     power += voice.score * voice.score;
                     peak = Math.max(peak, voice.score);
                 }
             }
             float scale = power > 0 ? Math.min(1, 1.2f * peak / Mth.sqrt(power)) : 1;
             for (var voice : voices) {
-                if (voice != null) {
-                    voice.scale = scale;
+                if (voice == null) continue;
+                voice.aim(scale);
+                if (voice.sound.stale()) {
+                    voice.sound = voice.sound.renew(kind.event.get());
+                    manager.play(voice.sound);
                 }
             }
         }
@@ -216,68 +226,33 @@ final class WaterAudio {
         }
     }
 
-    private static final class Voice extends AbstractTickableSoundInstance {
+    /** The loop that plays for one source. */
+    private static final class Voice {
         final long key;
-        final float variation;
-        Vec3 pos;
-        float tone;
-        float target;
+        LoopSound sound;
+        private Source source;
+        private float gain;
+        private float pitch;
         float score;
-        float scale = 1;
         int last;
-        int fading;
 
-        Voice(WaterSound kind, Heard heard, int slot) {
-            super(kind.event.get(), SoundSource.BLOCKS, RandomSource.create());
-            key = heard.key;
-            // Loops of the same recording must not play in lockstep.
-            variation = SPEED[slot];
-            listen(heard);
-            looping = true;
-            volume = .005f;
-            pitch = tone;
-            x = pos.x;
-            y = pos.y;
-            z = pos.z;
+        Voice(long key, LoopSound sound) {
+            this.key = key;
+            this.sound = sound;
         }
 
         void listen(Heard heard) {
             last = ticks;
-            pos = heard.pos;
-            tone = heard.pitch * variation;
-            target = heard.gain;
+            source = heard.source;
+            gain = heard.gain;
+            pitch = heard.pitch;
             score = heard.score;
         }
 
-        void finish() {
-            stop();
-        }
-
-        void fade() {
-            fading = 4;
-        }
-
-        @Override
-        public void tick() {
-            if (fading > 0) {
-                volume *= (fading - 1f) / fading;
-                if (--fading == 0) {
-                    stop();
-                }
-                return;
+        void aim(float scale) {
+            if (score > 0) {
+                sound.aim(source.pos, gain * scale, source.reference, source.range, pitch);
             }
-            volume += .23f * (target * scale - volume);
-            pitch += .10f * (tone - pitch);
-            if (PHYSICS) {
-                x = pos.x;
-                y = pos.y;
-                z = pos.z;
-            } else {
-                x += .24 * (pos.x - x);
-                y += .24 * (pos.y - y);
-                z += .24 * (pos.z - z);
-            }
-            if (target == 0 && volume < .002f) stop();
         }
     }
 }
