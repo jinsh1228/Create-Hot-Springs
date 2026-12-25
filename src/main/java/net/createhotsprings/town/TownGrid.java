@@ -102,6 +102,11 @@ final class TownGrid {
         return kind[cell] >= APPROACH && kind[cell] <= PLAZA;
     }
 
+    /** Whether people walk on from a column to one beside it: along a street, or by a path through the door it leads to. */
+    boolean walked(int cell, int next) {
+        return road(next) || kind[next] == LOT && kind[cell] == APPROACH;
+    }
+
     /** Whether a trough passes over a column where no post may stand: a street, or the water of a hot river. */
     boolean spanned(int cell) {
         return road(cell) || stream(cell);

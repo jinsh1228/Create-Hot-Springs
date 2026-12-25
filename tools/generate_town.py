@@ -111,6 +111,8 @@ class Build:
         self.rooms = 0
         self.private = []
         self.reports = []
+        # For every trough, the sides on which its water comes in and goes on.
+        self.joints = {}
         self.door, self.ports = None, []
         self.rng = random.Random(seed)
         self.paper = None
@@ -255,6 +257,26 @@ class Build:
             self.put(x, y, z, MOD + "flume", facing=facing, branch=1, open_front=True, open_back=True)
             entries = [named(TAG_INT, "ManualPorts", struct.pack(">i", falls))]
         self.tags[x, y, z] = compound(entries)
+        self.joints[x, y, z] = {facing, OPPOSITE[facing]}, entries
+
+    def edge(self, cell):
+        """The side of the template a cell lies on."""
+        x, z = cell
+        return "north" if z == 0 else "south" if z == self.d - 1 else "west" if x == 0 else "east"
+
+    def part_troughs(self):
+        """Cut the joints between troughs that lie side by side without one leading into the other. They join by themselves otherwise, and the
+        water would take the short cut. A spout beside a trough that is not its own is shut off in the same way."""
+        for (x, y, z), (joints, entries) in self.joints.items():
+            facing = self.cells[x, y, z][1]["facing"]
+            cuts = 0
+            for side, (dx, dz) in SIDES.items():
+                beside = [self.name_at(x + dx, y + dy, z + dz) for dy in (-1, 0, 1)]
+                if side not in joints and (any(name.endswith("flume") for name in beside) or beside[1].endswith("bath_spout")):
+                    cuts |= 1 if side == facing else 8 if side == OPPOSITE[facing] else 4 if side == RIGHT[facing] else 2
+            if cuts:
+                self.tags[x, y, z] = compound(entries + [named(TAG_INT, "DisconnectedPorts", struct.pack(">i", cuts))])
+                print(f"{self.name}: trough {x, y, z} parted from its neighbours ({cuts})")
 
     def water(self, paths, ends, lowest=None, posts=True, spring=0):
         """Lay the troughs from the inlet to every bath. Each path is a list of corner points; paths may share their beginning, and
@@ -358,6 +380,13 @@ class Build:
             if c in last:
                 falls = 1
             self.flume(c[0], level[c], c[1], facing, falls, c in slopes)
+            joints = self.joints[c[0], level[c], c[1]][0]
+            joints.clear()
+            joints.update(way(c, child) for child in below)
+            # An inlet takes its water from outside, and the last trough gives it to its spout.
+            joints.add(way(c, parent[c]) if c in parent else OPPOSITE[facing] if len(below) != 1 else self.edge(c))
+            if c in last:
+                joints.add(facing)
         if posts:
             for i, c in enumerate(order):
                 if i % 5 == 2 or len(children.get(c, [])) > 1:
@@ -370,7 +399,7 @@ class Build:
                             part = "single" if len(column) == 1 else "base" if y == 2 else "top" if y == level[c] - 1 else "middle"
                             self.put(x, y, z, MOD + "flume_support", part=part, axis="z" if SIDES[flow][1] else "x")
         x, z = root
-        out = "north" if z == 0 else "south" if z == self.d - 1 else "west" if x == 0 else "east"
+        out = self.edge(root)
         assert z in (0, self.d - 1) or x in (0, self.w - 1), (self.name, "an inlet lies on the edge", root)
         self.ports.append((x, level[root], z, out, run[root], spring, max(len(set(path_cells)) for path_cells in lengths)))
         return level
@@ -1061,6 +1090,7 @@ class Build:
     def save(self):
         self.assign_residents()
         self.join_noren()
+        self.part_troughs()
         self.verify()
         if self.door is not None or self.pools:
             self.light_up()

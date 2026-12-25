@@ -13,6 +13,7 @@
   "shots": [
     {"name": "hill-overview", "camera": [5504, 170, 6102, 45, 35], "wait": 1200, "output": "docs/images/hill-overview.png", "width": 1152},
     {"name": "hill-stairs", "wait": 200, "output": "docs/images/hill-stairs.png", "width": 1152, "townCamera": ["TOWN_GATE", 0, 6.5, 5, -13, 0, -4]},
+    {"name": "hill-street", "wait": 100, "output": "docs/images/hill-street.png", "width": 1152, "camera": [5394, 112, 6190, -45, 50]},
     {"name": "hill-flumes", "wait": 300, "output": "docs/images/hill-flumes.png", "width": 1152, "townCamera": ["SPRING_TOWER", 2, -9, 9, -13, -38, 18]},
     {"name": "hill-cascade", "wait": 60, "output": "docs/images/hill-cascade.png", "width": 1152, "townCamera": ["SPRING_TOWER", 4, -9, 8, -13, -38, 16]},
     {"name": "hill-bath", "townCamera": ["PUBLIC_BATH_A", 0, 30, 12, -14, 8, 12], "wait": 120, "output": "docs/images/hill-bath.png", "width": 1152},
