@@ -11,6 +11,7 @@ import random
 from PIL import Image
 
 from roughness import roughen
+from yunohana_crust import sheets
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/japanese_hot_springs/textures"
@@ -529,36 +530,40 @@ def bath_cover():
     return image
 
 
-YUNOHANA = {"y": (236, 228, 168), "Y": (250, 246, 210), "o": (214, 200, 120)}
-
-
 CRYSTAL = {"Y": (252, 248, 214), "y": (240, 228, 150), "o": (222, 200, 96), "s": (186, 160, 56), "d": (140, 120, 44)}
 
 
-def yunohana_block():
-    """Yunohana crust: calm, pale sulfur-yellow layers with a few soft pale lumps, like the smooth crust a sulfur spring leaves."""
-    image = Image.new("RGBA", (16, 16))
+def yunohana_crust(kind):
+    """Yunohana as it lies on the boards of a flume and stands in clusters: rough lumps side by side, lit from above, with dark clefts between."""
+    rng = random.Random("crust " + kind)
+    if kind == "sulfur":
+        tones = [CRYSTAL["s"], CRYSTAL["o"], (232, 215, 126), CRYSTAL["y"], CRYSTAL["Y"]]
+    else:
+        colors = CLOUDY_MINERALS[kind][0]
+        body, light, edge, dark = (colors[key] for key in "yoYd")
+        tones = [tuple((a + b) // 2 for a, b in zip(edge, dark)), tuple((a + b) // 2 for a, b in zip(edge, body)), body,
+                 tuple((a + b) // 2 for a, b in zip(body, light)), light]
+    lumps = [(rng.uniform(0, 16), rng.uniform(0, 16), rng.uniform(2.2, 4.2)) for _ in range(26)]
+
+    def height(x, y):
+        best = 0
+        for cx, cy, size in lumps:
+            dx, dy = (x - cx + 8) % 16 - 8, (y - cy + 8) % 16 - 8
+            # Angular, not round: the distance is between that of a square and of a diamond.
+            away = max(abs(dx), abs(dy), (abs(dx) + abs(dy)) * .7)
+            best = max(best, size - away)
+        return best
+
+    values = {}
     for y in range(16):
         for x in range(16):
-            # Gentle wavy layers, two pixels thick, in three close tones.
-            band = (y + (1 if (x // 4) % 2 else 0)) // 2 % 4
-            shade = "y" if band in (0, 2) else "Y" if band == 1 else "o"
-            image.putpixel((x, y), CRYSTAL[shade] + (255,))
-    # A few pale lumps, each with a lit top-left pixel and a soft shadow on the other side.
-    for cx, cy in ((3, 3), (11, 5), (6, 11), (13, 13)):
-        for dx, dy, shade in ((0, 0, "Y"), (1, 0, "Y"), (0, 1, "y"), (1, 1, "o")):
-            image.putpixel((cx + dx, cy + dy), CRYSTAL[shade] + (255,))
-    return image
-
-
-def yunohana_crust():
-    """The crust on the boards of a flume, at the flume's own pixel size: a calm pale yellow with a few lighter and darker flecks."""
+            slope = height(x + 1, y + 1) - height(x - 1, y - 1)
+            values[x, y] = .35 * height(x, y) + .5 * slope + .35 * (rng.random() - .5)
+    order = sorted(values.values())
+    limits = [order[int(256 * part)] for part in (.07, .27, .62, .86)]
     image = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            n = (x * 71 + y * 113 + (x ^ y) * 37 + (x * y) % 7 * 19) % 31
-            shade = "Y" if n < 3 else "o" if n > 27 else "y"
-            image.putpixel((x, y), CRYSTAL[shade] + (255,))
+    for place, value in values.items():
+        image.putpixel(place, tones[sum(value >= limit for limit in limits)] + (255,))
     return image
 
 
@@ -648,32 +653,6 @@ def steam_vent(top):
     return image
 
 
-def yunohana_cluster(age):
-    """Sulfur crystals standing on the bottom of the tile: one small bud at age 0, a crowd of tall, jagged crystals at age 3."""
-    # (centre column, height in pixels, half width at the base) of each crystal, back to front.
-    crystals = [
-        [(8, 5, 1)],
-        [(6, 6, 1), (10, 8, 2)],
-        [(4, 7, 1), (8, 11, 2), (12, 8, 1)],
-        [(3, 7, 1), (6, 10, 2), (9, 14, 2), (12, 10, 2), (14, 6, 1)],
-    ][age]
-    image = Image.new("RGBA", (16, 16))
-    for centre, height, half in crystals:
-        for row in range(height):
-            y = 15 - row
-            width = half if row < height * 0.45 else max(0, half - 1) if row < height - 1 else 0
-            for x in range(centre - width, centre + width + 1):
-                if not 0 <= x < 16:
-                    continue
-                shade = "Y" if x < centre else "s" if x > centre else "y"
-                if row == 0:
-                    shade = "d"
-                elif row % 4 == 3 and x == centre:
-                    shade = "o"
-                image.putpixel((x, y), CRYSTAL[shade] + (255,))
-    return image
-
-
 def bath_filter_side():
     """A copper filter tank with a sight glass showing the sand bed."""
     image = plate(COPPER, rivets=True, seam=False)
@@ -732,24 +711,25 @@ def notice_board():
 
 
 def yunohana():
+    """A handful of broken crust: angular lumps heaped on each other."""
     return draw([
         "................",
         "................",
-        "......YY........",
-        ".....YyyY.......",
-        "....YyyyyYY.....",
-        "...YyyoyyyyY....",
-        "...YyyyyyoyyY...",
-        "..YyoyyyyyyyY...",
-        "..YyyyyyoyyyyY..",
-        "..YyyyyyyyyoyY..",
-        "...YoyyyyyyyY...",
-        "....YyyyoyyY....",
-        ".....YYYYYY.....",
+        ".......YY.......",
+        "......YooY......",
+        "....YYoyyyY.....",
+        "...YooYyyyYY....",
+        "...YoyydYyYooY..",
+        "..YYyyyYdYoyyY..",
+        ".YooYyYooYyyydY.",
+        ".YoyydYoyyYydYY.",
+        ".YyyyYYyyydYYooY",
+        ".dYyydYyyydYoyyY",
+        "..YddYdYyydYyydY",
+        "...YYYYdddYYddY.",
+        ".........YY.....",
         "................",
-        "................",
-        "................",
-    ], dict(OTHER, **YUNOHANA))
+    ], {"o": (252, 248, 214), "y": (238, 226, 156), "Y": (186, 160, 72), "d": (208, 184, 98)})
 
 
 # The other kinds of yunohana: flakes of rust, chunks of lime, needles of alum and grains of silica. o light, y body, Y edge, d dark.
@@ -842,62 +822,16 @@ def mineral_tones(kind):
             tuple((a + b) // 2 for a, b in zip(body, light))]
 
 
-def mineral_crust(kind):
-    """The crust of a mineral on the boards of a flume: the flecks of the sulfur crust in the colours of the mineral."""
-    dark, _, body, light = mineral_tones(kind)
-    source = yunohana_crust()
-    swap = {CRYSTAL["Y"]: light, CRYSTAL["y"]: body, CRYSTAL["o"]: dark}
-    image = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            image.putpixel((x, y), swap[source.getpixel((x, y))[:3]] + (255,))
-    return image
+def crust_sheets(kind):
+    """The faces of the yunohana block of one kind. All three sheets are cut from one pattern, so they are made together."""
+    if kind not in CRUST_SHEETS:
+        tones = [CRYSTAL["o"], (232, 215, 126), CRYSTAL["y"], CRYSTAL["Y"]] if kind == "sulfur" else mineral_tones(kind)
+        CRUST_SHEETS[kind] = sheets("yunohana " + kind, tones, kind == "sulfur")
+    return CRUST_SHEETS[kind]
 
 
-# Lumps of each mineral, back to front, by age: (centre column, height, half width).
-MINERAL_CLUSTERS = {
-    # Low, broken flakes of rust.
-    "iron": [[(7, 3, 2)], [(5, 4, 2), (10, 5, 2)], [(3, 5, 2), (12, 6, 2), (8, 8, 3)], [(2, 6, 2), (13, 7, 2), (5, 9, 2), (9, 11, 3)]],
-    # Stout, blunt stacks of lime.
-    "lime": [[(8, 4, 1)], [(5, 5, 1), (10, 7, 2)], [(3, 6, 1), (7, 10, 2), (12, 7, 1)], [(2, 6, 1), (13, 8, 1), (5, 11, 1), (9, 13, 2)]],
-    # Thin needles of alum.
-    "alum": [[(7, 5, 0), (9, 3, 0)], [(5, 6, 0), (8, 9, 0), (10, 5, 0)], [(3, 7, 0), (5, 10, 0), (8, 12, 1), (11, 9, 0), (13, 5, 0)],
-             [(2, 7, 0), (4, 10, 0), (6, 13, 1), (9, 15, 1), (11, 9, 0), (12, 12, 0), (14, 6, 0)]],
-    # Round beads of silica, heaped on each other.
-    "silica": [[(8, 3, 1)], [(5, 4, 2), (10, 5, 2)], [(4, 5, 2), (12, 5, 2), (8, 9, 2)], [(3, 6, 2), (13, 7, 2), (6, 10, 2), (10, 13, 2)]],
-}
-
-
-def mineral_cluster(kind, age):
-    colors = CLOUDY_MINERALS[kind][0]
-    image = Image.new("RGBA", (16, 16))
-    for centre, height, half in MINERAL_CLUSTERS[kind][age]:
-        for row in range(height):
-            left = height - 1 - row
-            if kind == "iron":
-                width = max(0, half - (0 if left > 2 else 2 - left) - (1 if row % 3 == 2 else 0))
-            elif kind == "lime":
-                width = half if left else max(0, half - 1)
-            elif kind == "alum":
-                width = half if row < height * .5 else 0
-            else:
-                width = half - (1 if left % 5 in (0, 4) else 0)
-            shift = (-1 if row % 6 > 3 else 0) if kind == "iron" else 0
-            for x in range(centre - width + shift, centre + width + shift + 1):
-                if not 0 <= x < 16:
-                    continue
-                edge = x == centre + width + shift and width
-                shade = "Y" if edge else "o" if x == centre - width + shift else "y"
-                if kind == "alum" and not width:
-                    shade = "o" if row > height * .6 else "y" if row > 1 or centre % 2 else "Y"
-                if row == 0:
-                    shade = "d"
-                elif kind == "lime" and row % 4 == 3 or kind == "silica" and left % 5 == 4:
-                    shade = "Y"
-                elif left == 0:
-                    shade = "o"
-                image.putpixel((x, 15 - row), colors[shade] + (255,))
-    return image
+CRUST_SHEETS = {}
+YUNOHANA_KINDS = [("sulfur", "", "yunohana_block")] + [(kind, kind + "_", "mineral_yunohana") for kind in CLOUDY_MINERALS]
 
 
 EGG = {"e": (240, 230, 214), "E": (252, 248, 240), "u": (200, 186, 166), "j": (246, 186, 52), "J": (252, 214, 110),
@@ -1474,13 +1408,9 @@ TEXTURES = {
     **{f"item/{kind}_yunohana": ("cloudy_minerals", lambda kind=kind: cloudy_mineral(kind)) for kind in CLOUDY_MINERALS},
     "item/onsen_egg": ("eggs", onsen_egg),
     "item/boiled_egg": ("eggs", boiled_egg),
-    "block/yunohana_block": ("yunohana_block", yunohana_block),
-    "block/yunohana_crust": ("yunohana_block", yunohana_crust),
-    **{f"block/{kind}_yunohana_block{'_' + str(i) if i else ''}": ("mineral_yunohana", lambda kind=kind, i=i, n=n: valley_ground(60 + 10 * n + i, mineral_tones(kind), 0, .7))
-       for n, kind in enumerate(CLOUDY_MINERALS) for i in range(3)},
-    **{f"block/{kind}_yunohana_crust": ("mineral_yunohana", lambda kind=kind: mineral_crust(kind)) for kind in CLOUDY_MINERALS},
-    **{f"block/{kind}_yunohana_cluster_{age}": ("mineral_yunohana", lambda kind=kind, age=age: mineral_cluster(kind, age))
-       for kind in CLOUDY_MINERALS for age in range(4)},
+    **{f"block/{prefix}yunohana_crust": (art, lambda kind=kind: yunohana_crust(kind)) for kind, prefix, art in YUNOHANA_KINDS},
+    **{f"block/{prefix}yunohana_block_{axis}": (art, lambda kind=kind, axis=axis: crust_sheets(kind)[axis])
+       for kind, prefix, art in YUNOHANA_KINDS for axis in "xyz"},
     "block/sulfur_crystal_0": ("sulfur_crystal", lambda: sulfur_crystal(0)),
     "block/sulfur_crystal_1": ("sulfur_crystal", lambda: sulfur_crystal(1)),
     "block/sulfur_crystal_2": ("sulfur_crystal", lambda: sulfur_crystal(2)),
@@ -1489,10 +1419,6 @@ TEXTURES = {
     "block/dripping_sinter_bottom": ("dripping_sinter", lambda: dripping_sinter(True)),
     "block/steam_vent": ("steam_vent", lambda: steam_vent(False)),
     "block/steam_vent_top": ("steam_vent", lambda: steam_vent(True)),
-    "block/yunohana_cluster_0": ("yunohana_cluster", lambda: yunohana_cluster(0)),
-    "block/yunohana_cluster_1": ("yunohana_cluster", lambda: yunohana_cluster(1)),
-    "block/yunohana_cluster_2": ("yunohana_cluster", lambda: yunohana_cluster(2)),
-    "block/yunohana_cluster_3": ("yunohana_cluster", lambda: yunohana_cluster(3)),
     "block/spring_vent_side": ("spring_vent", spring_vent_side),
     "block/spring_vent_front": ("spring_vent", spring_vent_front),
     "block/spring_vent_top": ("spring_vent", spring_vent_top),

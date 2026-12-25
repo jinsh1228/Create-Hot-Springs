@@ -371,7 +371,7 @@ public final class ExtrasPonderScenes {
             });
         }
         scene.overlay().showText(140)
-            .text("A spring of several types leaves every kind that suits it, more of the stronger one. Sixteen sulfur yunohana stop a flume; the other kinds do not.")
+            .text("A spring of several types leaves every kind that suits it, more of the stronger one. It coats the floor and the walls, and the water always runs on.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showText(130)

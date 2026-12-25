@@ -551,10 +551,6 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private void distribute(ServerLevel server) {
-        // Sulfur chokes a flume; the other kinds lie where they are and let the water by.
-        if (yunohana(CloudyMineral.SULFUR) >= Settling.MAX_YUNOHANA) {
-            return;
-        }
         int mask = outlets();
         for (int bit = 1; bit <= 4; bit <<= 1) {
             Direction side = bit == 1 ? facing() : bit == 2 ? facing().getCounterClockWise() : facing().getClockWise();
@@ -894,7 +890,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return sentTemperature != kelvin && (sentTemperature == 0 || kelvin == 0 || Math.abs(kelvin - sentTemperature) >= .05);
     }
 
-    /** Minerals settle with every batch, far less than can be seen: the crust is drawn in steps of two pixels. */
+    /** Minerals settle with every batch, far less than can be seen: they are told of in steps of a fiftieth of a yunohana. */
     private boolean depositShows() {
         for (int kind = 0; kind < deposits.length; kind++) {
             if (depositShows(sentDeposits[kind], deposits[kind])) {

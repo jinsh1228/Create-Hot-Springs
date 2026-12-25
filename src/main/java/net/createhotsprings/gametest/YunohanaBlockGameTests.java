@@ -237,7 +237,7 @@ public class YunohanaBlockGameTests {
         h.succeed();
     }
 
-    /** Mixed water fills the boards by its shares; only sulfur stops the water, and nothing is lost on the way to the rake or the disk. */
+    /** Mixed water fills the boards by its shares; however much lies there the water runs on, and nothing is lost on the way to the rake or the disk. */
     @GameTest(template = "empty", batch = "yunohana_mixed_flume", timeoutTicks = 40)
     public static void aFlumeKeepsEachKindApart(GameTestHelper h) {
         var spring = new SpringData(Level.OVERWORLD, 0, 0, 368.15f, 2, Map.of(Constituent.HYDROGEN, 2f, Constituent.FERROUS, 80f,
@@ -253,8 +253,8 @@ public class YunohanaBlockGameTests {
         flume.settle(Map.of(CloudyMineral.IRON, 2.0, CloudyMineral.ALUM, 1.0), 100000);
         h.assertTrue(flume.yunohana(CloudyMineral.IRON) == 10 && flume.yunohana(CloudyMineral.ALUM) == 5, "The two share the room of 16: "
             + flume.yunohana(CloudyMineral.IRON) + " " + flume.yunohana(CloudyMineral.ALUM));
-        flume.settle(Map.of(CloudyMineral.SULFUR, 1.0), 150);
-        h.assertTrue(flume.yunohana(CloudyMineral.SULFUR) == 3 && flume.yunohana() == 18, "and leave the sulfur its own");
+        flume.settle(Map.of(CloudyMineral.SULFUR, 1.0), 100000);
+        h.assertTrue(flume.yunohana(CloudyMineral.SULFUR) == Settling.MAX_YUNOHANA && flume.yunohana() == 31, "and leave the sulfur its own");
         var copy = new ChannelEntity(flume.getBlockPos(), flume.getBlockState());
         copy.loadWithComponents(flume.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
         h.assertTrue(copy.holds(flume.deposits()), "All of it is saved");
@@ -262,9 +262,9 @@ public class YunohanaBlockGameTests {
         h.assertTrue(flume.fill(water, 0, false) == 500, "The flume takes water");
         h.runAfterDelay(30, () -> {
             var next = (ChannelEntity) h.getBlockEntity(pos.east());
-            h.assertTrue(next.amount() > 0 || next.flow() > 0, "and iron and alum do not stop it");
+            h.assertTrue(next.amount() > 0 || next.flow() > 0, "and a coat of every kind at its thickest does not stop it");
             var taken = flume.takeYunohana();
-            h.assertTrue(taken.size() == 3 && taken.stream().mapToInt(ItemStack::getCount).sum() == 18 && flume.yunohana() == 0, "The rake takes them all: " + taken);
+            h.assertTrue(taken.size() == 3 && taken.stream().mapToInt(ItemStack::getCount).sum() == 31 && flume.yunohana() == 0, "The rake takes them all: " + taken);
             h.succeed();
         });
     }

@@ -606,7 +606,7 @@
   "japanese_hot_springs.ponder.yunohana.text_2": "流れる間に熱が空気へ逃げる。流れが長く、ゆっくりなほどよく冷める。",
   "japanese_hot_springs.ponder.yunohana.text_3": "水を足さず温めもしないので、こうして冷ました湯は、浴槽でも源泉の湯として数える。",
   "japanese_hot_springs.ponder.yunohana.text_4": "温泉は、通った湯どいの板に湯の花を残す。種類は泉質で決まり、硫黄泉なら硫黄の湯の花だ。湯の花かきで湯どいを右クリックすると取れる。",
-  "japanese_hot_springs.ponder.yunohana.text_5": "いくつもの泉質を持つ湯は、合う種類をすべて残し、強いものほど多い。硫黄の湯の花は16個で湯どいを詰まらせるが、ほかの種類は詰まらせない。",
+  "japanese_hot_springs.ponder.yunohana.text_5": "いくつもの泉質を持つ湯は、合う種類をすべて残し、強いものほど多い。底と壁に薄く付くだけなので、湯の流れは止まらない。",
   "japanese_hot_springs.ponder.yunohana.text_6": "湯の花を浴槽の湯口に使うと、入浴剤として湯に溶ける（1個で硫黄20 mg）。湯口は「入浴剤」と掲示する。",
   "japanese_hot_springs.ponder.cloudy_bath.header": "湯の花でにごり湯を作る",
   "japanese_hot_springs.ponder.cloudy_bath.text_1": "湯の花を湯に入れると、湯が濁る。湯面か湯口を右クリックしよう。種類ごとに合う泉質があり、ツールチップで分かる。ここは塩化物泉なので、石灰の湯の花が合う。",

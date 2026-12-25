@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "japanese_hot_springs:block/lime_yunohana_block_1"
-  }
-}

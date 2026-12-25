@@ -1,6 +1,85 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/block",
   "textures": {
-    "all": "japanese_hot_springs:block/silica_yunohana_block"
-  }
+    "particle": "japanese_hot_springs:block/silica_yunohana_crust",
+    "x": "japanese_hot_springs:block/silica_yunohana_block_x",
+    "y": "japanese_hot_springs:block/silica_yunohana_block_y",
+    "z": "japanese_hot_springs:block/silica_yunohana_block_z"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0.0,
+            2.0,
+            2.0,
+            0.0
+          ],
+          "texture": "#y",
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            6.0,
+            4.0,
+            8.0,
+            6.0
+          ],
+          "texture": "#y",
+          "cullface": "up"
+        },
+        "north": {
+          "uv": [
+            2.0,
+            0.0,
+            0.0,
+            2.0
+          ],
+          "texture": "#z",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            4.0,
+            2.0,
+            6.0,
+            4.0
+          ],
+          "texture": "#z",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            2.0
+          ],
+          "texture": "#x",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            4.0,
+            0.0,
+            2.0,
+            2.0
+          ],
+          "texture": "#x",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
 }

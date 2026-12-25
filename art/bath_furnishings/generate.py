@@ -286,7 +286,7 @@ add('dressing_basket', '脱衣籠', 'Changing Basket', 'bamboo bamboo bamboo str
     basket(7.6) + [box('futon_cotton', 2.5, 1, 3, 13.5, 4.4, 13), box('indigo_zabuton', 3, 4.4, 4, 9, 5.6, 12), box('futon_cotton', 9.6, 4.4, 3.6, 13, 6.4, 7),
                    box(CANE, .2, 4, 6, 1, 5.6, 10), box(CANE, 15, 4, 6, 15.8, 5.6, 10)])
 add('yumori_basket', '湯守の採取籠', 'Yumori Collection Basket', 'bamboo bamboo iron_ingot string',
-    basket(7.6) + [box('yunohana_block', 2, 1, 2, 14, 4, 14), box('yunohana_block', 4, 4, 4, 11, 5.6, 11), box('yunohana_block', 6, 5.6, 5, 9, 6.6, 9),
+    basket(7.6) + [box('yunohana_crust', 2, 1, 2, 14, 4, 14), box('yunohana_crust', 4, 4, 4, 11, 5.6, 11), box('yunohana_crust', 6, 5.6, 5, 9, 6.6, 9),
                    box(BLACK, 10, 4, 3, 13, 5, 6), deep(11, 5, 4, 12, 6, 13), box(CANE, .2, 4, 6, 1, 5.6, 10), box(CANE, 15, 4, 6, 15.8, 5.6, 10)])
 
 add('fuji_mural', '富士山の壁画', 'Mount Fuji Mural', 'painting blue_dye red_dye',

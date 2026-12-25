@@ -25,7 +25,7 @@ public final class Settling {
     public static final double MINERAL_SETTLED = 0.04;
     /** mg of settled sulfur, or of another mineral, that make one yunohana. */
     public static final double SULFUR_PER_YUNOHANA = 50;
-    /** The most sulfur yunohana a flume holds, which stop its water, and the most of all the other kinds together, which do not. */
+    /** The most sulfur yunohana a flume holds, and the most of all the other kinds together. They lie on its floor and walls and never stop the water. */
     public static final int MAX_YUNOHANA = 16;
     private static final double SULFUR_MOLAR_MASS = 32.06;
 

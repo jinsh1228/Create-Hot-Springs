@@ -43,6 +43,7 @@ public class HotSpringsClient {
         modEventBus.addListener(HotSpringsClient::particles);
         modEventBus.addListener(SlopeModel::wrap);
         VentModel.register(modEventBus);
+        CrustModel.register(modEventBus);
         modEventBus.addListener(WellHandleRenderer::register);
         modEventBus.addListener(SaunaHud::register);
         modEventBus.addListener(SteamLayer::onReload);

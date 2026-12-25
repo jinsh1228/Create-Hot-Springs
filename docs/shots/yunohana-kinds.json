@@ -2,9 +2,46 @@
   "language": "ja_jp",
   "guiScale": 2,
   "springs": [
-    {"block": [2, 2], "archetype": "iron", "celsius": 92, "yield": 6, "seed": 5},
-    {"block": [2, 18], "archetype": "chloride", "celsius": 92, "yield": 6, "seed": 5},
-    {"block": [2, 34], "archetype": "acidic", "celsius": 92, "yield": 6, "seed": 5}
+    {
+      "block": [
+        2,
+        2
+      ],
+      "archetype": "iron",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    },
+    {
+      "block": [
+        2,
+        18
+      ],
+      "archetype": "chloride",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    },
+    {
+      "block": [
+        2,
+        34
+      ],
+      "archetype": "acidic",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    },
+    {
+      "block": [
+        2,
+        50
+      ],
+      "archetype": "sulfur",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    }
   ],
   "setup": [
     "time set 6000",
@@ -27,21 +64,217 @@
     "setblock 28 -60 0 japanese_hot_springs:silica_yunohana_block",
     "setblock 28 -59 0 japanese_hot_springs:silica_yunohana_cluster[age=3,facing=up]",
     "setblock 28 -60 1 japanese_hot_springs:silica_yunohana_cluster[age=1,facing=south]",
-    "item replace entity @p armor.head with create:goggles"
+    "item replace entity @p armor.head with create:goggles",
+    "fill 44 -60 -6 50 -60 0 japanese_hot_springs:yunohana_block",
+    "fill 44 -59 -6 50 -57 -4 japanese_hot_springs:yunohana_block",
+    "setblock 45 -59 -3 japanese_hot_springs:yunohana_cluster[age=0,facing=up]",
+    "setblock 46 -59 -2 japanese_hot_springs:yunohana_cluster[age=1,facing=up]",
+    "setblock 47 -59 -3 japanese_hot_springs:yunohana_cluster[age=2,facing=up]",
+    "setblock 48 -59 -2 japanese_hot_springs:yunohana_cluster[age=3,facing=up]",
+    "setblock 49 -58 -3 japanese_hot_springs:yunohana_cluster[age=3,facing=south]",
+    "item replace entity @p hotbar.0 with japanese_hot_springs:yunohana",
+    "fill 51 -60 -6 57 -60 0 japanese_hot_springs:iron_yunohana_block",
+    "fill 51 -59 -6 57 -57 -4 japanese_hot_springs:iron_yunohana_block",
+    "setblock 52 -59 -3 japanese_hot_springs:iron_yunohana_cluster[age=0,facing=up]",
+    "setblock 53 -59 -2 japanese_hot_springs:iron_yunohana_cluster[age=1,facing=up]",
+    "setblock 54 -59 -3 japanese_hot_springs:iron_yunohana_cluster[age=2,facing=up]",
+    "setblock 55 -59 -2 japanese_hot_springs:iron_yunohana_cluster[age=3,facing=up]",
+    "setblock 56 -58 -3 japanese_hot_springs:iron_yunohana_cluster[age=3,facing=south]",
+    "item replace entity @p hotbar.1 with japanese_hot_springs:iron_yunohana",
+    "fill 58 -60 -6 64 -60 0 japanese_hot_springs:lime_yunohana_block",
+    "fill 58 -59 -6 64 -57 -4 japanese_hot_springs:lime_yunohana_block",
+    "setblock 59 -59 -3 japanese_hot_springs:lime_yunohana_cluster[age=0,facing=up]",
+    "setblock 60 -59 -2 japanese_hot_springs:lime_yunohana_cluster[age=1,facing=up]",
+    "setblock 61 -59 -3 japanese_hot_springs:lime_yunohana_cluster[age=2,facing=up]",
+    "setblock 62 -59 -2 japanese_hot_springs:lime_yunohana_cluster[age=3,facing=up]",
+    "setblock 63 -58 -3 japanese_hot_springs:lime_yunohana_cluster[age=3,facing=south]",
+    "item replace entity @p hotbar.2 with japanese_hot_springs:lime_yunohana",
+    "fill 65 -60 -6 71 -60 0 japanese_hot_springs:alum_yunohana_block",
+    "fill 65 -59 -6 71 -57 -4 japanese_hot_springs:alum_yunohana_block",
+    "setblock 66 -59 -3 japanese_hot_springs:alum_yunohana_cluster[age=0,facing=up]",
+    "setblock 67 -59 -2 japanese_hot_springs:alum_yunohana_cluster[age=1,facing=up]",
+    "setblock 68 -59 -3 japanese_hot_springs:alum_yunohana_cluster[age=2,facing=up]",
+    "setblock 69 -59 -2 japanese_hot_springs:alum_yunohana_cluster[age=3,facing=up]",
+    "setblock 70 -58 -3 japanese_hot_springs:alum_yunohana_cluster[age=3,facing=south]",
+    "item replace entity @p hotbar.3 with japanese_hot_springs:alum_yunohana",
+    "fill 72 -60 -6 78 -60 0 japanese_hot_springs:silica_yunohana_block",
+    "fill 72 -59 -6 78 -57 -4 japanese_hot_springs:silica_yunohana_block",
+    "setblock 73 -59 -3 japanese_hot_springs:silica_yunohana_cluster[age=0,facing=up]",
+    "setblock 74 -59 -2 japanese_hot_springs:silica_yunohana_cluster[age=1,facing=up]",
+    "setblock 75 -59 -3 japanese_hot_springs:silica_yunohana_cluster[age=2,facing=up]",
+    "setblock 76 -59 -2 japanese_hot_springs:silica_yunohana_cluster[age=3,facing=up]",
+    "setblock 77 -58 -3 japanese_hot_springs:silica_yunohana_cluster[age=3,facing=south]",
+    "item replace entity @p hotbar.4 with japanese_hot_springs:silica_yunohana",
+    "fill 0 -60 50 5 -60 50 japanese_hot_springs:flume[facing=east]",
+    "item replace entity @p hotbar.5 with japanese_hot_springs:yunohana_cluster",
+    "item replace entity @p hotbar.6 with japanese_hot_springs:iron_yunohana_cluster",
+    "item replace entity @p hotbar.7 with japanese_hot_springs:alum_yunohana_cluster",
+    "item replace entity @p hotbar.8 with japanese_hot_springs:yunohana_block"
   ],
   "setupWait": 100,
   "troughs": [
-    {"start": [0, -60, 6], "count": 6, "celsius": 92, "gather": 900},
-    {"start": [0, -60, 18], "count": 6, "celsius": 92, "gather": 900},
-    {"start": [0, -60, 34], "count": 6, "celsius": 92, "gather": 600}
+    {
+      "start": [
+        0,
+        -60,
+        6
+      ],
+      "count": 6,
+      "celsius": 92,
+      "gather": 900
+    },
+    {
+      "start": [
+        0,
+        -60,
+        18
+      ],
+      "count": 6,
+      "celsius": 92,
+      "gather": 900
+    },
+    {
+      "start": [
+        0,
+        -60,
+        34
+      ],
+      "count": 6,
+      "celsius": 92,
+      "gather": 600
+    },
+    {
+      "start": [
+        0,
+        -60,
+        50
+      ],
+      "count": 6,
+      "celsius": 92,
+      "gather": 60000
+    }
   ],
   "shots": [
-    {"name": "yunohana-kinds", "camera": [24.5, -57.4, 5.2, 180, 26], "wait": 60, "output": "docs/images/yunohana-kinds.png", "crop": [100, 130, 1080, 500], "width": 800},
-    {"name": "flume-iron", "camera": [3.5, -58.4, 7.6, 180, 56], "wait": 30},
-    {"name": "flume-lime", "camera": [3.5, -58.4, 19.6, 180, 56], "wait": 30},
-    {"name": "flume-mixed", "camera": [3.5, -58.4, 35.6, 180, 66], "hud": true, "slot": 3, "wait": 30, "output": "docs/images/flume-yunohana-mixed.png", "crop": [240, 160, 800, 500], "width": 640},
-    {"name": "ponder-yunohana", "ponder": {"id": "japanese_hot_springs:yunohana", "time": 480}, "openWait": 40, "wait": 60, "output": "docs/images/ponder-yunohana.png", "width": 800},
-    {"name": "ponder-yunohana-mixed", "ponder": {"id": "japanese_hot_springs:yunohana_rake", "time": 670}, "openWait": 40, "wait": 40, "output": "docs/images/ponder-yunohana-mixed.png", "width": 800},
-    {"name": "ponder-yunohana-cluster", "ponder": {"id": "japanese_hot_springs:yunohana_cluster", "time": 720}, "openWait": 40, "wait": 60, "output": "docs/images/ponder-yunohana-cluster.png", "width": 800}
+    {
+      "name": "yunohana-kinds",
+      "camera": [
+        24.5,
+        -57.6,
+        4.6,
+        180,
+        24
+      ],
+      "wait": 60,
+      "output": "docs/images/yunohana-kinds.png",
+      "width": 800,
+      "crop": [
+        100,
+        130,
+        1080,
+        590
+      ]
+    },
+    {
+      "name": "yunohana-field",
+      "camera": [
+        55,
+        -55.4,
+        4,
+        180,
+        30
+      ],
+      "wait": 30,
+      "output": "docs/images/yunohana-field.png",
+      "width": 960
+    },
+    {
+      "name": "flume-full",
+      "camera": [
+        2.8,
+        -58.7,
+        51.2,
+        180,
+        52
+      ],
+      "wait": 30,
+      "output": "docs/images/flume-yunohana-full.png",
+      "width": 800
+    },
+    {
+      "name": "flume-iron",
+      "camera": [
+        3.5,
+        -58.4,
+        7.6,
+        180,
+        56
+      ],
+      "wait": 30
+    },
+    {
+      "name": "flume-lime",
+      "camera": [
+        3.5,
+        -58.4,
+        19.6,
+        180,
+        56
+      ],
+      "wait": 30
+    },
+    {
+      "name": "flume-mixed",
+      "camera": [
+        3.5,
+        -58.4,
+        35.6,
+        180,
+        66
+      ],
+      "hud": true,
+      "slot": 4,
+      "wait": 30,
+      "output": "docs/images/flume-yunohana-mixed.png",
+      "crop": [
+        240,
+        160,
+        800,
+        500
+      ],
+      "width": 640
+    },
+    {
+      "name": "ponder-yunohana",
+      "ponder": {
+        "id": "japanese_hot_springs:yunohana",
+        "time": 480
+      },
+      "openWait": 40,
+      "wait": 60,
+      "output": "docs/images/ponder-yunohana.png",
+      "width": 800
+    },
+    {
+      "name": "ponder-yunohana-mixed",
+      "ponder": {
+        "id": "japanese_hot_springs:yunohana_rake",
+        "time": 670
+      },
+      "openWait": 40,
+      "wait": 40,
+      "output": "docs/images/ponder-yunohana-mixed.png",
+      "width": 800
+    },
+    {
+      "name": "ponder-yunohana-cluster",
+      "ponder": {
+        "id": "japanese_hot_springs:yunohana_cluster",
+        "time": 720
+      },
+      "openWait": 40,
+      "wait": 60,
+      "output": "docs/images/ponder-yunohana-cluster.png",
+      "width": 800
+    }
   ]
 }

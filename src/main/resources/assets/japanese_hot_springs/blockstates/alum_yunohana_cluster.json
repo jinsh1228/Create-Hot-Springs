@@ -1,108 +1,476 @@
 {
   "variants": {
-    "age=0,facing=up": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_0"
-    },
-    "age=0,facing=down": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_0",
-      "x": 180
-    },
-    "age=0,facing=north": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_0",
-      "x": 90
-    },
-    "age=0,facing=south": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_0",
-      "x": 90,
-      "y": 180
-    },
-    "age=0,facing=east": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_0",
-      "x": 90,
-      "y": 90
-    },
-    "age=0,facing=west": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_0",
-      "x": 90,
-      "y": 270
-    },
-    "age=1,facing=up": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_1"
-    },
-    "age=1,facing=down": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_1",
-      "x": 180
-    },
-    "age=1,facing=north": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_1",
-      "x": 90
-    },
-    "age=1,facing=south": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_1",
-      "x": 90,
-      "y": 180
-    },
-    "age=1,facing=east": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_1",
-      "x": 90,
-      "y": 90
-    },
-    "age=1,facing=west": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_1",
-      "x": 90,
-      "y": 270
-    },
-    "age=2,facing=up": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_2"
-    },
-    "age=2,facing=down": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_2",
-      "x": 180
-    },
-    "age=2,facing=north": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_2",
-      "x": 90
-    },
-    "age=2,facing=south": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_2",
-      "x": 90,
-      "y": 180
-    },
-    "age=2,facing=east": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_2",
-      "x": 90,
-      "y": 90
-    },
-    "age=2,facing=west": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_2",
-      "x": 90,
-      "y": 270
-    },
-    "age=3,facing=up": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_3"
-    },
-    "age=3,facing=down": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_3",
-      "x": 180
-    },
-    "age=3,facing=north": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_3",
-      "x": 90
-    },
-    "age=3,facing=south": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_3",
-      "x": 90,
-      "y": 180
-    },
-    "age=3,facing=east": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_3",
-      "x": 90,
-      "y": 90
-    },
-    "age=3,facing=west": {
-      "model": "japanese_hot_springs:block/alum_yunohana_cluster_3",
-      "x": 90,
-      "y": 270
-    }
+    "age=0,facing=up": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "y": 270
+      }
+    ],
+    "age=0,facing=down": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "age=0,facing=north": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 90
+      }
+    ],
+    "age=0,facing=south": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "age=0,facing=east": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "age=0,facing=west": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_0",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_0_1",
+        "x": 90,
+        "y": 270
+      }
+    ],
+    "age=1,facing=up": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "y": 270
+      }
+    ],
+    "age=1,facing=down": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "age=1,facing=north": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 90
+      }
+    ],
+    "age=1,facing=south": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "age=1,facing=east": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "age=1,facing=west": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_0",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_1_1",
+        "x": 90,
+        "y": 270
+      }
+    ],
+    "age=2,facing=up": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "y": 270
+      }
+    ],
+    "age=2,facing=down": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "age=2,facing=north": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 90
+      }
+    ],
+    "age=2,facing=south": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "age=2,facing=east": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "age=2,facing=west": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_0",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_2_1",
+        "x": 90,
+        "y": 270
+      }
+    ],
+    "age=3,facing=up": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1"
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "y": 270
+      }
+    ],
+    "age=3,facing=down": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "age=3,facing=north": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 90
+      }
+    ],
+    "age=3,facing=south": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "age=3,facing=east": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "age=3,facing=west": [
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_0",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "japanese_hot_springs:block/alum_yunohana_cluster_3_1",
+        "x": 90,
+        "y": 270
+      }
+    ]
   }
 }

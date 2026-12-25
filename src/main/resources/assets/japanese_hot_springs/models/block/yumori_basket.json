@@ -4,7 +4,7 @@
     "particle": "#wicker",
     "wicker": "japanese_hot_springs:block/wicker",
     "copper_hoop": "japanese_hot_springs:block/copper_hoop",
-    "yunohana_block": "japanese_hot_springs:block/yunohana_block",
+    "yunohana_crust": "japanese_hot_springs:block/yunohana_crust",
     "black_lacquer": "japanese_hot_springs:block/black_lacquer",
     "aged_wood": "japanese_hot_springs:block/aged_wood"
   },
@@ -647,7 +647,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             2,
             2,
@@ -656,7 +656,7 @@
           ]
         },
         "up": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             2,
             2,
@@ -665,7 +665,7 @@
           ]
         },
         "north": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             2,
             12,
@@ -674,7 +674,7 @@
           ]
         },
         "south": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             2,
             12,
@@ -683,7 +683,7 @@
           ]
         },
         "west": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             2,
             12,
@@ -692,7 +692,7 @@
           ]
         },
         "east": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             2,
             12,
@@ -715,7 +715,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             4,
             5,
@@ -724,7 +724,7 @@
           ]
         },
         "up": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             4,
             4,
@@ -733,7 +733,7 @@
           ]
         },
         "north": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             5,
             10.4,
@@ -742,7 +742,7 @@
           ]
         },
         "south": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             4,
             10.4,
@@ -751,7 +751,7 @@
           ]
         },
         "west": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             4,
             10.4,
@@ -760,7 +760,7 @@
           ]
         },
         "east": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             5,
             10.4,
@@ -783,7 +783,7 @@
       ],
       "faces": {
         "down": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             6,
             7,
@@ -792,7 +792,7 @@
           ]
         },
         "up": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             6,
             5,
@@ -801,7 +801,7 @@
           ]
         },
         "north": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             7,
             9.4,
@@ -810,7 +810,7 @@
           ]
         },
         "south": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             6,
             9.4,
@@ -819,7 +819,7 @@
           ]
         },
         "west": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             5,
             9.4,
@@ -828,7 +828,7 @@
           ]
         },
         "east": {
-          "texture": "#yunohana_block",
+          "texture": "#yunohana_crust",
           "uv": [
             7,
             9.4,
