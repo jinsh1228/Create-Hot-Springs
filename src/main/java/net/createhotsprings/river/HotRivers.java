@@ -314,25 +314,28 @@ public final class HotRivers {
             if (blocked.test(surface) || blocked.test(surface.atY(column.top()))) {
                 continue;
             }
-            int original = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.x(), column.z()) - 1;
+            // Trees next door may reach over into the chunk: what is dug through starts at their tips, the ground lies below.
+            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.x(), column.z()) - 1;
             if (town != null) {
                 if (town.built(column.x(), column.z())) {
-                    quay(level, column, original);
+                    quay(level, column, Overgrowth.ground(level, column.x(), column.z(), top));
                     continue;
                 }
                 if (town.lid(column.x(), column.z()) != TownRiver.OPEN) {
-                    original = town.lid(column.x(), column.z()) - 1;
-                    while (original > column.surface() && level.getBlockState(surface.atY(original)).isAir()) {
-                        original--;
+                    top = town.lid(column.x(), column.z()) - 1;
+                    while (top > column.surface() && level.getBlockState(surface.atY(top)).isAir()) {
+                        top--;
                     }
                 }
             }
+            int original = Overgrowth.ground(level, column.x(), column.z(), top);
             var ground = level.getBlockState(surface.atY(original));
             boolean flooded = !ground.getFluidState().isEmpty() && !ground.is(HSBlocks.HOT_STREAM.get());
             // A lake may stand higher than the surveyed pool. Keep the lake below the
             // impact, but never cut a vertical slit through the curtain above it.
             if (ground.is(Blocks.WATER) && column.kind() == Kind.WATER && column.falls()
                     && original >= column.surface() && original < column.top()) {
+                Overgrowth.dig(level, surface, top, column.top(), column.top() + Overgrowth.HEADROOM);
                 for (int y = original; y <= column.top(); y++) {
                     set(level, surface.atY(y), HotStreamBlock.water(y, original, column.top(), column.direction(), 8));
                 }
@@ -343,9 +346,9 @@ public final class HotRivers {
                 continue;
             }
             switch (column.kind()) {
-                case WATER, BASIN -> dig(level, column, plan, original);
-                case BANK -> bank(level, column, plan, original, ground);
-                case VENT -> vent(level, column, plan, original);
+                case WATER, BASIN -> dig(level, column, plan, original, top);
+                case BANK -> bank(level, column, plan, original, top, ground);
+                case VENT -> vent(level, column, plan, original, top);
             }
             if (town != null && column.lip() && original >= column.floor()) {
                 set(level, surface.atY(column.floor()), TownRiver.quay(column.x(), column.floor(), column.z()));
@@ -371,12 +374,6 @@ public final class HotRivers {
         level.setBlock(pos, state, Block.UPDATE_CLIENTS);
     }
 
-    private static void clear(LevelAccessor level, BlockPos pos, int from, int downTo) {
-        for (int y = from; y > downTo; y--) {
-            set(level, pos.atY(y), Blocks.AIR.defaultBlockState());
-        }
-    }
-
     private static void footing(LevelAccessor level, Column column, int original, int top) {
         var pos = new BlockPos(column.x(), top, column.z());
         int from = Math.max(Math.min(original + 1, column.foot()), top - HotRiverPlan.MAX_FOOTING);
@@ -387,9 +384,9 @@ public final class HotRivers {
         }
     }
 
-    private static void dig(LevelAccessor level, Column column, HotRiverPlan plan, int original) {
+    private static void dig(LevelAccessor level, Column column, HotRiverPlan plan, int original, int top) {
         var pos = new BlockPos(column.x(), column.surface(), column.z());
-        clear(level, pos, original, column.top());
+        Overgrowth.dig(level, pos, top, column.top(), column.top() + Overgrowth.HEADROOM);
         footing(level, column, original, column.floor());
         set(level, pos.atY(column.floor()), floor(column, plan));
         for (int y = column.floor() + 1; y <= column.top(); y++) {
@@ -397,9 +394,9 @@ public final class HotRivers {
         }
     }
 
-    private static void vent(LevelAccessor level, Column column, HotRiverPlan plan, int original) {
+    private static void vent(LevelAccessor level, Column column, HotRiverPlan plan, int original, int top) {
         var pos = new BlockPos(column.x(), column.surface(), column.z());
-        clear(level, pos, original, column.surface());
+        Overgrowth.dig(level, pos, top, column.surface(), column.surface() + Overgrowth.HEADROOM);
         footing(level, column, original, column.surface());
         int bottom = SpringColumn.reach(level, pos);
         set(level, pos, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, facing(plan, pos)));
@@ -417,12 +414,13 @@ public final class HotRivers {
         return Direction.EAST;
     }
 
-    private static void bank(LevelAccessor level, Column column, HotRiverPlan plan, int original, BlockState ground) {
+    private static void bank(LevelAccessor level, Column column, HotRiverPlan plan, int original, int top, BlockState ground) {
         int target = Math.clamp(original, column.floor(), Math.max(column.floor(), column.cut()));
         var pos = new BlockPos(column.x(), target, column.z());
         var random = RandomSource.create(pos.asLong() ^ 0x2545F4914F6CDD1DL);
         double celsius = plan.reaches().get(column.reach()).kelvin() - 273.15;
-        clear(level, pos, original, target);
+        // What hangs over the bank stays; only what stood on the ground that goes is taken with it.
+        Overgrowth.dig(level, pos, top, target, Math.max(original, target));
         footing(level, column, original, target);
         boolean frozen = ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.POWDER_SNOW) || ground.is(Blocks.ICE) || ground.is(Blocks.PACKED_ICE)
             || ground.is(Blocks.SNOW);

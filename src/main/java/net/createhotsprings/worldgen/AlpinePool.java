@@ -16,6 +16,7 @@ import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotRivers;
+import net.createhotsprings.river.Overgrowth;
 import net.createhotsprings.river.ValleyWaters;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
@@ -410,7 +411,9 @@ public final class AlpinePool {
                 boolean water = distance < 0;
                 boolean rim = !water && (site.water(x - 1, z) || site.water(x + 1, z)
                     || site.water(x, z - 1) || site.water(x, z + 1));
-                int original = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                // Trees next door may reach over into the chunk: they are not the ground of the shore.
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                int original = Overgrowth.ground(level, x, z, top);
                 double blend = Math.clamp((distance - 2) / (APRON - 2), 0, 1);
                 blend = blend * blend * (3 - 2 * blend);
                 int target = water ? y - site.depth(x, z) : rim ? y : (int) Math.round(y + (original - y) * blend);
@@ -426,9 +429,7 @@ public final class AlpinePool {
                 }
                 var ground = drawn ? level.getBlockState(cell.atY(original)) : Blocks.STONE.defaultBlockState();
                 target = Math.clamp(target, level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - 2);
-                for (int clear = original; clear > target; clear--) {
-                    level.setBlock(cell.atY(clear), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-                }
+                Overgrowth.dig(level, cell, top, target, water ? y + Overgrowth.HEADROOM : Math.max(original, target));
                 // Line the risers as well as the floor, even where the original terrain contains caves.
                 int support = target - 2;
                 if (water || rim) {
