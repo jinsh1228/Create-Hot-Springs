@@ -102,6 +102,11 @@ final class TownGrid {
         return kind[cell] >= APPROACH && kind[cell] <= PLAZA;
     }
 
+    /** Whether a trough passes over a column where no post may stand: a street, or the water of a hot river. */
+    boolean spanned(int cell) {
+        return road(cell) || stream(cell);
+    }
+
     /** The finished ground as far as it is known. */
     int surface(int cell) {
         return fixed(cell) ? height[cell] : stream[cell] == TownStream.DRY ? ground(cell) : TownStream.clearance(water[cell]);

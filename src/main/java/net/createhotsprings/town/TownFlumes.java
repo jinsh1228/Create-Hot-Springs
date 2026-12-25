@@ -3,7 +3,9 @@ package net.createhotsprings.town;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.Direction;
 
 /**
@@ -14,10 +16,10 @@ import net.minecraft.core.Direction;
  */
 final class TownFlumes {
     /** A ninth level trough would hold the water back. */
-    private static final int MAX_RUN = 8;
+    static final int MAX_RUN = 8;
     /** Room to walk under a trough. */
     static final int HEADROOM = 4;
-    /** Troughs higher above the ground than this would tower over the street. */
+    /** Troughs higher above the ground than this would tower over the street. Only {@link TownProfile} lets some stand higher, before a high fall. */
     static final int MAX_TRESTLE = 6;
     private static final int NONE = -1;
 
@@ -121,14 +123,27 @@ final class TownFlumes {
         return n;
     }
 
-    /** The level of the tower's own outlet, one above its first trough. */
+    /** The level of the tower's own outlet. */
     int outlet(int head) {
-        return level[heads.get(head).cell()] + 1;
+        return level[heads.get(head).cell()] + drops.getOrDefault(head, 1);
+    }
+
+    /** How far water falls from each tower into the first trough of its line: not at all, or two blocks and more. */
+    private final Map<Integer, Integer> drops = new HashMap<>();
+
+    void drop(int head, int blocks) {
+        drops.put(head, blocks);
+    }
+
+    /** Whether a trough has only one way on, and that straight ahead. */
+    boolean ahead(int cell) {
+        var below = children(cell);
+        return ends[cell] == null && below.size() == 1 && parent[cell] != NONE && way(cell, below.getFirst()) == incoming(cell);
     }
 
     private boolean straight(int cell) {
         var below = children(cell);
-        return ends[cell] == null && below.size() == 1 && parent[cell] != NONE && way(cell, below.getFirst()) == incoming(cell)
+        return ahead(cell)
             && (level[below.getFirst()] == level[cell] || slope[below.getFirst()]);
     }
 
@@ -137,9 +152,30 @@ final class TownFlumes {
         return grid.surface(cell) + (grid.road(cell) ? HEADROOM : 0);
     }
 
+    /** The least level of a trough, also counting what the tower or the inlet at its end asks for. */
+    int floor(int cell) {
+        return Math.max(least[cell], lowest(cell));
+    }
+
+    /** Give a trough its final height. */
+    void place(int cell, int at, boolean slopes) {
+        level[cell] = at;
+        slope[cell] = slopes;
+    }
+
+    /** Whether the water of the trough before drops into this one. */
+    boolean falls(int cell) {
+        return parent[cell] != NONE && level[parent[cell]] > level[cell] && !slope[cell];
+    }
+
+    /** How far water falls into a trough. */
+    int fall(int cell) {
+        return parent[cell] == NONE ? outlet(line[cell]) - level[cell] : falls(cell) ? level[parent[cell]] - level[cell] : 0;
+    }
+
     /** Whether water falls into a trough from above, from the tower or from the trough before it. No lid can lie there. */
     boolean lands(int cell) {
-        return parent[cell] == NONE || level[parent[cell]] > level[cell] && !slope[cell];
+        return fall(cell) > 0;
     }
 
     /** Work out every height again. False where some trestle would become too tall. */

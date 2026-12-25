@@ -4,8 +4,11 @@ import static net.createhotsprings.town.TownBuilding.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import net.createhotsprings.flow.ChannelEntity;
+import java.util.Set;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -33,23 +36,32 @@ public final class TownPlanner {
     /** A spring the town draws from. */
     public record Spring(long chunk, double kelvin) {}
 
-    /** One template in place. The origin is where its cell 0, 0, 0 lies; rotation turns it about there. */
-    public record Lot(TownBuilding building, BlockPos origin, Rotation rotation, int[] springs, int heated) {
+    /**
+     * One template in place. The origin is where its cell 0, 0, 0 lies; rotation turns it about there. outlet is the temperature a spring tower
+     * lets its water out at, and 0 for everything else.
+     */
+    public record Lot(TownBuilding building, BlockPos origin, Rotation rotation, int[] springs, int heated, double outlet) {
+        Lot(TownBuilding building, BlockPos origin, Rotation rotation, int[] springs, int heated) {
+            this(building, origin, rotation, springs, heated, 0);
+        }
+
         /** The world position of a template cell. */
         public BlockPos at(int x, int y, int z) {
             return origin.offset(new BlockPos(x, y, z).rotate(rotation));
         }
     }
 
-    /** One trough, on a post or on a beam across a street. ports holds the sides opened by hand for falls; outputs every side water leaves by; both in the bits of FlumePorts. */
-    public record Trough(BlockPos pos, Direction facing, Direction from, boolean slope, int ports, int outputs, boolean covered, boolean post, boolean beam, int line) {}
+    /** One trough, on a post or on a beam across a street. ports holds the sides opened by hand for falls; outputs every side water leaves by; both in the bits of FlumePorts. fall is how far water drops into it, and rate the mB per tick it is planned for. */
+    public record Trough(BlockPos pos, Direction facing, Direction from, boolean slope, int ports, int outputs, boolean covered, boolean post, boolean beam, int line,
+        int fall, float rate) {}
 
     final TownGrid grid;
     private final RandomSource random;
     private final TownRoads roads;
     private final TownFlumes flumes;
     private final List<Spring> springs;
-    private final double ambient;
+    /** The air at a place. */
+    private final ToDoubleFunction<BlockPos> ambient;
     private final List<TownRoads.Road> streets = new ArrayList<>();
     private final List<Lot> lots = new ArrayList<>();
     private final List<Lot> props = new ArrayList<>();
@@ -64,7 +76,8 @@ public final class TownPlanner {
     private int squareX;
     private int squareZ;
 
-    private TownPlanner(TownTerrain terrain, int centerX, int centerZ, List<Spring> springs, double ambient, RandomSource random) {
+    private TownPlanner(TownTerrain terrain, int centerX, int centerZ, List<Spring> springs, ToDoubleFunction<BlockPos> ambient,
+            RandomSource random) {
         this.random = random;
         this.springs = springs;
         this.ambient = ambient;
@@ -73,8 +86,14 @@ public final class TownPlanner {
         flumes = new TownFlumes(grid);
     }
 
-    /** A finished town, or null where the ground has no room for one. */
+    /** A finished town where the air is equally warm everywhere. */
     public static TownPlanner plan(TownTerrain terrain, int centerX, int centerZ, List<Spring> springs, double ambient, RandomSource random) {
+        return plan(terrain, centerX, centerZ, springs, at -> ambient, random);
+    }
+
+    /** A finished town, or null where the ground has no room for one. */
+    public static TownPlanner plan(TownTerrain terrain, int centerX, int centerZ, List<Spring> springs, ToDoubleFunction<BlockPos> ambient,
+            RandomSource random) {
         // A layout can leave no room for a bathhouse. Another one on the same ground often does.
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             var town = new TownPlanner(terrain, centerX, centerZ, springs, ambient, random);
@@ -912,11 +931,9 @@ public final class TownPlanner {
     }
 
     private void finishFlumes() {
-        int count = flumes.heads.size();
-        int[] lids = new int[count];
-        for (int line = 0; line < count; line++) {
-            lids[line] = lids(line);
-        }
+        new TownProfile(flumes, grid).apply();
+        var heat = new TownHeat(flumes, grid, springs, ambient);
+        var posts = posts();
         for (int cell : flumes.cells) {
             var facing = flumes.facing(cell);
             int ports = 0;
@@ -924,7 +941,7 @@ public final class TownPlanner {
             for (int child : flumes.children(cell)) {
                 int bit = bit(facing, flumes.way(cell, child));
                 outputs |= bit;
-                if (flumes.level(child) < flumes.level(cell) && !flumes.slope(child)) {
+                if (flumes.falls(child)) {
                     ports |= bit;
                 }
             }
@@ -932,26 +949,23 @@ public final class TownPlanner {
                 ports |= flumes.level(cell) > flumes.tap(cell).inlet() ? 1 : 0;
                 outputs |= 1;
             }
-            int depth = flumes.depth(cell);
-            // Posts stand on either side of a street or a river, and a beam bears the troughs between them.
-            boolean kerb = depth > 0 && spanned(flumes.parent(cell)) || flumes.children(cell).stream().anyMatch(this::spanned);
-            boolean post = !spanned(cell) && (depth % 5 == 1 || kerb || flumes.children(cell).size() > 1);
             troughs.add(new Trough(new BlockPos(grid.x(cell), flumes.level(cell), grid.z(cell)), facing, flumes.incoming(cell).getOpposite(),
-                flumes.slope(cell), ports, outputs, depth < lids[flumes.line(cell)] && !flumes.lands(cell), post,
-                grid.road(cell) || grid.stream(cell) && !grid.fixed(cell), flumes.line(cell)));
+                flumes.slope(cell), ports, outputs, heat.covered(cell), posts.contains(cell),
+                grid.road(cell) || grid.stream(cell) && !grid.fixed(cell), flumes.line(cell), flumes.fall(cell), (float) heat.rate(cell)));
         }
         for (int i = 0; i < towers.size(); i++) {
             var tower = towers.get(i);
-            // The spout of the tower is on its layer 2 and pours into the first trough from one above.
+            // The spout of the tower is on its layer 2.
             int spring = flumes.heads.get(i).spring();
-            towers.set(i, new Lot(SPRING_TOWER, tower.origin().atY(flumes.outlet(i) - 2), tower.rotation(), new int[]{spring, spring, spring}, 0));
+            double outlet = heat.outlet(i);
+            towers.set(i, new Lot(SPRING_TOWER, tower.origin().atY(flumes.outlet(i) - 2), tower.rotation(), new int[]{spring, spring, spring},
+                outlet > springs.get(spring).kelvin() ? 7 : 0, outlet));
         }
         for (int i = 0; i < lots.size(); i++) {
             var lot = lots.get(i);
             int heated = 0;
             for (var inlet : lot.building().inlets) {
-                int cell = outside(lot, inlet);
-                if (arrival(flumes.tap(cell), lids[flumes.line(cell)]) < 311.15) {
+                if (heat.arrival(flumes.tap(outside(lot, inlet))) < TownLine.LEAST) {
                     heated |= 1 << inlet.spring();
                 }
             }
@@ -959,51 +973,44 @@ public final class TownPlanner {
         }
     }
 
-    private boolean spanned(int cell) {
-        return grid.road(cell) || grid.stream(cell);
-    }
+    /** At most this many troughs lie between two posts. */
+    private static final int SPAN = 3;
 
-    /** The temperature at a bath when the first troughs of the line are covered. */
-    private double arrival(TownFlumes.Tap tap, int covered) {
-        var way = new ArrayList<Integer>();
-        for (int c = tap.cell(); c != -1; c = flumes.parent(c)) {
-            way.addFirst(c);
-        }
-        int line = flumes.line(tap.cell());
-        double kelvin = springs.get(flumes.heads.get(line).spring()).kelvin();
-        int all = flumes.served(way.getFirst());
-        double rate = 4;
-        for (int i = 0; i < way.size(); i++) {
-            int c = way.get(i);
-            rate = 4.0 * flumes.served(c) / all;
-            int next = i + 1 < way.size() ? flumes.level(way.get(i + 1)) : tap.inlet();
-            int drop = i + 1 < way.size() && flumes.slope(way.get(i + 1)) ? 0 : flumes.level(c) - next;
-            kelvin = ChannelEntity.cooled(kelvin, ambient, rate, drop, i >= covered || flumes.lands(c));
-        }
-        for (int i = 0; i < tap.indoor(); i++) {
-            kelvin = ChannelEntity.cooled(kelvin, ambient, rate / 2, 0, true);
-        }
-        return kelvin;
-    }
-
-    /** As many lids, from the tower on, as bring the water to the baths closest to bathing heat. */
-    private int lids(int line) {
-        var taps = flumes.taps.stream().filter(tap -> flumes.line(tap.cell()) == line).toList();
-        int longest = taps.stream().mapToInt(tap -> flumes.depth(tap.cell()) + 1).max().orElse(0);
-        double best = Double.MAX_VALUE;
-        int lids = 0;
-        for (int n = 0; n <= longest; n += 2) {
-            double error = 0;
-            for (var tap : taps) {
-                double kelvin = arrival(tap, n);
-                error += Math.abs(kelvin - 314.15) * (kelvin < 314.15 ? 1.5 : 1);
+    /**
+     * The troughs that stand on posts of their own. Every piece of trough between two falls has one under each end and more on the way, so that
+     * none hangs in the air. Posts stand on either side of a street or a river, and a beam bears the troughs between them.
+     */
+    private Set<Integer> posts() {
+        var posts = new HashSet<Integer>();
+        // For every trough, the first one of the piece it belongs to, and the troughs since the last post.
+        var first = new HashMap<Integer, Integer>();
+        var since = new HashMap<Integer, Integer>();
+        var grounded = new HashSet<Integer>();
+        for (int cell : flumes.cells) {
+            int parent = flumes.parent(cell);
+            var children = flumes.children(cell);
+            boolean begins = parent < 0 || flumes.lands(cell);
+            var tap = flumes.tap(cell);
+            boolean ends = parent < 0 || tap != null && flumes.level(cell) > tap.inlet() || children.stream().anyMatch(flumes::falls);
+            boolean kerb = parent >= 0 && grid.spanned(parent) || children.stream().anyMatch(grid::spanned);
+            int gone = begins ? 0 : since.get(parent) + 1;
+            first.put(cell, begins ? cell : first.get(parent));
+            if (!grid.spanned(cell)) {
+                if (begins || ends || kerb || children.size() > 1 || gone > SPAN) {
+                    posts.add(cell);
+                    gone = 0;
+                }
+                grounded.add(first.get(cell));
             }
-            if (error < best) {
-                best = error;
-                lids = n;
+            since.put(cell, gone);
+        }
+        for (int cell : flumes.cells) {
+            // A piece that lies over a street altogether still has to stand on something.
+            if (first.get(cell) == cell && !grounded.contains(cell)) {
+                posts.add(cell);
             }
         }
-        return lids;
+        return posts;
     }
 
     private boolean room(int x, int z, int radius) {
