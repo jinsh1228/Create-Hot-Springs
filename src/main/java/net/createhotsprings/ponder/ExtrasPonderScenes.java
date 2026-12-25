@@ -617,4 +617,46 @@ public final class ExtrasPonderScenes {
         scene.idle(140);
         scene.markAsFinished();
     }
+
+    /** Yunohana stirred into the bath, and the fresh water that thins them out again. */
+    public static void cloudyBath(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("cloudy_bath", "Cloudy baths");
+        showBath(scene, util);
+        pour(scene, 9000, 314.15);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.LIME_YUNOHANA.get()));
+        scene.overlay().showText(140)
+            .text("Stir yunohana into a bath to cloud it: right-click the water or the spout. Each kind suits certain spring types, as its tooltip tells. This is a chloride spring, so Lime Yunohana suits it.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        scene.idle(30);
+        stir(scene);
+        scene.idle(120);
+        scene.overlay().showText(140)
+            .text("The more you put in, the less can be seen through the water, and a bather's body fades from sight below the surface. Four are enough for a full 3x3 bath one block deep; a larger bath takes more.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
+        for (int i = 0; i < 3; i++) {
+            scene.idle(20);
+            stir(scene);
+        }
+        scene.idle(90);
+        scene.overlay().showText(130)
+            .text("Fresh water thins it out. As water flows through the bath, it slowly clears again. Without a flow it stays cloudy.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        for (int i = 0; i < 40; i++) {
+            scene.idle(3);
+            pour(scene, 600, 314.15);
+        }
+        scene.idle(20);
+        scene.overlay().showText(130)
+            .text("Only the look of the water changes, not what it does. Plain Yunohana, which is sulfur, also dissolves in any water, and makes a sulfur spring of it. The spout posts a bath additive.")
+            .independent(20).attachKeyFrame();
+        scene.idle(140);
+        scene.markAsFinished();
+    }
+
+    private static void stir(CreateSceneBuilder scene) {
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.stirIn(net.createhotsprings.bath.CloudyMineral.LIME));
+    }
 }

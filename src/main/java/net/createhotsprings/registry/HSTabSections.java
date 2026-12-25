@@ -98,7 +98,8 @@ public final class HSTabSections {
     }
 
     private static void treats(List<ItemLike> out) {
-        out.addAll(List.of(HSItems.YUNOHANA, HSItems.YUNOHANA_PASTE, HSItems.HERB_BAG, HSItems.YUZU, HSItems.FOOD_STEAMER,
+        out.addAll(List.of(HSItems.YUNOHANA, HSItems.IRON_YUNOHANA, HSItems.LIME_YUNOHANA, HSItems.ALUM_YUNOHANA,
+            HSItems.SILICA_YUNOHANA, HSItems.YUNOHANA_PASTE, HSItems.HERB_BAG, HSItems.YUZU, HSItems.FOOD_STEAMER,
             HSItems.MANJU_DOUGH, HSItems.ONSEN_MANJU, HSItems.ONSEN_EGG, HSItems.BOILED_EGG, HSItems.STEAMED_EGG,
             HSItems.STEAMED_VEGETABLES, HSItems.CUSTARD_MIX, HSItems.STEAMED_PUDDING, HSItems.BOTTLED_MILK, HSItems.MAIJI_FRUIT,
             HSItems.MAIJI_COFFEE, HSItems.MINERAL_WATER, HSItems.YOTSUYA_CIDER));

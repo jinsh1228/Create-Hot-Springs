@@ -217,7 +217,7 @@ public final class DocShots {
      * spring under the spout's chunk, at that temperature, and posts its analysis. Optional: "water" (mB of plain water then added),
      * "overflow" (mB of spring water poured into the full bath, so that it
      * flows through), "dirt" and "bacteria" (as standing would leave them), "footBath" (true makes it a foot bath) and "yunohana" (that many
-     * dissolved at the spout).
+     * dissolved at the spout), and "cloud": {"mineral": "iron", "count": 2} (that many yunohana of a kind).
      */
     private static void fillBaths(Minecraft mc) {
         if (!spec.has("baths")) {
@@ -264,6 +264,13 @@ public final class DocShots {
                 }
                 if (entry.has("footBath") && entry.get("footBath").getAsBoolean()) {
                     spout.setFootBath(true);
+                }
+                if (entry.has("cloud")) {
+                    var cloud = entry.getAsJsonObject("cloud");
+                    var mineral = net.createhotsprings.bath.CloudyMineral.valueOf(cloud.get("mineral").getAsString().toUpperCase(java.util.Locale.ROOT));
+                    for (int i = 0; i < cloud.get("count").getAsInt(); i++) {
+                        LOG.info("DOC SHOTS: {} at {}: {}", mineral, pos, spout.stirIn(mineral));
+                    }
                 }
                 for (int i = 0; entry.has("yunohana") && i < entry.get("yunohana").getAsInt(); i++) {
                     spout.addYunohana();

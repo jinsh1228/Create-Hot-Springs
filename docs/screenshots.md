@@ -44,7 +44,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - `handPump` は、指定した井戸頭を、上に井戸のハンドルを乗せたときと同じように10 tickごとに1回押し上げます（井戸頭の自動供給は廃止したため、横の湯どいや湯口へ湯を入れる撮影で使います）。
 - `analyzed` は、`setup` の後でその井戸頭に分析書を掲示した状態にします。
 - `baths` は、`setup` の後でその座標の湯口の浴槽に、湯口のあるチャンクの源泉の湯を `celsius`（℃）で `amount`（mB）張ります。`"analyzed": true` で分析書を掲示した状態にします。続けて、`water`（mB）の水、`overflow`（mB）の源泉の湯（満水の湯船から溢れさせ、かけ流しの状態にする）を入れ、`dirt`・`bacteria` で汚れと細菌を日数が経ったときの値にします。浴槽の縁と床は `setup` で組んでおきます。かけ流しの掲示は溢れてから200 tickしか出ないので、その場面は最初に撮ります。
-- `baths` の `"footBath": true` は湯船を足湯にし、`"yunohana"`（個数）はその数の湯の花を湯口で溶かします。
+- `baths` の `"footBath": true` は湯船を足湯にし、`"yunohana"`（個数）はその数の湯の花を湯口で溶かし、`"cloud": {"mineral": "lime", "count": 2}` はその種類（`sulfur`・`iron`・`lime`・`alum`・`silica`）の湯の花を入れます。
 - `troughs` は、`start` の湯どいから向いている方へ `count` 本の湯どいを、最初の湯どいのチャンクの源泉の湯（`celsius` ℃）で満たします（連続7接続までなので8本以内）。各湯どいには、手前の湯どいを通った湯が入ります。`gather` は、先にその湯どいへ源泉の湯を何バケツ通したことにするかで、湯の花をためた状態にします。
 - `boards` は、`pos` の掲示板に、`spring` の座標のチャンクの源泉の温泉分析書を貼ります。
 - `"normalWorld": true` は平坦ワールドの代わりに通常のワールドを開きます（`seed` でシードを指定。既定1）。ワールド生成の結果（野湯など）を撮るときに使います。
@@ -151,6 +151,10 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 ### 海底の熱水噴出孔
 
 `./gradlew runClient -PdocShots=docs/shots/vent.json` の後に `python3 tools/doc_shots.py docs/shots/vent.json` を実行します。水槽内で自然生成と同じ煙突配置処理をシード101で呼び出し、暗視で撮影します。2枚目は噴流の近景、3枚目はCreate併用時のPonderです。
+
+### にごり湯
+
+`docs/shots/cloudy-bath.json` で入れた個数ごと・種類ごとの湯と入浴中の姿、`docs/shots/cloudy-ponder.json` でPonderを撮ります。
 
 ### 源泉ごとの濁り
 

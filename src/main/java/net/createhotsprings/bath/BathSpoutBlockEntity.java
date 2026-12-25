@@ -556,14 +556,31 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return coveredShare;
     }
 
+    /** What became of a mineral that was to be stirred into the water. */
+    public enum Stirred { STIRRED, NO_WATER, OTHER_SPRING, FULL }
+
     /** Stirs a yunohana into the water (DESIGN.md 14). Returns false when the bath has no water to take it. */
     public boolean addYunohana() {
+        return stirIn(CloudyMineral.SULFUR) == Stirred.STIRRED;
+    }
+
+    /** Clouds the water with one yunohana of any kind. That of sulfur also dissolves, however cloudy the water is. */
+    public Stirred stirIn(CloudyMineral mineral) {
         if (!shape.whole() || water.isEmpty()) {
-            return false;
+            return Stirred.NO_WATER;
         }
-        water.addSulfur(YunohanaItem.SULFUR_PER_ITEM);
+        if (!mineral.suits(water)) {
+            return Stirred.OTHER_SPRING;
+        }
+        // Mud hides whatever is in it.
+        boolean clouded = !shape.muddy() && water.addCloud(mineral);
+        if (mineral == CloudyMineral.SULFUR) {
+            water.addSulfur(YunohanaItem.SULFUR_PER_ITEM);
+        } else if (!clouded) {
+            return Stirred.FULL;
+        }
         changed();
-        return true;
+        return Stirred.STIRRED;
     }
 
     public void requestCheck() {
@@ -2201,6 +2218,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             double added = water.addedWaterShare();
             if (added >= 0.005 && water.mainSpring().isPresent()) {
                 tooltip.add(line(Component.translatable(KEY + "added_water", Math.round(added * 100))));
+            }
+            if (water.cloud().strength() > 0) {
+                tooltip.add(line(Component.translatable(KEY + "cloud", Math.round(water.cloud().strength() * 100))));
             }
             var quality = water.quality();
             var qualityColor = switch (quality) {

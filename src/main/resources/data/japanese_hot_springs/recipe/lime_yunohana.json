@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    [
+      {
+        "item": "minecraft:calcite"
+      },
+      {
+        "item": "minecraft:dripstone_block"
+      }
+    ],
+    {
+      "item": "minecraft:clay_ball"
+    }
+  ],
+  "result": {
+    "id": "japanese_hot_springs:lime_yunohana",
+    "count": 4
+  }
+}

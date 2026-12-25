@@ -49,7 +49,7 @@ final class LakeSteam {
         if (ShaderPacks.active()) {
             // Use the particle atlas for the near layer too when a pack replaces the colour shader.
             var buffer = SteamLayer.buffer();
-            float alpha = water == 0 ? density : .6f;
+            float alpha = water == 0 ? density : .6f + .4f * Haze.thickness(water >>> 24);
             for (int i = 0; i < 3; i++) {
                 float offset = .08f * Mth.sin(i * 2 + Minecraft.getInstance().level.getGameTime() * .015f);
                 for (int k = 0; k < 4; k++) {
@@ -72,6 +72,8 @@ final class LakeSteam {
         int red = water == 0 ? light - 6 : (water >> 16 & 255) / 3;
         int green = water == 0 ? light - 2 : (water >> 8 & 255) / 2;
         int blue = water == 0 ? light : (int) ((water & 255) * .7);
+        // Cloudy water lets less be seen from inside it as well.
+        float murk = water == 0 ? 0 : 85 + 130 * Haze.thickness(water >>> 24);
         float phase = (float) (camera.getPosition().x * .6 + camera.getPosition().z * .35) + clock;
         // Keep both layers close to the eye so they do not cut a hard line across the lake. The second one fills gaps between rising plumes.
         for (int layer = 0; layer < 2; layer++) {
@@ -82,7 +84,7 @@ final class LakeSteam {
                     float v = (y - 6) * .34f;
                     float curl = Mth.sin(phase + 3 * u + Mth.cos(v * 4 - clock) + layer * 3);
                     float billow = Mth.cos(2 * v - clock + 1.3f * curl);
-                    float alpha = water == 0 ? density * (layer == 0 ? 175 : 103) * (.83f + .18f * curl + .16f * billow) : 85;
+                    float alpha = water == 0 ? density * (layer == 0 ? 175 : 103) * (.83f + .18f * curl + .16f * billow) : murk;
                     int index = (y % 2) * 25 + x;
                     opacity[index] = (int) alpha;
                     if (x > 0 && y > 0) {

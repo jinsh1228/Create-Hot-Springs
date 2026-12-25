@@ -8,6 +8,7 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.block.YuokeBlock;
+import net.createhotsprings.item.CloudyMineralItem;
 import net.createhotsprings.item.YuokeItem;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
@@ -21,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -157,7 +159,7 @@ public class BathSpoutBlock extends BaseEntityBlock {
     }
 
     /**
-     * A glass bottle takes a sample of the bath water; an analysis sheet of the bath's main spring is posted; a yunohana is stirred into the
+     * A glass bottle takes a sample of the bath water; an analysis sheet of the bath's main spring is posted; a yunohana of any kind is stirred into the
      * water.
      */
     @Override
@@ -177,18 +179,12 @@ public class BathSpoutBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.CONSUME;
         }
-        if (stack.is(HSItems.YUNOHANA.get()) && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity yunohanaSpout) {
-            if (level.isClientSide) {
-                return ItemInteractionResult.SUCCESS;
-            }
-            if (!yunohanaSpout.addYunohana()) {
-                player.displayClientMessage(Component.translatable(KEY + "no_water"), true);
+        if (stack.getItem() instanceof CloudyMineralItem mineral && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
+            if (level instanceof ServerLevel server) {
+                mineral.stir(server, player, stack, bath, hit.getLocation());
                 return ItemInteractionResult.CONSUME;
             }
-            stack.consume(1, player);
-            player.displayClientMessage(Component.translatable(KEY + "yunohana_added"), true);
-            level.playSound(null, pos, SoundEvents.SAND_PLACE, SoundSource.BLOCKS, 0.7f, 1.4f);
-            return ItemInteractionResult.CONSUME;
+            return ItemInteractionResult.SUCCESS;
         }
         if (stack.is(HSItems.YUOKE.get()) && YuokeItem.water(stack) == YuokeBlock.Water.NONE
                 && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity tub && tub.shape().whole() && !tub.water().isEmpty()) {

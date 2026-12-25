@@ -28,6 +28,8 @@ public final class ShaderWater {
     static final Batch SURFACE = new Batch("hot_spring_shader_surface", VertexFormat.Mode.QUADS, RenderStateShard.COLOR_DEPTH_WRITE, true);
     /** What the minerals have left on wood and stone. */
     private static final Batch CRUST = new Batch("hot_spring_shader_crust", VertexFormat.Mode.QUADS, RenderStateShard.COLOR_WRITE, false);
+    /** The sheets that make baths cloudy, where the bottom is still to be seen. */
+    static final Batch HAZE = new Batch("hot_spring_shader_haze", VertexFormat.Mode.QUADS, RenderStateShard.COLOR_WRITE, false);
     /** Water that falls. */
     static final Batch FALLING = new Batch("hot_spring_shader_falling", VertexFormat.Mode.TRIANGLES, RenderStateShard.COLOR_DEPTH_WRITE, false);
     /** Foam, drawn after all water and without depth, as its layers lie over one another. */
@@ -94,6 +96,7 @@ public final class ShaderWater {
     public static void draw() {
         if (ShaderPacks.active() && !ShaderPacks.shadows()) {
             CRUST.draw();
+            HAZE.draw();
             SURFACE.draw();
             FALLING.draw();
         }

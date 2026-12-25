@@ -752,6 +752,88 @@ def yunohana():
     ], dict(OTHER, **YUNOHANA))
 
 
+# The other kinds of yunohana: flakes of rust, chunks of lime, needles of alum and grains of silica. o light, y body, Y edge, d dark.
+CLOUDY_MINERALS = {
+    "iron": ({"o": (222, 146, 92), "y": (184, 101, 52), "Y": (122, 60, 30), "d": (92, 44, 26)}, [
+        "................",
+        "................",
+        "......YY........",
+        "....YYooY.......",
+        "...YoyyyyYY.....",
+        "....YyyyyooY....",
+        "..YY.dYyyyyyY...",
+        ".YooY.ddYyyyY...",
+        ".YyyyYY..dYYd...",
+        "..YyyyyY.YooY...",
+        "...dYyyYYoyyyY..",
+        ".....dYdYyyyyyY.",
+        "......d..YyyyY..",
+        "..........dYd...",
+        "................",
+        "................",
+    ]),
+    "lime": ({"o": (250, 246, 230), "y": (228, 217, 190), "Y": (176, 160, 126), "d": (138, 122, 92)}, [
+        "................",
+        "................",
+        "................",
+        ".....YYYY.......",
+        "....YooooY......",
+        "....YoyyyYYYY...",
+        "....YyyyyYoooY..",
+        "...YYYyyYYoyyY..",
+        "..YooooYdYyyyY..",
+        "..YoyyyyYdYyYd..",
+        "..YyyyyyYYYYYY..",
+        "..YyyyyYooooyY..",
+        "...YYYYdYyyyyY..",
+        "....ddd.dYYYYd..",
+        "................",
+        "................",
+    ]),
+    "alum": ({"o": (244, 252, 244), "y": (200, 226, 203), "Y": (132, 168, 140), "d": (92, 126, 104)}, [
+        "................",
+        ".......Y........",
+        "......YoY.......",
+        "......YoY..Y....",
+        "..Y...YoyYYoY...",
+        ".YoY..YoyYoyY...",
+        ".YoyY.YoyYoyY...",
+        "..YoyYYoyYoyY...",
+        "..YoyYYoyooYYY..",
+        "...YoyYoyoyYoyY.",
+        "...YoyyoyoYoyY..",
+        "....YoyoyooyY...",
+        "....dYyyyyyYd...",
+        ".....dYYYYYd....",
+        "................",
+        "................",
+    ]),
+    "silica": ({"o": (240, 252, 255), "y": (182, 220, 232), "Y": (112, 160, 182), "d": (78, 118, 142)}, [
+        "................",
+        "................",
+        "................",
+        ".......YY.......",
+        "......YooY......",
+        "......YoyY......",
+        "....YY.YYdYY....",
+        "...YooYYYYooY...",
+        "...YoyyYooYyY...",
+        "..YYyyYoyyyYYY..",
+        ".YooYYYyyyYYooY.",
+        ".YoyyYoYYYoYyyY.",
+        ".YyyyYyyYyyYyyY.",
+        "..YYYdYYdYYdYYd.",
+        "................",
+        "................",
+    ]),
+}
+
+
+def cloudy_mineral(kind):
+    colors, rows = CLOUDY_MINERALS[kind]
+    return draw(rows, colors)
+
+
 EGG = {"e": (240, 230, 214), "E": (252, 248, 240), "u": (200, 186, 166), "j": (246, 186, 52), "J": (252, 214, 110),
        "a": (250, 250, 246), "A": (230, 228, 220), "k": (70, 60, 50)}
 
@@ -1323,6 +1405,7 @@ TEXTURES = {
     "block/bath_filter_outlet": ("bath_filter", lambda: bath_filter_port(True)),
     "block/notice_board": ("notice_board", notice_board),
     "item/yunohana": ("yunohana", yunohana),
+    **{f"item/{kind}_yunohana": ("cloudy_minerals", lambda kind=kind: cloudy_mineral(kind)) for kind in CLOUDY_MINERALS},
     "item/onsen_egg": ("eggs", onsen_egg),
     "item/boiled_egg": ("eggs", boiled_egg),
     "block/yunohana_block": ("yunohana_block", yunohana_block),

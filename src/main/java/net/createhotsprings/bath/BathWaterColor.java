@@ -28,7 +28,8 @@ public final class BathWaterColor {
 
     /** The same water in a blue grotto, where the light comes up through it. It belongs to the place, so water drawn off loses it. */
     public static int grotto(int colour) {
-        if (colour == MURKY || colour == ROTTEN) {
+        int plain = colour & 0xFFFFFF;
+        if (plain == (MURKY & 0xFFFFFF) || plain == (ROTTEN & 0xFFFFFF)) {
             return colour;
         }
         int red = ((colour >> 16 & 255) + 2 * 0x2C) / 3;
@@ -45,13 +46,14 @@ public final class BathWaterColor {
         var treatment = stack.get(HSComponents.TREATMENT.get());
         var quality = treatment == null ? BathHygiene.Quality.FRESH
             : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
-        return of(stack.get(HSComponents.SPRING.get()), quality);
+        return of(stack.get(HSComponents.SPRING.get()), quality, treatment == null ? Cloud.NONE : treatment.cloud());
     }
 
     /** Keep the most recent sample per channel. Flow, volume and temperature change much more often than chemistry. */
     public static final class Sample {
         private SpringData spring;
         private BathHygiene.Quality quality;
+        private Cloud cloud = Cloud.NONE;
         private int color = CLEAR;
 
         public int of(FluidStack stack) {
@@ -59,17 +61,23 @@ public final class BathWaterColor {
             var treatment = stack.get(HSComponents.TREATMENT.get());
             var condition = treatment == null ? BathHygiene.Quality.of(0, 0)
                 : BathHygiene.Quality.of(treatment.dirt(), treatment.bacteria());
-            return of(analysis, condition);
+            return of(analysis, condition, treatment == null ? Cloud.NONE : treatment.cloud());
         }
 
-        int of(SpringData analysis, BathHygiene.Quality condition) {
-            if (condition != quality || !Objects.equals(analysis, spring)) {
+        int of(SpringData analysis, BathHygiene.Quality condition, Cloud stirred) {
+            if (condition != quality || !stirred.equals(cloud) || !Objects.equals(analysis, spring)) {
                 spring = analysis;
                 quality = condition;
-                color = BathWaterColor.of(analysis, condition);
+                cloud = stirred;
+                color = BathWaterColor.of(analysis, condition, stirred);
             }
             return color;
         }
+    }
+
+    /** The colour of water that minerals were stirred into, which make it both more opaque and more like them. */
+    public static int of(SpringData analysis, BathHygiene.Quality quality, Cloud cloud) {
+        return cloud.over(of(analysis, quality), quality == BathHygiene.Quality.MURKY || quality == BathHygiene.Quality.ROTTEN);
     }
 
     public static int of(SpringData analysis, BathHygiene.Quality quality) {

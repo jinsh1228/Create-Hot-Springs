@@ -47,10 +47,15 @@ public final class BathWater {
 
     /**
      * What a stack poured in carries: the spring it came from (none for plain water and disinfectant), its temperature, the share of it that
-     * is added water and warmed water, whether it came out of a bath, and its dirt, bacteria and chlorine.
+     * is added water and warmed water, whether it came out of a bath, its dirt, bacteria and chlorine, and what clouds it.
      */
     public record Incoming(Optional<SpringData> spring, double kelvin, double addedWater, double heated, boolean circulated, double dirt,
-        double bacteria, double chlorine, boolean disinfectant, double additive) {
+        double bacteria, double chlorine, boolean disinfectant, double additive, Cloud cloud) {
+        public Incoming(Optional<SpringData> spring, double kelvin, double addedWater, double heated, boolean circulated, double dirt,
+            double bacteria, double chlorine, boolean disinfectant, double additive) {
+            this(spring, kelvin, addedWater, heated, circulated, dirt, bacteria, chlorine, disinfectant, additive, Cloud.NONE);
+        }
+
         /** Hot spring water with its spring, plain water or a tagged disinfectant; anything else cannot go into a bath. */
         public static Optional<Incoming> of(FluidStack stack) {
             if (stack.isEmpty()) {
@@ -85,7 +90,7 @@ public final class BathWater {
             // Water at 60 °C or more holds no live bacteria: circulating the bath water through a heater sterilises it.
             double bacteria = kelvin >= BathHygiene.STERILISING_KELVIN ? 0 : treatment.bacteria();
             return new Incoming(spring, kelvin, addedWater, heated, true, treatment.dirt(), bacteria, treatment.chlorine(), false,
-                treatment.additive());
+                treatment.additive(), treatment.cloud());
         }
     }
 
@@ -118,6 +123,13 @@ public final class BathWater {
     private double chlorine;
     /** The share of the water that holds a bath additive (yunohana put in), which is posted as 入浴剤. */
     private double additive;
+    /** What was stirred in to cloud it: its strength, and its colour times that strength, all of which mix linearly. */
+    private double cloudiness;
+    private double cloudRed;
+    private double cloudGreen;
+    private double cloudBlue;
+    /** What {@link #cloud} gave last, until the water changes. */
+    private Cloud cloud = Cloud.NONE;
     /** What {@link #analysis} gave last, until something it is made of changes. */
     private Optional<SpringData> analysis;
     private final BathWaterColor.Sample colour = new BathWaterColor.Sample();
@@ -162,6 +174,52 @@ public final class BathWater {
 
     public double additiveShare() {
         return additive;
+    }
+
+    /** The minerals stirred into the water, thinner the more fresh water has come in since. */
+    public Cloud cloud() {
+        if (cloud == null) {
+            cloud = cloudiness > 0 ? Cloud.rounded(cloudiness, cloudRed / cloudiness, cloudGreen / cloudiness, cloudBlue / cloudiness) : Cloud.NONE;
+        }
+        return cloud;
+    }
+
+    /** Clouds the water with one piece of {@code mineral}, a bath additive. Returns false when it is as cloudy as it can be. */
+    boolean addCloud(CloudyMineral mineral) {
+        double added = Math.min(1 - cloudiness, amount <= 0 ? 0 : CloudyMineral.CLOUDED_PER_ITEM / amount);
+        if (added < 1e-9) {
+            return false;
+        }
+        cloudiness += added;
+        cloudRed += added * (mineral.color() >> 16 & 255);
+        cloudGreen += added * (mineral.color() >> 8 & 255);
+        cloudBlue += added * (mineral.color() & 255);
+        cloud = null;
+        additive = 1;
+        return true;
+    }
+
+    /** Mixes in water that makes up {@code weight} of the whole. */
+    private void mixCloud(double weight, double strength, double red, double green, double blue) {
+        if (cloudiness <= 0 && strength <= 0) {
+            return;
+        }
+        cloudiness = cloudiness * (1 - weight) + strength * weight;
+        cloudRed = cloudRed * (1 - weight) + red * weight;
+        cloudGreen = cloudGreen * (1 - weight) + green * weight;
+        cloudBlue = cloudBlue * (1 - weight) + blue * weight;
+        if (cloudiness < 1e-4) {
+            clearCloud();
+        }
+        cloud = null;
+    }
+
+    private void clearCloud() {
+        cloudiness = 0;
+        cloudRed = 0;
+        cloudGreen = 0;
+        cloudBlue = 0;
+        cloud = Cloud.NONE;
     }
 
     /**
@@ -283,9 +341,9 @@ public final class BathWater {
         return analysis;
     }
 
-    /** The colour of the water, worked out anew only when its analysis or its quality has changed. */
+    /** The colour of the water, worked out anew only when its analysis, its quality or what clouds it has changed. */
     int colour() {
-        return colour.of(analysis().orElse(null), quality());
+        return colour.of(analysis().orElse(null), quality(), cloud());
     }
 
     private SpringData analyse() {
@@ -330,6 +388,9 @@ public final class BathWater {
         bacteria = bacteria * (1 - weight) + incoming.bacteria() * weight;
         chlorine = chlorine * (1 - weight) + incoming.chlorine() * weight;
         additive = additive * (1 - weight) + incoming.additive() * weight;
+        var clouding = incoming.cloud();
+        mixCloud(weight, clouding.strength(), clouding.strength() * clouding.red(), clouding.strength() * clouding.green(),
+            clouding.strength() * clouding.blue());
         // Water drained from a bath comes back under its main spring's place, with the plain water that was added to it.
         double springWeight = weight * (1 - Math.clamp(incoming.addedWater(), 0, 1));
         var shares = new ArrayList<Share>();
@@ -374,6 +435,7 @@ public final class BathWater {
         bacteria = bacteria * keep + other.bacteria * weight;
         chlorine = chlorine * keep + other.chlorine * weight;
         additive = additive * keep + other.additive * weight;
+        mixCloud(weight, other.cloudiness, other.cloudRed, other.cloudGreen, other.cloudBlue);
         var shares = new ArrayList<Share>();
         for (var share : springs) {
             shares.add(new Share(share.spring(), share.share() * keep));
@@ -422,6 +484,7 @@ public final class BathWater {
         bacteria = 0;
         chlorine = 0;
         additive = 0;
+        clearCloud();
     }
 
     /**
@@ -433,7 +496,7 @@ public final class BathWater {
             return FluidStack.EMPTY;
         }
         double rounded = Math.round(kelvin * 10) / 10.0;
-        var treatment = Treatment.rounded(addedWaterShare(), heated, dirt, bacteria, chlorine, rounded, additive);
+        var treatment = Treatment.rounded(addedWaterShare(), heated, dirt, bacteria, chlorine, rounded, additive).withCloud(cloud());
         var analysis = analysis();
         if (analysis.isEmpty()) {
             var water = new FluidStack(Fluids.WATER, size);
@@ -458,6 +521,12 @@ public final class BathWater {
         tag.putDouble("bacteria", bacteria);
         tag.putDouble("chlorine", chlorine);
         tag.putDouble("additive", additive);
+        if (cloudiness > 0) {
+            tag.putDouble("cloudiness", cloudiness);
+            tag.putDouble("cloud_red", cloudRed);
+            tag.putDouble("cloud_green", cloudGreen);
+            tag.putDouble("cloud_blue", cloudBlue);
+        }
         var dissolved = new CompoundTag();
         for (var constituent : CONSTITUENTS) {
             double value = constituents[constituent.ordinal()];
@@ -481,6 +550,11 @@ public final class BathWater {
         bacteria = tag.getDouble("bacteria");
         chlorine = tag.getDouble("chlorine");
         additive = tag.getDouble("additive");
+        cloudiness = Math.clamp(tag.getDouble("cloudiness"), 0, 1);
+        cloudRed = tag.getDouble("cloud_red");
+        cloudGreen = tag.getDouble("cloud_green");
+        cloudBlue = tag.getDouble("cloud_blue");
+        cloud = null;
         var dissolved = tag.getCompound("constituents");
         for (var constituent : CONSTITUENTS) {
             double value = dissolved.getDouble(constituent.getSerializedName());

@@ -109,7 +109,6 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE) {
             base = BathWaterColor.grotto(base);
         }
-        boolean naturalTint = !shape.muddy() && base != BathWaterColor.MURKY && base != BathWaterColor.ROTTEN;
         var origin = spout.getBlockPos();
         double surface = shape.surface(water.amount());
         float y = (float) (surface - origin.getY()) - 0.002f;
@@ -126,6 +125,14 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         // Ponder draws its scene into a target of its own, which SURFACE's output target is not: use the plain translucent type there.
         var consumer = packs ? ShaderWater.SURFACE
             : spout.getLevel() == Minecraft.getInstance().level ? buffers.getBuffer(SURFACE) : translucent(buffers);
+        // In clear and in blue water, nothing does.
+        var haze = below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE ? Haze.NONE
+            : Haze.of(base >>> 24, shape.depth(), far ? 1 : large ? 2 : columnsLimit(shape.columns().size()));
+        double clock = spout.getLevel().getGameTime() % 240000 + partialTick;
+        var murk = haze.layers() == 0 ? null : packs ? ShaderWater.HAZE : consumer;
+        var cloud = murk == null ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(packs ? CLOUD : FOAM);
+        // The ripples of the texture would look like gravel on thick water, so they lie on it more softly.
+        float calm = packs ? 1 : 1 - .6f * Haze.thickness(base >>> 24);
         var view = BathView.of(spout);
         view.begin(shape);
         int level = (int) Math.floor(surface);
@@ -155,6 +162,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 continue;
             }
             int color = depth <= 1 || shape.uniform() ? base : deepColour(base, depth);
+            int ripples = calm == 1 ? color : Math.round((color >>> 24) * calm) << 24 | color & 0xFFFFFF;
             float x0 = column.getX() - origin.getX();
             float z0 = column.getZ() - origin.getZ();
             float x1 = x0 + 1;
@@ -166,23 +174,23 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                     break;
                 }
                 if (view.gate(i, side) && (!large || !shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ()))) {
-                    GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, color);
+                    GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, ripples);
                 }
             }
             boolean running = mouth.near(i);
             if (running) {
-                mouth.draw(spout.getLevel(), i, pose, consumer, sprite, x0, y, z0, bottom, color, packed);
+                mouth.draw(spout.getLevel(), i, pose, consumer, sprite, x0, y, z0, bottom, ripples, packed);
             } else {
-                Mesh.vertex(matrix, consumer, x0, y, z0, color, u0, v0, packed, UP);
-                Mesh.vertex(matrix, consumer, x0, y, z1, color, u0, v1, packed, UP);
-                Mesh.vertex(matrix, consumer, x1, y, z1, color, u1, v1, packed, UP);
-                Mesh.vertex(matrix, consumer, x1, y, z0, color, u1, v0, packed, UP);
+                Mesh.vertex(matrix, consumer, x0, y, z0, ripples, u0, v0, packed, UP);
+                Mesh.vertex(matrix, consumer, x0, y, z1, ripples, u0, v1, packed, UP);
+                Mesh.vertex(matrix, consumer, x1, y, z1, ripples, u1, v1, packed, UP);
+                Mesh.vertex(matrix, consumer, x1, y, z0, ripples, u1, v0, packed, UP);
                 if (below) {
                     // Shader packs show the waves from below as well.
-                    Mesh.vertex(matrix, consumer, x1, y, z0, color, u1, v0, packed, UP);
-                    Mesh.vertex(matrix, consumer, x1, y, z1, color, u1, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x0, y, z1, color, u0, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x0, y, z0, color, u0, v0, packed, UP);
+                    Mesh.vertex(matrix, consumer, x1, y, z0, ripples, u1, v0, packed, UP);
+                    Mesh.vertex(matrix, consumer, x1, y, z1, ripples, u1, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x0, y, z1, ripples, u0, v1, packed, UP);
+                    Mesh.vertex(matrix, consumer, x0, y, z0, ripples, u0, v0, packed, UP);
                 }
             }
             if (body != null && clearness < depth - .02) {
@@ -193,17 +201,16 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                     column.getZ() - origin.getZ(), (spout.getLevel().getGameTime() % 24000) + partialTick,
                     eye.distanceToSqr(origin.getX(), surface, origin.getZ()) < 144 && spout.foamCells.size() < 40 ? 16 : 4);
             }
+            // What hangs in the water hides what stands in it, the more the deeper it is.
+            if (murk != null && (body == null || clearness >= depth - .02)) {
+                haze(matrix, murk, cloud, haze, depth, column, clock, eye, eye.y - surface, x0, y, z0, base, running ? mouth : null, i, packed);
+            }
             // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
             // and reads as submerged instead of pasted on top of the surface.
             if (!packs && !far && !large && shape.columns().size() <= 256) {
                 int opacity = color >>> 24;
-                // Suspended minerals also scatter light below the surface in dense, fresh baths.
-                int layerAlpha = Math.max(16, opacity / 2);
-                if (naturalTint && opacity > 176) {
-                    layerAlpha += (opacity - 176) * 3 / 2;
-                }
-                int layerColor = layerAlpha << 24 | (color & 0xFFFFFF);
-                for (int k = 1; k <= 4 && k * .4 < depth - .05; k++) {
+                int layerColor = Math.max(16, opacity / 2) << 24 | (color & 0xFFFFFF);
+                for (int k = 1; k <= 4 && k * .4 < Math.min(depth - .05, haze.reach()); k++) {
                     float ly = y - k * .4f;
                     int c00 = running ? FallLip.faded(layerColor, mouth.still(i, 0, 0)) : layerColor;
                     int c01 = running ? FallLip.faded(layerColor, mouth.still(i, 0, 1)) : layerColor;
@@ -228,6 +235,36 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         }
         JetFoot.bath(spout, poseStack, buffers);
         LakeSteam.draw(spout, surface, partialTick, poseStack);
+    }
+
+    /** The most sheets of haze for a bath of this many columns. */
+    private static int columnsLimit(int columns) {
+        return columns <= 64 ? 11 : 5;
+    }
+
+    /** The sheets of cloudy water over one column. Each hides an equal part of what is left to see below it. */
+    private static void haze(org.joml.Matrix4f matrix, VertexConsumer out, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, Haze haze,
+            double depth, net.minecraft.core.BlockPos cell, double clock, Vec3 eye, double height, float x, float y, float z, int base, RiverMouth mouth, int column, int light) {
+        // A single texel, without a pattern. For shader packs it has to be the whole texture, whose fainter copies they are given.
+        boolean plain = out != ShaderWater.HAZE;
+        int color = haze.alpha() << 24 | base & 0xFFFFFF;
+        int c0 = Haze.shaded(color, cell.getX(), cell.getZ(), height, clock, eye, light);
+        int c1 = Haze.shaded(color, cell.getX(), cell.getZ() + 1, height, clock, eye, light);
+        int c2 = Haze.shaded(color, cell.getX() + 1, cell.getZ() + 1, height, clock, eye, light);
+        int c3 = Haze.shaded(color, cell.getX() + 1, cell.getZ(), height, clock, eye, light);
+        for (int layer = 0; layer < haze.layers(); layer++) {
+            float down = haze.depth(layer);
+            if (down > depth - .02) {
+                return;
+            }
+            for (int corner = 0; corner < 4; corner++) {
+                int dx = corner >> 1;
+                int dz = corner == 1 || corner == 2 ? 1 : 0;
+                int tint = corner == 0 ? c0 : corner == 1 ? c1 : corner == 2 ? c2 : c3;
+                int faded = mouth == null ? tint : FallLip.faded(tint, mouth.still(column, dx, dz));
+                Mesh.vertex(matrix, out, x + dx, y - down, z + dz, faded, plain ? sprite.getU(.5f) : sprite.getU(dx), plain ? sprite.getV(.5f) : sprite.getV(dz), light, UP);
+            }
+        }
     }
 
     /** Red light attenuates faster than blue. Preserve the mineral tint at every depth. */

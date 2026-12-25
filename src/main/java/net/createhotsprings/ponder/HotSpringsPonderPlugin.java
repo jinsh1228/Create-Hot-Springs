@@ -107,6 +107,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::noticeBoard);
         helper.forComponents(plus(woods("flume"), "yunohana", "yunohana_rake"))
             .addStoryBoard("yunohana", ExtrasPonderScenes::yunohana);
+        helper.forComponents(CreateHotSprings.id("yunohana"), CreateHotSprings.id("iron_yunohana"), CreateHotSprings.id("lime_yunohana"),
+                CreateHotSprings.id("alum_yunohana"), CreateHotSprings.id("silica_yunohana"), CreateHotSprings.id("bath_spout"))
+            .addStoryBoard("bath_extras", ExtrasPonderScenes::cloudyBath);
         helper.forComponents(CreateHotSprings.id("yunohana_block"), CreateHotSprings.id("yunohana_cluster"))
             .addStoryBoard("yunohana_cluster", ExtrasPonderScenes::yunohanaCluster);
         helper.forComponents(CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"), CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))

@@ -10,6 +10,8 @@ import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.item.NoticeBoardItem;
 import net.createhotsprings.item.GeothermalMeterItem;
 import net.createhotsprings.item.HotSpringSampleItem;
+import net.createhotsprings.bath.CloudyMineral;
+import net.createhotsprings.item.CloudyMineralItem;
 import net.createhotsprings.item.YunohanaItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.food.FoodProperties;
@@ -148,6 +150,15 @@ public final class HSItems {
         new Item.Properties().stacksTo(1));
     public static final DeferredItem<net.createhotsprings.item.YuzuItem> YUZU = ITEMS.registerItem("yuzu", net.createhotsprings.item.YuzuItem::new, new Item.Properties());
     public static final DeferredItem<YunohanaItem> YUNOHANA = ITEMS.registerItem("yunohana", YunohanaItem::new, new Item.Properties());
+    /** The other kinds of yunohana, which cloud the springs they belong to and change nothing else. */
+    public static final DeferredItem<CloudyMineralItem> IRON_YUNOHANA = cloudy("iron_yunohana", CloudyMineral.IRON);
+    public static final DeferredItem<CloudyMineralItem> LIME_YUNOHANA = cloudy("lime_yunohana", CloudyMineral.LIME);
+    public static final DeferredItem<CloudyMineralItem> ALUM_YUNOHANA = cloudy("alum_yunohana", CloudyMineral.ALUM);
+    public static final DeferredItem<CloudyMineralItem> SILICA_YUNOHANA = cloudy("silica_yunohana", CloudyMineral.SILICA);
+
+    private static DeferredItem<CloudyMineralItem> cloudy(String name, CloudyMineral mineral) {
+        return ITEMS.registerItem(name, properties -> new CloudyMineralItem(mineral, properties), new Item.Properties());
+    }
     /** An egg whose yolk set in 65 to 70 °C water while the white stayed soft. */
     public static final DeferredItem<Item> ONSEN_EGG = ITEMS.registerSimpleItem("onsen_egg",
         new Item.Properties().food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.6f).build()));

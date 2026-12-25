@@ -1,0 +1,18 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "shots": [
+    {
+      "name": "ponder-cloudy-bath",
+      "ponder": {
+        "id": "japanese_hot_springs:lime_yunohana",
+        "scene": 0,
+        "time": 290
+      },
+      "openWait": 40,
+      "wait": 40,
+      "width": 900,
+      "output": "docs/images/ponder-cloudy-bath.png"
+    }
+  ]
+}
