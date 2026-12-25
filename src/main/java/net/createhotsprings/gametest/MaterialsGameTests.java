@@ -24,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -232,6 +233,17 @@ public class MaterialsGameTests {
         h.assertTrue(head.is(HSDecor.get("futon")) && head.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD, "The head lies beyond");
         h.assertTrue(head.isBed(h.getLevel(), h.absolutePos(new BlockPos(5, 2, 2)), h.makeMockPlayer(GameType.SURVIVAL)), "It counts as a bed");
         h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(5, 2, 2))) == null, "It needs no block entity");
+        // The quilt rises over a sleeper, so both halves have to know that someone is in it.
+        var sleeper = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(5, 2, 2));
+        sleeper.startSleeping(h.absolutePos(new BlockPos(5, 2, 2)));
+        for (var half : new BlockPos[] {new BlockPos(5, 2, 1), new BlockPos(5, 2, 2)}) {
+            h.assertTrue(h.getBlockState(half).getValue(BlockStateProperties.OCCUPIED), "Both halves are occupied");
+        }
+        sleeper.stopSleeping();
+        for (var half : new BlockPos[] {new BlockPos(5, 2, 1), new BlockPos(5, 2, 2)}) {
+            h.assertTrue(!h.getBlockState(half).getValue(BlockStateProperties.OCCUPIED), "Both halves are free again");
+        }
+        sleeper.discard();
         h.setBlock(new BlockPos(5, 2, 1), Blocks.AIR);
         h.assertBlockPresent(Blocks.AIR, new BlockPos(5, 2, 2));
         h.succeed();

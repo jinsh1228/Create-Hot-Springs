@@ -1,0 +1,430 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#futon_quilt",
+    "futon_quilt": "japanese_hot_springs:block/futon_quilt",
+    "futon_cotton": "japanese_hot_springs:block/futon_cotton"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        3,
+        0
+      ],
+      "to": [
+        16,
+        8.5,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            7.5,
+            16,
+            13
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            7.5,
+            16,
+            13
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            7.5,
+            16,
+            13
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            7.5,
+            16,
+            13
+          ],
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        8.5,
+        0
+      ],
+      "to": [
+        15,
+        9.5,
+        15.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#futon_quilt",
+          "uv": [
+            1,
+            0.5,
+            15,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#futon_quilt",
+          "uv": [
+            1,
+            0,
+            15,
+            15.5
+          ]
+        },
+        "north": {
+          "texture": "#futon_quilt",
+          "uv": [
+            1,
+            6.5,
+            15,
+            7.5
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#futon_quilt",
+          "uv": [
+            1,
+            6.5,
+            15,
+            7.5
+          ]
+        },
+        "west": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            6.5,
+            15.5,
+            7.5
+          ]
+        },
+        "east": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0.5,
+            6.5,
+            16,
+            7.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        9.5,
+        0
+      ],
+      "to": [
+        13,
+        10.5,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#futon_quilt",
+          "uv": [
+            3,
+            3,
+            13,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#futon_quilt",
+          "uv": [
+            3,
+            0,
+            13,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#futon_quilt",
+          "uv": [
+            3,
+            5.5,
+            13,
+            6.5
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#futon_quilt",
+          "uv": [
+            3,
+            5.5,
+            13,
+            6.5
+          ]
+        },
+        "west": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            5.5,
+            13,
+            6.5
+          ]
+        },
+        "east": {
+          "texture": "#futon_quilt",
+          "uv": [
+            3,
+            5.5,
+            16,
+            6.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        0,
+        0
+      ],
+      "to": [
+        15.5,
+        3,
+        15.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#futon_cotton",
+          "uv": [
+            0.5,
+            0.5,
+            15.5,
+            16
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#futon_cotton",
+          "uv": [
+            0.5,
+            0,
+            15.5,
+            15.5
+          ]
+        },
+        "north": {
+          "texture": "#futon_cotton",
+          "uv": [
+            0.5,
+            13,
+            15.5,
+            16
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#futon_cotton",
+          "uv": [
+            0.5,
+            13,
+            15.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#futon_cotton",
+          "uv": [
+            0,
+            13,
+            15.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#futon_cotton",
+          "uv": [
+            0.5,
+            13,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        0.5,
+        3,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            1,
+            0.5,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            0,
+            0.5,
+            15
+          ]
+        },
+        "north": {
+          "texture": "#futon_quilt",
+          "uv": [
+            15.5,
+            13,
+            16,
+            15
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            13,
+            0.5,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            13,
+            15,
+            15
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#futon_quilt",
+          "uv": [
+            1,
+            13,
+            16,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        15.5,
+        1,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#futon_quilt",
+          "uv": [
+            15.5,
+            1,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#futon_quilt",
+          "uv": [
+            15.5,
+            0,
+            16,
+            15
+          ]
+        },
+        "north": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            13,
+            0.5,
+            15
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#futon_quilt",
+          "uv": [
+            15.5,
+            13,
+            16,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#futon_quilt",
+          "uv": [
+            0,
+            13,
+            15,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#futon_quilt",
+          "uv": [
+            1,
+            13,
+            16,
+            15
+          ],
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

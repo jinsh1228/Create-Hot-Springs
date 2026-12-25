@@ -11,8 +11,12 @@ import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.Vec3;
 
@@ -91,7 +95,21 @@ public final class MaterialsPonderScenes {
         scene.idle(15);
         scene.overlay().showControls(util.vector().topOf(3, 1, 3), Pointing.DOWN, 50).rightClick();
         say(scene, "Set zabuton cushions round a chabudai table and right-click one to sit. Sneak to get up.", util.vector().topOf(3, 1, 3));
-        say(scene, "A two-block futon works as a bed. Inn residents stroll and bathe by day, then sleep on their own futons.", util.vector().topOf(6, 1, 4));
+        // A villager turns in, and the quilt rises over the body.
+        var pillow = new BlockPos(6, 1, 4);
+        scene.world().createEntity(level -> {
+            var sleeper = new Villager(EntityType.VILLAGER, level);
+            sleeper.setPos(6.5, 1.6875, 4.5);
+            sleeper.setOldPosAndRot();
+            sleeper.setPose(Pose.SLEEPING);
+            sleeper.setSleepingPos(pillow);
+            return sleeper;
+        });
+        for (var half : new BlockPos[] {pillow, pillow.north()}) {
+            scene.world().modifyBlock(half, state -> state.setValue(BedBlock.OCCUPIED, true), false);
+        }
+        say(scene, "A two-block futon works as a bed, and a sleeper lies under its quilt. Inn residents stroll and bathe by day, then sleep on their own futons.",
+            util.vector().topOf(6, 1, 4));
         say(scene, "A paper umbrella opens two blocks wide and stands two high. Leave the block above it free.", util.vector().topOf(1, 1, 1));
         scene.markAsFinished();
     }

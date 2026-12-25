@@ -495,8 +495,24 @@ head = [box(C, .5, 0, .5, 15.5, 3, 16), box(Q, 0, 3, 10, 16, 7, 16), box(Q, 1, 7
         box('indigo_zabuton', 11.6, 3.2, 2, 12.6, 5.8, 5.5)]
 art.model('futon_foot', foot)
 art.model('futon_head', head)
+
+
+def mound(tex, z1, z2, short=(0, 0)):
+    """The quilt over a sleeper, a step narrower at each height. short: how much sooner the two upper steps end."""
+    return [box(tex, 0, 3, z1, 16, 8.5, z2), box(tex, 1, 8.5, z1, 15, 9.5, z2 - short[0]), box(tex, 3, 9.5, z1, 13, 10.5, z2 - short[1])]
+
+
+# While someone sleeps the quilt rises over the body, the turned-down edge lies under the chin and the pillow is pressed flat.
+# The sleeper is drawn 5 pixels lower than on a bed (client/FutonSleep), so change the two together.
+foot_occupied = mound(Q, 0, 16, short=(.5, 3)) + [box(C, .5, 0, 0, 15.5, 3, 15.5), box(Q, 0, 1, 0, .5, 3, 15), box(Q, 15.5, 1, 0, 16, 3, 15)]
+head_occupied = [box(C, .5, 0, .5, 15.5, 3, 16)] + mound(C, 9.5, 12) + mound(Q, 12, 16) + [
+    box(Q, 0, 1, 10, .5, 3, 16), box(Q, 15.5, 1, 10, 16, 3, 16), box(C, 4, 3, 1.5, 12, 4.5, 6), box('indigo_zabuton', 3.4, 3.2, 2, 4.4, 4.3, 5.5),
+    box('indigo_zabuton', 11.6, 3.2, 2, 12.6, 4.3, 5.5)]
+art.model('futon_foot_occupied', foot_occupied)
+art.model('futon_head_occupied', head_occupied)
 art.model('futon', moved(head, dz=-8) + moved(foot, dz=8), display=view(.45, 1), item=True)
-facing('futon', [('part=foot', '_foot'), ('part=head', '_head')])
+facing('futon', [(f'occupied={occupied},part={part}', f'_{part}{suffix}') for part in ('foot', 'head')
+                 for occupied, suffix in (('false', ''), ('true', '_occupied'))])
 drops('futon', part='head')
 shaped('futon', 1, ['RRR', 'WWW'], R='red_wool', W='white_wool')
 tag('block/beds', ['futon'])
