@@ -39,10 +39,21 @@ public final class IrisLink {
         return GameRenderer.getParticleShader() instanceof BlendingShader shader && shader.hotSprings$solid();
     }
 
+    private static String packName;
+    private static String smallName;
+
     /** Whether the file of the pack in use has a word in its name, given in small letters. */
     static boolean named(String word) {
         String name = Iris.getCurrentPackName();
-        return name != null && name.toLowerCase(Locale.ROOT).contains(word);
+        if (name == null) {
+            return false;
+        }
+        // Asked many times in every frame, so the name is put in small letters once.
+        if (!name.equals(packName)) {
+            packName = name;
+            smallName = name.toLowerCase(Locale.ROOT);
+        }
+        return smallName.contains(word);
     }
 
     /** How far the pack in use tilts the way of the sun over the sky, in degrees. */

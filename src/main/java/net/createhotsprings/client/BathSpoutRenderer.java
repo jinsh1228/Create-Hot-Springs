@@ -113,6 +113,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             : ShaderWater.clearness(base);
         var body = clearness == Float.POSITIVE_INFINITY ? null : buffers.getBuffer(RenderType.solid());
         var white = body == null ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(CLOUD);
+        // Where a pack paints all water alike, the colour of cloudy water lies on it. That of a blue grotto is clear.
+        var veil = !packs || below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE || !ShaderPacks.paintsWater()
+            || ShaderWater.veilAlpha(base >>> 24) == 0 ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(CLOUD);
         // Ponder draws its scene into a target of its own: use the plain translucent type there.
         boolean kept = !packs && spout.getLevel() == Minecraft.getInstance().level && WaterBuffer.fits(pose);
         var consumer = kept ? null : packs ? ShaderWater.SURFACE
@@ -128,7 +131,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var cloud = haze.layers() == 0 ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(packs ? CLOUD : FOAM);
         // The ripples of the texture would look like gravel on thick water, so they lie on it more softly.
         float calm = packs ? 1 : 1 - .6f * Haze.thickness(base >>> 24);
-        var paint = new Paint(eye, look, sprite, foam, white, cloud, base, surface, y, clearness, far, large, packs, below, haze, fine, clock, calm);
+        var paint = new Paint(eye, look, sprite, foam, white, cloud, veil, base, surface, y, clearness, far, large, packs, below, haze, fine, clock,
+            calm);
         if (kept) {
             keep(spout, paint, above, pose);
         } else {
@@ -151,8 +155,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
     /** All that the look of the water of a bath depends on in a frame. */
     private record Paint(Vec3 eye, org.joml.Vector3f look, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite,
         net.minecraft.client.renderer.texture.TextureAtlasSprite foam, net.minecraft.client.renderer.texture.TextureAtlasSprite white,
-        net.minecraft.client.renderer.texture.TextureAtlasSprite cloud, int base, double surface, float y, float clearness, boolean far, boolean large,
-        boolean packs, boolean below, Haze haze, Haze fine, double clock, float calm) { }
+        net.minecraft.client.renderer.texture.TextureAtlasSprite cloud, net.minecraft.client.renderer.texture.TextureAtlasSprite veil, int base,
+        double surface, float y, float clearness, boolean far, boolean large, boolean packs, boolean below, Haze haze, Haze fine, double clock,
+        float calm) { }
 
     /** The surface of a bath and the cloudiness below it, as they were last worked out for the world without a shader pack. */
     static final class Kept {
@@ -284,6 +289,10 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 }
                 if (view.gate(i, side) && (!large || !shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ()))) {
                     GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, ripples);
+                    if (paint.veil != null) {
+                        GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y + ShaderWater.VEIL_RISE, pose, ShaderWater.SKIN,
+                            paint.veil, ShaderWater.veilAlpha(color >>> 24) << 24 | color & 0xFFFFFF);
+                    }
                 }
             }
             boolean running = mouth.near(i);
@@ -301,6 +310,9 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                     Mesh.vertex(matrix, consumer, x0, y, z1, ripples, u0, v1, packed, UP);
                     Mesh.vertex(matrix, consumer, x0, y, z0, ripples, u0, v0, packed, UP);
                 }
+            }
+            if (paint.veil != null) {
+                veil(matrix, paint, column, x0, z0, color, running ? mouth : null, i, packed);
             }
             if (body != null && clearness < depth - .02) {
                 ShaderWater.body(matrix, body, paint.white, column, x0, y - clearness, z0, base, packed);
@@ -334,6 +346,22 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                     Mesh.vertex(matrix, consumer, x1, ly, z0, c10, u1, v0, packed, UP);
                 }
             }
+        }
+    }
+
+    /** The veil over one column, drifting and gleaming as the sheets of haze do. */
+    private static void veil(org.joml.Matrix4f matrix, Paint paint, net.minecraft.core.BlockPos cell, float x, float z, int color, RiverMouth mouth,
+            int column, int light) {
+        int tint = ShaderWater.veilAlpha(color >>> 24) << 24 | color & 0xFFFFFF;
+        double height = paint.eye.y - paint.surface;
+        float murk = mouth == null ? 0 : Haze.murk(color >>> 24);
+        float y = paint.y + ShaderWater.VEIL_RISE;
+        for (int corner = 0; corner < 4; corner++) {
+            int dx = corner >> 1;
+            int dz = corner == 1 || corner == 2 ? 1 : 0;
+            Mesh.vertex(matrix, ShaderWater.SKIN, x + dx, y, z + dz,
+                corner(tint, cell.getX() + dx, cell.getZ() + dz, height, paint.clock, paint.eye, light, mouth, column, dx, dz, murk),
+                paint.veil.getU(dx), paint.veil.getV(dz), light, UP);
         }
     }
 

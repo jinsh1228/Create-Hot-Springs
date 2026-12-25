@@ -847,6 +847,9 @@ final class Overflow {
             }
         }
         var out = ShaderWater.falling(level, buffers);
+        if (level == Minecraft.getInstance().level) {
+            out = ShaderWater.films(out);
+        }
         draw(meshes, pose.last(), out);
         draw(hanging, pose.last(), out);
     }

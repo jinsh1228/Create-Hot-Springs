@@ -30,6 +30,8 @@ public final class ShaderWater {
     private static final Batch CRUST = new Batch("hot_spring_shader_crust", VertexFormat.Mode.QUADS, RenderStateShard.COLOR_WRITE, false);
     /** The sheets that make baths cloudy, where the bottom is still to be seen. */
     static final Batch HAZE = new Batch("hot_spring_shader_haze", VertexFormat.Mode.QUADS, RenderStateShard.COLOR_WRITE, false);
+    /** The colour of cloudy water, laid just over its surface for a pack for which {@link ShaderPacks#paintsWater} holds. */
+    static final Batch SKIN = new Batch("hot_spring_shader_skin", VertexFormat.Mode.QUADS, RenderStateShard.COLOR_WRITE, false);
     /** Water that falls. */
     static final Batch FALLING = new Batch("hot_spring_shader_falling", VertexFormat.Mode.TRIANGLES, RenderStateShard.COLOR_DEPTH_WRITE, false);
     /** Foam, drawn after all water and without depth, as its layers lie over one another. */
@@ -98,7 +100,72 @@ public final class ShaderWater {
             CRUST.draw();
             HAZE.draw();
             SURFACE.draw();
+            SKIN.draw();
             FALLING.draw();
+        }
+    }
+
+    /** How high over the water the veil lies: above the highest of the waves of the packs that paint water. */
+    static final float VEIL_RISE = .07f;
+
+    /** The opacity of the veil for water of an opacity, both from 0 to 255. Clear water has none, and the thickest keeps a gleam of the pack's. */
+    static int veilAlpha(int opacity) {
+        return Math.round(255 * Mth.clamp(opacity / 255f - .25f, 0, .75f));
+    }
+
+    private static final Thinned THINNED = new Thinned();
+
+    /** Films of water fainter by half and nearly white, for a pack for which {@link ShaderPacks#stainsGlass} holds. */
+    static VertexConsumer films(VertexConsumer out) {
+        if (!ShaderPacks.stainsGlass()) {
+            return out;
+        }
+        THINNED.out = out;
+        return THINNED;
+    }
+
+    private static final class Thinned implements VertexConsumer {
+        private VertexConsumer out;
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            out.addVertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            out.setColor(pale(red), pale(green), pale(blue), alpha / 2);
+            return this;
+        }
+
+        /** Three parts in four of the way to white: such a pack stains by the colour however faint the film is. */
+        private static int pale(int part) {
+            return (part + 3 * 255) / 4;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            out.setUv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            out.setUv1(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            out.setUv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            out.setNormal(x, y, z);
+            return this;
         }
     }
 

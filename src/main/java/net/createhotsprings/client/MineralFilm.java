@@ -159,10 +159,18 @@ final class MineralFilm {
         float left = stain.topLeft ? deep : 0;
         float right = stain.topRight ? deep : 0;
         float v = deep / width;
+        // Where the two inner corners meet, the quad is a triangle. A shader pack finds no way across the texture from three corners of which
+        // two are one, and paints it black: the quad then starts at another corner.
+        boolean pointed = left + right >= 16;
+        if (pointed) {
+            vertex(p, 8, 16 + lift, -8, 1, 0, true);
+        }
         vertex(p, -8, 16 + lift, -8, 0, 0, true);
         vertex(p, -8 + left, 16 + lift, -8 + deep, left / 16, v, true);
         vertex(p, 8 - right, 16 + lift, -8 + deep, 1 - right / 16, v, true);
-        vertex(p, 8, 16 + lift, -8, 1, 0, true);
+        if (!pointed) {
+            vertex(p, 8, 16 + lift, -8, 1, 0, true);
+        }
     }
 
     private static ResourceLocation[] textures(String name, int count) {

@@ -88,6 +88,22 @@ final class ShaderPacks {
     }
 
     /**
+     * Whether the pack in use paints all water its own way, whatever its colour: as BSL does with its own water colour, Sildur's with a half
+     * of the sky laid over it, and Solas. What makes a hot spring cloudy then has to lie on the water.
+     */
+    static boolean paintsWater() {
+        return named("bsl") || named("sildur") || named("solas");
+    }
+
+    /**
+     * Whether the pack in use darkens all that lies behind a film of water by the whole colour of the film, however faint it is, as Nostalgia
+     * and Bliss do. A film over a wall would dye it and hide it.
+     */
+    static boolean stainsGlass() {
+        return named("nostalgia") || named("bliss");
+    }
+
+    /**
      * The way falling water, foam and mist face for the pack in use. A pack that turns faces round is given one level and square to the
      * sun and moon: that is lit the same from both sides, whatever the hour.
      */

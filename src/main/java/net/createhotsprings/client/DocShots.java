@@ -59,6 +59,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.slf4j.Logger;
@@ -152,6 +153,7 @@ public final class DocShots {
             shots.add(element.getAsJsonObject());
         }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(DocShots::client);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(DocShots::server);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> paced++);
     }
 
@@ -901,64 +903,75 @@ public final class DocShots {
     }
 
     /** "nozzles": [{"pos": [x, y, z], "celsius": 55}] keeps a shower spout or bath outlet there topped up with the spring water of its chunk; with a "side", the open end of a Create pipe there. */
-    private static void nozzles(Minecraft mc) {
-        if (!spec.has("nozzles") || ticks % 5 != 0 || mc.level == null || mc.getSingleplayerServer() == null) {
+    private static void nozzles(net.minecraft.server.level.ServerLevel level) {
+        if (!spec.has("nozzles")) {
             return;
         }
-        var server = mc.getSingleplayerServer();
-        var dimension = mc.level.dimension();
-        server.execute(() -> {
-            var level = server.getLevel(dimension);
-            for (JsonElement element : spec.getAsJsonArray("nozzles")) {
-                var entry = element.getAsJsonObject();
-                var pos = position(entry.getAsJsonArray("pos"));
-                var source = SpringSources.get(level).source(new ChunkPos(pos));
-                if (source.isEmpty()) {
-                    continue;
-                }
-                if (entry.has("side")) {
-                    var falling = new FluidStack(source.get().fluid().source().get(), 80);
-                    falling.set(HSComponents.SPRING.get(), source.get().data());
-                    PipeFlow.keep(level, pos, net.minecraft.core.Direction.byName(entry.get("side").getAsString()),
-                        WaterTemperature.with(falling, entry.get("celsius").getAsDouble() + 273.15));
-                    continue;
-                }
-                if (!(level.getBlockEntity(pos) instanceof net.createhotsprings.flow.NozzleEntity nozzle)) {
-                    continue;
-                }
-                var water = new FluidStack(source.get().fluid().source().get(), nozzle.kind().capacity());
-                water.set(HSComponents.SPRING.get(), source.get().data());
-                nozzle.fill(WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15), false);
+        for (JsonElement element : spec.getAsJsonArray("nozzles")) {
+            var entry = element.getAsJsonObject();
+            var pos = position(entry.getAsJsonArray("pos"));
+            var source = SpringSources.get(level).source(new ChunkPos(pos));
+            if (source.isEmpty()) {
+                continue;
             }
-        });
+            if (entry.has("side")) {
+                var falling = new FluidStack(source.get().fluid().source().get(), 80);
+                falling.set(HSComponents.SPRING.get(), source.get().data());
+                PipeFlow.keep(level, pos, net.minecraft.core.Direction.byName(entry.get("side").getAsString()),
+                    WaterTemperature.with(falling, entry.get("celsius").getAsDouble() + 273.15));
+                continue;
+            }
+            if (!(level.getBlockEntity(pos) instanceof net.createhotsprings.flow.NozzleEntity nozzle)) {
+                continue;
+            }
+            var water = new FluidStack(source.get().fluid().source().get(), nozzle.kind().capacity());
+            water.set(HSComponents.SPRING.get(), source.get().data());
+            nozzle.fill(WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15), false);
+        }
     }
 
-    /** "spills": [{"spout": [x, y, z], "celsius": 41, "amount": 40}] keeps pouring into a brimful bath (or a flume at that place), so that the surplus keeps running over its rim. */
-    private static void spills(Minecraft mc) {
-        if (!spec.has("spills") || ticks % 5 != 0 || mc.level == null || mc.getSingleplayerServer() == null) {
+    /** Where the camera is, and whether the spills run yet: set by the client, read by the server. */
+    private static volatile net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> watched;
+    private static volatile boolean pouring;
+
+    /** Water that must keep coming is poured in the server's own ticks: a client held back by a heavy shader pack ticks too seldom to keep it running. */
+    private static void server(ServerTickEvent.Post event) {
+        var dimension = watched;
+        if (done || dimension == null || event.getServer().getTickCount() % 5 != 0) {
             return;
         }
-        var server = mc.getSingleplayerServer();
-        var dimension = mc.level.dimension();
-        server.execute(() -> {
-            var level = server.getLevel(dimension);
-            for (JsonElement element : spec.getAsJsonArray("spills")) {
-                var entry = element.getAsJsonObject();
-                var pos = position(entry.getAsJsonArray("spout"));
-                var source = SpringSources.get(level).source(new ChunkPos(pos));
-                if (source.isEmpty()) {
-                    continue;
-                }
-                var water = new FluidStack(source.get().fluid().source().get(), entry.get("amount").getAsInt());
-                water.set(HSComponents.SPRING.get(), source.get().data());
-                WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
-                if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) {
-                    spout.pour(water, IFluidHandler.FluidAction.EXECUTE);
-                } else if (level.getBlockEntity(pos) instanceof net.createhotsprings.flow.ChannelEntity flume) {
-                    flume.fill(water, 0, false);
-                }
+        var level = event.getServer().getLevel(dimension);
+        if (level == null) {
+            return;
+        }
+        nozzles(level);
+        if (pouring) {
+            spills(level);
+        }
+    }
+
+
+    /** "spills": [{"spout": [x, y, z], "celsius": 41, "amount": 40}] keeps pouring into a brimful bath (or a flume at that place), so that the surplus keeps running over its rim. */
+    private static void spills(net.minecraft.server.level.ServerLevel level) {
+        if (!spec.has("spills")) {
+            return;
+        }
+        for (JsonElement element : spec.getAsJsonArray("spills")) {
+            var entry = element.getAsJsonObject();
+            var pos = position(entry.getAsJsonArray("spout"));
+            var source = SpringSources.get(level).source(new ChunkPos(pos));
+            if (source.isEmpty()) {
+                continue;
             }
-        });
+            var water = new FluidStack(source.get().fluid().source().get(), entry.get("amount").getAsInt());
+            water.set(HSComponents.SPRING.get(), source.get().data());
+            WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
+            if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) {
+                spout.pour(water, IFluidHandler.FluidAction.EXECUTE);
+            } else if (level.getBlockEntity(pos) instanceof net.createhotsprings.flow.ChannelEntity flume) {
+                flume.fill(water, 0, false);
+            }
+        }
     }
 
     private static void client(ClientTickEvent.Post event) {
@@ -967,10 +980,8 @@ public final class DocShots {
             return;
         }
         pump(mc);
-        nozzles(mc);
-        if (shot >= 0 || !spec.has("spillAfterFill")) {
-            spills(mc);
-        }
+        watched = mc.level == null ? null : mc.level.dimension();
+        pouring = shot >= 0 || !spec.has("spillAfterFill");
         if (++ticks % 200 == 0) {
             LOG.info("DOC SHOTS: tick {}, screen {}, level {}", ticks, mc.screen == null ? "none" : mc.screen.getClass().getName(), mc.level != null);
         }

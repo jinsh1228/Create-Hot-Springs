@@ -74,6 +74,7 @@ final class RiverWaterRenderer {
     /** What shader packs show of a patch. */
     private record Body(Patch of, List<Quad> quads) { }
 
+    private static final org.joml.Vector3f UP = new org.joml.Vector3f(0, 1, 0);
     private static final Map<BathSpoutBlockEntity, Patch> PATCHES = new WeakHashMap<>();
     private static final Map<BathSpoutBlockEntity, Body> BODIES = new WeakHashMap<>();
     private static List<Patch> sheetOf = List.of();
@@ -128,6 +129,7 @@ final class RiverWaterRenderer {
         var out = buffers.getBuffer(RenderType.solid());
         var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(BathSpoutRenderer.CLOUD);
         var origin = pool.getBlockPos();
+        boolean painted = ShaderPacks.paintsWater();
         for (var quad : body.quads()) {
             var cell = quad.cell();
             float x = cell.getX() - origin.getX();
@@ -140,6 +142,17 @@ final class RiverWaterRenderer {
             full = Integer.compareUnsigned(full, other) > 0 ? full : other;
             for (int i = 0; i < 4; i++) {
                 ShaderWater.body(pose.pose(), out, sprite, cell, i, x, y - depth(colors[i]), z, colors[i] >>> 24 == 0 ? full : colors[i], quad.light());
+            }
+            if (painted) {
+                // Laid on the river after its water, which is painted like any other.
+                var over = ShaderWater.foam(buffers);
+                for (int i = 0; i < 4; i++) {
+                    int dx = i >> 1;
+                    int dz = i == 1 || i == 2 ? 1 : 0;
+                    int alpha = ShaderWater.veilAlpha(colors[i] >>> 24);
+                    Mesh.vertex(pose.pose(), over, x + dx, y + .02f + ShaderWater.VEIL_RISE, z + dz, alpha << 24 | (full & 0xFFFFFF),
+                        sprite.getU(dx), sprite.getV(dz), quad.light(), UP);
+                }
             }
         }
     }

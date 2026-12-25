@@ -303,6 +303,7 @@ public final class HotStreamClient {
         private final PoseStack.Pose pose;
         private final boolean packs = ShaderPacks.active();
         private final boolean veiled = ShaderPacks.glaresUnderWater();
+        private final boolean painted = ShaderPacks.paintsWater();
         private final VertexConsumer thin;
         private final VertexConsumer solid;
         private final TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(packs ? BathSpoutRenderer.CLOUD : BathSpoutRenderer.FOAM);
@@ -336,6 +337,10 @@ public final class HotStreamClient {
                     sheet(origin, pos, surface - haze.depth(layer), color, haze.alpha() / 255f, mix, 1, light);
                 }
                 return;
+            }
+            // Where a pack paints all water alike, the colour of the water also lies on it.
+            if (painted && ShaderWater.veilAlpha(opacity) > 0) {
+                sheet(origin, pos, surface + ShaderWater.VEIL_RISE, color, ShaderWater.veilAlpha(opacity) / 255f, mix, mix == null ? 1 : 4, light);
             }
             float clearness = ShaderWater.clearness(opacity << 24) / STIRRED + .05f;
             if (clearness == Float.POSITIVE_INFINITY) {
