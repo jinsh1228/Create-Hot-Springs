@@ -1,0 +1,22 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a -3199 105 6062",
+    "time set 6000",
+    "weather clear"
+  ],
+  "setupWait": 600,
+  "shots": [
+    {
+      "name": "caldera-pools",
+      "camera": [-3199.5, 101, 6062, -35, 38],
+      "wait": 200,
+      "output": "docs/images/caldera-pools.png",
+      "width": 800
+    }
+  ]
+}

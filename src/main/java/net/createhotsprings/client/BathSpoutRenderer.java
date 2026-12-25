@@ -114,7 +114,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var body = clearness == Float.POSITIVE_INFINITY ? null : buffers.getBuffer(RenderType.solid());
         var white = body == null ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(CLOUD);
         // Ponder draws its scene into a target of its own: use the plain translucent type there.
-        var consumer = packs ? ShaderWater.SURFACE
+        boolean kept = !packs && spout.getLevel() == Minecraft.getInstance().level && WaterBuffer.fits(pose);
+        var consumer = kept ? null : packs ? ShaderWater.SURFACE
             : spout.getLevel() == Minecraft.getInstance().level ? WorldWater.surface() : translucent(buffers);
         // In clear and in blue water, nothing does.
         var haze = below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE ? Haze.NONE
@@ -122,11 +123,124 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         // A swimmer stands in the uppermost blocks of a lake, where two sheets for all of its depth would leave them in plain sight.
         var fine = large && !far && haze.layers() == 2 && haze.reach() > BODY ? Haze.of(base >>> 24, BODY, 6) : null;
         double clock = spout.getLevel().getGameTime() % 240000 + partialTick;
-        var murk = haze.layers() == 0 ? null : packs ? ShaderWater.HAZE
-            : spout.getLevel() == Minecraft.getInstance().level && eye.y > surface ? WorldWater.clouds() : consumer;
-        var cloud = murk == null ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(packs ? CLOUD : FOAM);
+        boolean above = spout.getLevel() == Minecraft.getInstance().level && eye.y > surface;
+        var murk = kept || haze.layers() == 0 ? null : packs ? ShaderWater.HAZE : above ? WorldWater.clouds() : consumer;
+        var cloud = haze.layers() == 0 ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(packs ? CLOUD : FOAM);
         // The ripples of the texture would look like gravel on thick water, so they lie on it more softly.
         float calm = packs ? 1 : 1 - .6f * Haze.thickness(base >>> 24);
+        var paint = new Paint(eye, look, sprite, foam, white, cloud, base, surface, y, clearness, far, large, packs, below, haze, fine, clock, calm);
+        if (kept) {
+            keep(spout, paint, above, pose);
+        } else {
+            paint(spout, paint, pose, consumer, murk, body, false);
+        }
+        if (far) {
+            return;
+        }
+        if (spout.getLevel() != Minecraft.getInstance().level) {
+            IndoorSteam.drawScene(spout, poseStack, buffers);
+        }
+        Overflow.bath(spout, poseStack, buffers);
+        if (spout.vent() || !shape.mouths().isEmpty()) {
+            Welling.draw(spout, surface, partialTick, poseStack, buffers);
+        }
+        JetFoot.bath(spout, poseStack, buffers);
+        LakeSteam.draw(spout, surface, partialTick, poseStack);
+    }
+
+    /** All that the look of the water of a bath depends on in a frame. */
+    private record Paint(Vec3 eye, org.joml.Vector3f look, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite,
+        net.minecraft.client.renderer.texture.TextureAtlasSprite foam, net.minecraft.client.renderer.texture.TextureAtlasSprite white,
+        net.minecraft.client.renderer.texture.TextureAtlasSprite cloud, int base, double surface, float y, float clearness, boolean far, boolean large,
+        boolean packs, boolean below, Haze haze, Haze fine, double clock, float calm) { }
+
+    /** The surface of a bath and the cloudiness below it, as they were last worked out for the world without a shader pack. */
+    static final class Kept {
+        private final WaterBuffer surface = new WaterBuffer(0);
+        private final WaterBuffer clouds = new WaterBuffer(1);
+        private net.createhotsprings.bath.BathShape shape;
+        private int base;
+        private float y;
+        private boolean far;
+        private boolean above;
+        private Haze haze;
+        private long next;
+    }
+
+    /** Within so many blocks the clouds in the water are seen to drift, and light and covers are looked at as soon as they may be. */
+    private static final int DRIFTS = 40;
+    private static final int WATCHED = 64;
+    /** Milliseconds between two steps of the drift, and between two looks at a bath that is far away. */
+    private static final long STEP = 50;
+    private static final long SELDOM = 1000;
+
+    /** Draws the water from the graphics card, after working it out again if it may have changed. */
+    private void keep(BathSpoutBlockEntity spout, Paint paint, boolean above, PoseStack.Pose pose) {
+        var view = BathView.of(spout);
+        var kept = view.water;
+        long now = net.minecraft.Util.getMillis();
+        if (kept.surface.lost() || kept.clouds.lost() || now >= kept.next || kept.shape != spout.shape() || kept.base != paint.base || kept.y != paint.y
+                || kept.far != paint.far || kept.above != above || !paint.haze.equals(kept.haze)) {
+            double away = spout.shape().bounds().distanceToSqr(paint.eye);
+            kept.next = now + (paint.haze.layers() > 0 && away < DRIFTS * DRIFTS ? STEP : away < WATCHED * WATCHED ? net.createhotsprings.flow.ChannelEntity.LOOK_AGAIN
+                : SELDOM + (spout.getBlockPos().hashCode() & 255));
+            kept.shape = spout.shape();
+            kept.base = paint.base;
+            kept.y = paint.y;
+            kept.far = paint.far;
+            kept.above = above;
+            kept.haze = paint.haze;
+            // All of it lies flat: from above the lowest comes first, from below the highest.
+            var order = com.mojang.blaze3d.vertex.VertexSorting.byDistance(above ? at -> -at.y() : at -> at.y());
+            var out = kept.surface.fill();
+            var clouds = kept.clouds.fill();
+            paint(spout, paint, new PoseStack().last(), out, paint.haze.layers() == 0 ? null : above ? clouds : out, null, true);
+            kept.surface.filled(order, above ? 1 : 0);
+            kept.clouds.filled(order, above ? 1 : 0);
+        }
+        WorldWater.clouds(kept.clouds, pose);
+        WorldWater.surface(kept.surface, pose);
+        if (paint.foam != null) {
+            // It never stands still.
+            var shape = spout.shape();
+            for (int i = 0; i < shape.columns().size(); i++) {
+                var column = shape.columns().get(i);
+                if (spout.foamCells.containsKey(column) && paint.surface - shape.bottomY(column) > .002 && !view.covered(i)) {
+                    froth(spout, paint, pose, WorldWater.surface(), column, view.light(i));
+                }
+            }
+        }
+    }
+
+    private void froth(BathSpoutBlockEntity spout, Paint paint, PoseStack.Pose pose, VertexConsumer out, net.minecraft.core.BlockPos column, int light) {
+        var origin = spout.getBlockPos();
+        froth.draw(out, pose, paint.foam, light, column, spout.foamCells, spout.foamJets, column.getX() - origin.getX(), paint.y,
+            column.getZ() - origin.getZ(), (float) (paint.clock % 24000),
+            paint.eye.distanceToSqr(origin.getX(), paint.surface, origin.getZ()) < 144 && spout.foamCells.size() < 40 ? 16 : 4);
+    }
+
+    /** Puts out the vertices of the water: its surface, what hangs in it ({@code murk}, may be null) and what shader packs need below it. */
+    private void paint(BathSpoutBlockEntity spout, Paint paint, PoseStack.Pose pose, VertexConsumer consumer, VertexConsumer murk, VertexConsumer body, boolean kept) {
+        var shape = spout.shape();
+        var origin = spout.getBlockPos();
+        var eye = paint.eye;
+        var look = paint.look;
+        var sprite = paint.sprite;
+        var cloud = paint.cloud;
+        int base = paint.base;
+        double surface = paint.surface;
+        float y = paint.y;
+        float clearness = paint.clearness;
+        boolean far = paint.far;
+        boolean large = paint.large;
+        boolean packs = paint.packs;
+        boolean below = paint.below;
+        var haze = paint.haze;
+        var fine = paint.fine;
+        double clock = paint.clock;
+        float calm = paint.calm;
+        // One that is kept is drawn in whatever direction the eye turns.
+        boolean ahead = large && !kept;
         var view = BathView.of(spout);
         view.begin(shape);
         int level = (int) Math.floor(surface);
@@ -143,7 +257,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         for (int i = 0, count = columns.size(); i < count; i++) {
             var column = columns.get(i);
             // Include a margin for the water extending into an adjacent gate.
-            if (large && (column.getX() + .5 - eye.x) * look.x() + (surface - eye.y) * look.y()
+            if (ahead && (column.getX() + .5 - eye.x) * look.x() + (surface - eye.y) * look.y()
                     + (column.getZ() + .5 - eye.z) * look.z() < -1.6) {
                 continue;
             }
@@ -189,12 +303,10 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 }
             }
             if (body != null && clearness < depth - .02) {
-                ShaderWater.body(matrix, body, white, column, x0, y - clearness, z0, base, packed);
+                ShaderWater.body(matrix, body, paint.white, column, x0, y - clearness, z0, base, packed);
             }
-            if (foam != null && spout.foamCells.containsKey(column)) {
-                froth.draw(packs ? ShaderWater.FOAM : consumer, pose, foam, packed, column, spout.foamCells, spout.foamJets, column.getX() - origin.getX(), y,
-                    column.getZ() - origin.getZ(), (spout.getLevel().getGameTime() % 24000) + partialTick,
-                    eye.distanceToSqr(origin.getX(), surface, origin.getZ()) < 144 && spout.foamCells.size() < 40 ? 16 : 4);
+            if (paint.foam != null && !kept && spout.foamCells.containsKey(column)) {
+                froth(spout, paint, pose, packs ? ShaderWater.FOAM : consumer, column, packed);
             }
             // What hangs in the water hides what stands in it, the more the deeper it is.
             if (murk != null && (body == null || clearness >= depth - .02)) {
@@ -223,18 +335,6 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 }
             }
         }
-        if (far) {
-            return;
-        }
-        if (spout.getLevel() != Minecraft.getInstance().level) {
-            IndoorSteam.drawScene(spout, poseStack, buffers);
-        }
-        Overflow.bath(spout, poseStack, buffers);
-        if (spout.vent() || !shape.mouths().isEmpty()) {
-            Welling.draw(spout, surface, partialTick, poseStack, buffers);
-        }
-        JetFoot.bath(spout, poseStack, buffers);
-        LakeSteam.draw(spout, surface, partialTick, poseStack);
     }
 
     /** The most sheets of haze for a bath of this many columns. */

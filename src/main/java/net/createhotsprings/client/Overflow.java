@@ -29,13 +29,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The surplus of a brimful bath or flume. The water crosses the top of the wall as a film, runs down every face where the ground drops, falls
  * free where there is nothing behind it, and spreads over the floor at the foot. All parts take how much runs from the nearest place on the
  * rim, so they meet without a seam and a tongue on the floor lies in front of the rivulets that feed it.
  *
- * <p>Only the shape of the surroundings is kept, looked at again every second; no water is simulated.
+ * <p>Only the shape of the surroundings is kept; no water is simulated. Every second the blocks it was made from are compared with those that are
+ * there, and it is made anew only when one has changed. Where the surplus of several baths comes to the same ground, each cell of it belongs to
+ * the bath whose rim is nearest, so that it is covered once.
  */
 final class Overflow {
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
@@ -74,6 +77,16 @@ final class Overflow {
         float[] fromZ;
         float[] uneven;
         float nearest = Float.MAX_VALUE;
+        /** The square of the distance from the rim of the bath whose surplus was followed here. */
+        double squared;
+        /** Every how manieth vertex has been measured so far: from afar few of them are needed. */
+        int measured = 2 * FINE;
+        /** Drawn anew in every tick, as the ripples on it can be followed. */
+        boolean close;
+        /** The rims to measure from: those of all baths whose surplus comes here. */
+        List<Edge> from;
+        /** The other baths whose surplus comes here too, or nothing. */
+        List<BathSpoutBlockEntity> others = List.of();
         int light;
         long lit = Long.MIN_VALUE;
 
@@ -95,6 +108,66 @@ final class Overflow {
             return Double.isNaN(bottom) ? DEEPEST : (float) (top - bottom);
         }
     }
+
+    /** Blocks that were looked at, to find out later whether one has changed. A place that was not loaded has no state. */
+    private static final class Looks {
+        private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<BlockState> states = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+
+        BlockState at(Level level, BlockPos pos) {
+            long key = pos.asLong();
+            var known = states.get(key);
+            if (known == null && !states.containsKey(key)) {
+                states.put(key, known = now(level, pos));
+            }
+            return known;
+        }
+
+        private static BlockState now(Level level, BlockPos pos) {
+            return level.hasChunkAt(pos) && !level.isOutsideBuildHeight(pos) ? level.getBlockState(pos) : null;
+        }
+
+        boolean same(Level level) {
+            var cursor = new BlockPos.MutableBlockPos();
+            for (var entry : it.unimi.dsi.fastutil.longs.Long2ObjectMaps.fastIterable(states)) {
+                if (now(level, cursor.set(entry.getLongKey())) != entry.getValue()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /** Another bath close by, with the height of its water. */
+    private record Pool(BathSpoutBlockEntity bath, BathShape shape, double top) { }
+
+    /** All the ground the surplus of a bath comes to, whether or not that of another comes there too. */
+    private static final class Ground {
+        final BathShape shape;
+        final double rim;
+        final BathSpoutBlockEntity bath;
+        final List<Edge> edges = new ArrayList<>();
+        final Map<Long, Cell> cells = new HashMap<>();
+        final Looks looks = new Looks();
+        final List<Pool> pools;
+        long checked;
+
+        Ground(BathShape shape, double rim, BathSpoutBlockEntity bath, List<Pool> pools) {
+            this.shape = shape;
+            this.rim = rim;
+            this.bath = bath;
+            this.pools = pools;
+        }
+    }
+
+    private static final Map<BathSpoutBlockEntity, Ground> GROUNDS = new WeakHashMap<>();
+    /** Ticks between two looks at whether anything round a bath has changed. */
+    private static final int LOOK_AGAIN = 20;
+
+    /** The baths with water of a chunk, as they were a moment ago: every bath close by asks for the same ones. */
+    private record Baths(List<BathSpoutBlockEntity> all, long found) { }
+
+    private static final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Baths> BATHS = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    private static Level bathsOf;
 
     /** Values of the drawing being worked out, one for each vertex. Only used on the render thread. */
     private static final int SIDE = FINE + 1;
@@ -126,6 +199,19 @@ final class Overflow {
     private long seen = Long.MIN_VALUE;
     /** What was worked out for this tick, by its light. The frames until the next tick draw it again. */
     private Int2ObjectOpenHashMap<Mesh> meshes = new Int2ObjectOpenHashMap<>();
+    /** The same on the graphics card, for a bath in the world, but for the sheets that hang free: other falls may be seen through those. */
+    private WaterBuffer close;
+    private WaterBuffer rest;
+    private long settled = Long.MIN_VALUE;
+    private Int2ObjectOpenHashMap<Mesh> hanging = new Int2ObjectOpenHashMap<>();
+    /** What a bath was worked out from: its own ground and that of its neighbours. */
+    private Ground ground;
+    private List<Ground> rivals = List.of();
+    private Looks looks = new Looks();
+    private List<Pool> pools = List.of();
+    private long checked;
+    /** How far from the edge the crust reaches over the rim, and how strong it is: the film over it is clearer. */
+    private float crusted;
 
     private Overflow(BathShape shape, double rim, int wall, long built) {
         this.shape = shape;
@@ -148,11 +234,23 @@ final class Overflow {
         return new Edge(cx - ax, cz - az, cx + ax, cz + az);
     }
 
-    private static Overflow around(BathSpoutBlockEntity spout, Level level, Overflow old) {
+    /** The ground round a bath, made anew only when a block it was made from or the water of a neighbour has changed. */
+    private static Ground ground(BathSpoutBlockEntity spout, Level level) {
         var shape = spout.shape();
-        var field = new Overflow(shape, spout.rimY(), 1, level.getGameTime());
+        double rim = spout.rimY();
+        long now = level.getGameTime();
+        var known = GROUNDS.get(spout);
+        if (known != null && known.shape == shape && known.rim == rim && Math.abs(now - known.checked) < LOOK_AGAIN) {
+            return known;
+        }
         var bounds = shape.bounds();
         var pools = pools(level, spout, BlockPos.containing(bounds.minX, 0, bounds.minZ), BlockPos.containing(bounds.maxX, 0, bounds.maxZ));
+        if (known != null && known.shape == shape && known.rim == rim && known.pools.equals(pools) && known.looks.same(level)) {
+            known.checked = now;
+            return known;
+        }
+        var ground = new Ground(shape, rim, spout, pools);
+        ground.checked = now;
         var queue = new ArrayDeque<Cell>();
         for (var column : shape.columns()) {
             for (var side : Direction.Plane.HORIZONTAL) {
@@ -161,26 +259,82 @@ final class Overflow {
                 if (shape.contains(x, z)) {
                     continue;
                 }
-                field.edges.add(edge(column.getX(), column.getZ(), side));
+                ground.edges.add(edge(column.getX(), column.getZ(), side));
                 var turn = side.getClockWise();
-                field.brim(level, pools, queue, x, z);
-                field.brim(level, pools, queue, x + turn.getStepX(), z + turn.getStepZ());
-                field.brim(level, pools, queue, x - turn.getStepX(), z - turn.getStepZ());
+                brim(level, ground, queue, x, z);
+                brim(level, ground, queue, x + turn.getStepX(), z + turn.getStepZ());
+                brim(level, ground, queue, x - turn.getStepX(), z - turn.getStepZ());
             }
         }
-        field.spread(level, pools, queue);
+        spread(level, ground.looks, pools, queue, ground.cells, ground.edges, shape, 1);
+        for (var cell : ground.cells.values()) {
+            cell.squared = nearest(ground.edges, cell.x + .5, cell.z + .5);
+        }
+        GROUNDS.put(spout, ground);
+        return ground;
+    }
+
+    /** The grounds of the baths that run over close by, where the same ground may be reached. */
+    private static List<Ground> rivals(Level level, Ground ground) {
+        var found = new ArrayList<Ground>();
+        var reach = ground.shape.bounds().inflate(2 * (1 + REACH), 0, 2 * (1 + REACH));
+        for (var pool : ground.pools) {
+            var bounds = pool.shape.bounds();
+            if (pool.bath.spillRate() > 0 && !pool.bath.riverbed() && pool.shape.columns().size() <= MAX_COLUMNS && bounds.maxX > reach.minX
+                    && bounds.minX < reach.maxX && bounds.maxZ > reach.minZ && bounds.minZ < reach.maxZ) {
+                found.add(ground(pool.bath, level));
+            }
+        }
+        return found;
+    }
+
+    private static Overflow around(Level level, Ground ground, List<Ground> rivals, Overflow old) {
+        var field = new Overflow(ground.shape, ground.rim, 1, level.getGameTime());
+        field.checked = field.built;
+        field.ground = ground;
+        field.rivals = rivals;
+        field.pools = ground.pools;
+        field.edges.addAll(ground.edges);
+        for (var entry : ground.cells.entrySet()) {
+            var cell = entry.getValue();
+            boolean own = true;
+            List<Edge> from = field.edges;
+            var others = new ArrayList<BathSpoutBlockEntity>();
+            for (var rival : rivals) {
+                var its = cell.water ? null : rival.cells.get(entry.getKey());
+                if (its == null || its.water || Math.abs(its.top - cell.top) > .02) {
+                    continue;
+                }
+                if (its.squared < cell.squared - 1e-6 || its.squared < cell.squared + 1e-6 && rival.bath.getBlockPos().asLong() < ground.bath.getBlockPos().asLong()) {
+                    own = false;
+                    break;
+                }
+                // Both measure from both rims, so that their films meet without a seam.
+                if (from == field.edges) {
+                    from = new ArrayList<>(field.edges);
+                }
+                from.addAll(rival.edges);
+                others.add(rival.bath);
+            }
+            if (own) {
+                var mine = new Cell(cell.x, cell.z, cell.top, cell.water);
+                mine.from = near(from, cell.x, cell.z);
+                mine.others = others.isEmpty() ? List.of() : others;
+                field.cells.put(entry.getKey(), mine);
+            }
+        }
         field.finish(level, null, old);
         return field;
     }
 
     /** The top of the wall, or whatever stands in its place at the height of the water. */
-    private void brim(Level level, List<BathSpoutBlockEntity> pools, ArrayDeque<Cell> queue, int x, int z) {
-        if (shape.contains(x, z) || cells.containsKey(key(x, z))) {
+    private static void brim(Level level, Ground ground, ArrayDeque<Cell> queue, int x, int z) {
+        if (ground.shape.contains(x, z) || ground.cells.containsKey(key(x, z))) {
             return;
         }
-        var cell = ground(level, pools, x, z, rim);
-        if (cell != null && cell.top >= rim - .3) {
-            cells.put(key(x, z), cell);
+        var cell = ground(level, ground.looks, ground.pools, x, z, ground.rim);
+        if (cell != null && cell.top >= ground.rim - .3) {
+            ground.cells.put(key(x, z), cell);
             queue.add(cell);
         }
     }
@@ -189,18 +343,19 @@ final class Overflow {
         var field = new Overflow(null, rim, 0, level.getGameTime());
         var at = channel.getBlockPos();
         var pools = pools(level, null, at, at);
+        field.pools = pools;
         var queue = new ArrayDeque<Cell>();
         for (var side : sides) {
             field.edges.add(edge(at.getX(), at.getZ(), side));
             int x = at.getX() + side.getStepX();
             int z = at.getZ() + side.getStepZ();
-            var cell = field.ground(level, pools, x, z, rim);
+            var cell = ground(level, field.looks, pools, x, z, rim);
             if (cell != null && cell.top < rim - .02) {
                 field.cells.putIfAbsent(key(x, z), cell);
                 queue.add(cell);
             }
         }
-        field.spread(level, pools, queue);
+        spread(level, field.looks, pools, queue, field.cells, field.edges, null, 0);
         // Other flumes that run over close by share the floor: each cell belongs to the nearest, and both measure from all their rims.
         var others = new ArrayList<Edge>();
         for (var near : BlockPos.betweenClosed(at.offset(-2 * REACH, 0, -2 * REACH), at.offset(2 * REACH, 0, 2 * REACH))) {
@@ -212,13 +367,16 @@ final class Overflow {
                 others.add(edge);
                 boolean first = near.asLong() < at.asLong();
                 field.cells.values().removeIf(cell -> {
-                    double own = field.nearest(cell.x + .5, cell.z + .5);
+                    double own = nearest(field.edges, cell.x + .5, cell.z + .5);
                     double its = edge.squared(cell.x + .5, cell.z + .5);
                     return its < own - 1e-6 || first && its < own + 1e-6;
                 });
             }
         }
         field.edges.addAll(others);
+        for (var cell : field.cells.values()) {
+            cell.from = near(field.edges, cell.x, cell.z);
+        }
         var back = channel.facing().getOpposite();
         if (!channel.slope() && level.getBlockEntity(at.relative(back)) instanceof ChannelEntity upstream && upstream.spillRate() <= 0) {
             for (var side : List.of(back.getClockWise(), back.getCounterClockWise())) {
@@ -227,12 +385,12 @@ final class Overflow {
         }
         field.finish(level, channel, old);
         for (var side : sides) {
-            field.face(level, at.getX(), at.getZ(), side, rim, sides);
+            field.face(level, at.getX(), at.getZ(), side, rim, sides, near(field.edges, at.getX(), at.getZ()));
         }
         return field;
     }
 
-    private double nearest(double x, double z) {
+    private static double nearest(List<Edge> edges, double x, double z) {
         double best = Double.MAX_VALUE;
         for (var edge : edges) {
             best = Math.min(best, edge.squared(x, z));
@@ -241,20 +399,38 @@ final class Overflow {
     }
 
     /** Other baths close by, whose water the surplus may fall into. A Ponder scene has no chunks to look through. */
-    private static List<BathSpoutBlockEntity> pools(Level level, BathSpoutBlockEntity self, BlockPos from, BlockPos to) {
+    private static List<Pool> pools(Level level, BathSpoutBlockEntity self, BlockPos from, BlockPos to) {
         if (level != Minecraft.getInstance().level) {
             return List.of();
         }
-        var found = new ArrayList<BathSpoutBlockEntity>();
+        if (bathsOf != level) {
+            bathsOf = level;
+            BATHS.clear();
+        }
+        var found = new ArrayList<Pool>();
+        long now = level.getGameTime();
         // The spout stands in the wall, which may lie in the next chunk.
         for (int cx = from.getX() - 16 >> 4; cx <= to.getX() + 16 >> 4; cx++) {
             for (int cz = from.getZ() - 16 >> 4; cz <= to.getZ() + 16 >> 4; cz++) {
+                long chunk = net.minecraft.world.level.ChunkPos.asLong(cx, cz);
                 if (!level.hasChunk(cx, cz)) {
+                    BATHS.remove(chunk);
                     continue;
                 }
-                for (var entity : level.getChunk(cx, cz).getBlockEntities().values()) {
-                    if (entity instanceof BathSpoutBlockEntity pool && pool != self && pool.shape().whole() && !pool.water().isEmpty()) {
-                        found.add(pool);
+                var baths = BATHS.get(chunk);
+                if (baths == null || Math.abs(now - baths.found) >= LOOK_AGAIN / 2) {
+                    var all = new ArrayList<BathSpoutBlockEntity>();
+                    for (var entity : level.getChunk(cx, cz).getBlockEntities().values()) {
+                        if (entity instanceof BathSpoutBlockEntity bath) {
+                            all.add(bath);
+                        }
+                    }
+                    BATHS.put(chunk, baths = new Baths(all, now));
+                }
+                for (var bath : baths.all) {
+                    if (bath != self && !bath.isRemoved() && bath.shape().whole() && !bath.water().isEmpty()) {
+                        // Coarse enough that a trickle does not have all the ground round it made anew.
+                        found.add(new Pool(bath, bath.shape(), Math.round(bath.shape().surface(bath.water().amount()) * 256) / 256.0));
                     }
                 }
             }
@@ -262,7 +438,8 @@ final class Overflow {
         return found;
     }
 
-    private void spread(Level level, List<BathSpoutBlockEntity> pools, ArrayDeque<Cell> queue) {
+    private static void spread(Level level, Looks looks, List<Pool> pools, ArrayDeque<Cell> queue, Map<Long, Cell> cells, List<Edge> edges, BathShape shape,
+            int wall) {
         while (!queue.isEmpty()) {
             var from = queue.poll();
             if (from.water) {
@@ -271,10 +448,10 @@ final class Overflow {
             for (var side : Direction.Plane.HORIZONTAL) {
                 int x = from.x + side.getStepX();
                 int z = from.z + side.getStepZ();
-                if (cells.containsKey(key(x, z)) || shape != null && shape.contains(x, z) || nearest(x + .5, z + .5) > Mth.square(wall + REACH)) {
+                if (cells.containsKey(key(x, z)) || shape != null && shape.contains(x, z) || nearest(edges, x + .5, z + .5) > Mth.square(wall + REACH)) {
                     continue;
                 }
-                var cell = ground(level, pools, x, z, from.top);
+                var cell = ground(level, looks, pools, x, z, from.top);
                 if (cell != null) {
                     cells.put(key(x, z), cell);
                     queue.add(cell);
@@ -284,26 +461,27 @@ final class Overflow {
     }
 
     /** What water at a height comes to rest on in a column, or null where a block stands in its way or nothing lies below. */
-    private Cell ground(Level level, List<BathSpoutBlockEntity> pools, int x, int z, double height) {
+    private static Cell ground(Level level, Looks looks, List<Pool> pools, int x, int z, double height) {
         double surface = Double.NEGATIVE_INFINITY;
         for (var pool : pools) {
-            double top = pool.shape().surface(pool.water().amount());
-            if (top <= height + .02 && pool.shape().contains(x, z)) {
-                surface = Math.max(surface, top);
+            if (pool.top <= height + .02 && pool.shape.contains(x, z)) {
+                surface = Math.max(surface, pool.top);
             }
         }
         var cursor = new BlockPos.MutableBlockPos();
         for (int y = Mth.floor(height + .02); y >= Mth.floor(height) - DEEPEST; y--) {
             cursor.set(x, y, z);
-            if (!level.hasChunkAt(cursor) || level.isOutsideBuildHeight(y)) {
+            var state = looks.at(level, cursor);
+            if (state == null) {
                 return null;
             }
             if (surface >= y) {
                 return new Cell(x, z, surface, true);
             }
-            var state = level.getBlockState(cursor);
-            double top = cover(level, cursor);
+            double top = cover(level, cursor, state);
             if (!state.getFluidState().isEmpty()) {
+                // The water above it raises it.
+                looks.at(level, cursor.above());
                 double fluid = y + state.getFluidState().getHeight(level, cursor);
                 if (fluid > y + top) {
                     return fluid > height + .02 ? null : new Cell(x, z, fluid, true);
@@ -317,8 +495,8 @@ final class Overflow {
     }
 
     /** The height of a block that fills its cell from side to side, 0 for one that water runs round. */
-    private static double cover(Level level, BlockPos pos) {
-        var box = level.getBlockState(pos).getCollisionShape(level, pos);
+    private static double cover(Level level, BlockPos pos, BlockState state) {
+        var box = state.getCollisionShape(level, pos);
         if (box.isEmpty() || box.min(Direction.Axis.X) > .13 || box.max(Direction.Axis.X) < .87 || box.min(Direction.Axis.Z) > .13
             || box.max(Direction.Axis.Z) < .87) {
             return 0;
@@ -327,31 +505,23 @@ final class Overflow {
     }
 
     private void finish(Level level, ChannelEntity channel, Overflow old) {
-        boolean same = old != null && old.edges.equals(edges);
         for (var cell : cells.values()) {
             // The distances follow from the rim alone, not from what is built round it.
-            var known = same ? old.cells.get(key(cell.x, cell.z)) : null;
-            if (known != null) {
+            var known = old == null ? null : old.cells.get(key(cell.x, cell.z));
+            if (known != null && known.from.equals(cell.from)) {
                 cell.away = known.away;
                 cell.fromX = known.fromX;
                 cell.fromZ = known.fromZ;
                 cell.uneven = known.uneven;
                 cell.nearest = known.nearest;
+                cell.measured = known.measured;
                 continue;
             }
-            int n = SIDE;
-            cell.away = new float[n * n];
-            cell.uneven = new float[n * n];
-            cell.fromX = new float[n * n];
-            cell.fromZ = new float[n * n];
-            var near = near(cell.x, cell.z);
-            for (int i = 0; i < n; i++) {
-                for (int j = 0; j < n; j++) {
-                    measure(near, cell.x + (double) i / FINE, cell.z + (double) j / FINE, i * n + j, cell.away, cell.fromX, cell.fromZ);
-                    cell.nearest = Math.min(cell.nearest, cell.away[i * n + j]);
-                    cell.uneven[i * n + j] = uneven(cell.x + (double) i / FINE, cell.z + (double) j / FINE);
-                }
-            }
+            cell.away = new float[SIDE * SIDE];
+            cell.uneven = new float[SIDE * SIDE];
+            cell.fromX = new float[SIDE * SIDE];
+            cell.fromZ = new float[SIDE * SIDE];
+            cell.nearest = nearest(cell);
         }
         for (var cell : List.copyOf(cells.values())) {
             if (cell.water) {
@@ -359,7 +529,8 @@ final class Overflow {
             }
             for (var side : Direction.Plane.HORIZONTAL) {
                 if (!inside(cell.x + side.getStepX(), cell.z + side.getStepZ(), channel)) {
-                    face(level, cell.x, cell.z, side, cell.top, List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST));
+                    face(level, cell.x, cell.z, side, cell.top, List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST),
+                        cell.from);
                 }
             }
         }
@@ -369,9 +540,39 @@ final class Overflow {
         return shape != null ? shape.contains(x, z) : channel.getBlockPos().getX() == x && channel.getBlockPos().getZ() == z;
     }
 
-    private List<Edge> near(int x, int z) {
-        double limit = Mth.square(Math.sqrt(nearest(x + .5, z + .5)) + 1.5);
+    private static List<Edge> near(List<Edge> edges, int x, int z) {
+        double limit = Mth.square(Math.sqrt(nearest(edges, x + .5, z + .5)) + 1.5);
         return edges.stream().filter(edge -> edge.squared(x + .5, z + .5) <= limit).toList();
+    }
+
+    /** The least distance of any place in a cell from the rims. */
+    private static float nearest(Cell cell) {
+        double best = Double.MAX_VALUE;
+        for (var edge : cell.from) {
+            double x = Math.max(0, Math.max(edge.x0 - cell.x - 1, cell.x - edge.x1));
+            double z = Math.max(0, Math.max(edge.z0 - cell.z - 1, cell.z - edge.z1));
+            best = Math.min(best, x * x + z * z);
+        }
+        return (float) Math.sqrt(best);
+    }
+
+    /** Measures every {@code step}th vertex of a cell that has not been yet. */
+    private static void measure(Cell cell, int step) {
+        if (cell.measured <= step) {
+            return;
+        }
+        for (int i = 0; i < SIDE; i += step) {
+            for (int j = 0; j < SIDE; j += step) {
+                if (cell.measured <= FINE && i % cell.measured == 0 && j % cell.measured == 0) {
+                    continue;
+                }
+                double x = cell.x + (double) i / FINE;
+                double z = cell.z + (double) j / FINE;
+                measure(cell.from, x, z, i * SIDE + j, cell.away, cell.fromX, cell.fromZ);
+                cell.uneven[i * SIDE + j] = uneven(x, z);
+            }
+        }
+        cell.measured = step;
     }
 
     private static void measure(List<Edge> near, double x, double z, int at, float[] away, float[] fromX, float[] fromZ) {
@@ -388,7 +589,7 @@ final class Overflow {
     }
 
     /** The drop from a cell to the next one on a side, if there is one. */
-    private void face(Level level, int x, int z, Direction side, double top, List<Direction> open) {
+    private void face(Level level, int x, int z, Direction side, double top, List<Direction> open, List<Edge> near) {
         double drop = drop(level, x, z, side, top);
         // Beyond the base of a Ponder scene there is nothing for it to fall to.
         if (drop < .04 || drop > DEEPEST && level != Minecraft.getInstance().level) {
@@ -398,7 +599,11 @@ final class Overflow {
         int y = Mth.ceil(top) - 1;
         float backed = (float) (top - y);
         var cursor = new BlockPos.MutableBlockPos();
-        while (backed < Math.min(drop, DEEPEST) && level.hasChunkAt(cursor.set(x, --y, z)) && cover(level, cursor) > .99) {
+        while (backed < Math.min(drop, DEEPEST)) {
+            var state = looks.at(level, cursor.set(x, --y, z));
+            if (state == null || cover(level, cursor, state) <= .99) {
+                break;
+            }
             backed++;
         }
         var across = side.getClockWise();
@@ -408,7 +613,6 @@ final class Overflow {
         float[] fromX = new float[SIDE];
         float[] fromZ = new float[SIDE];
         float[] uneven = new float[SIDE];
-        var near = near(x, z);
         for (int i = 0; i < SIDE; i++) {
             double s = (double) i / FINE - .5;
             double px = x + .5 + .5 * side.getStepX() + s * across.getStepX();
@@ -462,7 +666,7 @@ final class Overflow {
     private double drop(Level level, int x, int z, Direction side, double top) {
         var next = cells.get(key(x + side.getStepX(), z + side.getStepZ()));
         if (next == null) {
-            next = ground(level, List.of(), x + side.getStepX(), z + side.getStepZ(), top);
+            next = ground(level, looks, pools, x + side.getStepX(), z + side.getStepZ(), top);
         }
         if (next != null) {
             return top - next.top;
@@ -470,7 +674,8 @@ final class Overflow {
         // Either a block stands there, or it falls out of sight.
         var cursor = new BlockPos.MutableBlockPos(x + side.getStepX(), Mth.floor(top + .02), z + side.getStepZ());
         for (int i = 0; i < 2; i++, cursor.move(Direction.DOWN)) {
-            if (!level.hasChunkAt(cursor) || cover(level, cursor) > 0) {
+            var state = looks.at(level, cursor);
+            if (state == null || cover(level, cursor, state) > 0) {
                 return 0;
             }
         }
@@ -519,13 +724,22 @@ final class Overflow {
     // ---- Drawing ----
 
     /** Everything one drawing needs. */
-    private record Frame(Level level, Int2ObjectOpenHashMap<Mesh> meshes, BlockPos origin, int color, float time, TextureAtlasSprite still,
+    private record Frame(Level level, Int2ObjectOpenHashMap<Mesh> meshes, Int2ObjectOpenHashMap<Mesh> hanging,
+        com.mojang.blaze3d.vertex.VertexConsumer out, BlockPos origin, int color, float time, TextureAtlasSprite still,
         TextureAtlasSprite ripple, TextureAtlasSprite run, TextureAtlasSprite froth) {
         /** At a place in the space of the block that owns the water. */
         void vertex(float x, float y, float z, int argb, TextureAtlasSprite sprite, float u, float v, int light) {
-            var mesh = meshes.get(light);
+            vertex(meshes, x, y, z, argb, sprite, u, v, light);
+        }
+
+        void vertex(Int2ObjectOpenHashMap<Mesh> into, float x, float y, float z, int argb, TextureAtlasSprite sprite, float u, float v, int light) {
+            if (out != null && into == meshes) {
+                out.addVertex(x, y, z, argb, sprite.getU(u), sprite.getV(v), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, light, 0, 1, 0);
+                return;
+            }
+            var mesh = into.get(light);
             if (mesh == null) {
-                meshes.put(light, mesh = new Mesh());
+                into.put(light, mesh = new Mesh());
             }
             mesh.addVertex(x, y, z).setColor(argb).setUv(sprite.getU(u), sprite.getV(v)).setNormal(0, 1, 0);
         }
@@ -543,17 +757,34 @@ final class Overflow {
         if (field == null && count == 0) {
             return;
         }
-        boolean stale = field == null || field.shape != spout.shape() || field.rim != spout.rimY() || Math.abs(level.getGameTime() - field.built) > 20;
-        if (stale) {
+        if (field == null || field.shape != spout.shape() || field.rim != spout.rimY() || Math.abs(level.getGameTime() - field.checked) >= LOOK_AGAIN) {
             if (!spout.shape().whole() || spout.shape().columns().size() > MAX_COLUMNS) {
                 CACHE.remove(spout);
                 return;
             }
-            field = renew(spout, field, around(spout, level, field));
+            // Pools that came into sight together are not all looked at in one frame, the farther ones a few frames later.
+            boolean waits = level == Minecraft.getInstance().level && !share()
+                && spout.shape().bounds().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > CLOSE * CLOSE;
+            if (waits && (field == null || field.shape != spout.shape() || field.rim != spout.rimY())) {
+                return;
+            }
+            if (!waits) {
+                long began = System.nanoTime();
+                var ground = ground(spout, level);
+                var rivals = rivals(level, ground);
+                // The lists hold the very grounds: one that was made anew is another.
+                if (field == null || field.ground != ground || !field.rivals.equals(rivals) || !field.looks.same(level)) {
+                    field = renew(spout, field, around(level, ground, rivals, field));
+                }
+                field.checked = level.getGameTime();
+                spent += System.nanoTime() - began;
+            }
         }
         // The surplus is shared along the whole rim: a long one runs thin, a short one thick.
         float target = count == 0 ? 0 : Mth.sqrt(Math.min(1, Math.max(2f, 3f * rate / count) / 50));
         int color = spout.shape().muddy() ? 0xED967E69 : BathWaterColor.of(spout.water());
+        var deposit = spout.deposit();
+        field.crusted = deposit.stage() == 0 ? 0 : deposit.ancient() ? 1 : .45f;
         field.draw(spout, level, target, color, pose, buffers, null, 0);
     }
 
@@ -578,6 +809,10 @@ final class Overflow {
             next.volume = old.volume;
             next.seen = old.seen;
             next.meshes = old.meshes;
+            next.hanging = old.hanging;
+            next.close = old.close;
+            next.rest = old.rest;
+            next.settled = Long.MIN_VALUE;
         }
         CACHE.put(owner, next);
         return next;
@@ -586,42 +821,160 @@ final class Overflow {
     private void draw(BlockEntity owner, Level level, float target, int color, PoseStack pose, MultiBufferSource buffers,
         List<Direction> flume, double inner) {
         long now = level.getGameTime();
-        if (now != seen) {
-            float passed = seen == Long.MIN_VALUE ? .05f : Mth.clamp((now - seen) / 20f, 0, .25f);
-            seen = now;
-            volume = target > volume ? Math.min(target, volume + .9f * passed) : Math.max(target, volume - .45f * passed);
-            meshes.values().forEach(Mesh::clear);
-            if (volume <= 0) {
-                if (target == 0) {
-                    CACHE.remove(owner);
-                }
-                return;
+        if (flume == null && level == Minecraft.getInstance().level && !ShaderPacks.active() && WaterBuffer.fits(pose.last())) {
+            keep(owner, level, target, color, pose, now);
+            draw(hanging, pose.last(), ShaderWater.falling(level, buffers));
+            return;
+        }
+        boolean far = flume == null && level == Minecraft.getInstance().level && away() >= CLOSE * CLOSE;
+        if (far ? due(now) && share() : now != seen) {
+            long began = System.nanoTime();
+            if (seen == Long.MIN_VALUE && far) {
+                // It has been running over all along.
+                volume = target;
             }
-            work(owner, level, color, flume, inner);
+            grow(target, now);
+            settle(owner, now);
+            meshes.values().forEach(Mesh::clear);
+            hanging.values().forEach(Mesh::clear);
+            if (volume > 0) {
+                work(frame(owner, level, color, null), owner, flume, inner, true, true);
+            } else if (target == 0) {
+                CACHE.remove(owner);
+            }
+            if (far) {
+                spent += System.nanoTime() - began;
+            }
         }
         var out = ShaderWater.falling(level, buffers);
-        for (var entry : Int2ObjectMaps.fastIterable(meshes)) {
-            entry.getValue().draw(pose.last(), out, entry.getIntKey());
+        draw(meshes, pose.last(), out);
+        draw(hanging, pose.last(), out);
+    }
+
+    private void grow(float target, long now) {
+        float passed = seen == Long.MIN_VALUE ? .05f : Mth.clamp((now - seen) / 20f, 0, .5f);
+        seen = now;
+        volume = target > volume ? Math.min(target, volume + .9f * passed) : Math.max(target, volume - .45f * passed);
+    }
+
+    /** Within so many blocks the ripples are followed from tick to tick. */
+    private static final double CLOSE = 14;
+    /** Ticks from one step of the slow swells to the next, close by and farther off than {@link #SMALL} blocks. */
+    private static final int SWELLS = 4;
+    private static final int SWELLS_AFAR = 10;
+    private static final double SMALL = 40;
+    /**
+     * How long (ns) a frame may take over what is not close by, at least, and as a part of the last frame, so that it is not put off for ever
+     * where frames are few. The rest waits for the next frames and stays as it was until then.
+     */
+    private static final long SHARE = 2_000_000;
+    private static final int PART = 8;
+    private static final long MOST = 40_000_000;
+    private static long spent;
+    private static int sharedFrame;
+
+    /** Whether this frame still has time for what is not close by. */
+    private static boolean share() {
+        if (WorldWater.frame() != sharedFrame) {
+            sharedFrame = WorldWater.frame();
+            spent = 0;
+        }
+        return spent < Mth.clamp(WorldWater.lasted() / PART, SHARE, MOST);
+    }
+
+    private double away() {
+        return shape.bounds().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+    }
+
+    /** Whether the slow swells have moved on enough to be drawn anew. */
+    private boolean due(long now) {
+        return settled == Long.MIN_VALUE || Math.abs(now - settled) >= (away() < SMALL * SMALL ? SWELLS : SWELLS_AFAR);
+    }
+
+    /** Pools that came into sight together do not go on doing everything in the same tick. */
+    private void settle(BlockEntity owner, long now) {
+        settled = settled == Long.MIN_VALUE ? now - (owner.getBlockPos().hashCode() & 3) : now;
+    }
+
+    /** Works out what is due and sends it to the graphics card, which goes on drawing the rest. */
+    private void keep(BlockEntity owner, Level level, float target, int color, PoseStack pose, long now) {
+        if (close == null) {
+            close = new WaterBuffer(0);
+            rest = new WaterBuffer(1);
+        }
+        boolean near = away() < CLOSE * CLOSE;
+        boolean due = rest.lost() || close.lost() || due(now);
+        if (due && !near) {
+            due = share();
+        }
+        if (due || near && now != seen) {
+            long began = System.nanoTime();
+            if (seen == Long.MIN_VALUE && !near) {
+                // It has been running over all along.
+                volume = target;
+            }
+            grow(target, now);
+            if (due) {
+                settle(owner, now);
+                hanging.values().forEach(Mesh::clear);
+                if (volume > 0) {
+                    work(frame(owner, level, color, rest.fill()), owner, null, 0, false, true);
+                    rest.filled();
+                }
+            }
+            if (volume > 0) {
+                work(frame(owner, level, color, close.fill()), owner, null, 0, true, false);
+                close.filled();
+            } else if (target == 0) {
+                CACHE.remove(owner);
+            }
+            if (!near) {
+                spent += System.nanoTime() - began;
+            }
+        }
+        if (volume > 0) {
+            WorldWater.running(rest, pose.last());
+            WorldWater.running(close, pose.last());
         }
     }
 
-    /** All vertices for this tick, in the space of the block that owns the water. */
-    private void work(BlockEntity owner, Level level, int color, List<Direction> flume, double inner) {
+    private static void draw(Int2ObjectOpenHashMap<Mesh> meshes, PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer out) {
+        for (var entry : Int2ObjectMaps.fastIterable(meshes)) {
+            entry.getValue().draw(pose, out, entry.getIntKey());
+        }
+    }
+
+    private Frame frame(BlockEntity owner, Level level, int color, com.mojang.blaze3d.vertex.VertexConsumer out) {
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
-        var frame = new Frame(level, meshes, owner.getBlockPos(), color, (level.getGameTime() % 24000) / 20f, atlas.apply(STILL), atlas.apply(RIPPLE),
+        return new Frame(level, meshes, hanging, out, owner.getBlockPos(), color, (level.getGameTime() % 24000) / 20f, atlas.apply(STILL), atlas.apply(RIPPLE),
             atlas.apply(RUN), atlas.apply(FROTH));
+    }
+
+    /**
+     * The vertices for this tick, in the space of the block that owns the water: the film {@code close} to the eye, and the {@code rest}, which is
+     * worked out less often and says which film is close.
+     */
+    private void work(Frame frame, BlockEntity owner, List<Direction> flume, double inner, boolean close, boolean rest) {
         var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        boolean world = level == Minecraft.getInstance().level;
+        boolean world = frame.level == Minecraft.getInstance().level;
         for (var cell : cells.values()) {
             double far = world ? eye.distanceToSqr(cell.x + .5, cell.top, cell.z + .5) : 0;
-            if (far < 96 * 96) {
-                film(frame, cell, far < 14 * 14 ? 1 : far < 32 * 32 ? 2 : 4);
+            if (rest) {
+                cell.close = far < CLOSE * CLOSE;
+            }
+            if (far < 96 * 96 && (cell.close ? close : rest)) {
+                float own = volume;
+                volume = together(cell);
+                film(frame, cell, far < 8 * 8 ? 1 : far < 24 * 24 ? 2 : 4);
+                volume = own;
             }
         }
-        for (var face : faces) {
-            double far = world ? eye.distanceToSqr(face.x + .5, eye.y, face.z + .5) : 0;
-            if (far < 96 * 96) {
-                curtain(frame, face, far < 24 * 24 ? 1 : 2);
+        if (rest) {
+            for (var face : faces) {
+                double far = world ? eye.distanceToSqr(face.x + .5, eye.y, face.z + .5) : 0;
+                if (far < 96 * 96) {
+                    curtain(frame, face, far < 16 * 16 ? 1 : 2);
+                }
             }
         }
         if (flume != null) {
@@ -641,15 +994,27 @@ final class Overflow {
         return FastColor.ARGB32.color(Math.round(255 * Mth.clamp(amount, 0, 1)), FastColor.ARGB32.lerp(.72f, color, 0xFFFFFFFF));
     }
 
+    /** How strongly it runs where the surplus of several baths comes together: the rates add up, and a volume is the root of a rate. */
+    private float together(Cell cell) {
+        float squared = volume * volume;
+        for (var other : cell.others) {
+            var field = CACHE.get(other);
+            squared += field == null ? 0 : field.volume * field.volume;
+        }
+        return cell.others.isEmpty() ? volume : Math.min(1, Mth.sqrt(squared));
+    }
+
     private void film(Frame frame, Cell cell, int step) {
         // The water cannot come this far now, however uneven the ground is.
         if (cell.nearest - wall > (.25f + 1.5f * volume) * 1.1f + .34f) {
             return;
         }
+        measure(cell, step);
         int n = SIDE;
         float fallen = (float) (rim - cell.top);
         float force = smooth((fallen - .15f) / 1.6f);
         float most = 0;
+        boolean rimmed = crusted > 0 && cell.nearest <= .001f && fallen < .3f;
         for (int i = 0; i < n; i += step) {
             for (int j = 0; j < n; j += step) {
                 int at = i * n + j;
@@ -659,11 +1024,13 @@ final class Overflow {
                 float uneven = cell.uneven[at];
                 float left = reach(swell, presence, uneven) - beyond;
                 float wet = beyond <= .001f ? presence : Math.min(presence, smooth(left / .2f));
-                COVER[at] = cell.water ? 0 : wet;
+                // Over the crust it is clearer: what grows there shows through.
+                float crust = !rimmed ? 0 : crusted >= 1 ? 1 : 1 - smooth((cell.away[at] - crusted) / .2f);
+                COVER[at] = cell.water ? 0 : wet * (1 - .55f * crust);
                 // The edge of the water bulges and catches the light; behind it, low waves run outwards.
                 float shore = beyond <= .001f ? 0 : smooth(left / .1f) * (1 - smooth((left - .1f) / .16f));
                 float wave = .5f + .5f * Mth.sin(cell.away[at] * 8.5f + 5 * uneven - frame.time * 4.6f);
-                SHINE[at] = COVER[at] * (.38f + .3f * wave * wave + .35f * shore);
+                SHINE[at] = (cell.water ? 0 : wet * (1 - .2f * crust)) * (.38f + .3f * wave * wave + .35f * shore);
                 FOAM[at] = force * presence * (1 - smooth((beyond - .04f) / (.2f + .3f * force * (.6f + .8f * volume)))) * (.75f + .5f * uneven);
                 RISE[at] = LIFT + wet * .006f * (wave - .5f);
                 most = Math.max(most, Math.max(COVER[at], FOAM[at]));
@@ -786,23 +1153,25 @@ final class Overflow {
                 }
                 float u0 = (tile + (forward ? (float) i / FINE : 1 - (float) i / FINE)) / 2;
                 float u1 = (tile + (forward ? (float) (i + step) / FINE : 1 - (float) (i + step) / FINE)) / 2;
-                hang(frame, upper + i + step, u1, v0, light);
-                hang(frame, lower + i + step, u1, v1, light);
-                hang(frame, lower + i, u0, v1, light);
-                hang(frame, upper + i, u0, v0, light);
+                boolean open = face.depths[r + 1] > face.backed + .01f;
+                var into = open && face.drop() - face.backed > .3f ? frame.hanging : frame.meshes;
+                hang(into, upper + i + step, u1, v0, light, frame);
+                hang(into, lower + i + step, u1, v1, light, frame);
+                hang(into, lower + i, u0, v1, light, frame);
+                hang(into, upper + i, u0, v0, light, frame);
                 // A sheet with nothing behind it is seen from both sides.
-                if (face.depths[r + 1] > face.backed + .01f) {
-                    hang(frame, upper + i, u0, v0, light);
-                    hang(frame, lower + i, u0, v1, light);
-                    hang(frame, lower + i + step, u1, v1, light);
-                    hang(frame, upper + i + step, u1, v0, light);
+                if (open) {
+                    hang(into, upper + i, u0, v0, light, frame);
+                    hang(into, lower + i, u0, v1, light, frame);
+                    hang(into, lower + i + step, u1, v1, light, frame);
+                    hang(into, upper + i + step, u1, v0, light, frame);
                 }
             }
         }
     }
 
-    private static void hang(Frame frame, int at, float u, float v, int light) {
-        frame.vertex(FACE_X[at], FACE_Y[at], FACE_Z[at], FACE_COLOR[at], frame.run, u, v, light);
+    private static void hang(Int2ObjectOpenHashMap<Mesh> into, int at, float u, float v, int light, Frame frame) {
+        frame.vertex(into, FACE_X[at], FACE_Y[at], FACE_Z[at], FACE_COLOR[at], frame.run, u, v, light);
     }
 
     /** How many times as fast as down a wall water moves that has fallen free for a distance. */

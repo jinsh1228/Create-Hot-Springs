@@ -1,7 +1,12 @@
 package net.createhotsprings.client;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -36,6 +41,14 @@ final class WorldWater {
             .createCompositeState(false));
     private static final MultiBufferSource.BufferSource BUFFERS = buffers();
     private static boolean waiting;
+    private static int frame;
+    private static long ended;
+    private static long lasted;
+    /** What stays on the graphics card and is to be drawn in this frame. */
+    private static final List<WaterBuffer.Seen> KEPT_CRUSTS = new ArrayList<>();
+    private static final List<WaterBuffer.Seen> KEPT_CLOUDS = new ArrayList<>();
+    private static final List<WaterBuffer.Seen> KEPT_SURFACES = new ArrayList<>();
+    private static final List<WaterBuffer.Seen> KEPT_RUNNING = new ArrayList<>();
 
     private WorldWater() { }
 
@@ -74,18 +87,72 @@ final class WorldWater {
         return BUFFERS.getBuffer(RUNNING);
     }
 
+    /** Another number in every frame. */
+    static int frame() {
+        return frame;
+    }
+
+    /** How long the last frame took, in nanoseconds. */
+    static long lasted() {
+        return lasted;
+    }
+
+    static void crust(WaterBuffer water, PoseStack.Pose pose) {
+        keep(KEPT_CRUSTS, water, pose);
+    }
+
+    static void clouds(WaterBuffer water, PoseStack.Pose pose) {
+        keep(KEPT_CLOUDS, water, pose);
+    }
+
+    static void surface(WaterBuffer water, PoseStack.Pose pose) {
+        keep(KEPT_SURFACES, water, pose);
+    }
+
+    static void running(WaterBuffer water, PoseStack.Pose pose) {
+        keep(KEPT_RUNNING, water, pose);
+    }
+
+    private static void keep(List<WaterBuffer.Seen> all, WaterBuffer water, PoseStack.Pose pose) {
+        var seen = water.seen(pose);
+        if (seen != null) {
+            waiting = true;
+            all.add(seen);
+        }
+    }
+
     static void render(RenderLevelStageEvent event) {
         if (waiting && event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             // Bodies and their shadows first.
             Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
             draw();
+            WaterBuffer.sweep();
+        }
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            frame++;
+            long now = System.nanoTime();
+            lasted = now - ended;
+            ended = now;
         }
     }
 
     static void draw() {
         waiting = false;
+        draw(MineralFilm.BATH, KEPT_CRUSTS);
+        draw(CLOUDS, KEPT_CLOUDS);
         BUFFERS.endBatch(CLOUDS);
+        draw(SURFACE, KEPT_SURFACES);
         BUFFERS.endBatch(SURFACE);
+        // It hides what is drawn behind it later: the farthest first, and before the falls, which stand in front of the walls it runs down.
+        draw(RUNNING, KEPT_RUNNING);
         BUFFERS.endBatch(RUNNING);
+    }
+
+    private static void draw(RenderType type, List<WaterBuffer.Seen> all) {
+        if (!all.isEmpty()) {
+            all.sort(Comparator.comparingDouble(WaterBuffer.Seen::squared).reversed());
+            WaterBuffer.draw(type, all);
+            all.clear();
+        }
     }
 }

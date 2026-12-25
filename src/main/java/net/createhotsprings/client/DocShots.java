@@ -97,6 +97,10 @@ public final class DocShots {
     /** "probe": [{"ticks": 40, "forward": true, "jump": true, "sneak": false, "sprint": false, "pitch": 0}] presses those keys in turn and logs the player's motion each tick. */
     private static JsonArray probe;
     private static int probeTick;
+    /** For "measure": the frames drawn since then, and the time the render thread had worked before. */
+    private static int paced;
+    private static long pacedSince;
+    private static long pacedWork;
 
     private static void probeTick(Minecraft mc) {
         if (probe == null || mc.player == null) {
@@ -148,6 +152,7 @@ public final class DocShots {
             shots.add(element.getAsJsonObject());
         }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(DocShots::client);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) -> paced++);
     }
 
     /** "creativeTab": the ID of a tab; opens the creative inventory on it. "clicks", "scroll" and "keys" then work on the screen. */
@@ -1278,8 +1283,24 @@ public final class DocShots {
                     mc.gui.getChat().clearMessages(false);
                 }
                 delay = 2;
+                // "measure": the pace of the frames over this many ticks, without a limit.
+                if (current.has("measure")) {
+                    mc.options.enableVsync().set(false);
+                    mc.options.framerateLimit().set(260);
+                    delay = current.get("measure").getAsInt();
+                    paced = 0;
+                    pacedSince = System.nanoTime();
+                    pacedWork = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+                    LOG.info("DOC SHOTS: measuring {}", current.get("name").getAsString());
+                }
             }
             default -> {
+                if (current.has("measure") && frame == 0) {
+                    double passed = (System.nanoTime() - pacedSince) / 1e6;
+                    double work = (java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - pacedWork) / 1e6;
+                    LOG.info("DOC SHOTS: {} took {} ms a frame, {} ms of them on the render thread, over {} frames", current.get("name").getAsString(),
+                        String.format("%.1f", passed / Math.max(1, paced)), String.format("%.1f", work / Math.max(1, paced)), paced);
+                }
                 if (current.has("burst")) {
                     var nozzle = position(current.getAsJsonArray("burst"));
                     int phase = net.createhotsprings.worldgen.GeyserBlock.phase(nozzle, mc.level.getGameTime());

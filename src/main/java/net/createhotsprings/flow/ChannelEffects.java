@@ -92,15 +92,24 @@ public final class ChannelEffects {
         }
     }
 
+    /** Blocks from the eye within which the game makes particles at all. */
+    private static final int DROPS_SEEN = 32;
+
     /** Droplets thrown off the wall of a brimful bath, and a splash where each sheet of surplus water lands. */
     public static void bathSpill(net.minecraft.world.level.Level level, net.createhotsprings.bath.BathSpoutBlockEntity bath) {
         int spill = bath.spillRate();
         if (spill <= 0) {
             return;
         }
-        double rim = bath.rimY() + .05;
         var edges = bath.spillEdges();
         float rate = spill / (float) ChannelEntity.INTERVAL / Math.max(1, edges.size());
+        // Nothing of it is heard or seen from farther away, however deep it falls.
+        double range = Math.max(DROPS_SEEN, 20 + (HEARD - 20) * Math.sqrt(Math.min(1, rate / 16))) + 2;
+        var bounds = bath.shape().bounds();
+        if (distanceSquared.applyAsDouble(bath.getBlockPos()) > net.minecraft.util.Mth.square(range + bounds.getXsize() + bounds.getZsize() + 24)) {
+            return;
+        }
+        double rim = bath.rimY() + .05;
         var drops = bath.spillDrops(edges, .05, 1);
         for (int index = 0; index < drops.length; index++) {
             var edge = edges.get(index);

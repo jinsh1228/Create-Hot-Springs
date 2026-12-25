@@ -45,7 +45,7 @@ final class MineralFilm {
      * The crust of baths. It writes no depth: the crusts of two baths, or of a bath and a river, may lie on one block, and whichever is drawn last
      * would else cut the other to pieces, differently in every frame.
      */
-    private static final RenderType BATH = RenderType.create("hot_spring_crust", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 65536, false, false,
+    static final RenderType BATH = RenderType.create("hot_spring_crust", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 65536, false, false,
         RenderType.CompositeState.builder()
             .setShaderState(RenderStateShard.RENDERTYPE_TRANSLUCENT_SHADER)
             .setTextureState(RenderStateShard.BLOCK_SHEET_MIPPED)
@@ -213,7 +213,39 @@ final class MineralFilm {
         if (bath.deposit().stage() == 0 || bath.getLevel() == null || !bath.shape().whole()) {
             return;
         }
-        var film = new MineralFilm(bath(bath.getLevel(), buffers), bath.deposit(), light);
+        if (bath.getLevel() == Minecraft.getInstance().level && !ShaderPacks.active() && WaterBuffer.fits(pose.last())) {
+            var kept = BathView.of(bath).crust;
+            var deposit = bath.deposit();
+            long look = (long) tint(deposit) << 8 | deposit.stage() << 1 | (deposit.ancient() ? 1 : 0);
+            long now = net.minecraft.Util.getMillis();
+            if (kept.lost() || now >= kept.next || look != kept.look || bath.shape() != kept.shape) {
+                // The lifts and the light change slowly, and what is far off is looked at less often.
+                var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                kept.next = now + (bath.shape().bounds().distanceToSqr(eye) < 40 * 40 ? ChannelEntity.LOOK_AGAIN : 1000);
+                kept.look = look;
+                kept.shape = bath.shape();
+                bath(bath, new PoseStack(), new MineralFilm(kept.water.fill(), deposit, light));
+                kept.water.filled(null, 0);
+            }
+            WorldWater.crust(kept.water, pose.last());
+            return;
+        }
+        bath(bath, pose, new MineralFilm(bath(bath.getLevel(), buffers), bath.deposit(), light));
+    }
+
+    /** The crust of a bath as it was last worked out. */
+    static final class Kept {
+        private final WaterBuffer water = new WaterBuffer(0);
+        private long look;
+        private net.createhotsprings.bath.BathShape shape;
+        private long next;
+
+        boolean lost() {
+            return water.lost();
+        }
+    }
+
+    private static void bath(BathSpoutBlockEntity bath, PoseStack pose, MineralFilm film) {
         var origin = bath.getBlockPos();
         var camera = bath.getLevel() == Minecraft.getInstance().level ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition() : null;
         var view = BathView.of(bath);

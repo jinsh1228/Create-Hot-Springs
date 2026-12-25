@@ -967,10 +967,47 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (now % SOAK_INTERVAL == Math.floorMod(worldPosition.asLong(), SOAK_INTERVAL)) {
             soakBathers(server, now);
         }
-        if (dirty && now % SYNC_INTERVAL == 0) {
-            dirty = false;
-            sync();
+        if (now % SYNC_INTERVAL == 0) {
+            if (toldRate > 0 && steadyRate() == 0) {
+                dirty = true;
+            }
+            if (dirty && !quiet(server, now)) {
+                dirty = false;
+                sync();
+            }
         }
+    }
+
+    /** How long (ticks) clients may go without news of a natural pool that looks the same to them, and from how close (blocks) they are always told. */
+    public static final int QUIET = 100;
+    private static final int CLOSE = 24;
+    /** What clients were last told of the look of the pool, and when. */
+    private long toldAt = Long.MIN_VALUE / 2;
+    private int toldAmount;
+    private int toldRate;
+    private int toldColor;
+
+    /** The rate at which it runs over, also between two pours of a vent: it does not stop for those. */
+    private int steadyRate() {
+        return vent() && level != null && level.getGameTime() <= spillUntil + VENT_INTERVAL ? spillRate : spillRate();
+    }
+
+    /**
+     * Whether a natural pool may go on without telling clients that its water was renewed. Only the figures in its account differ, which can
+     * only be read close by, and a field of pools would else send hundreds of them every second.
+     */
+    public boolean quiet(ServerLevel server, long now) {
+        if (!vent() || fruitChanged || shownShape != shape || now < showShapeUntil || now - toldAt >= QUIET || now < toldAt || water.amount() != toldAmount
+                || steadyRate() != toldRate || BathWaterColor.of(water) != toldColor) {
+            return false;
+        }
+        var bounds = shape.bounds();
+        for (var player : server.players()) {
+            if (bounds.distanceToSqr(player.position()) < CLOSE * CLOSE) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Finds the walls of the bath, after what broke them was mended. */
@@ -1934,12 +1971,16 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private long showShapeUntil = Long.MIN_VALUE;
     private static final int SHOW_SHAPE_TICKS = 40;
 
-    private void sync() {
+    public void sync() {
         if (level != null && !level.isClientSide) {
             if (shownShape != shape) {
                 shownShape = shape;
                 showShapeUntil = level.getGameTime() + SHOW_SHAPE_TICKS;
             }
+            toldAt = level.getGameTime();
+            toldAmount = water.amount();
+            toldRate = steadyRate();
+            toldColor = BathWaterColor.of(water);
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -2115,6 +2156,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             tag.putBoolean("keep_yuzu", true);
         }
         tag.remove("basin_plan");
+        if (vent() && level != null && steadyRate() > 0) {
+            // It goes on until clients hear otherwise.
+            tag.putLong("spill_until", Math.max(spillUntil, level.getGameTime() + QUIET + SYNC_INTERVAL));
+        }
         if (withShape) {
             tag.put("shape", shape.save());
         }

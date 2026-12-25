@@ -60,6 +60,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - `"naturalWater": true` は、普通の水の[見た目の変更](hot-rivers.md#見た目を切り替える)を有効にして撮ります。設定ファイルは変えません。普通の水の滝を撮る手順には必ず付けます。
 - `clientCommand` は、クライアントのコマンドをプレイヤーとして実行します（`/` は付けない）。
 - `fallReport`（チャンク数）は、プレイヤーの周りの落ちる水を数え、滝として描くものとブロックのまま描くものをログに書きます。
+- `measure`（tick）は、撮影の前にその長さだけ垂直同期とフレーム数の上限を外し、1フレームの平均時間と、そのうち描画スレッドが計算に使った時間をログに書きます。軽量化の前後を比べるときに使います。値は環境で大きく変わるので、続けて測ったものどうしを比べます。
 - ゲームの時刻は正午に固定し、天候・昼夜・モブの湧きを止めて撮ります。
 - `crop` は `[x, y, 幅, 高さ]`、`width` は縮小後の幅です。拡張子が `.jpg` なら品質90で保存します。
 
@@ -115,6 +116,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/lowland.json` | 通常ワールド（シード1）でチャンク（19, 22）の平野（`lowland`）の野湯を探し、`docs/images/lowland-pool.png` に出力 |
 | `docs/shots/summit.json` | 山頂の温泉湖。下記の地形MODを併用し、`findPool.summit` で山頂の候補だけを探して全景と岸辺を撮影 |
 | `docs/shots/terrain.json` | `-Pstandalone` でTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れ、シード1の通常地形に自然生成された野湯を撮影 |
+| `docs/shots/caldera.json` | Terralith 2.6.2とLithostitched 1.8.1を `run/mods/` に入れ、シード1のCalderaに集まる野湯を撮影 |
 | `docs/shots/cave.json` | 洞窟の野湯、温泉湖2か所、蒸気噴出孔と滴る珪華のPonder（Createあり） |
 | `docs/shots/sea-cave.json` | 海食洞の熱い地面と、岸を石で囲った湯船。`findKawayu` の `"cave": true` で海食洞の熱い地面を探し、`from` で始める区画を指定する。`run/mods` にTerralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を入れて撮影（`-Pstandalone`） |
 | `docs/shots/valley.json` | 通常ワールド（シード12345）の地獄谷。湖から落ちる滝、山の上の湖、野湯、間欠泉（`burst` に噴出口の座標を指定すると噴き上がる時刻まで待つ）、地獄谷と間欠泉のPonder（Createあり） |

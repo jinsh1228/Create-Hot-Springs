@@ -24,6 +24,17 @@ abstract class BathBubble extends BubbleParticle {
     }
 
     @Override
+    public void move(double dx, double dy, double dz) {
+        var box = getBoundingBox();
+        if (WaterParticle.clear(level, box, dx, dy, dz)) {
+            setBoundingBox(box.move(dx, dy, dz));
+            setLocationFromBoundingbox();
+        } else {
+            super.move(dx, dy, dz);
+        }
+    }
+
+    @Override
     public void render(VertexConsumer out, Camera camera, float partial) {
         // Under water the fog does the same.
         alpha = murk == 0 || camera.getPosition().y < surface ? 1 : (float) Math.exp(-murk * Math.max(0, surface - y));

@@ -275,6 +275,43 @@ public class NaturalPoolGameTests {
         });
     }
 
+    /** Clients far from a pool that only goes on flowing are told of it seldom, yet see it run over all the while, and hear at once when it changes. */
+    @GameTest(template = "empty", batch = "quiet_pool", timeoutTicks = 300)
+    public static void aPoolThatOnlyFlowsOnTellsDistantClientsSeldom(GameTestHelper h) {
+        var level = h.getLevel();
+        SpringPool.build(level, new SpringPool.Site(h.absolutePos(CENTRE), Direction.WEST), SpringRegion.PEAKS, RandomSource.create(7));
+        var ventPos = CENTRE.relative(Direction.WEST, 2);
+        placeSpring(h, ventPos, 60, 6);
+        h.runAfterDelay(60, () -> {
+            var vent = (BathSpoutBlockEntity) h.getBlockEntity(ventPos);
+            h.assertTrue(vent.ledger().spilled() > 0, "The pool runs over");
+            long now = level.getGameTime();
+            vent.sync();
+            h.assertTrue(vent.quiet(level, now) && vent.quiet(level, now + BathSpoutBlockEntity.QUIET - 1), "Nothing to tell of");
+            h.assertTrue(!vent.quiet(level, now + BathSpoutBlockEntity.QUIET), "but for the figures, after a while");
+            var tag = vent.getUpdateTag(level.registryAccess());
+            h.assertTrue(tag.getLong("spill_until") >= now + BathSpoutBlockEntity.QUIET, "Clients see it run over until they hear again");
+            h.assertTrue(vent.saveWithoutMetadata(level.registryAccess()).getLong("spill_until") < now + BathSpoutBlockEntity.QUIET, "The world keeps the true time");
+            vent.pour(BathGameTests.water(3000, 280.15), IFluidHandler.FluidAction.EXECUTE);
+            h.assertTrue(!vent.quiet(level, now), "Water that runs over at another rate shows");
+        });
+        // The vent pours once a second. What clients are told must not stop in between, whenever they are told it.
+        for (int tick = 100; tick < 145; tick++) {
+            h.runAtTickTime(tick, () -> {
+                var vent = (BathSpoutBlockEntity) h.getBlockEntity(ventPos);
+                var tag = vent.getUpdateTag(level.registryAccess());
+                h.assertTrue(tag.getInt("spill_rate") > 0 && tag.getLong("spill_until") >= level.getGameTime() + BathSpoutBlockEntity.QUIET,
+                    "It runs over between two pours as well");
+            });
+        }
+        // Once told of the steady rate again, there is nothing more to tell for a while.
+        h.runAtTickTime(150, () -> ((BathSpoutBlockEntity) h.getBlockEntity(ventPos)).sync());
+        for (int tick = 151; tick < 190; tick++) {
+            h.runAtTickTime(tick, () -> h.assertTrue(((BathSpoutBlockEntity) h.getBlockEntity(ventPos)).quiet(level, level.getGameTime()), "Quiet between pours"));
+        }
+        h.runAtTickTime(192, h::succeed);
+    }
+
     @GameTest(template = "empty", batch = "sandy_natural_pool", timeoutTicks = 100)
     public static void existingNaturalVentFillsWithSettledSand(GameTestHelper h) {
         var level = h.getLevel();

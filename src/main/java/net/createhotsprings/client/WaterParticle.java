@@ -4,6 +4,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 
 /** Vapour and spray tend to share the same air cells. Keep a small, tick-local light cache. */
 abstract class WaterParticle extends TextureSheetParticle {
@@ -12,6 +13,13 @@ abstract class WaterParticle extends TextureSheetParticle {
     private static final long[] TICKS = new long[SIZE];
     private static final int[] LEVELS = new int[SIZE];
     private static final int[] LIGHT = new int[SIZE];
+    /** What the cells hold that many particles pass through in a tick. */
+    private static final long[] CELLS = new long[SIZE];
+    private static final long[] CELL_TICKS = new long[SIZE];
+    private static final int[] CELL_LEVELS = new int[SIZE];
+    private static final byte[] HOLDS = new byte[SIZE];
+    private static final byte SOLID = 1;
+    private static final byte TALL = 2;
     /** Particles move on the render thread alone. */
     private static final BlockPos.MutableBlockPos CELL = new BlockPos.MutableBlockPos();
     private boolean touched;
@@ -38,10 +46,7 @@ abstract class WaterParticle extends TextureSheetParticle {
     @Override
     public void move(double dx, double dy, double dz) {
         var box = getBoundingBox();
-        // Skip the collision iterator only if the entire swept box holds nothing to run into, and the
-        // cells below it no tall shape (fences and sloped troughs).
-        if (!touched && clear(Mth.floor(box.minX + Math.min(dx, 0)), Mth.floor(box.minY + Math.min(dy, 0)) - 1, Mth.floor(box.minZ + Math.min(dz, 0)),
-                Mth.floor(box.maxX + Math.max(dx, 0)), Mth.floor(box.maxY + Math.max(dy, 0)), Mth.floor(box.maxZ + Math.max(dz, 0)))) {
+        if (!touched && clear(level, box, dx, dy, dz)) {
             setBoundingBox(box.move(dx, dy, dz));
             setLocationFromBoundingbox();
             return;
@@ -52,23 +57,45 @@ abstract class WaterParticle extends TextureSheetParticle {
         }
     }
 
-    private boolean clear(int x0, int y0, int z0, int x1, int y1, int z1) {
+    /**
+     * Whether the entire swept box holds nothing to run into, and the cells below it no tall shape (fences and sloped troughs), so that the
+     * search for collisions can be left out.
+     */
+    static boolean clear(ClientLevel level, AABB box, double dx, double dy, double dz) {
+        int x0 = Mth.floor(box.minX + Math.min(dx, 0));
+        int y0 = Mth.floor(box.minY + Math.min(dy, 0)) - 1;
+        int z0 = Mth.floor(box.minZ + Math.min(dz, 0));
+        int x1 = Mth.floor(box.maxX + Math.max(dx, 0));
+        int y1 = Mth.floor(box.maxY + Math.max(dy, 0));
+        int z1 = Mth.floor(box.maxZ + Math.max(dz, 0));
         if (x1 - x0 > 1 || y1 - y0 > 2 || z1 - z0 > 1) {
             return false;
         }
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 for (int y = y0; y <= y1; y++) {
-                    var state = level.getBlockState(CELL.set(x, y, z));
-                    if (state.isAir()) {
-                        continue;
-                    }
-                    if (y == y0 ? state.hasLargeCollisionShape() : !state.getCollisionShape(level, CELL).isEmpty()) {
+                    if ((holds(level, x, y, z) & (y == y0 ? TALL : SOLID)) != 0) {
                         return false;
                     }
                 }
             }
         }
         return true;
+    }
+
+    private static byte holds(ClientLevel level, int x, int y, int z) {
+        long cell = BlockPos.asLong(x, y, z);
+        int slot = (int) it.unimi.dsi.fastutil.HashCommon.mix(cell) & (SIZE - 1);
+        int world = System.identityHashCode(level);
+        long tick = level.getGameTime();
+        if (CELLS[slot] != cell || CELL_TICKS[slot] != tick || CELL_LEVELS[slot] != world) {
+            var state = level.getBlockState(CELL.set(x, y, z));
+            HOLDS[slot] = state.isAir() ? 0
+                : (byte) ((state.hasLargeCollisionShape() ? TALL : 0) | (state.getCollisionShape(level, CELL).isEmpty() ? 0 : SOLID));
+            CELLS[slot] = cell;
+            CELL_TICKS[slot] = tick;
+            CELL_LEVELS[slot] = world;
+        }
+        return HOLDS[slot];
     }
 }

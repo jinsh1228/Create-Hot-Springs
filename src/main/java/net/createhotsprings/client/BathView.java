@@ -34,6 +34,10 @@ final class BathView {
     private boolean riversChanged;
     private final RiverMouth mouth = new RiverMouth();
 
+    /** What of the bath stays on the graphics card. */
+    final MineralFilm.Kept crust = new MineralFilm.Kept();
+    final BathSpoutRenderer.Kept water = new BathSpoutRenderer.Kept();
+
     private List<SpillEdge> edges;
     private Stain[] stains;
 

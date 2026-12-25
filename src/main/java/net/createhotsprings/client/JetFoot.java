@@ -141,18 +141,30 @@ final class JetFoot {
         KNOWN.clear();
         SEEN.clear();
         BATHS.clear();
+        asked = null;
         QUEUE.clear();
     }
 
     /** How cloudy the water of the bath at a place is, as {@link Haze#murk} says, or 0 where none has been drawn lately. */
     static float murk(Level level, double x, double z, double surface) {
-        for (var bath : BATHS.keySet()) {
-            if (bath.getLevel() == level && !bath.isRemoved() && bath.shape().whole() && bath.shape().contains(Mth.floor(x), Mth.floor(z))
-                    && Math.abs(surface(bath) - surface) < .5) {
-                return Haze.murk(BathWaterColor.of(bath.water()) >>> 24);
+        // Most who ask one after another ask for the same bath.
+        if (asked == null || !holds(asked, level, x, z, surface)) {
+            asked = null;
+            for (var bath : BATHS.keySet()) {
+                if (holds(bath, level, x, z, surface)) {
+                    asked = bath;
+                    break;
+                }
             }
         }
-        return 0;
+        return asked == null ? 0 : Haze.murk(BathWaterColor.of(asked.water()) >>> 24);
+    }
+
+    private static BathSpoutBlockEntity asked;
+
+    private static boolean holds(BathSpoutBlockEntity bath, Level level, double x, double z, double surface) {
+        return bath.getLevel() == level && !bath.isRemoved() && bath.shape().whole() && bath.shape().contains(Mth.floor(x), Mth.floor(z))
+            && Math.abs(surface(bath) - surface) < .5;
     }
 
     private static void sweep(long now) {
@@ -163,6 +175,7 @@ final class JetFoot {
         SEEN.values().removeIf(seen -> now - seen > LOOK_AGAIN);
         KNOWN.keySet().retainAll(SEEN.keySet());
         BATHS.values().removeIf(seen -> now - seen > LOOK_AGAIN);
+        asked = null;
     }
 
     private static Known look(Level level, StreamFoot.Landing landing, long now) {
