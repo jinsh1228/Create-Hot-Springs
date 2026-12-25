@@ -73,7 +73,7 @@ public final class HotRiverPonderScenes {
         scene.idle(20);
         scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(6, 0, 0, 8, 5, 2))));
         scene.overlay().showText(120)
-            .text("Where streams from different springs meet, heat and minerals mix by flow. The spring type, colour and effects can change.")
+            .text("Where streams from different springs meet, heat and minerals mix by flow. The spring type, effects, colour and cloudiness can change.")
             .pointAt(util.vector().topOf(TRIBUTARY)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         for (int z = 7; z >= 0; z--) {

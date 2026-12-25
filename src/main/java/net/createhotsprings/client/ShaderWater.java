@@ -39,8 +39,8 @@ public final class ShaderWater {
 
     private static final Vector3f UP = new Vector3f(0, 1, 0);
 
-    /** How much the cloudiness of a shallow river hides of its bed at most, under the surface with its own colour and gleam. */
-    private static final float VEIL = .36f;
+    /** How much hardly cloudy water hides of its bed at most, under the surface with its own colour and gleam. */
+    private static final float VEIL = .6f;
     /** The sun shines on it as on white stone. */
     private static final int DULL = 0xFFB4B4B4;
 
@@ -66,17 +66,17 @@ public final class ShaderWater {
             return BathSpoutRenderer.translucent(buffers);
         }
         if (!ShaderPacks.active()) {
-            return buffers.getBuffer(RenderType.translucent());
+            return WorldWater.running();
         }
         // Water lets the sun through.
         return ShaderPacks.shadows() ? NOTHING : batch;
     }
 
-    static void finishFalling(MultiBufferSource.BufferSource buffers) {
+    static void finishFalling() {
         if (ShaderPacks.active()) {
             FALLING.draw();
         } else {
-            buffers.endBatch(RenderType.translucent());
+            WorldWater.draw();
         }
     }
 
@@ -113,7 +113,8 @@ public final class ShaderWater {
 
     /** The same for water of any opacity, from 0 to 255. */
     static float cloudDepth(int alpha) {
-        return .03f + 2.6f * Mth.square((1 - alpha / 255f) / .6f);
+        // The packs let the water heave, and it may not sink below the clouds.
+        return .15f + 2.6f * Mth.square((1 - alpha / 255f) / .6f);
     }
 
     /** One block of the cloudy body, a little lighter or darker by place, as if the minerals drifted in it. */
@@ -123,14 +124,18 @@ public final class ShaderWater {
         }
     }
 
-    /** The same for water so shallow that its bed is to be seen: a thin veil. For the translucent layer. */
-    static void veil(Matrix4f matrix, VertexConsumer out, TextureAtlasSprite sprite, BlockPos cell, float x, float y, float z, int color, int light) {
-        int thin = Math.round((color >>> 24) * VEIL) << 24;
-        for (int i = 0; i < 4; i++) {
-            int dx = i >> 1;
-            int dz = i == 1 || i == 2 ? 1 : 0;
-            Mesh.vertex(matrix, out, x + dx, y, z + dz, thin | FastColor.ARGB32.multiply(color, DULL) & 0xFFFFFF, sprite.getU(dx), sprite.getV(dz), light, UP);
-        }
+    /** How much the clouds in a river may hide under a pack for which {@link ShaderPacks#glaresUnderWater} holds. */
+    static float veil(int opacity) {
+        return Mth.lerp(thick(opacity), VEIL, 1);
+    }
+
+    /** The colour of the clouds for such a pack. The thickest are as bright as those of a lake, into which they pass over. */
+    static int dull(int color, int opacity) {
+        return FastColor.ARGB32.lerp(thick(opacity), FastColor.ARGB32.multiply(0xFF000000 | color, DULL), 0xFF000000 | color);
+    }
+
+    private static float thick(int opacity) {
+        return Math.min(1, Haze.cover(opacity) / .75f);
     }
 
     /** One corner of it: north-west, south-west, south-east and north-east. */

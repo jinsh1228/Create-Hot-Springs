@@ -1,19 +1,15 @@
 package net.createhotsprings.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.BubbleParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.ParticleTypes;
 
 /** A bubble of a jet bath: it shoots out with the stream, slows down and rises to the surface of the bath, which is no fluid of the game. */
-final class JetBubble extends BubbleParticle {
-    private final double surface;
-
+final class JetBubble extends BathBubble {
     JetBubble(ClientLevel level, double x, double y, double z, double dx, double surface, double dz, SpriteSet sprites) {
-        super(level, x, y, z, 0, 0, 0);
+        super(level, x, y, z, 0, surface);
         pickSprite(sprites);
         scale(.16f + random.nextFloat() * .3f);
-        this.surface = surface;
         xd = dx;
         yd = (random.nextDouble() - .4) * .012;
         zd = dz;

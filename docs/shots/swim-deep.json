@@ -103,6 +103,36 @@
       "wait": 2,
       "width": 480,
       "output": "docs/images/deep-out.png"
+    },
+    {
+      "name": "bath-swim",
+      "camera": [
+        10.6,
+        -61.9,
+        2.5,
+        270,
+        5
+      ],
+      "commands": [
+        "gamemode survival @a",
+        "effect clear @a"
+      ],
+      "thirdPerson": "back",
+      "probe": [
+        {
+          "ticks": 8
+        },
+        {
+          "ticks": 60,
+          "forward": true,
+          "sprint": true,
+          "pitch": 8
+        }
+      ],
+      "openWait": 30,
+      "wait": 1,
+      "width": 960,
+      "output": "docs/images/bath-swim.png"
     }
   ]
 }

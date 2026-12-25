@@ -1,25 +1,22 @@
 package net.createhotsprings.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.BubbleParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.ParticleTypes;
 
 /** Vanilla bubbles normally check water blocks. A bath instead has a fractional, virtual waterline. */
-final class VibraBubble extends BubbleParticle {
-    private final double surface;
+final class VibraBubble extends BathBubble {
     private final double phase = random.nextDouble() * Math.PI * 2;
     private final double speed = .065 + random.nextDouble() * .05;
     private int delay = random.nextInt(4);
     private final float size;
 
     VibraBubble(ClientLevel level, double x, double y, double z, double surface, SpriteSet sprites) {
-        super(level, x, y, z, 0, .21, 0);
+        super(level, x, y, z, .21, surface);
         pickSprite(sprites);
         scale(.25f + random.nextFloat() * .28f);
         size = quadSize;
         if (delay > 0) quadSize = 0;
-        this.surface = surface;
         lifetime = 60;
         // Stagger the streams between the bath's four-tick updates.
         this.y = yo = y + Math.min((surface - y) * .45, random.nextDouble() * .36);

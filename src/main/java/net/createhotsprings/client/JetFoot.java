@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.flow.ChannelEntity;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -141,6 +142,17 @@ final class JetFoot {
         SEEN.clear();
         BATHS.clear();
         QUEUE.clear();
+    }
+
+    /** How cloudy the water of the bath at a place is, as {@link Haze#murk} says, or 0 where none has been drawn lately. */
+    static float murk(Level level, double x, double z, double surface) {
+        for (var bath : BATHS.keySet()) {
+            if (bath.getLevel() == level && !bath.isRemoved() && bath.shape().whole() && bath.shape().contains(Mth.floor(x), Mth.floor(z))
+                    && Math.abs(surface(bath) - surface) < .5) {
+                return Haze.murk(BathWaterColor.of(bath.water()) >>> 24);
+            }
+        }
+        return 0;
     }
 
     private static void sweep(long now) {

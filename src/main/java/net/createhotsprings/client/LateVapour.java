@@ -136,24 +136,33 @@ final class LateVapour {
             (1 - .38f * low) * (1 - .16f * night));
     }
 
-    private static RenderTarget copy(RenderTarget to) {
-        var main = Minecraft.getInstance().getMainRenderTarget();
-        if (to == null || to.width != main.width || to.height != main.height || to.isStencilEnabled() != main.isStencilEnabled()) {
+    /** The depth of the picture so far, in a target that is made for it when needed. */
+    static RenderTarget copy(RenderTarget to) {
+        return copy(to, Minecraft.getInstance().getMainRenderTarget());
+    }
+
+    static RenderTarget copy(RenderTarget to, RenderTarget from) {
+        if (to == null || to.width != from.width || to.height != from.height || to.isStencilEnabled() != from.isStencilEnabled()) {
             if (to != null) {
                 to.destroyBuffers();
             }
-            to = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-            if (main.isStencilEnabled()) {
+            int bound = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            to = new TextureTarget(from.width, from.height, true, Minecraft.ON_OSX);
+            if (from.isStencilEnabled()) {
                 to.enableStencil();
             }
-            main.bindWrite(false);
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, bound);
         }
+        depth(from, to);
+        return to;
+    }
+
+    static void depth(RenderTarget from, RenderTarget to) {
         int drawn = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        to.copyDepthFrom(main);
+        to.copyDepthFrom(from);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawn);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
-        return to;
     }
 
     private static void forget() {

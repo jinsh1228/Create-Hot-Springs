@@ -1,7 +1,9 @@
 package net.createhotsprings.client;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
@@ -102,6 +104,22 @@ final class ShaderPacks {
             return active() && IrisLink.named(word);
         } catch (LinkageError e) {
             return false;
+        }
+    }
+
+    /**
+     * The same for water that is given to a chunk mesh vertex by vertex. Iris only marks what Sodium's own renderers write, and what is written like
+     * this would be drawn as coloured glass beside the water of the game.
+     */
+    static void asWater(VertexConsumer out, int emission, BlockPos pos) {
+        if (active()) {
+            IrisLink.mark(out, IrisLink.water(), (byte) 1, (byte) emission, pos);
+        }
+    }
+
+    static void asBefore(VertexConsumer out) {
+        if (active()) {
+            IrisLink.mark(out, 0, (byte) 0, (byte) 0, BlockPos.ZERO);
         }
     }
 

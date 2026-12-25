@@ -1,0 +1,9 @@
+{
+  "vertex": "japanese_hot_springs:water_only",
+  "fragment": "japanese_hot_springs:water_only",
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": []
+}

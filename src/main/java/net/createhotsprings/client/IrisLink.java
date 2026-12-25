@@ -1,14 +1,18 @@
 package net.createhotsprings.client;
 
+import java.lang.reflect.Field;
 import java.util.Locale;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.irisshaders.iris.vertices.BlockSensitiveBufferBuilder;
+import net.irisshaders.iris.vertices.sodium.terrain.ChunkVertexExtension;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 
 /** The parts of Iris this mod needs. Loaded only where Iris is installed. */
@@ -69,5 +73,38 @@ public final class IrisLink {
 
     static void asWater(BufferBuilder builder) {
         ((BlockSensitiveBufferBuilder) builder).beginBlock(water(), (byte) 1, (byte) 0, 0, 0, 0);
+    }
+
+    /** The four vertices that Sodium's consumer for foreign renderers fills in turn. Its own types are not on the class path. */
+    private static final ClassValue<Field> VERTICES = new ClassValue<>() {
+        @Override
+        protected Field computeValue(Class<?> type) {
+            try {
+                var field = type.getDeclaredField("vertices");
+                field.setAccessible(true);
+                return field;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+    };
+
+    /** Marks what is written to a consumer from now on. */
+    static void mark(VertexConsumer out, int block, byte fluid, byte emission, BlockPos pos) {
+        var field = VERTICES.get(out.getClass());
+        if (field == null) {
+            return;
+        }
+        try {
+            if (field.get(out) instanceof Object[] vertices) {
+                for (var vertex : vertices) {
+                    if (vertex instanceof ChunkVertexExtension marked) {
+                        marked.iris$setData(emission, fluid, block, pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+                    }
+                }
+            }
+        } catch (IllegalAccessException e) {
+            // Drawn like coloured glass then.
+        }
     }
 }

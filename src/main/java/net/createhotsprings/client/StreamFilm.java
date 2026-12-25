@@ -95,7 +95,9 @@ final class StreamFilm {
                 continue;
             }
             for (var side : Direction.values()) {
-                if (side != Direction.DOWN && inside.test(beside.setWithOffset(rock, side)) && !level.getBlockState(beside).canOcclude()) {
+                if (side != Direction.DOWN && inside.test(beside.setWithOffset(rock, side)) && !level.getBlockState(beside).canOcclude()
+                        // The water of a pool is drawn before this, and would have the crust on top. It has a crust of its own.
+                        && !RiverMouth.covered(beside.getX(), beside.getY(), beside.getZ())) {
                     face(rock, side, near, LevelRenderer.getLightColor(level, beside));
                 }
             }

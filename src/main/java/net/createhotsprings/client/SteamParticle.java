@@ -20,9 +20,14 @@ final class SteamParticle extends WaterParticle {
     long seen;
     boolean ticked;
     private float strength;
+    /** The height at which it set out: that of the water, most often. */
+    private final double base;
+    /** How much of the lower half of a puff has to stay above that. Its edge is hardly to be seen. */
+    private static final float ABOVE = .6f;
 
     SteamParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, boolean plume) {
         super(level, x, y, z);
+        base = y - .06;
         pickSprite(sprites);
         lifetime = plume ? 86 + random.nextInt(35) : 42 + random.nextInt(32);
         boolean distant = plume && net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera()
@@ -51,6 +56,20 @@ final class SteamParticle extends WaterParticle {
 
     @Override
     public void render(VertexConsumer out, Camera camera, float partial) {
+        double at = y;
+        double before = yo;
+        if (camera.getPosition().y > base) {
+            // The water writes no depth, so a puff that hangs down below its surface would seem to be blown out within it.
+            double up = Math.max(0, base + ABOVE * getQuadSize(partial) * Mth.cos(camera.getXRot() * Mth.DEG_TO_RAD) - Mth.lerp(partial, yo, y));
+            y += up;
+            yo += up;
+        }
+        puff(out, camera, partial);
+        y = at;
+        yo = before;
+    }
+
+    private void puff(VertexConsumer out, Camera camera, float partial) {
         if (!soft) {
             super.render(out, camera, partial);
         } else if (Vapour.shows(alpha)) {

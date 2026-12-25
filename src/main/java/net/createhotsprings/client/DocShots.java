@@ -94,7 +94,7 @@ public final class DocShots {
     private DocShots() {
     }
 
-    /** "probe": [{"ticks": 40, "forward": true, "jump": true, "sneak": false}] presses those keys in turn and logs the player's motion each tick. */
+    /** "probe": [{"ticks": 40, "forward": true, "jump": true, "sneak": false, "sprint": false, "pitch": 0}] presses those keys in turn and logs the player's motion each tick. */
     private static JsonArray probe;
     private static int probeTick;
 
@@ -116,6 +116,10 @@ public final class DocShots {
         mc.options.keyUp.setDown(on && phase.has("forward") && phase.get("forward").getAsBoolean());
         mc.options.keyJump.setDown(on && phase.has("jump") && phase.get("jump").getAsBoolean());
         mc.options.keyShift.setDown(on && phase.has("sneak") && phase.get("sneak").getAsBoolean());
+        mc.options.keySprint.setDown(on && phase.has("sprint") && phase.get("sprint").getAsBoolean());
+        if (on && phase.has("pitch")) {
+            mc.player.setXRot(phase.get("pitch").getAsFloat());
+        }
         if (!on) {
             probe = null;
             return;
@@ -123,9 +127,9 @@ public final class DocShots {
         var p = mc.player;
         var effects = new StringBuilder();
         p.getActiveEffects().forEach(e -> effects.append(e.getEffect().getRegisteredName()).append(' '));
-        LOG.info("PROBE t={} pos=({}, {}, {}) vy={} ground={} fall={} effects=[{}]", probeTick - 1, String.format("%.2f", p.getX()),
+        LOG.info("PROBE t={} pos=({}, {}, {}) vy={} ground={} fall={} pose={} air={} effects=[{}]", probeTick - 1, String.format("%.2f", p.getX()),
             String.format("%.2f", p.getY()), String.format("%.2f", p.getZ()), String.format("%.3f", p.getDeltaMovement().y), p.onGround(),
-            String.format("%.1f", p.fallDistance), effects.toString().trim());
+            String.format("%.1f", p.fallDistance), p.getPose(), p.getAirSupply(), effects.toString().trim());
     }
 
     public static void register() {
@@ -735,8 +739,8 @@ public final class DocShots {
                 var reach = plan.reaches().get(river.reaches().get(i));
                 int drop = i == 0 ? 0 : course.get(i - 1).getY() - course.get(i).getY();
                 if (drop >= 3 || i % 20 == 0) {
-                    line.append(String.format(java.util.Locale.ROOT, " %d:(%s)%s %.1fC", i, course.get(i).toShortString(), drop >= 3 ? " fall " + drop : "",
-                        reach.kelvin() - 273.15));
+                    line.append(String.format(java.util.Locale.ROOT, " %d:(%s)%s %.1fC %08X", i, course.get(i).toShortString(), drop >= 3 ? " fall " + drop : "",
+                        reach.kelvin() - 273.15, net.createhotsprings.bath.BathWaterColor.of(reach.water(), net.createhotsprings.bath.BathHygiene.Quality.FRESH)));
                 }
             }
             LOG.info("DOC SHOTS: course{}", line);

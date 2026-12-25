@@ -1,0 +1,96 @@
+package net.createhotsprings.client;
+
+import java.io.IOException;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+
+import net.createhotsprings.CreateHotSprings;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import org.lwjgl.opengl.GL11;
+
+/**
+ * Lets the falls be seen through other water. The water of the chunks writes depth and so hides all that is drawn after it, and what is drawn before it
+ * is covered by the water behind it as well. So the falls are drawn before the water, and once more after it, but only where there is any: what
+ * lies before the water ends up on it, and what lies behind the water is seen through it.
+ */
+final class BehindWater {
+    private static ShaderInstance shader;
+    private static RenderTarget ground;
+    private static RenderTarget whole;
+    private static boolean taken;
+
+    private BehindWater() { }
+
+    static void register(RegisterShadersEvent event) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateHotSprings.id("water_only"), DefaultVertexFormat.POSITION),
+                made -> shader = made);
+        } catch (IOException e) {
+            throw new IllegalStateException("The shader for what lies behind water is missing", e);
+        }
+    }
+
+    static boolean ready() {
+        return shader != null;
+    }
+
+    /** Before the water is drawn: keeps how far away everything else is. */
+    static void before() {
+        taken = true;
+        if (separate() == null) {
+            ground = LateVapour.copy(ground);
+        }
+    }
+
+    /** With "Fabulous!" graphics water has a target of its own, and the depth of the main one stays as it was. */
+    private static RenderTarget separate() {
+        return ShaderPacks.active() ? null : Minecraft.getInstance().levelRenderer.getTranslucentTarget();
+    }
+
+    /** After the water: until {@link #end}, nothing shows but where there is water. Returns false if {@link #before} was not called in this picture. */
+    static boolean begin() {
+        if (!taken) {
+            return false;
+        }
+        taken = false;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        var separate = separate();
+        var water = separate == null ? main : separate;
+        whole = LateVapour.copy(whole, water);
+        int bound = GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        water.bindWrite(false);
+        RenderSystem.setShaderTexture(0, (separate == null ? ground : main).getDepthTextureId());
+        RenderSystem.setShaderTexture(1, whole.getDepthTextureId());
+        RenderSystem.setShader(() -> shader);
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        var corners = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        corners.addVertex(-1, -1, 0);
+        corners.addVertex(1, -1, 0);
+        corners.addVertex(1, 1, 0);
+        corners.addVertex(-1, 1, 0);
+        BufferUploader.drawWithShader(corners.buildOrThrow());
+        RenderSystem.enableCull();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.colorMask(true, true, true, true);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, bound);
+        return true;
+    }
+
+    /** Everything is as far away as before. */
+    static void end() {
+        var separate = separate();
+        LateVapour.depth(whole, separate == null ? Minecraft.getInstance().getMainRenderTarget() : separate);
+    }
+}
