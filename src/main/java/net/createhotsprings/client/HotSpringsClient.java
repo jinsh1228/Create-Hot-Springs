@@ -81,6 +81,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
         NeoForge.EVENT_BUS.addListener(LateVapour::render);
         modEventBus.addListener(LateVapour::register);
+        modEventBus.addListener(BehindWater::register);
         NeoForge.EVENT_BUS.addListener(SteamLayer::onLoggingOut);
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         net.createhotsprings.flow.ChannelEffects.audio = WaterAudio::emit;
@@ -90,6 +91,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onSectionGeometry);
         NeoForge.EVENT_BUS.addListener(HotStreamClient::onRender);
+        NeoForge.EVENT_BUS.addListener(WorldWater::render);
         net.createhotsprings.river.StreamChunk.received = HotStreamClient::receive;
         net.createhotsprings.river.SpillChunk.received = HotStreamClient::spilled;
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
@@ -168,7 +170,7 @@ public class HotSpringsClient {
                 @Override
                 public int getTintColor(FluidState state, BlockAndTintGetter level, BlockPos pos) {
                     var block = level.getBlockState(pos);
-                    return block.is(HSBlocks.HOT_STREAM.get()) ? HotStreamClient.color(level, pos) : getTintColor();
+                    return !block.is(HSBlocks.HOT_STREAM.get()) ? getTintColor() : level instanceof WaterMeeting.Joined ? -1 : HotStreamClient.color(level, pos);
                 }
 
                 /** The falls of a river are drawn as strands of water with the chunk, not as blocks of fluid. */
@@ -179,16 +181,12 @@ public class HotSpringsClient {
                     }
                     if (block.getValue(HotStreamBlock.SPILLED)) {
                         // This water is found by its blocks, as ordinary water is. A scene has no other falls than those of its river.
-                        return !(level instanceof Level) && OrdinaryFalls.replace(level, pos, block);
+                        return !(level instanceof Level) && OrdinaryFalls.replace(level, pos, block) || WaterMeeting.river(state, level, pos, out);
                     }
                     if (block.getValue(HotStreamBlock.FALLING)) {
                         return true;
                     }
-                    if (level instanceof RiverMouth.Joined || !RiverMouth.beside(pos)) {
-                        return false;
-                    }
-                    Minecraft.getInstance().getBlockRenderer().renderLiquid(pos, new RiverMouth.Joined(level), out, block, state);
-                    return true;
+                    return WaterMeeting.river(state, level, pos, out);
                 }
 
                 @Override

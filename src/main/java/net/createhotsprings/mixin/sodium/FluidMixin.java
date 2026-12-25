@@ -1,11 +1,17 @@
 package net.createhotsprings.mixin.sodium;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 import net.createhotsprings.client.OrdinaryFalls;
+import net.createhotsprings.client.WaterMeeting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,5 +32,13 @@ abstract class FluidMixin {
         if (block.is(Blocks.WATER) && OrdinaryFalls.replace(level, pos, block)) {
             ci.cancel();
         }
+    }
+
+    /** Ordinary water is drawn together with the hot river it meets. */
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+        target = "Lnet/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions;renderFluid(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;)Z"), require = 0)
+    private boolean meetHotRiver(IClientFluidTypeExtensions look, FluidState water, BlockAndTintGetter level, BlockPos pos, VertexConsumer out,
+            BlockState block, Operation<Boolean> original) {
+        return WaterMeeting.ordinary(water, level, pos, out) || original.call(look, water, level, pos, out, block);
     }
 }

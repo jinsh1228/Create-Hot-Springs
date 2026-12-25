@@ -1,7 +1,9 @@
 package net.createhotsprings.client;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
@@ -47,6 +49,15 @@ final class ShaderPacks {
     /** Whether the pack in use spoils vapour however it is drawn, so that it has to wait for {@link LateVapour}. */
     static boolean spoilsVapour() {
         return named("nostalgia") || named("seus");
+    }
+
+    /** The texture in which the pack in use reads how far what lies behind water is, or 0. */
+    static int behindWater() {
+        try {
+            return active() ? IrisLink.behindWater() : 0;
+        } catch (LinkageError e) {
+            return 0;
+        }
     }
 
     /** How much of the breadth and height of the screen the pack draws the world in, before it enlarges the picture. */
@@ -102,6 +113,22 @@ final class ShaderPacks {
             return active() && IrisLink.named(word);
         } catch (LinkageError e) {
             return false;
+        }
+    }
+
+    /**
+     * The same for water that is given to a chunk mesh vertex by vertex. Iris only marks what Sodium's own renderers write, and what is written like
+     * this would be drawn as coloured glass beside the water of the game.
+     */
+    static void asWater(VertexConsumer out, int emission, BlockPos pos) {
+        if (active()) {
+            IrisLink.mark(out, IrisLink.water(), (byte) 1, (byte) emission, pos);
+        }
+    }
+
+    static void asBefore(VertexConsumer out) {
+        if (active()) {
+            IrisLink.mark(out, 0, (byte) 0, (byte) 0, BlockPos.ZERO);
         }
     }
 

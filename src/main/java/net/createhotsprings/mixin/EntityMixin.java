@@ -109,4 +109,16 @@ abstract class EntityMixin implements SpringBody {
     private boolean wetInSprings(boolean wet) {
         return wet || japanese_hot_springs$wet();
     }
+
+    /** One who sprints with the head under water swims headlong, until out of the water again. */
+    @ModifyExpressionValue(method = { "updateSwimming", "isVisuallyCrawling" },
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isInWater()Z"))
+    private boolean swimsInSprings(boolean water) {
+        return water || japanese_hot_springs$wet();
+    }
+
+    @ModifyExpressionValue(method = "updateSwimming", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isUnderWater()Z"))
+    private boolean divesInSprings(boolean under) {
+        return under || japanese_hot_springs$submerged();
+    }
 }

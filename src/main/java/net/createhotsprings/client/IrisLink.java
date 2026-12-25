@@ -1,14 +1,20 @@
 package net.createhotsprings.client;
 
+import java.lang.reflect.Field;
 import java.util.Locale;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
+import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
+import net.irisshaders.iris.targets.RenderTargets;
 import net.irisshaders.iris.vertices.BlockSensitiveBufferBuilder;
+import net.irisshaders.iris.vertices.sodium.terrain.ChunkVertexExtension;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 
 /** The parts of Iris this mod needs. Loaded only where Iris is installed. */
@@ -67,7 +73,59 @@ public final class IrisLink {
         boolean hotSprings$solid();
     }
 
+    private static Field targets;
+
+    /** The texture in which the pack in use reads how far what lies behind water is, or 0 where there is none. */
+    static int behindWater() {
+        if (!(Iris.getPipelineManager().getPipelineNullable() instanceof IrisRenderingPipeline pipeline)) {
+            return 0;
+        }
+        try {
+            if (targets == null) {
+                var field = IrisRenderingPipeline.class.getDeclaredField("renderTargets");
+                field.setAccessible(true);
+                targets = field;
+            }
+            return ((RenderTargets) targets.get(pipeline)).getDepthTextureNoTranslucents().getTextureId();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 0;
+        }
+    }
+
     static void asWater(BufferBuilder builder) {
         ((BlockSensitiveBufferBuilder) builder).beginBlock(water(), (byte) 1, (byte) 0, 0, 0, 0);
+    }
+
+    /** The four vertices that Sodium's consumer for foreign renderers fills in turn. Its own types are not on the class path. */
+    private static final ClassValue<Field> VERTICES = new ClassValue<>() {
+        @Override
+        protected Field computeValue(Class<?> type) {
+            try {
+                var field = type.getDeclaredField("vertices");
+                field.setAccessible(true);
+                return field;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+    };
+
+    /** Marks what is written to a consumer from now on. */
+    static void mark(VertexConsumer out, int block, byte fluid, byte emission, BlockPos pos) {
+        var field = VERTICES.get(out.getClass());
+        if (field == null) {
+            return;
+        }
+        try {
+            if (field.get(out) instanceof Object[] vertices) {
+                for (var vertex : vertices) {
+                    if (vertex instanceof ChunkVertexExtension marked) {
+                        marked.iris$setData(emission, fluid, block, pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+                    }
+                }
+            }
+        } catch (IllegalAccessException e) {
+            // Drawn like coloured glass then.
+        }
     }
 }

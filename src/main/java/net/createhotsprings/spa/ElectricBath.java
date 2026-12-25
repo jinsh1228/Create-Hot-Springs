@@ -1,6 +1,7 @@
 package net.createhotsprings.spa;
 
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSAttachments;
@@ -143,7 +144,8 @@ public final class ElectricBath {
                 continue;
             }
             var random = level.random;
-            if (random.nextInt(60) < volts) {
+            // In cloudy water they are not to be seen.
+            if (random.nextInt(60) < volts && random.nextInt(77) < 255 - (BathWaterColor.of(bath.water()) >>> 24)) {
                 var plate = random.nextBoolean() ? field.first() : field.second();
                 var into = plate.equals(field.first()) ? field.along() : field.along().getOpposite();
                 double side = random.nextDouble() * .7 - .35;

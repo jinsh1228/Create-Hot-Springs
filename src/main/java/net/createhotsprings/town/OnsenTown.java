@@ -210,8 +210,9 @@ public final class OnsenTown extends Structure {
         }
         int y = ground.ground(x, z);
         return Optional.of(new GenerationStub(new BlockPos(x, y, z), builder -> {
-            var biome = c.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), c.randomState().sampler());
-            double ambient = BathHygiene.ambientKelvin(biome.value().getBaseTemperature());
+            java.util.function.ToDoubleFunction<BlockPos> ambient = at -> BathHygiene.ambientKelvin(c.biomeSource().getNoiseBiome(
+                QuartPos.fromBlock(at.getX()), QuartPos.fromBlock(at.getY()), QuartPos.fromBlock(at.getZ()), c.randomState().sampler()).value()
+                .getBaseTemperature());
             var lines = springs.stream().map(s -> new TownPlanner.Spring(s.data().chunk().toLong(), s.data().sourceKelvin())).toList();
             var town = TownPlanner.plan(ground, x, z, lines, ambient, c.random());
             if (town != null) {

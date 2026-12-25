@@ -472,7 +472,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             return 0;
         }
         double ambient = BathHygiene.ambientKelvin(biome(server).value().getBaseTemperature());
-        double temp = cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL,
+        double temp = cooled(WaterTemperature.kelvin(stack), ambient, townRate > 0 ? townRate : stack.getAmount() / (double) INTERVAL,
             landing.drop(), !gate() && !covered);
         var outgoing = WaterTemperature.with(stack, temp);
         var left = gate() || slope() ? Map.<CloudyMineral, Double>of() : settling.pass(outgoing);
@@ -620,6 +620,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     /** mg of each kind settled on the boards, in the order of {@link CloudyMineral}. */
     private final double[] deposits = new double[MINERALS.length];
     private boolean covered;
+    /**
+     * The mB per tick a trough of a town was planned for, or 0. Water cools there as it would at that rate, so that it comes to the baths at the
+     * planned heat also while a branch of the line lies in chunks that are not loaded, or while batches run together.
+     */
+    private float townRate;
 
     public boolean covered() {
         return covered;
@@ -938,6 +943,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("ManualPorts", manualPorts);
         tag.putInt("DisconnectedPorts", disconnectedPorts);
         tag.putBoolean("Covered", covered);
+        if (townRate > 0) {
+            tag.putFloat("TownRate", townRate);
+        }
         for (var mineral : MINERALS) {
             if (deposits[mineral.ordinal()] > 0) {
                 tag.putDouble(depositKey(mineral), deposits[mineral.ordinal()]);
@@ -955,6 +963,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
         disconnectedPorts = tag.getInt("DisconnectedPorts") & 15;
+        townRate = tag.getFloat("TownRate");
         for (var mineral : MINERALS) {
             deposits[mineral.ordinal()] = tag.getDouble(depositKey(mineral));
         }

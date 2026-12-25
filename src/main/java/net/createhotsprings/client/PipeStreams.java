@@ -97,7 +97,7 @@ final class PipeStreams {
             draw(stream, mc.level, entry.getKey(), pose, buffers, out, LevelRenderer.getLightColor(mc.level, pos.relative(stream.side())), time);
             pose.popPose();
         }
-        ShaderWater.finishFalling(buffers);
+        ShaderWater.finishFalling();
     }
 
     /** Draws a stream with the corner of the pipe's block at the origin. */

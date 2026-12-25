@@ -116,6 +116,20 @@
       "output": "docs/images/hot-river-lip.png"
     },
     {
+      "name": "hot-river-behind",
+      "camera": [
+        -1836,
+        107.6,
+        -2089.5,
+        150,
+        50
+      ],
+      "commandWait": 60,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-behind.png"
+    },
+    {
       "name": "hot-river-spring-lip",
       "camera": [
         -1746,

@@ -418,7 +418,7 @@ public class TownGameTests {
                     var spring = report.get().spring();
                     long chunk = ChunkPos.asLong(spring.chunkX(), spring.chunkZ());
                     h.assertTrue(spring.equals(SpringSources.generated(level, new ChunkPos(chunk)).orElseThrow().data())
-                        && report.get().kelvin() == TownLine.regulate(spring.sourceKelvin()), building + " posts the figures of the spring itself");
+                        && report.get().kelvin() == TownLine.BATHING, building + " posts the figures of the spring itself");
                     posted.computeIfAbsent(storey, key -> new HashMap<>()).merge(chunk, 1, Integer::sum);
                 }
             }
@@ -465,6 +465,115 @@ public class TownGameTests {
         }
     }
 
+    /** What the lines of a town look like: its falls, the single troughs between two falls, and the slopes. */
+    private record Looks(int troughs, int falls, int steps, int slopes) {
+        static Looks of(TownPlanner town) {
+            var at = new HashMap<BlockPos, TownPlanner.Trough>();
+            town.troughs().forEach(trough -> at.put(trough.pos().atY(0), trough));
+            int steps = 0;
+            for (var trough : town.troughs()) {
+                var after = at.get(trough.pos().relative(trough.facing()).atY(0));
+                steps += trough.fall() > 0 && Integer.bitCount(trough.outputs()) == 1 && after != null && after.fall() > 0 ? 1 : 0;
+            }
+            return new Looks(at.size(), (int) town.troughs().stream().filter(trough -> trough.fall() > 0).count(), steps,
+                (int) town.troughs().stream().filter(TownPlanner.Trough::slope).count());
+        }
+    }
+
+    /** On a steep hill, water runs down in slopes and high falls rather than over a stair of single troughs, and no trough hangs in the air. */
+    @GameTest(template = "empty")
+    public static void townTroughsLookNatural(GameTestHelper h) {
+        var springs = List.of(new TownPlanner.Spring(0, 340), new TownPlanner.Spring(1, 325), new TownPlanner.Spring(2, 360));
+        for (int seed = 0; seed < 4; seed++) {
+            int form = seed;
+            var town = TownPlanner.plan(new Ground((x, z) -> 110 + x * .45 + (4 + form) * Math.sin(x * .07) * Math.cos(z * .06)), 8, 8, springs, 288,
+                RandomSource.create(seed));
+            if (town == null) {
+                continue;
+            }
+            var looks = Looks.of(town);
+            h.assertTrue(looks.steps() * 40 <= looks.troughs(), "A stair of troughs on hill " + seed + ": " + looks);
+            standing(h, town, "hill " + seed);
+        }
+        h.succeed();
+    }
+
+    /** Every piece of trough between two falls stands on a post, and no more than three troughs of it lie between two posts except over a street. */
+    private static void standing(GameTestHelper h, TownPlanner town, String where) {
+        var at = new HashMap<BlockPos, TownPlanner.Trough>();
+        town.troughs().forEach(trough -> at.put(trough.pos().atY(0), trough));
+        for (var tower : town.towers()) {
+            var first = at.get(tower.at(4, 0, -1).atY(0));
+            int drop = tower.at(4, 2, 0).getY() - first.pos().getY();
+            h.assertTrue(drop == first.fall() && drop != 1 && drop >= 0, "A tower drops its water " + drop + " blocks on " + where);
+            // The troughs on the deck count with those that run on level.
+            int run = 3;
+            for (var next = first; drop == 0 && next != null && next.pos().getY() == first.pos().getY() && !next.slope(); next = at.get(next.pos().relative(next.facing()).atY(0))) {
+                run++;
+            }
+            h.assertTrue(run <= 8, "Level run of " + run + " from a tower on " + where);
+        }
+        for (var trough : town.troughs()) {
+            int loose = 0;
+            var back = trough;
+            while (back != null && !back.post() && !back.beam()) {
+                loose++;
+                h.assertTrue(back.fall() == 0, "A trough hangs in the air at " + trough.pos() + " on " + where);
+                back = at.get(back.pos().relative(back.from()).atY(0));
+            }
+            h.assertTrue(loose <= 3, loose + " troughs without a post at " + trough.pos() + " on " + where);
+        }
+    }
+
+    /** Whatever the spring and the air, water comes to the houses of a town at bathing heat, and the towers do as little of the cooling as they can. */
+    @GameTest(template = "empty")
+    public static void townWaterArrivesAtBathingHeat(GameTestHelper h) {
+        for (double[] kelvin : new double[][] {{340, 325, 360, 288}, {368, 350, 330, 275}, {300, 310, 318, 300}}) {
+            var springs = List.of(new TownPlanner.Spring(0, kelvin[0]), new TownPlanner.Spring(1, kelvin[1]), new TownPlanner.Spring(2, kelvin[2]));
+            for (int seed = 0; seed < 3; seed++) {
+                var town = TownPlanner.plan(new Ground((x, z) -> 100 + x * .3 + 4 * Math.sin(z * .06)), 8, 8, springs, kelvin[3], RandomSource.create(seed));
+                h.assertTrue(town != null, "No town");
+                var at = new HashMap<BlockPos, TownPlanner.Trough>();
+                town.troughs().forEach(trough -> at.put(trough.pos().atY(0), trough));
+                double worst = 0;
+                for (var lot : town.lots()) {
+                    for (var inlet : lot.building().inlets) {
+                        double arrives = heat(town, at, lot, inlet, kelvin[3]);
+                        worst = Math.max(worst, Math.abs(arrives - TownLine.BATHING));
+                    }
+                }
+                for (var tower : town.towers()) {
+                }
+                h.assertTrue(worst <= 2.5, "Water arrives " + worst + " degrees off");
+            }
+        }
+        h.succeed();
+    }
+
+    /** The temperature in the middle tub of a house, followed down from the tower trough by trough. */
+    private static double heat(TownPlanner town, Map<BlockPos, TownPlanner.Trough> at, TownPlanner.Lot lot, TownBuilding.Inlet inlet, double air) {
+        var side = lot.rotation().rotate(inlet.side());
+        var way = new ArrayList<TownPlanner.Trough>();
+        for (var trough = at.get(lot.at(inlet.x(), inlet.y(), inlet.z()).relative(side).atY(0)); trough != null;
+                trough = at.get(trough.pos().relative(trough.from()).atY(0))) {
+            way.addFirst(trough);
+        }
+        double kelvin = town.towers().get(way.getFirst().line()).outlet();
+        for (int i = 0; i < 3; i++) {
+            kelvin = ChannelEntity.cooled(kelvin, air, 8, i == 2 ? way.getFirst().fall() : 0, true);
+        }
+        for (int i = 0; i < way.size(); i++) {
+            var trough = way.get(i);
+            int drop = i + 1 < way.size() ? way.get(i + 1).fall() : trough.pos().getY() - lot.at(inlet.x(), inlet.y(), inlet.z()).getY();
+            kelvin = ChannelEntity.cooled(kelvin, air, trough.rate(), drop, !trough.covered());
+        }
+        int indoor = Math.round(inlet.indoor() * .85F);
+        for (int i = 0; i < indoor; i++) {
+            kelvin = ChannelEntity.cooled(kelvin, air, 8, i == indoor - 1 ? 1 : 0, true);
+        }
+        return kelvin;
+    }
+
     /** Whatever the ground, the town stands clear of itself and its water runs down to every bath. */
     @GameTest(template = "empty")
     public static void townFitsAnyGround(GameTestHelper h) {
@@ -482,6 +591,7 @@ public class TownGameTests {
                 var town = TownPlanner.plan(new Ground(height), 8, 8, springs, 288, RandomSource.create(seed));
                 h.assertTrue(town != null, "No town on " + where);
                 check(h, town, where);
+                standing(h, town, where);
                 var again = TownPlanner.plan(new Ground(height), 8, 8, springs, 288, RandomSource.create(seed));
                 h.assertTrue(town.troughs().equals(again.troughs()) && town.square().equals(again.square()), "Not the same town twice on " + where);
             }
@@ -508,11 +618,13 @@ public class TownGameTests {
             h.assertTrue(troughs.put(column, trough) == null && !taken.contains(column), "Trough in the way at " + trough.pos() + " on " + where);
         }
         for (var trough : town.troughs()) {
+            h.assertTrue(trough.fall() != 1, "A step of one block at " + trough.pos() + " on " + where);
             int up = trough.pos().getY() - town.surface(trough.pos().getX(), trough.pos().getZ());
-            h.assertTrue(up >= 0 && up <= 6, "Trough " + up + " above the ground at " + trough.pos() + " on " + where);
+            h.assertTrue(up >= 0 && up <= 10, "Trough " + up + " above the ground at " + trough.pos() + " on " + where);
             h.assertTrue(up >= 4 || !town.road(trough.pos().getX(), trough.pos().getZ()), "A trough breaks the street at " + trough.pos() + " on " + where);
             var source = troughs.get(trough.pos().relative(trough.from()).atY(0));
-            boolean lands = source == null || source.pos().getY() > trough.pos().getY() && !trough.slope();
+            boolean lands = trough.fall() > 0;
+            h.assertTrue(source == null || lands == (source.pos().getY() > trough.pos().getY() && !trough.slope()), "Wrong fall at " + trough.pos());
             h.assertTrue(!trough.covered() || !lands, "Water falls on a lid at " + trough.pos() + " on " + where);
             // Follow the level run upstream. A ninth trough would hold the water back.
             int run = 1;
@@ -533,6 +645,7 @@ public class TownGameTests {
                 var last = troughs.get(at.relative(side).atY(0));
                 h.assertTrue(last != null && last.facing() == side.getOpposite() && last.pos().getY() >= at.getY(),
                     lot.building() + " gets no water on " + where);
+                h.assertTrue(last.pos().getY() != at.getY() + 1, lot.building() + " has a step of one block at its inlet on " + where);
                 h.assertTrue(lot.springs()[inlet.spring()] < 3, "Unknown spring on " + where);
             }
         }

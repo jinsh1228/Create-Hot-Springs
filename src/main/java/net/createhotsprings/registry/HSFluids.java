@@ -3,9 +3,11 @@ package net.createhotsprings.registry;
 import java.util.List;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.SpringDrag;
 import net.createhotsprings.river.HotStreamBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,12 +59,19 @@ public final class HSFluids {
 
     private static Entry liquid(String name, int color) {
         Entry[] entry = new Entry[1];
-        var type = TYPES.register(name, () -> new FluidType(FluidType.Properties.create()
+        DeferredHolder<FluidType, FluidType> type = TYPES.register(name, () -> new FluidType(FluidType.Properties.create()
             .descriptionId("fluid." + CreateHotSprings.MOD_ID + "." + name).density(1000).temperature(293)
             // A boat floats and slows a fall as on water. Farmland drinks it, but not the acid one.
             .supportsBoating(true).canHydrate(!name.startsWith("acidic")).canConvertToSource(false).canExtinguish(true).fallDistanceModifier(0)
             // Stalactites under a spring shaft drip. A chance of 0 never fills a cauldron: only the particles are wanted.
-            .addDripstoneDripping(0, net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, net.minecraft.world.level.block.Blocks.WATER_CAULDRON, null)));
+            .addDripstoneDripping(0, net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, net.minecraft.world.level.block.Blocks.WATER_CAULDRON, null)) {
+            /** What is dropped into it goes down, as in a bath. */
+            @Override
+            public void setItemMovement(ItemEntity item) {
+                var motion = item.getDeltaMovement();
+                item.setDeltaMovement(motion.x * .99, SpringDrag.sinking(motion.y), motion.z * .99);
+            }
+        });
         DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(properties(entry[0])) {
             @Override
             public void tick(Level level, BlockPos pos, FluidState state) {

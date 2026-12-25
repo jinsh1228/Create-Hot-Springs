@@ -79,7 +79,7 @@ public class SpringBodyGameTests {
 
     /** The water of a bath is none of the game's fluids, so the bath itself carries what lies in it. */
     @GameTest(template = "empty", batch = "spring_body", timeoutTicks = 200)
-    public static void itemsComeUpInABathAndFireGoesOut(GameTestHelper h) {
+    public static void itemsSinkInABathAndFireGoesOut(GameTestHelper h) {
         for (var pos : BlockPos.betweenClosed(2, 1, 1, 4, 2, 3)) {
             h.setBlock(pos.immutable(), pos.getX() == 3 && pos.getZ() == 2 ? (Block) Blocks.AIR : Blocks.STONE);
         }
@@ -87,7 +87,7 @@ public class SpringBodyGameTests {
         var shape = new BathShape(BathShape.Problem.WHOLE, bottom.above().west(), List.of(bottom), 2, List.of());
         int amount = shape.capacity();
         double surface = shape.surface(amount);
-        var item = new ItemEntity(h.getLevel(), bottom.getX() + .5, bottom.getY() + .05, bottom.getZ() + .5, new ItemStack(Items.STICK), 0, 0, 0);
+        var item = new ItemEntity(h.getLevel(), bottom.getX() + .5, surface - .15, bottom.getZ() + .5, new ItemStack(Items.STICK), 0, 0, 0);
         h.getLevel().addFreshEntity(item);
         var pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 2));
         pig.igniteForSeconds(20);
@@ -96,12 +96,65 @@ public class SpringBodyGameTests {
         pig.discard();
         h.onEachTick(() -> SpringDrag.apply(h.getLevel(), shape, amount));
         h.startSequence()
-            .thenIdle(80)
-            .thenExecute(() -> {
-                h.assertTrue(Math.abs(surface - item.getY() - .2) < .12, "It lies in the surface: " + (surface - item.getY()));
-                h.assertTrue(Math.abs(item.getDeltaMovement().y - item.getGravity()) < .02, "And stays there: " + item.getDeltaMovement());
-            })
+            .thenIdle(8)
+            .thenExecute(() -> h.assertTrue(item.getY() > bottom.getY() + .3 && item.getY() < surface - .2, "It goes down slowly: " + (surface - item.getY())))
+            .thenIdle(60)
+            .thenExecute(() -> h.assertTrue(item.getY() - bottom.getY() < .1, "And lies on the floor: " + (item.getY() - bottom.getY())))
             .thenSucceed();
+    }
+
+    @GameTest(template = "empty", batch = "spring_body")
+    public static void itemsSinkInAHotRiver(GameTestHelper h) {
+        for (var pos : BlockPos.betweenClosed(2, 1, 1, 4, 3, 3)) {
+            h.setBlock(pos.immutable(), Blocks.STONE);
+        }
+        for (int y = 2; y < 4; y++) {
+            HotRiverGameTests.lay(h, new BlockPos(3, y, 2), 1, 41);
+        }
+        var bed = h.absolutePos(new BlockPos(3, 2, 2));
+        var item = new ItemEntity(h.getLevel(), bed.getX() + .5, bed.getY() + 1.6, bed.getZ() + .5, new ItemStack(Items.STICK), 0, 0, 0);
+        h.getLevel().addFreshEntity(item);
+        h.startSequence()
+            .thenIdle(60)
+            .thenExecute(() -> h.assertTrue(item.getY() - bed.getY() < .1, "It lies on the bed: " + (item.getY() - bed.getY())))
+            .thenSucceed();
+    }
+
+    /** What water does to a player who floats in it, without the player's own steps: a mock player is not moved by the game. */
+    @GameTest(template = "empty", batch = "spring_body")
+    public static void playersSinkRiseDiveAndSwim(GameTestHelper h) {
+        var bed = h.absolutePos(new BlockPos(3, 1, 2));
+        var shape = new BathShape(BathShape.Problem.WHOLE, bed.above(2).west(), List.of(bed.above(2)), 3, List.of());
+        int amount = shape.capacity();
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(bed.getX() + .5, shape.surface(amount) - 2, bed.getZ() + .5);
+        h.getLevel().addFreshEntity(player);
+        player.setOnGround(false);
+        h.assertTrue(Math.abs(settled(h, player, shape, amount) + .025) < .005, "Sinks slowly, with the head under water: " + player.getDeltaMovement());
+        player.setShiftKeyDown(true);
+        h.assertTrue(settled(h, player, shape, amount) < -.15, "Dives: " + player.getDeltaMovement());
+        player.setShiftKeyDown(false);
+        player.setJumping(true);
+        h.assertTrue(settled(h, player, shape, amount) > .12, "Rises: " + player.getDeltaMovement());
+        player.setJumping(false);
+        player.setSprinting(true);
+        player.updateSwimming();
+        h.assertTrue(player.isSwimming() && !player.isVisuallyCrawling(), "Swims headlong");
+        player.setXRot(-60);
+        h.assertTrue(settled(h, player, shape, amount) > .05, "Up, looking up: " + player.getDeltaMovement());
+        player.setPos(player.getX(), shape.surface(amount) + 1, player.getZ());
+        player.discard();
+        h.succeed();
+    }
+
+    /** The upward speed after a while, with the weight and the air of the game between one look of the bath and the next. */
+    private static double settled(GameTestHelper h, net.minecraft.world.entity.player.Player player, BathShape shape, int amount) {
+        for (int i = 0; i < 40; i++) {
+            var motion = player.getDeltaMovement();
+            player.setDeltaMovement(motion.x, (motion.y - player.getGravity()) * .98, motion.z);
+            SpringDrag.apply(h.getLevel(), shape, amount);
+        }
+        return player.getDeltaMovement().y;
     }
 
     /** Coming down a fall or standing in the river, a boat is carried as by the water of the game. */

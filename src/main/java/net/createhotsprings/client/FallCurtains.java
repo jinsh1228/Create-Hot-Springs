@@ -40,7 +40,7 @@ import org.lwjgl.opengl.GL20;
 /**
  * The water of the falls. Its film, strands and ribbons lie over one another and over the river and are partly clear, so they may not write any depth while
  * they are drawn, or each would cut what is drawn later behind it out of the picture. No layer of the chunk meshes allows that, so every chunk with a fall
- * has a mesh of its own here, drawn after all other water.
+ * has a mesh of its own here, drawn before all other water and again on it, see {@link BehindWater}.
  * It is built again only when the water around it, a block or the light has changed.
  */
 final class FallCurtains {
@@ -259,26 +259,34 @@ final class FallCurtains {
         return mesh;
     }
 
-    /**
-     * Drawn after the water of the river.
-     *
-     * @param hides whether the falls hide what is drawn after them
-     */
-    static void draw(RenderLevelStageEvent event, boolean hides) {
-        if (CURTAINS.isEmpty()) {
-            return;
-        }
+    /** Whether any fall is in the picture. */
+    static boolean seen(RenderLevelStageEvent event) {
+        return !CURTAINS.isEmpty() && !inSight(event).isEmpty();
+    }
+
+    /** The falls in the picture, the furthest first. */
+    private static List<Curtain> inSight(RenderLevelStageEvent event) {
         var eye = event.getCamera().getPosition();
         double range = Minecraft.getInstance().gameRenderer.getRenderDistance() + SectionPos.SECTION_SIZE;
-        var seen = CURTAINS.values().stream()
+        return CURTAINS.values().stream()
             .filter(curtain -> event.getFrustum().isVisible(curtain.box) && curtain.box.distanceToSqr(eye) <= range * range)
             .sorted(Comparator.comparingDouble((Curtain curtain) -> curtain.box.getCenter().distanceToSqr(eye)).reversed()).toList();
+    }
+
+    static void draw(RenderLevelStageEvent event) {
+        draw(event, LAYER);
+    }
+
+    /** Has the falls hide what is drawn after them. */
+    static void hide(RenderLevelStageEvent event) {
+        draw(event, DEPTH);
+    }
+
+    private static void draw(RenderLevelStageEvent event, RenderType layer) {
+        var seen = CURTAINS.isEmpty() ? List.<Curtain>of() : inSight(event);
         if (!seen.isEmpty()) {
             StreamFall.keepMoving();
-            draw(event, seen, LAYER, eye);
-            if (hides) {
-                draw(event, seen, DEPTH, eye);
-            }
+            draw(event, seen, layer, event.getCamera().getPosition());
             VertexBuffer.unbind();
         }
     }

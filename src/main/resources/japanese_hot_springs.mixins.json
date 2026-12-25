@@ -6,7 +6,10 @@
     "BubbleParticleMixin",
     "CreativeModeInventoryScreenMixin",
     "ItemPickerMenuMixin",
-    "WaterFallMixin"
+    "LocalPlayerMixin",
+    "PlayerRendererMixin",
+    "WaterFallMixin",
+    "WaterOrderMixin"
   ],
   "mixins": [
     "BiomeSourceMixin",
@@ -14,7 +17,8 @@
     "FishingHookMixin",
     "MultiNoiseBiomeSourceMixin",
     "PlayerMixin",
-    "ProjectileMixin"
+    "ProjectileMixin",
+    "ServerGamePacketListenerImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1
