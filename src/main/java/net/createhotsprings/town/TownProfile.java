@@ -105,10 +105,13 @@ final class TownProfile {
         return best;
     }
 
-    /** Whether the deck of the tower can lie level with the first trough: above the ground, and with few enough level troughs to follow. */
+    /**
+     * Whether the deck of the tower can lie level with the first trough: above the ground, and with few enough level troughs to follow. The sluice gate takes
+     * up a part of the run as well: water out of a gate comes one trough less far than water that falls in.
+     */
     private boolean joins(int i, int state) {
         int cell = flumes.cells.get(i);
-        return grid.surface(cell) + state / STATES > flumes.floor(cell) && state / APART % RUNS + 1 <= RUNS - DECK;
+        return grid.surface(cell) + state / STATES > flumes.floor(cell) && state / APART % RUNS + 1 <= RUNS - DECK - 1;
     }
 
     private static int near(int state) {

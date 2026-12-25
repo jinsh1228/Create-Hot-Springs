@@ -15,7 +15,9 @@ import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
 import net.createhotsprings.bath.SteamRoom;
 import net.createhotsprings.decor.LockerBlock;
+import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.FlumePorts;
 import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.flow.Settling;
 import net.createhotsprings.registry.HSBlocks;
@@ -55,6 +57,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -494,6 +498,8 @@ public class TownGameTests {
             var looks = Looks.of(town);
             h.assertTrue(looks.steps() * 40 <= looks.troughs(), "A stair of troughs on hill " + seed + ": " + looks);
             standing(h, town, "hill " + seed);
+            walkable(h, town, "hill " + seed);
+            parted(h, town, "hill " + seed);
         }
         h.succeed();
     }
@@ -506,8 +512,8 @@ public class TownGameTests {
             var first = at.get(tower.at(4, 0, -1).atY(0));
             int drop = tower.at(4, 2, 0).getY() - first.pos().getY();
             h.assertTrue(drop == first.fall() && drop != 1 && drop >= 0, "A tower drops its water " + drop + " blocks on " + where);
-            // The troughs on the deck count with those that run on level.
-            int run = 3;
+            // The gate and the three troughs on the deck count with those that run on level.
+            int run = 4;
             for (var next = first; drop == 0 && next != null && next.pos().getY() == first.pos().getY() && !next.slope(); next = at.get(next.pos().relative(next.facing()).atY(0))) {
                 run++;
             }
@@ -523,6 +529,92 @@ public class TownGameTests {
             }
             h.assertTrue(loose <= 3, loose + " troughs without a post at " + trough.pos() + " on " + where);
         }
+    }
+
+    /** Streets climb in clean steps: no row between two lower or two higher ones, nor steps of two blocks. */
+    private static void walkable(GameTestHelper h, TownPlanner town, String where) {
+        int streets = 0;
+        int odd = 0;
+        var square = town.square();
+        for (int x = square.getX() - 80; x <= square.getX() + 80; x++) {
+            for (int z = square.getZ() - 80; z <= square.getZ() + 80; z++) {
+                if (!town.road(x, z)) {
+                    continue;
+                }
+                streets++;
+                int lower = 0;
+                int higher = 0;
+                boolean cliff = false;
+                for (int s = 0; s < 4; s++) {
+                    var side = Direction.from2DDataValue(s);
+                    int nx = x + side.getStepX();
+                    int nz = z + side.getStepZ();
+                    if (town.road(nx, nz)) {
+                        int d = town.surface(nx, nz) - town.surface(x, z);
+                        lower |= d < 0 ? 1 << s : 0;
+                        higher |= d > 0 ? 1 << s : 0;
+                        cliff |= d < -1;
+                    }
+                }
+                boolean ridge = (lower & 5) == 5 || (lower & 10) == 10;
+                boolean ditch = (higher & 5) == 5 || (higher & 10) == 10;
+                odd += cliff || ridge && higher == 0 || ditch && lower == 0 ? 1 : 0;
+            }
+        }
+        // A trough over a path holds a column in place now and then.
+        h.assertTrue(odd <= 4 && odd * 500 <= streets, odd + " odd steps among " + streets + " on " + where);
+    }
+
+    /** Troughs that lie side by side without one leading into the other are parted on both sides. */
+    private static void parted(GameTestHelper h, TownPlanner town, String where) {
+        var at = new HashMap<BlockPos, TownPlanner.Trough>();
+        town.troughs().forEach(trough -> at.put(trough.pos().atY(0), trough));
+        for (var trough : town.troughs()) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var beside = at.get(trough.pos().relative(side).atY(0));
+                if (beside != null) {
+                    boolean linked = trough.from() == side || beside.from() == side.getOpposite();
+                    int bit = FlumePorts.bit(trough.facing(), side);
+                    h.assertTrue(((trough.cuts() & bit) == 0) == linked && (linked || (trough.outputs() & bit) == 0),
+                        (linked ? "A way cut at " : "A short cut at ") + trough.pos() + " on " + where);
+                }
+            }
+        }
+    }
+
+    /** Water that turns back in the next row goes round the bend, also after the blocks beside it have changed. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void townTroughsDoNotShortCut(GameTestHelper h) {
+        // Two rows of four, joined at their far end only.
+        var way = new ArrayList<BlockPos>();
+        for (int x = 2; x <= 5; x++) {
+            way.add(new BlockPos(x, 2, 1));
+        }
+        for (int x = 5; x >= 2; x--) {
+            way.add(new BlockPos(x, 2, 2));
+        }
+        for (int i = 0; i < way.size(); i++) {
+            var from = i == 0 ? Direction.WEST : Direction.fromDelta(way.get(i - 1).getX() - way.get(i).getX(), 0, way.get(i - 1).getZ() - way.get(i).getZ());
+            var facing = i == way.size() - 1 ? Direction.WEST : Direction.fromDelta(way.get(i + 1).getX() - way.get(i).getX(), 0, way.get(i + 1).getZ() - way.get(i).getZ());
+            var tag = new CompoundTag();
+            var beside = i < 4 ? Direction.SOUTH : Direction.NORTH;
+            tag.putInt("DisconnectedPorts", beside == from || beside == facing ? 0 : FlumePorts.bit(facing, beside));
+            h.setBlock(way.get(i), ChannelBlock.laid(HSBlocks.FLUMES.get(FlumeWood.SPRUCE).get().defaultBlockState(), facing, from, 1));
+            h.getBlockEntity(way.get(i)).loadWithComponents(tag, h.getLevel().registryAccess());
+        }
+        for (var pos : way) {
+            h.setBlock(pos.above(), Blocks.STONE);
+            h.setBlock(pos.above(), Blocks.AIR);
+            var absolute = h.absolutePos(pos);
+            for (var side : Direction.Plane.HORIZONTAL) {
+                h.getLevel().setBlockAndUpdate(absolute, h.getLevel().getBlockState(absolute).updateShape(side,
+                    h.getLevel().getBlockState(absolute.relative(side)), h.getLevel(), absolute, absolute.relative(side)));
+            }
+        }
+        for (int i = 0; i < way.size() - 1; i++) {
+            h.assertTrue(ChannelBlock.outputs(h.getBlockState(way.get(i))) == 1, "Trough " + i + " leads " + ChannelBlock.outputs(h.getBlockState(way.get(i))));
+        }
+        h.succeed();
     }
 
     /** Whatever the spring and the air, water comes to the houses of a town at bathing heat, and the towers do as little of the cooling as they can. */
@@ -592,6 +684,8 @@ public class TownGameTests {
                 h.assertTrue(town != null, "No town on " + where);
                 check(h, town, where);
                 standing(h, town, where);
+                walkable(h, town, where);
+                parted(h, town, where);
                 var again = TownPlanner.plan(new Ground(height), 8, 8, springs, 288, RandomSource.create(seed));
                 h.assertTrue(town.troughs().equals(again.troughs()) && town.square().equals(again.square()), "Not the same town twice on " + where);
             }

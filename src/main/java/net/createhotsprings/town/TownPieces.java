@@ -138,7 +138,7 @@ public final class TownPieces {
         private final byte[] kind;
         private final int[] low;
         private final int[] high;
-        /** Steps: 1 to 4 for the side they climb to, 8 and 16 for an outer corner to the left or right, 32 for a railing, 64 for a bridge. */
+        /** Steps: 1 to 4 for the side they climb to, 8 and 16 for an outer corner to the left or right, both for an inner corner to the left, 32 for a railing, 64 for a bridge. */
         private final byte[] detail;
 
         private Ground(BoundingBox box, int squareX, int squareZ, byte[] kind, int[] low, int[] high, byte[] detail) {
@@ -218,23 +218,48 @@ public final class TownPieces {
                 town.square().getX(), town.square().getZ(), kind, low, high, detail);
         }
 
+        /**
+         * The step a column of a street makes to the ground one block lower beside it. Only a clean edge gets one: a column between two lower ones
+         * stays whole. Along an edge that runs askew, outer and inner corners take turns, as stairs laid by hand would.
+         */
         private static byte steps(TownGrid grid, int cell) {
+            if (grid.edge(cell)) {
+                return 0;
+            }
             int falls = 0;
             for (int s = 0; s < 4; s++) {
-                int next = grid.next(cell, TownGrid.SIDES[s]);
-                if (next >= 0 && (grid.road(next) || grid.kind[next] == TownGrid.LOT) && grid.height[next] == grid.height[cell] - 1) {
-                    falls |= 1 << s;
-                }
+                falls |= lower(grid, cell, s) ? 1 << s : 0;
+            }
+            if (TownRoads.between(falls)) {
+                return 0;
             }
             for (int s = 0; s < 4; s++) {
+                int climb = (s + 2) % 4;
+                int right = (climb + 1) % 4;
+                int left = (climb + 3) % 4;
                 if ((falls >> s & 1) != 0) {
-                    int climb = (s + 2) % 4;
-                    int right = (climb + 1) % 4;
-                    int left = (climb + 3) % 4;
                     return (byte) (climb + 1 + ((falls >> right & 1) != 0 ? 8 : (falls >> left & 1) != 0 ? 16 : 0));
+                }
+                if (falls == 0) {
+                    // Both neighbours go down towards the column across the corner.
+                    int ahead = cell + TownGrid.STEPS[s];
+                    int beside = cell + TownGrid.STEPS[right];
+                    if (level(grid, cell, ahead) && level(grid, cell, beside) && !grid.edge(ahead) && !grid.edge(beside)
+                        && lower(grid, ahead, right) && lower(grid, beside, s)) {
+                        return (byte) (climb + 1 + 24);
+                    }
                 }
             }
             return 0;
+        }
+
+        private static boolean lower(TownGrid grid, int cell, int side) {
+            int next = cell + TownGrid.STEPS[side];
+            return grid.walked(cell, next) && grid.height[next] == grid.height[cell] - 1;
+        }
+
+        private static boolean level(TownGrid grid, int cell, int next) {
+            return grid.road(next) && grid.height[next] == grid.height[cell];
         }
 
         @Override
@@ -322,7 +347,7 @@ public final class TownPieces {
             if (climb > 0) {
                 var stair = bridge ? Blocks.DARK_OAK_STAIRS : use == TownGrid.LANE ? Stones.COBBLE_STAIRS
                     : use == TownGrid.APPROACH ? Stones.PAVING_STAIRS : Stones.ROUGH_STAIRS;
-                var shape = (detail[i] & 8) != 0 ? StairsShape.OUTER_LEFT : (detail[i] & 16) != 0 ? StairsShape.OUTER_RIGHT : StairsShape.STRAIGHT;
+                var shape = (detail[i] & 24) == 24 ? StairsShape.INNER_LEFT : (detail[i] & 8) != 0 ? StairsShape.OUTER_LEFT : (detail[i] & 16) != 0 ? StairsShape.OUTER_RIGHT : StairsShape.STRAIGHT;
                 level.setBlock(pos.set(x, h, z), stair.defaultBlockState().setValue(StairBlock.FACING, TownGrid.SIDES[climb - 1])
                     .setValue(StairBlock.SHAPE, shape), 2);
             }
@@ -505,7 +530,7 @@ public final class TownPieces {
                 troughs.add(new TownPlanner.Trough(BlockPos.of(t.getLong("pos")), Direction.from2DDataValue(t.getByte("facing")),
                     Direction.from2DDataValue(t.getByte("from")), t.getBoolean("slope"), t.getByte("ports"), t.getByte("outputs"),
                     t.getBoolean("covered"), t.getBoolean("post"), t.getBoolean("beam"), t.getInt("line"),
-                    t.getByte("fall"), t.getFloat("rate")));
+                    t.getByte("fall"), t.getFloat("rate"), t.getByte("cuts")));
             }
         }
 
@@ -526,6 +551,7 @@ public final class TownPieces {
                 t.putInt("line", trough.line());
                 t.putByte("fall", (byte) trough.fall());
                 t.putFloat("rate", trough.rate());
+                t.putByte("cuts", (byte) trough.cuts());
                 list.add(t);
             }
             tag.put("troughs", list);
@@ -547,6 +573,7 @@ public final class TownPieces {
             join(level, pos, ChannelBlock.laid(state, trough.facing(), trough.from(), trough.outputs()));
             var tag = new CompoundTag();
             tag.putInt("ManualPorts", trough.ports());
+            tag.putInt("DisconnectedPorts", trough.cuts());
             tag.putBoolean("Covered", trough.covered());
             tag.putFloat("TownRate", trough.rate());
             var entity = level.getBlockEntity(pos);
