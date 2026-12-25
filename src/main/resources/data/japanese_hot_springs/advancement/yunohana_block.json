@@ -20,7 +20,13 @@
       "conditions": {
         "items": [
           {
-            "items": "japanese_hot_springs:yunohana_block"
+            "items": [
+              "japanese_hot_springs:yunohana_block",
+              "japanese_hot_springs:iron_yunohana_block",
+              "japanese_hot_springs:lime_yunohana_block",
+              "japanese_hot_springs:alum_yunohana_block",
+              "japanese_hot_springs:silica_yunohana_block"
+            ]
           }
         ]
       }

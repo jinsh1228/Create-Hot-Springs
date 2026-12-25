@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 import net.createhotsprings.bath.BasinPlan;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -323,7 +324,7 @@ public final class YellowstonePools {
                         || !level.getBlockState(ground.above()).isAir()) {
                         continue;
                     }
-                    YunohanaDeposits.deposit(level, ground, random);
+                    YunohanaDeposits.deposit(level, ground, random, CloudyMineral.SULFUR);
                 }
             }
         }

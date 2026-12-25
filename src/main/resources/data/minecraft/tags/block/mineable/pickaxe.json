@@ -88,6 +88,14 @@
     "japanese_hot_springs:bath_electrode",
     "japanese_hot_springs:sitting_bath",
     "japanese_hot_springs:stone_bath",
-    "japanese_hot_springs:cold_spring"
+    "japanese_hot_springs:cold_spring",
+    "japanese_hot_springs:iron_yunohana_block",
+    "japanese_hot_springs:iron_yunohana_cluster",
+    "japanese_hot_springs:lime_yunohana_block",
+    "japanese_hot_springs:lime_yunohana_cluster",
+    "japanese_hot_springs:alum_yunohana_block",
+    "japanese_hot_springs:alum_yunohana_cluster",
+    "japanese_hot_springs:silica_yunohana_block",
+    "japanese_hot_springs:silica_yunohana_cluster"
   ]
 }

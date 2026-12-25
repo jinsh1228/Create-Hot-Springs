@@ -53,8 +53,15 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> ALTERED_CLAY = ITEMS.registerSimpleBlockItem(HSBlocks.ALTERED_CLAY);
     public static final DeferredItem<BlockItem> FUMAROLE_ASH = ITEMS.registerSimpleBlockItem(HSBlocks.FUMAROLE_ASH);
     public static final DeferredItem<BlockItem> HYDROTHERMAL_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.HYDROTHERMAL_VENT);
-    public static final DeferredItem<BlockItem> YUNOHANA_BLOCK = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_BLOCK);
-    public static final DeferredItem<BlockItem> YUNOHANA_CLUSTER = ITEMS.registerSimpleBlockItem(HSBlocks.YUNOHANA_CLUSTER);
+    /** The crust blocks and the clusters of every kind of yunohana. */
+    public static final java.util.Map<CloudyMineral, DeferredItem<BlockItem>> YUNOHANA_BLOCKS = new java.util.EnumMap<>(CloudyMineral.class);
+    public static final java.util.Map<CloudyMineral, DeferredItem<BlockItem>> YUNOHANA_CLUSTERS = new java.util.EnumMap<>(CloudyMineral.class);
+    static {
+        HSBlocks.YUNOHANA_BLOCKS.forEach((mineral, block) -> YUNOHANA_BLOCKS.put(mineral, ITEMS.registerSimpleBlockItem(block)));
+        HSBlocks.YUNOHANA_CLUSTERS.forEach((mineral, block) -> YUNOHANA_CLUSTERS.put(mineral, ITEMS.registerSimpleBlockItem(block)));
+    }
+    public static final DeferredItem<BlockItem> YUNOHANA_BLOCK = YUNOHANA_BLOCKS.get(CloudyMineral.SULFUR);
+    public static final DeferredItem<BlockItem> YUNOHANA_CLUSTER = YUNOHANA_CLUSTERS.get(CloudyMineral.SULFUR);
     public static final DeferredItem<BlockItem> SULFUR_CRYSTAL = ITEMS.registerSimpleBlockItem(HSBlocks.SULFUR_CRYSTAL);
     public static final DeferredItem<BlockItem> DRIPPING_SINTER = ITEMS.registerSimpleBlockItem(HSBlocks.DRIPPING_SINTER);
     public static final DeferredItem<BlockItem> STEAM_VENT = ITEMS.registerSimpleBlockItem(HSBlocks.STEAM_VENT);
@@ -155,6 +162,16 @@ public final class HSItems {
     public static final DeferredItem<CloudyMineralItem> LIME_YUNOHANA = cloudy("lime_yunohana", CloudyMineral.LIME);
     public static final DeferredItem<CloudyMineralItem> ALUM_YUNOHANA = cloudy("alum_yunohana", CloudyMineral.ALUM);
     public static final DeferredItem<CloudyMineralItem> SILICA_YUNOHANA = cloudy("silica_yunohana", CloudyMineral.SILICA);
+
+    public static CloudyMineralItem yunohana(CloudyMineral mineral) {
+        return (switch (mineral) {
+            case SULFUR -> YUNOHANA;
+            case IRON -> IRON_YUNOHANA;
+            case LIME -> LIME_YUNOHANA;
+            case ALUM -> ALUM_YUNOHANA;
+            case SILICA -> SILICA_YUNOHANA;
+        }).get();
+    }
 
     private static DeferredItem<CloudyMineralItem> cloudy(String name, CloudyMineral mineral) {
         return ITEMS.registerItem(name, properties -> new CloudyMineralItem(mineral, properties), new Item.Properties());

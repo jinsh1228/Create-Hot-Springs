@@ -147,6 +147,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/portrait.json` | 縦型の温泉分析書とPonder。`portrait` が true のときは2×3、さらに `large` が true なら3×4を設置します。 |
 | `docs/shots/report.json` | 温泉成分掲示表の2×1と4×2、並べた比較、作り分けのPonder。`ink` に染料の色名（例 `white`）を指定できます。`large` が true のときは左下を起点に4×2を設置します。`boards` の `reportCelsius` に測定湯温、`background` に背景のブロックIDを指定します。 |
 | `docs/shots/extras.json` | 湯畑（湯どい）・ふたを掛けた湯船・掲示板の全景、掲示板の文字、湯どいの湯の花、循環ろ過器のPonder、湯の花ブロックと湯の花の塊（`setup` で置く）とそのPonder |
+| `docs/shots/yunohana-kinds.json` | 5種の湯の花ブロックと塊、含鉄泉・塩化物泉・酸性泉を流した湯どい、湯の花のPonder |
 
 ### 海底の熱水噴出孔
 

@@ -16,6 +16,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.MineralMix;
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.registry.HSBlocks;
@@ -434,9 +435,12 @@ public final class HotRivers {
             return;
         }
         var water = plan.reaches().get(column.reach()).water();
-        if (!column.beside() && target > column.surface() - 3 && celsius >= 36 && random.nextInt(9) == 0 && YunohanaDeposits.sulfurSpring(water)) {
-            YunohanaDeposits.deposit(level, pos, random);
-            return;
+        if (!column.beside() && target > column.surface() - 3 && celsius >= 36 && random.nextInt(9) == 0) {
+            var mix = MineralMix.of(water);
+            if (!mix.isEmpty()) {
+                YunohanaDeposits.deposit(level, pos, random, mix);
+                return;
+            }
         }
         if (lip && !column.beside() && celsius < 44 && target <= original && ground.is(Blocks.GRASS_BLOCK) && random.nextInt(3) > 0) {
             set(level, pos, ground);

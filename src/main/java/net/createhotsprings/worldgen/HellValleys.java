@@ -8,6 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
 
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.CloudyMineral;
+import net.createhotsprings.bath.MineralMix;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotRiverPlan;
 import net.createhotsprings.river.HotRivers;
@@ -320,6 +322,9 @@ public final class HellValleys {
         // Nothing stands where a lake is about to be dug.
         if (!bare.test(x, z)) {
             decorate(level, at.atY(height), column, random);
+            if (pond && !column.water() && !column.rim()) {
+                shore(level, at.atY(height), column, valley);
+            }
         }
         return true;
     }
@@ -353,6 +358,20 @@ public final class HellValleys {
         }).defaultBlockState();
     }
 
+    /** Blocks from the shore of a pond that yunohana reaches. */
+    private static final double POND_DEPOSITS = 4.5;
+
+    /** The yunohana the water of a pond leaves round it. */
+    private static void shore(LevelAccessor level, BlockPos ground, Column column, HellValley valley) {
+        var random = RandomSource.create(ground.asLong() ^ 0x3C6E_F372_FE94_F82BL);
+        if (column.shore() > POND_DEPOSITS || column.mouth() != null && column.fromMouth() < column.mouth().reach() || random.nextInt(4) != 0
+            || !level.getBlockState(ground.above()).isAir()) {
+            return;
+        }
+        var water = SpringGenerator.valleySource(valley.seed(), Level.OVERWORLD, new ChunkPos(column.pond().vent())).data();
+        YunohanaDeposits.deposit(level, ground, random, MineralMix.of(water));
+    }
+
     /** What stands on the ground: vents, crystals round them, and the last dead plants at the edge. */
     private static void decorate(LevelAccessor level, BlockPos ground, Column column, RandomSource random) {
         var above = ground.above();
@@ -364,7 +383,7 @@ public final class HellValleys {
                 set(level, ground, block.defaultBlockState().setValue(GeyserBlock.FUMAROLE, !(middle && column.mouth().geyser())));
                 level.scheduleTick(ground, block, random.nextInt(12) + 1);
             } else if (column.ground() == Ground.SULFUR && roll < .22) {
-                YunohanaDeposits.cluster(level, above, Direction.UP, random);
+                YunohanaDeposits.cluster(level, above, Direction.UP, random, CloudyMineral.SULFUR);
             }
             return;
         }

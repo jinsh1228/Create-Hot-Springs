@@ -123,7 +123,7 @@ public class ShortcutGameTests {
             for (int pass = 0; pass < 3; pass++) {
                 var full = Settling.pass(plain);
                 plain = full.water();
-                h.assertTrue(memory.pass(remembered) == full.settled() && plain.get(HSComponents.SPRING.get()).equals(remembered.get(HSComponents.SPRING.get())),
+                h.assertTrue(memory.pass(remembered).equals(full.left()) && plain.get(HSComponents.SPRING.get()).equals(remembered.get(HSComponents.SPRING.get())),
                     "The same sulfur settles from " + sulfur + " in pass " + pass);
             }
         }

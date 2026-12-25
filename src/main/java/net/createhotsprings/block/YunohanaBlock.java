@@ -1,5 +1,6 @@
 package net.createhotsprings.block;
 
+import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * A block of yunohana (湯の花ブロック): the sulfur crust round a sulfur spring. While hot water is near, it grows clusters of yunohana
+ * A block of yunohana (湯の花ブロック): the crust of one mineral round a spring. While hot water is near, it grows clusters of its kind
  * on its faces, slowly, as budding amethyst does: on a random tick, one time in {@link #GROWTH_CHANCE}, it picks a face and either starts
  * a bud there or lets the cluster already on it grow one stage.
  */
@@ -23,8 +24,15 @@ public class YunohanaBlock extends Block {
     public static final int WATER_RADIUS = 4;
     public static final int WATER_HEIGHT = 2;
 
-    public YunohanaBlock(Properties properties) {
+    private final CloudyMineral mineral;
+
+    public YunohanaBlock(CloudyMineral mineral, Properties properties) {
         super(properties);
+        this.mineral = mineral;
+    }
+
+    public CloudyMineral mineral() {
+        return mineral;
     }
 
     @Override
@@ -41,24 +49,28 @@ public class YunohanaBlock extends Block {
 
     /** One growth attempt on a random face, if there is water near. Returns whether anything grew. */
     public static boolean grow(Level level, BlockPos pos, RandomSource random) {
+        if (!(level.getBlockState(pos).getBlock() instanceof YunohanaBlock crust)) {
+            return false;
+        }
+        var cluster = HSBlocks.YUNOHANA_CLUSTERS.get(crust.mineral).get();
         var face = Direction.getRandom(random);
         var target = pos.relative(face);
         var state = level.getBlockState(target);
         boolean water = state.getFluidState().getType() == Fluids.WATER;
-        if (!(state.isAir() || water) && !(state.is(HSBlocks.YUNOHANA_CLUSTER.get()) && state.getValue(YunohanaClusterBlock.FACING) == face)) {
+        if (!(state.isAir() || water) && !(state.is(cluster) && state.getValue(YunohanaClusterBlock.FACING) == face)) {
             return false;
         }
         if (!nearWater(level, pos)) {
             return false;
         }
-        if (state.is(HSBlocks.YUNOHANA_CLUSTER.get())) {
+        if (state.is(cluster)) {
             int age = state.getValue(YunohanaClusterBlock.AGE);
             if (age >= YunohanaClusterBlock.MAX_AGE) {
                 return false;
             }
             level.setBlockAndUpdate(target, state.setValue(YunohanaClusterBlock.AGE, age + 1));
         } else {
-            level.setBlockAndUpdate(target, HSBlocks.YUNOHANA_CLUSTER.get().defaultBlockState().setValue(YunohanaClusterBlock.AGE, 0)
+            level.setBlockAndUpdate(target, cluster.defaultBlockState().setValue(YunohanaClusterBlock.AGE, 0)
                 .setValue(YunohanaClusterBlock.FACING, face).setValue(YunohanaClusterBlock.WATERLOGGED, water));
         }
         return true;

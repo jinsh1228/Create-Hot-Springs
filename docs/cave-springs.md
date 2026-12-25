@@ -80,6 +80,10 @@ ID `japanese_hot_springs:dripping_sinter`。天井に染み出た温泉がしず
 
 ![滴る珪華のPonder](images/ponder-cave-spring-drip.png)
 
+### 湯の花
+
+湯の周りの床には、方解石と鍾乳石ブロックに混じって、泉質に合った[湯の花ブロックと湯の花の塊](springs.md#湯の花ブロックと湯の花の塊)が付きます。
+
 ### 硫黄結晶
 
 ID `japanese_hot_springs:sulfur_crystal`。床・壁・天井に生え、4段階の大きさがあります。置いた後は成長しません。

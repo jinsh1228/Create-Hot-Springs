@@ -315,12 +315,9 @@ public final class DocShots {
                             LOG.error("DOC SHOTS: no flume at {}", pos);
                             break;
                         }
-                        double settled = 0;
-                        for (int bucket = 0; bucket < gather; bucket++) {
-                            settled += Settling.pass(water.copyWithAmount(1000)).settled();
-                        }
-                        flume.previewDeposit(settled);
-                        water = Settling.pass(water).water();
+                        var pass = Settling.pass(water);
+                        flume.settle(pass.left(), gather);
+                        water = pass.water();
                         flume.fill(water.copy(), 0, false);
                         pos = pos.relative(flume.facing());
                     }

@@ -361,8 +361,10 @@ public class ChannelBlock extends BaseEntityBlock {
                 if (yunohana.isEmpty()) {
                     player.displayClientMessage(Component.translatable("japanese_hot_springs.flow.no_yunohana"), true);
                 } else {
-                    if (!player.getInventory().add(yunohana)) {
-                        player.drop(yunohana, false);
+                    for (var kind : yunohana) {
+                        if (!player.getInventory().add(kind)) {
+                            player.drop(kind, false);
+                        }
                     }
                     stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
                         : net.minecraft.world.entity.EquipmentSlot.OFFHAND);

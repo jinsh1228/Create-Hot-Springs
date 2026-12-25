@@ -3,6 +3,7 @@ package net.createhotsprings.ponder;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.FlumeWood;
 import net.createhotsprings.registry.HSDecor;
@@ -105,12 +106,13 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::cover);
         helper.forComponents(CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::noticeBoard);
-        helper.forComponents(plus(woods("flume"), "yunohana", "yunohana_rake"))
+        helper.forComponents(plus(woods("flume"), "yunohana", "iron_yunohana", "lime_yunohana", "alum_yunohana", "silica_yunohana", "yunohana_rake"))
             .addStoryBoard("yunohana", ExtrasPonderScenes::yunohana);
         helper.forComponents(CreateHotSprings.id("yunohana"), CreateHotSprings.id("iron_yunohana"), CreateHotSprings.id("lime_yunohana"),
                 CreateHotSprings.id("alum_yunohana"), CreateHotSprings.id("silica_yunohana"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::cloudyBath);
-        helper.forComponents(CreateHotSprings.id("yunohana_block"), CreateHotSprings.id("yunohana_cluster"))
+        helper.forComponents(java.util.stream.Stream.concat(HSBlocks.YUNOHANA_BLOCKS.values().stream(), HSBlocks.YUNOHANA_CLUSTERS.values().stream())
+                .map(block -> block.getId()).toArray(ResourceLocation[]::new))
             .addStoryBoard("yunohana_cluster", ExtrasPonderScenes::yunohanaCluster);
         helper.forComponents(CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"), CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))
             .addStoryBoard("meters", MeterPonderScenes::meters);

@@ -70,7 +70,7 @@ public class HotSpringGravelBlock extends BathSpoutBlock {
     public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         var stack = event.getItemStack();
         boolean bottle = stack.is(Items.GLASS_BOTTLE);
-        if (!bottle && !stack.is(HSItems.ANALYSIS_SHEET.get()) && !stack.is(HSItems.YUNOHANA.get())) {
+        if (!bottle && !stack.is(HSItems.ANALYSIS_SHEET.get()) && !(stack.getItem() instanceof net.createhotsprings.item.CloudyMineralItem)) {
             return;
         }
         var player = event.getEntity();

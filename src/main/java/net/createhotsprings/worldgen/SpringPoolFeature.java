@@ -1,5 +1,6 @@
 package net.createhotsprings.worldgen;
 
+import net.createhotsprings.bath.MineralMix;
 import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringGenerator;
@@ -36,9 +37,11 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         }
         HotRivers.thaw(level, chunk, HotRivers.plan(level.getLevel(), chunk));
         if (HotRivers.rises(level.getLevel(), chunk)) {
+            alpine.ifPresent(lake -> AlpinePool.deposits(level, chunk, lake));
             return false;
         }
         if (alpine.isPresent()) {
+            AlpinePool.deposits(level, chunk, alpine.get());
             return false;
         }
         // Structures have already registered their references, even when their pieces have not been placed yet.
@@ -65,8 +68,8 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         } else {
             placed = SpringPool.place(level, chunk, source.get().region(), context.random());
         }
-        if (placed && YunohanaDeposits.sulfurSpring(source.get().data())) {
-            YunohanaDeposits.scatter(level, chunk, context.random());
+        if (placed) {
+            YunohanaDeposits.scatter(level, chunk, context.random(), MineralMix.of(source.get().data()));
         }
         return placed;
     }

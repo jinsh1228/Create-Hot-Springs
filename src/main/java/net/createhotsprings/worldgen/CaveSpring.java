@@ -7,6 +7,7 @@ import java.util.Optional;
 import net.createhotsprings.bath.BasinPlan;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.MineralMix;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.SpringVentBlock;
 import net.createhotsprings.config.HSConfig;
@@ -146,7 +147,7 @@ public final class CaveSpring {
         SpringColumn.fill(level, vent.pos, vent.bottom);
         var source = SpringGenerator.caveSource(level.getLevel().getSeed(), level.getLevel().dimension(), new ChunkPos(vent.pos),
             SpringRegion.CAVE, HSConfig.settings());
-        decorate(vent.pos, YunohanaDeposits.sulfurSpring(source.data()));
+        decorate(vent.pos, YunohanaDeposits.sulfurSpring(source.data()), MineralMix.of(source.data()));
         if (kind == Kind.LAKE) {
             mouths(shore, vent.pos).forEach(mouth -> SideVents.set(level, mouth));
         }
@@ -672,9 +673,9 @@ public final class CaveSpring {
 
     // ---- What grows round a cave spring ----
 
-    private void decorate(BlockPos vent, boolean sulfur) {
+    private void decorate(BlockPos vent, boolean sulfur, MineralMix mix) {
         ceiling();
-        ground(vent, sulfur);
+        ground(vent, sulfur, mix);
         walls(sulfur);
         int vents = kind == Kind.LAKE ? 2 + random.nextInt(3) : random.nextInt(3) > 0 ? 1 : 0;
         for (int i = 0; i < vents; i++) {
@@ -772,7 +773,7 @@ public final class CaveSpring {
         return null;
     }
 
-    private void ground(BlockPos vent, boolean sulfur) {
+    private void ground(BlockPos vent, boolean sulfur, MineralMix mix) {
         for (int i = 0; i < water.length; i++) {
             if (water[i] || !inner(i % SPAN, i / SPAN, 1)) {
                 continue;
@@ -790,7 +791,11 @@ public final class CaveSpring {
             float crust = .75f - .11f * distance;
             if (!lip && roll < crust) {
                 // The lip keeps its own stone: yunohana is no bath wall.
-                set(floor, sulfur && random.nextInt(5) < 2 ? HSBlocks.YUNOHANA_BLOCK.get() : random.nextBoolean() ? Blocks.CALCITE : Blocks.DRIPSTONE_BLOCK);
+                if (!mix.isEmpty() && random.nextInt(5) < 2) {
+                    YunohanaDeposits.deposit(level, floor, random, mix);
+                } else {
+                    set(floor, random.nextBoolean() ? Blocks.CALCITE : Blocks.DRIPSTONE_BLOCK);
+                }
             }
             float growth = random.nextFloat();
             if (sulfur && growth < (lip ? .05f : .16f)) {

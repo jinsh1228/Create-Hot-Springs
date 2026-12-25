@@ -318,7 +318,7 @@ public class BathExtrasGameTests {
             gatherer.previewDeposit(settled);
             h.assertTrue(gatherer.depositFraction() > 0, "which shows on the boards");
             var yunohana = gatherer.takeYunohana();
-            h.assertTrue(yunohana.is(HSItems.YUNOHANA.get()) && yunohana.getCount() == 1, "and can be taken: " + yunohana);
+            h.assertTrue(yunohana.size() == 1 && yunohana.get(0).is(HSItems.YUNOHANA.get()) && yunohana.get(0).getCount() == 1, "and can be taken: " + yunohana);
             h.assertTrue(gatherer.yunohana() == 0, "and is gone from the boards");
             h.succeed();
         });

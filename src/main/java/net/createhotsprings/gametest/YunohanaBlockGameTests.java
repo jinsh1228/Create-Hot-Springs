@@ -1,11 +1,24 @@
 package net.createhotsprings.gametest;
 
 import net.createhotsprings.CreateHotSprings;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.CloudyMineral;
+import net.createhotsprings.bath.MineralMix;
 import net.createhotsprings.block.YunohanaBlock;
 import net.createhotsprings.block.YunohanaClusterBlock;
+import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.Settling;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.spring.Constituent;
+import net.createhotsprings.spring.SpringArchetype;
+import net.createhotsprings.spring.SpringClassification;
+import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.worldgen.YunohanaDeposits;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,8 +28,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -105,7 +120,7 @@ public class YunohanaBlockGameTests {
         }
         var vent = new BlockPos(cx - 2, y, cz);
         level.setBlock(vent, HSBlocks.SPRING_VENT.get().defaultBlockState().setValue(BathSpoutBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
-        int placed = YunohanaDeposits.around(level, chunk, vent, Direction.EAST, RandomSource.create(11));
+        int placed = YunohanaDeposits.around(level, chunk, vent, Direction.EAST, RandomSource.create(11), new MineralMix(Map.of(CloudyMineral.SULFUR, 1.0)));
         h.assertTrue(placed > 4, "Yunohana blocks lay round the pool: " + placed);
         int found = 0;
         int clusters = 0;
@@ -150,10 +165,107 @@ public class YunohanaBlockGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", batch = "yunohana_sulfur", timeoutTicks = 20)
-    public static void onlySulfurSpringsGetDeposits(GameTestHelper h) {
-        h.assertTrue(YunohanaDeposits.sulfurSpring(BathExtrasGameTests.sulfur(h)), "A sulfur spring gets them");
-        h.assertTrue(!YunohanaDeposits.sulfurSpring(BathGameTests.chloride(h, 68)), "A chloride spring does not");
+    /** Whatever the seed makes of it, a spring leaves the kinds of yunohana that suit its types, and no others. */
+    @GameTest(template = "empty", batch = "yunohana_kinds", timeoutTicks = 40)
+    public static void everySpringLeavesTheKindsThatSuitIt(GameTestHelper h) {
+        var all = EnumSet.noneOf(CloudyMineral.class);
+        int mixed = 0;
+        for (var archetype : SpringArchetype.values()) {
+            for (long seed = 0; seed < 200; seed++) {
+                var water = archetype.compose(new XoroshiroRandomSource(seed));
+                var spring = new SpringData(Level.OVERWORLD, 0, 0, 318.15f, (float) water.ph(), water.constituents());
+                var found = SpringClassification.of(spring);
+                var mix = MineralMix.of(spring);
+                h.assertTrue(!mix.isEmpty(), "Something settles from every " + archetype);
+                for (var mineral : CloudyMineral.values()) {
+                    boolean suits = mineral == CloudyMineral.SULFUR ? YunohanaDeposits.sulfurSpring(spring) : mineral.suits(found);
+                    double strength = mix.strength(mineral);
+                    h.assertTrue(suits ? strength >= 1 && strength <= MineralMix.STRONGEST : strength == 0, mineral + " from " + found.types() + ": " + strength);
+                }
+                all.addAll(mix.strengths().keySet());
+                mixed += mix.strengths().size() > 1 ? 1 : 0;
+            }
+        }
+        h.assertTrue(all.size() == CloudyMineral.values().length && mixed > 100, "Every kind is found, and mixed springs too: " + all + " " + mixed);
+        var plain = new SpringData(Level.OVERWORLD, 0, 0, 288.15f, 7, Map.of());
+        h.assertTrue(MineralMix.of(plain).isEmpty(), "Water that is no hot spring leaves nothing");
         h.succeed();
+    }
+
+    /** Two kinds lie in patches, each as many as its share. */
+    @GameTest(template = "empty", batch = "yunohana_shares", timeoutTicks = 40)
+    public static void mixedKindsLieInPatches(GameTestHelper h) {
+        var mix = new MineralMix(new EnumMap<>(Map.of(CloudyMineral.IRON, 1.0, CloudyMineral.LIME, 3.0)));
+        int lime = 0;
+        int alike = 0;
+        for (int x = 0; x < 200; x++) {
+            for (int z = 0; z < 200; z++) {
+                var kind = YunohanaDeposits.kind(mix, new BlockPos(x, 64, z));
+                lime += kind == CloudyMineral.LIME ? 1 : 0;
+                alike += kind == YunohanaDeposits.kind(mix, new BlockPos(x + 1, 70, z)) ? 1 : 0;
+            }
+        }
+        h.assertTrue(Math.abs(lime / 40000.0 - .75) < .03, "Three quarters are lime: " + lime / 40000.0);
+        // Strewn block by block, five neighbours in eight would be alike.
+        h.assertTrue(alike / 40000.0 > .8, "and neighbours are mostly of one kind: " + alike / 40000.0);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "yunohana_other_kinds", timeoutTicks = 40)
+    public static void everyKindGrowsAndDropsItsOwn(GameTestHelper h) {
+        var level = h.getLevel();
+        var abs = h.absolutePos(BLOCK);
+        h.setBlock(BLOCK.east(2), Blocks.WATER);
+        for (var mineral : CloudyMineral.values()) {
+            for (var side : Direction.values()) {
+                if (side != Direction.DOWN) {
+                    h.setBlock(BLOCK.relative(side), Blocks.AIR);
+                }
+            }
+            h.setBlock(BLOCK, HSBlocks.YUNOHANA_BLOCKS.get(mineral).get());
+            var random = RandomSource.create(7);
+            for (int i = 0; i < 400; i++) {
+                YunohanaBlock.grow(level, abs, random);
+            }
+            var top = h.getBlockState(BLOCK.above());
+            h.assertTrue(top.is(HSBlocks.YUNOHANA_CLUSTERS.get(mineral).get()) && top.getValue(YunohanaClusterBlock.AGE) == 3, mineral + " grows its own: " + top);
+            var drops = Block.getDrops(top, level, abs, null, null, new ItemStack(Items.IRON_PICKAXE));
+            h.assertTrue(drops.size() == 1 && drops.get(0).is(HSItems.yunohana(mineral)) && drops.get(0).getCount() >= 2, "and drops its own: " + drops);
+            var block = Block.getDrops(h.getBlockState(BLOCK), level, abs, null, null, new ItemStack(Items.IRON_PICKAXE));
+            h.assertTrue(block.size() == 1 && block.get(0).is(HSItems.YUNOHANA_BLOCKS.get(mineral).get()), "as does its block: " + block);
+        }
+        h.succeed();
+    }
+
+    /** Mixed water fills the boards by its shares; only sulfur stops the water, and nothing is lost on the way to the rake or the disk. */
+    @GameTest(template = "empty", batch = "yunohana_mixed_flume", timeoutTicks = 40)
+    public static void aFlumeKeepsEachKindApart(GameTestHelper h) {
+        var spring = new SpringData(Level.OVERWORLD, 0, 0, 368.15f, 2, Map.of(Constituent.HYDROGEN, 2f, Constituent.FERROUS, 80f,
+            Constituent.HYDROGEN_SULFIDE, 10f));
+        var left = Settling.pass(BathGameTests.hotSpringWater(spring, 1000, 368.15)).left();
+        h.assertTrue(left.keySet().equals(EnumSet.of(CloudyMineral.SULFUR, CloudyMineral.IRON, CloudyMineral.ALUM)), "Three kinds settle: " + left);
+        BathGameTests.near(h, left.get(CloudyMineral.IRON), 2 * left.get(CloudyMineral.ALUM), 1e-6, "by their strengths, 4 and 2");
+        var pos = new BlockPos(1, 2, 2);
+        for (int x = 0; x < 2; x++) {
+            h.setBlock(pos.east(x), HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        }
+        var flume = (ChannelEntity) h.getBlockEntity(pos);
+        flume.settle(Map.of(CloudyMineral.IRON, 2.0, CloudyMineral.ALUM, 1.0), 100000);
+        h.assertTrue(flume.yunohana(CloudyMineral.IRON) == 10 && flume.yunohana(CloudyMineral.ALUM) == 5, "The two share the room of 16: "
+            + flume.yunohana(CloudyMineral.IRON) + " " + flume.yunohana(CloudyMineral.ALUM));
+        flume.settle(Map.of(CloudyMineral.SULFUR, 1.0), 150);
+        h.assertTrue(flume.yunohana(CloudyMineral.SULFUR) == 3 && flume.yunohana() == 18, "and leave the sulfur its own");
+        var copy = new ChannelEntity(flume.getBlockPos(), flume.getBlockState());
+        copy.loadWithComponents(flume.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        h.assertTrue(copy.holds(flume.deposits()), "All of it is saved");
+        var water = BathGameTests.hotSpringWater(spring, 500, 368.15);
+        h.assertTrue(flume.fill(water, 0, false) == 500, "The flume takes water");
+        h.runAfterDelay(30, () -> {
+            var next = (ChannelEntity) h.getBlockEntity(pos.east());
+            h.assertTrue(next.amount() > 0 || next.flow() > 0, "and iron and alum do not stop it");
+            var taken = flume.takeYunohana();
+            h.assertTrue(taken.size() == 3 && taken.stream().mapToInt(ItemStack::getCount).sum() == 18 && flume.yunohana() == 0, "The rake takes them all: " + taken);
+            h.succeed();
+        });
     }
 }

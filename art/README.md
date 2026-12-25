@@ -35,6 +35,7 @@
 | 滴る珪華 | [dripping_sinter](dripping_sinter/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
 | 蒸気噴出孔 | [steam_vent](steam_vent/README.md) | 仮モデル・仮テクスチャ（0.6.113で組込み済み） |
 | 析出こそぎ | [mineral_scraper](mineral_scraper/README.md) | 実装済み（0.6.147） |
+| 鉄・石灰・明礬・珪酸の湯の花ブロックと塊 | [mineral_yunohana](mineral_yunohana/README.md) | 仮テクスチャ（0.6.184で組込み済み） |
 | 湯の花かき | [yunohana_rake](yunohana_rake/README.md) | 実装済み |
 | 湯どい用へら | [flume_paddle](flume_paddle/README.md) | 実装済み |
 | 湯どい | [flume](flume/README.md) | 全5分岐・11種の木材の仮モデル・形状プレビュー |

@@ -2,15 +2,14 @@ package net.createhotsprings.town;
 
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.registry.HSBlocks;
-import net.createhotsprings.registry.HSItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 public final class Yumori {
@@ -59,27 +58,19 @@ public final class Yumori {
         if (fullest == null) {
             return false;
         }
-        var unit = HSItems.YUNOHANA.get().getDefaultInstance();
-        int free = 0;
+        // Everything goes into the basket or nothing does.
+        var contents = new SimpleContainer(basket.getContainerSize());
         for (int i = 0; i < basket.getContainerSize(); i++) {
-            var stack = basket.getItem(i);
-            if (stack.isEmpty() || ItemStack.isSameItemSameComponents(stack, unit)) {
-                free += unit.getMaxStackSize() - stack.getCount();
+            contents.setItem(i, basket.getItem(i).copy());
+        }
+        for (var kind : fullest.harvest()) {
+            if (!contents.addItem(kind).isEmpty()) {
+                return false;
             }
         }
-        if (free < fullest.yunohana()) {
-            return false;
-        }
-        var harvest = fullest.takeYunohana();
-        for (int i = 0; i < basket.getContainerSize() && !harvest.isEmpty(); i++) {
-            var stack = basket.getItem(i);
-            if (stack.isEmpty()) {
-                basket.setItem(i, harvest.copyAndClear());
-            } else if (ItemStack.isSameItemSameComponents(stack, harvest)) {
-                int moved = Math.min(stack.getMaxStackSize() - stack.getCount(), harvest.getCount());
-                stack.grow(moved);
-                harvest.shrink(moved);
-            }
+        fullest.takeYunohana();
+        for (int i = 0; i < basket.getContainerSize(); i++) {
+            basket.setItem(i, contents.getItem(i));
         }
         basket.setChanged();
         return true;

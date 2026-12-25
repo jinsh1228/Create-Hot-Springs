@@ -834,6 +834,72 @@ def cloudy_mineral(kind):
     return draw(rows, colors)
 
 
+def mineral_tones(kind):
+    """The four tones of a kind of yunohana, dark to light, without the outline colour of its item."""
+    colors = CLOUDY_MINERALS[kind][0]
+    body, light, edge = colors["y"], colors["o"], colors["Y"]
+    return [tuple((a * 2 + b) // 3 for a, b in zip(body, edge)), tuple((a * 5 + b) // 6 for a, b in zip(body, edge)), body,
+            tuple((a + b) // 2 for a, b in zip(body, light))]
+
+
+def mineral_crust(kind):
+    """The crust of a mineral on the boards of a flume: the flecks of the sulfur crust in the colours of the mineral."""
+    dark, _, body, light = mineral_tones(kind)
+    source = yunohana_crust()
+    swap = {CRYSTAL["Y"]: light, CRYSTAL["y"]: body, CRYSTAL["o"]: dark}
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            image.putpixel((x, y), swap[source.getpixel((x, y))[:3]] + (255,))
+    return image
+
+
+# Lumps of each mineral, back to front, by age: (centre column, height, half width).
+MINERAL_CLUSTERS = {
+    # Low, broken flakes of rust.
+    "iron": [[(7, 3, 2)], [(5, 4, 2), (10, 5, 2)], [(3, 5, 2), (12, 6, 2), (8, 8, 3)], [(2, 6, 2), (13, 7, 2), (5, 9, 2), (9, 11, 3)]],
+    # Stout, blunt stacks of lime.
+    "lime": [[(8, 4, 1)], [(5, 5, 1), (10, 7, 2)], [(3, 6, 1), (7, 10, 2), (12, 7, 1)], [(2, 6, 1), (13, 8, 1), (5, 11, 1), (9, 13, 2)]],
+    # Thin needles of alum.
+    "alum": [[(7, 5, 0), (9, 3, 0)], [(5, 6, 0), (8, 9, 0), (10, 5, 0)], [(3, 7, 0), (5, 10, 0), (8, 12, 1), (11, 9, 0), (13, 5, 0)],
+             [(2, 7, 0), (4, 10, 0), (6, 13, 1), (9, 15, 1), (11, 9, 0), (12, 12, 0), (14, 6, 0)]],
+    # Round beads of silica, heaped on each other.
+    "silica": [[(8, 3, 1)], [(5, 4, 2), (10, 5, 2)], [(4, 5, 2), (12, 5, 2), (8, 9, 2)], [(3, 6, 2), (13, 7, 2), (6, 10, 2), (10, 13, 2)]],
+}
+
+
+def mineral_cluster(kind, age):
+    colors = CLOUDY_MINERALS[kind][0]
+    image = Image.new("RGBA", (16, 16))
+    for centre, height, half in MINERAL_CLUSTERS[kind][age]:
+        for row in range(height):
+            left = height - 1 - row
+            if kind == "iron":
+                width = max(0, half - (0 if left > 2 else 2 - left) - (1 if row % 3 == 2 else 0))
+            elif kind == "lime":
+                width = half if left else max(0, half - 1)
+            elif kind == "alum":
+                width = half if row < height * .5 else 0
+            else:
+                width = half - (1 if left % 5 in (0, 4) else 0)
+            shift = (-1 if row % 6 > 3 else 0) if kind == "iron" else 0
+            for x in range(centre - width + shift, centre + width + shift + 1):
+                if not 0 <= x < 16:
+                    continue
+                edge = x == centre + width + shift and width
+                shade = "Y" if edge else "o" if x == centre - width + shift else "y"
+                if kind == "alum" and not width:
+                    shade = "o" if row > height * .6 else "y" if row > 1 or centre % 2 else "Y"
+                if row == 0:
+                    shade = "d"
+                elif kind == "lime" and row % 4 == 3 or kind == "silica" and left % 5 == 4:
+                    shade = "Y"
+                elif left == 0:
+                    shade = "o"
+                image.putpixel((x, 15 - row), colors[shade] + (255,))
+    return image
+
+
 EGG = {"e": (240, 230, 214), "E": (252, 248, 240), "u": (200, 186, 166), "j": (246, 186, 52), "J": (252, 214, 110),
        "a": (250, 250, 246), "A": (230, 228, 220), "k": (70, 60, 50)}
 
@@ -1410,6 +1476,11 @@ TEXTURES = {
     "item/boiled_egg": ("eggs", boiled_egg),
     "block/yunohana_block": ("yunohana_block", yunohana_block),
     "block/yunohana_crust": ("yunohana_block", yunohana_crust),
+    **{f"block/{kind}_yunohana_block{'_' + str(i) if i else ''}": ("mineral_yunohana", lambda kind=kind, i=i, n=n: valley_ground(60 + 10 * n + i, mineral_tones(kind), 0, .7))
+       for n, kind in enumerate(CLOUDY_MINERALS) for i in range(3)},
+    **{f"block/{kind}_yunohana_crust": ("mineral_yunohana", lambda kind=kind: mineral_crust(kind)) for kind in CLOUDY_MINERALS},
+    **{f"block/{kind}_yunohana_cluster_{age}": ("mineral_yunohana", lambda kind=kind, age=age: mineral_cluster(kind, age))
+       for kind in CLOUDY_MINERALS for age in range(4)},
     "block/sulfur_crystal_0": ("sulfur_crystal", lambda: sulfur_crystal(0)),
     "block/sulfur_crystal_1": ("sulfur_crystal", lambda: sulfur_crystal(1)),
     "block/sulfur_crystal_2": ("sulfur_crystal", lambda: sulfur_crystal(2)),

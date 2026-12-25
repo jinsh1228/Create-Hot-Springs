@@ -11,6 +11,7 @@ import java.util.function.IntBinaryOperator;
 import java.util.function.Supplier;
 
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.MineralMix;
 import net.createhotsprings.config.HSConfig;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.registry.HSBlocks;
@@ -28,6 +29,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -515,7 +517,60 @@ public final class AlpinePool {
         if (!hell) {
             return (random.nextInt(4) == 0 || away < 2 ? Blocks.CALCITE : materials.rim().get(random.nextInt(materials.rim().size()))).defaultBlockState();
         }
-        return (!rim && patch > .35 && random.nextInt(3) == 0 && materials.floor() == HSBlocks.SILICA_ROCK.get() ? HSBlocks.YUNOHANA_BLOCK.get()
-            : materials.rim().get(random.nextInt(materials.rim().size()))).defaultBlockState();
+        return materials.rim().get(random.nextInt(materials.rim().size())).defaultBlockState();
+    }
+
+    /** Blocks from the shore that yunohana reaches. */
+    private static final double DEPOSITS = 6;
+
+    /**
+     * The yunohana of the lake's spring, in patches along the shore outside the rim. It is laid once the rivers are cut and the trees stand, so
+     * that neither meets the clusters. Every chunk of the lake finds the same patches.
+     */
+    public static int deposits(WorldGenLevel level, ChunkPos chunk, Site site) {
+        if (!site.intersects(chunk)) {
+            return 0;
+        }
+        var mix = source(level.getLevel(), site).map(spring -> MineralMix.of(spring.data())).orElse(MineralMix.NONE);
+        return mix.isEmpty() ? 0 : deposits(level, chunk, site, mix);
+    }
+
+    public static int deposits(LevelAccessor level, ChunkPos chunk, Site site, MineralMix mix) {
+        var rim = site.materials().rim();
+        int placed = 0;
+        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
+            for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+                double distance = site.distance(x, z);
+                if (distance <= 0 || distance > DEPOSITS || LakeOutline.wave(x / 6.5 + 31, z / 6.5 - 17) < .12) {
+                    continue;
+                }
+                var ground = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+                var random = RandomSource.create(ground.asLong() ^ 0x6A09_E667_F3BC_C908L);
+                if (random.nextInt(5) >= 2 || Math.abs(ground.getY() - site.centre().getY()) > 4) {
+                    continue;
+                }
+                var state = level.getBlockState(ground);
+                if (!(SpringPool.ground(state) || rim.contains(state.getBlock())) || !level.getBlockState(ground.above()).isAir() || wet(level, site, ground)) {
+                    continue;
+                }
+                YunohanaDeposits.deposit(level, ground, random, mix);
+                placed++;
+            }
+        }
+        return placed;
+    }
+
+    /** Whether water stands beside a block: yunohana holds no bath and no river. Only the block's own chunk is read. */
+    private static boolean wet(LevelAccessor level, Site site, BlockPos ground) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                var beside = ground.offset(dx, 0, dz);
+                if (site.water(beside.getX(), beside.getZ())
+                    || new ChunkPos(beside).equals(new ChunkPos(ground)) && !level.getBlockState(beside).getFluidState().isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

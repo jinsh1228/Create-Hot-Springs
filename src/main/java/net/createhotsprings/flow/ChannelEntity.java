@@ -1,9 +1,11 @@
 package net.createhotsprings.flow;
 
+import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.bath.MineralDeposit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import net.createhotsprings.Inspectable;
 import net.createhotsprings.bath.BathHygiene;
@@ -154,31 +156,92 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return (ChannelBlock.outputs(getBlockState()) | manualPorts) & 7;
     }
 
-    /** Whole yunohana (湯の花) on the boards, at most {@link Settling#MAX_YUNOHANA}. */
+    private static final CloudyMineral[] MINERALS = CloudyMineral.values();
+    /** The most mg of sulfur the boards hold, and the most of all the other kinds together. */
+    private static final double FULL = Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA;
+
+    /** Whole yunohana (湯の花) of every kind on the boards. */
     public int yunohana() {
-        return (int) Math.min(Settling.MAX_YUNOHANA, Math.floor(deposit / Settling.SULFUR_PER_YUNOHANA));
+        int count = 0;
+        for (var mineral : MINERALS) {
+            count += yunohana(mineral);
+        }
+        return count;
     }
 
-    /** How full the boards are of yunohana, from 0 (clean) to 1 (the most a flume holds). */
+    /** Whole yunohana of one kind on the boards, at most {@link Settling#MAX_YUNOHANA}. */
+    public int yunohana(CloudyMineral mineral) {
+        return (int) Math.min(Settling.MAX_YUNOHANA, Math.floor(deposits[mineral.ordinal()] / Settling.SULFUR_PER_YUNOHANA));
+    }
+
+    /** How full the boards are of yunohana, from 0 (clean) to 1. */
     public float depositFraction() {
-        return (float) Math.min(1, deposit / (Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA));
+        double sum = 0;
+        for (double deposit : deposits) {
+            sum += deposit;
+        }
+        return (float) Math.min(1, sum / FULL);
+    }
+
+    /** The mg of each kind on the boards, in the order of {@link CloudyMineral}. */
+    public double[] deposits() {
+        return deposits.clone();
+    }
+
+    /** Whether the deposits are still those of an earlier {@link #deposits()}. */
+    public boolean holds(double[] earlier) {
+        return Arrays.equals(deposits, earlier);
     }
 
     /** Display only, for scenes and documentation shots: the sulfur (mg) that days of flow would have left on the boards. */
     public void previewDeposit(double sulfurMg) {
-        deposit = Math.max(0, Math.min(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA, sulfurMg));
+        previewDeposit(CloudyMineral.SULFUR, sulfurMg);
+    }
+
+    /** Display only: the same for one kind of yunohana. */
+    public void previewDeposit(CloudyMineral mineral, double mg) {
+        deposits[mineral.ordinal()] = Math.clamp(mg, 0, FULL);
         changed();
     }
 
-    /** Takes the whole yunohana off the boards; what is less than one stays. */
-    public ItemStack takeYunohana() {
-        int count = yunohana();
-        if (count == 0) {
-            return ItemStack.EMPTY;
+    /** What water leaves on the boards. The other kinds share their room by how much of each settles, and what finds none runs on. */
+    public void settle(Map<CloudyMineral, Double> left, double kilograms) {
+        double lying = 0;
+        double more = 0;
+        for (var mineral : MINERALS) {
+            if (mineral != CloudyMineral.SULFUR) {
+                lying += deposits[mineral.ordinal()];
+                more += left.getOrDefault(mineral, 0.0) * kilograms;
+            }
         }
-        deposit -= count * Settling.SULFUR_PER_YUNOHANA;
-        changed();
-        return new ItemStack(HSItems.YUNOHANA.get(), count);
+        double room = more <= 0 ? 0 : Math.clamp((FULL - lying) / more, 0, 1);
+        left.forEach((mineral, amount) -> {
+            int kind = mineral.ordinal();
+            deposits[kind] = Math.min(FULL, deposits[kind] + amount * kilograms * (mineral == CloudyMineral.SULFUR ? 1 : room));
+        });
+    }
+
+    /** Takes the whole yunohana off the boards, a stack for each kind; what is less than one stays. */
+    public List<ItemStack> takeYunohana() {
+        var taken = harvest();
+        for (var mineral : MINERALS) {
+            deposits[mineral.ordinal()] -= yunohana(mineral) * Settling.SULFUR_PER_YUNOHANA;
+        }
+        if (!taken.isEmpty()) {
+            changed();
+        }
+        return taken;
+    }
+
+    /** What {@link #takeYunohana()} would take. */
+    public List<ItemStack> harvest() {
+        var stacks = new java.util.ArrayList<ItemStack>();
+        for (var mineral : MINERALS) {
+            if (yunohana(mineral) > 0) {
+                stacks.add(new ItemStack(HSItems.yunohana(mineral), yunohana(mineral)));
+            }
+        }
+        return stacks;
     }
 
     public Component setting() {
@@ -212,8 +275,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         lines.add(getBlockState().getBlock().getName());
         lines.add(setting());
         lines.add(Component.translatable(KEY + "rate", rate(), amount()));
-        if (deposit > 0) {
-            lines.add(Component.translatable(KEY + "yunohana", yunohana(), Settling.MAX_YUNOHANA));
+        for (var mineral : MINERALS) {
+            if (deposits[mineral.ordinal()] > 0) {
+                lines.add(mineral == CloudyMineral.SULFUR ? Component.translatable(KEY + "yunohana", yunohana(mineral), Settling.MAX_YUNOHANA)
+                    : Component.translatable(KEY + "other_yunohana", HSItems.yunohana(mineral).getDescription(), yunohana(mineral)));
+            }
         }
         if (kelvin() > 0) {
             lines.add(Component.translatable(KEY + "temperature", String.format(Locale.ROOT, "%.1f", kelvin() - 273.15)));
@@ -409,10 +475,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         double temp = cooled(WaterTemperature.kelvin(stack), ambient, stack.getAmount() / (double) INTERVAL,
             landing.drop(), !gate() && !covered);
         var outgoing = WaterTemperature.with(stack, temp);
-        double settled = gate() || slope() ? 0 : settling.pass(outgoing);
+        var left = gate() || slope() ? Map.<CloudyMineral, Double>of() : settling.pass(outgoing);
         int sent = landing.receive(server, direction, outgoing, grade);
         if (sent > 0) {
-            deposit = Math.min(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA, deposit + settled * sent / 1000.0);
+            settle(left, sent / 1000.0);
             falls[index] = landing.drop();
             float height = landing.drop() > 0 ? landing.surface(server) : Float.NaN;
             surfaces[index] = Float.isNaN(height) ? NO_SURFACE : Math.round(height * 16);
@@ -485,7 +551,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     private void distribute(ServerLevel server) {
-        if (yunohana() >= Settling.MAX_YUNOHANA) {
+        // Sulfur chokes a flume; the other kinds lie where they are and let the water by.
+        if (yunohana(CloudyMineral.SULFUR) >= Settling.MAX_YUNOHANA) {
             return;
         }
         int mask = outlets();
@@ -554,8 +621,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     private int manualPorts;
     private int disconnectedPorts;
-    /** mg of sulfur settled on the boards. */
-    private double deposit;
+    /** mg of each kind settled on the boards, in the order of {@link CloudyMineral}. */
+    private final double[] deposits = new double[MINERALS.length];
     private boolean covered;
 
     public boolean covered() {
@@ -786,7 +853,8 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private boolean sentCover;
     private int sentMineralStage, sentMineralColor;
     private float sentMineralStrength;
-    private double sentTemperature, sentDeposit;
+    private double sentTemperature;
+    private final double[] sentDeposits = new double[MINERALS.length];
     private final int[] sentDrops = new int[3];
     private final int[] sentSurfaces = new int[3];
 
@@ -811,7 +879,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         sentDisconnect = disconnectedPorts;
         sentCover = covered;
         sentTemperature = seenKelvin();
-        sentDeposit = deposit;
+        System.arraycopy(deposits, 0, sentDeposits, 0, deposits.length);
         sentMineralStage = minerals.stage();
         sentMineralColor = minerals.color();
         sentMineralStrength = minerals.strength();
@@ -826,8 +894,17 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return sentTemperature != kelvin && (sentTemperature == 0 || kelvin == 0 || Math.abs(kelvin - sentTemperature) >= .05);
     }
 
-    /** Sulfur settles with every batch, far less than can be seen: the crust is drawn in steps of two pixels. */
+    /** Minerals settle with every batch, far less than can be seen: the crust is drawn in steps of two pixels. */
     private boolean depositShows() {
+        for (int kind = 0; kind < deposits.length; kind++) {
+            if (depositShows(sentDeposits[kind], deposits[kind])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean depositShows(double sentDeposit, double deposit) {
         return sentDeposit != deposit && (sentDeposit == 0 || deposit == 0 || Math.abs(deposit - sentDeposit) >= DEPOSIT_STEP
             || Math.floor(deposit / Settling.SULFUR_PER_YUNOHANA) != Math.floor(sentDeposit / Settling.SULFUR_PER_YUNOHANA));
     }
@@ -847,6 +924,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         dirty = true;
     }
 
+    /** Sulfur keeps the name it had when it was the only kind. */
+    private static String depositKey(CloudyMineral mineral) {
+        return mineral == CloudyMineral.SULFUR ? "Deposit" : mineral.prefix() + "deposit";
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -860,7 +942,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("ManualPorts", manualPorts);
         tag.putInt("DisconnectedPorts", disconnectedPorts);
         tag.putBoolean("Covered", covered);
-        tag.putDouble("Deposit", deposit);
+        for (var mineral : MINERALS) {
+            if (deposits[mineral.ordinal()] > 0) {
+                tag.putDouble(depositKey(mineral), deposits[mineral.ordinal()]);
+            }
+        }
     }
 
     @Override
@@ -873,7 +959,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
         disconnectedPorts = tag.getInt("DisconnectedPorts") & 15;
-        deposit = tag.getDouble("Deposit");
+        for (var mineral : MINERALS) {
+            deposits[mineral.ordinal()] = tag.getDouble(depositKey(mineral));
+        }
         covered = tag.getBoolean("Covered") && getBlockState().hasProperty(FlumePorts.FRONT);
         spillRate = tag.getInt("Spill");
         spillTicks = spillRate > 0 ? INTERVAL * 3 : 0;

@@ -108,7 +108,9 @@ public final class HSTabSections {
     private static void landscape(List<ItemLike> out) {
         out.addAll(List.of(HSItems.SPRING_VENT, HSItems.UPWARD_SPRING_VENT, HSItems.SMALL_SPRING_VENT, HSItems.COLD_SPRING,
             HSItems.HOT_SPRING_GRAVEL, HSItems.GEYSER, HSItems.STEAM_VENT, HSItems.HYDROTHERMAL_VENT, HSItems.SILICA_ROCK, HSItems.RUSTY_ROCK, HSItems.ALTERED_CLAY, HSItems.FUMAROLE_ASH,
-            HSItems.YUNOHANA_BLOCK, HSItems.YUNOHANA_CLUSTER, HSItems.SULFUR_CRYSTAL, HSItems.DRIPPING_SINTER));
+            HSItems.SULFUR_CRYSTAL, HSItems.DRIPPING_SINTER));
+        out.addAll(HSItems.YUNOHANA_BLOCKS.values());
+        out.addAll(HSItems.YUNOHANA_CLUSTERS.values());
     }
 
     private static void materials(List<ItemLike> out) {

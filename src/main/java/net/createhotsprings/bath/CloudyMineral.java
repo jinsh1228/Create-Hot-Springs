@@ -1,6 +1,7 @@
 package net.createhotsprings.bath;
 
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Set;
 
 import net.createhotsprings.spring.SpringClassification;
@@ -33,8 +34,17 @@ public enum CloudyMineral {
 
     /** Whether it clouds this water. Plain water, without a spring in it, takes sulfur alone. */
     public boolean suits(BathWater water) {
-        return this == SULFUR || water.analysis().map(SpringClassification::of)
-            .filter(found -> found.types().stream().anyMatch(types::contains)).isPresent();
+        return this == SULFUR || water.analysis().map(SpringClassification::of).filter(this::suits).isPresent();
+    }
+
+    /** Whether a water of this analysis is one of the spring types it is for. */
+    public boolean suits(SpringClassification spring) {
+        return spring.types().stream().anyMatch(types::contains);
+    }
+
+    /** What the names of its item and blocks begin with: nothing for plain, sulfur yunohana. */
+    public String prefix() {
+        return this == SULFUR ? "" : name().toLowerCase(Locale.ROOT) + "_";
     }
 
     /** The spring types it is for, as a list to read. */

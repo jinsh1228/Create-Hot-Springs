@@ -14,6 +14,9 @@ import net.createhotsprings.bath.VentilationFanBlock;
 import net.createhotsprings.bath.BathFilterBlock;
 import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.CloudyMineral;
+import net.createhotsprings.block.YunohanaBlock;
+import net.createhotsprings.block.YunohanaClusterBlock;
 import net.createhotsprings.bath.SmallVentBlock;
 import net.createhotsprings.bath.SpringVentBlock;
 import net.createhotsprings.bath.UpwardVentBlock;
@@ -255,14 +258,28 @@ public final class HSBlocks {
         () -> new net.createhotsprings.bath.HerbBagBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN)
             .strength(.3f).noCollission().noOcclusion().sound(SoundType.WOOL)));
 
-    /** The sulfur crust round a sulfur spring; it grows yunohana clusters while hot water is near. */
-    public static final DeferredBlock<net.createhotsprings.block.YunohanaBlock> YUNOHANA_BLOCK = BLOCKS.register("yunohana_block",
-        () -> new net.createhotsprings.block.YunohanaBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
-            .strength(1.5f).sound(SoundType.CALCITE).requiresCorrectToolForDrops().randomTicks()));
-    /** A cluster of yunohana crystals on a face of a yunohana block, in four stages of growth. */
-    public static final DeferredBlock<net.createhotsprings.block.YunohanaClusterBlock> YUNOHANA_CLUSTER = BLOCKS.register("yunohana_cluster",
-        () -> new net.createhotsprings.block.YunohanaClusterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
-            .strength(1.0f).sound(SoundType.DRIPSTONE_BLOCK).noOcclusion().requiresCorrectToolForDrops().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    /** The crust round a spring, for each kind of yunohana; it grows clusters of its kind while hot water is near. */
+    public static final Map<CloudyMineral, DeferredBlock<YunohanaBlock>> YUNOHANA_BLOCKS = new EnumMap<>(CloudyMineral.class);
+    /** The clusters of crystals on a face of such a block, in four stages of growth. */
+    public static final Map<CloudyMineral, DeferredBlock<YunohanaClusterBlock>> YUNOHANA_CLUSTERS = new EnumMap<>(CloudyMineral.class);
+    static {
+        for (var mineral : CloudyMineral.values()) {
+            var color = switch (mineral) {
+                case SULFUR -> MapColor.COLOR_YELLOW;
+                case IRON -> MapColor.TERRACOTTA_ORANGE;
+                case LIME -> MapColor.SAND;
+                case ALUM -> MapColor.TERRACOTTA_LIGHT_GREEN;
+                case SILICA -> MapColor.COLOR_LIGHT_BLUE;
+            };
+            YUNOHANA_BLOCKS.put(mineral, BLOCKS.register(mineral.prefix() + "yunohana_block", () -> new YunohanaBlock(mineral,
+                BlockBehaviour.Properties.of().mapColor(color).strength(1.5f).sound(SoundType.CALCITE).requiresCorrectToolForDrops().randomTicks())));
+            YUNOHANA_CLUSTERS.put(mineral, BLOCKS.register(mineral.prefix() + "yunohana_cluster", () -> new YunohanaClusterBlock(
+                BlockBehaviour.Properties.of().mapColor(color).strength(1.0f).sound(SoundType.DRIPSTONE_BLOCK).noOcclusion()
+                    .requiresCorrectToolForDrops().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY))));
+        }
+    }
+    public static final DeferredBlock<YunohanaBlock> YUNOHANA_BLOCK = YUNOHANA_BLOCKS.get(CloudyMineral.SULFUR);
+    public static final DeferredBlock<YunohanaClusterBlock> YUNOHANA_CLUSTER = YUNOHANA_CLUSTERS.get(CloudyMineral.SULFUR);
 
     /** Sulfur crystals of caves and steam vents, in four sizes. They glow a little, as amethyst does. */
     public static final DeferredBlock<net.createhotsprings.block.SulfurCrystalBlock> SULFUR_CRYSTAL = BLOCKS.register("sulfur_crystal",

@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEntity;
@@ -33,7 +34,9 @@ import net.minecraft.world.phys.Vec3;
 public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity> {
     static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
     static final ResourceLocation CASCADE = net.createhotsprings.CreateHotSprings.id("block/thermal_cascade");
-    private static final ResourceLocation DEPOSIT = net.createhotsprings.CreateHotSprings.id("block/yunohana_crust");
+    /** The crust of each kind of yunohana. */
+    private static final ResourceLocation[] DEPOSITS = java.util.Arrays.stream(CloudyMineral.values())
+        .map(mineral -> net.createhotsprings.CreateHotSprings.id("block/" + mineral.prefix() + "yunohana_crust")).toArray(ResourceLocation[]::new);
     static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/water_still");
 
     public ChannelRenderer(BlockEntityRendererProvider.Context context) { }
@@ -52,7 +55,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
         }
         if (channel.depositFraction() > 0 && !channel.slope()) {
-            crust(channel, atlas.apply(DEPOSIT)).draw(pose.last(), buffers.getBuffer(RenderType.solid()), light);
+            crust(channel, atlas).draw(pose.last(), buffers.getBuffer(RenderType.solid()), light);
         }
         if (channel.amount() == 0 && channel.flow() == 0) {
             return;
@@ -168,25 +171,29 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         pose.popPose();
     }
 
-    private record Crust(BlockState state, float grown, TextureAtlasSprite sprite, Mesh mesh) { }
+    private record Crust(BlockState state, double[] deposits, TextureAtlasSprite sprite, Mesh mesh) { }
 
-    private static Mesh crust(ChannelEntity channel, TextureAtlasSprite sprite) {
-        if (channel.drawnCrust instanceof Crust known && known.state() == channel.getBlockState() && known.grown() == channel.depositFraction()
+    /** Remembered with the sprite of its first kind, which changes when the textures are loaded anew. */
+    private static Mesh crust(ChannelEntity channel, Function<ResourceLocation, TextureAtlasSprite> atlas) {
+        var sprite = atlas.apply(DEPOSITS[0]);
+        if (channel.drawnCrust instanceof Crust known && known.state() == channel.getBlockState() && channel.holds(known.deposits())
                 && known.sprite() == sprite) {
             return known.mesh();
         }
         var mesh = new Mesh();
-        deposit(channel, new PoseStack().last(), mesh, sprite, 0);
-        channel.drawnCrust = new Crust(channel.getBlockState(), channel.depositFraction(), sprite, mesh);
+        deposit(channel, new PoseStack().last(), mesh, java.util.Arrays.stream(DEPOSITS).map(atlas).toArray(TextureAtlasSprite[]::new), 0);
+        channel.drawnCrust = new Crust(channel.getBlockState(), channel.deposits(), sprite, mesh);
         return mesh;
     }
 
     /**
      * Yunohana on the floor of the flume, grown outward from the walls: the floor is cut into two-pixel cells, those along the walls fill first
      * and the crust creeps toward the middle as the deposit grows, each cell a little higher than its neighbours by a fixed pseudo-random
-     * amount so that the mass is lumpy. Every open arm of the flume (a branch, a side inlet) is part of the floor, so a fork is crusted all over.
+     * amount so that the mass is lumpy. Several kinds lie side by side in lumps of four cells, each as many as its share. Every open arm of the flume (a branch, a side inlet) is part of the floor, so a fork is crusted all over.
      */
-    private static void deposit(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light) {
+    private static void deposit(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite[] sprites, int light) {
+        var deposits = channel.deposits();
+        double all = java.util.Arrays.stream(deposits).sum();
         var state = channel.getBlockState();
         var front = channel.facing();
         // The smallest piece of crust is 2×2 pixels, so the grid is 8×8 cells, indexed [x][z] in block space: the centre is cells 2..5, and an open
@@ -254,6 +261,14 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                     continue;
                 }
                 float top = (base + height[x][z]) / 16;
+                // The edges of a lump are ragged: a cell may go with the lump beside its own.
+                long lump = (seed ^ ((x + (mix(seed, x, z) & 1)) / 2 * 49979687L) ^ ((z + (mix(seed, z, x) & 1)) / 2 * 86028121L)) * 0x9E3779B97F4A7C15L;
+                double left = ((lump >>> 35) & 1023) / 1024.0 * all;
+                int kind = 0;
+                while (kind < deposits.length - 1 && left >= deposits[kind]) {
+                    left -= deposits[kind++];
+                }
+                var sprite = sprites[kind];
                 // Each four-pixel cell takes an irregular one of four yellow-white tones, whatever its height, so the crust has no regular pattern.
                 long mix = (seed ^ (x * 83492791L) ^ (z * 2654435761L)) * 0x9E3779B97F4A7C15L;
                 int tone = 238 + (int) ((mix >>> 40) % 2) * 8;
@@ -284,6 +299,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 }
             }
         }
+    }
+
+    private static int mix(long seed, int x, int z) {
+        return (int) (((seed ^ x * 73856093L ^ z * 83492791L) * 0x9E3779B97F4A7C15L) >>> 41);
     }
 
     private static int shadeColor(int color, float shade) {

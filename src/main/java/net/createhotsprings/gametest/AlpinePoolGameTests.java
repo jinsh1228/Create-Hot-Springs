@@ -2,6 +2,8 @@ package net.createhotsprings.gametest;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.EnumMap;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,6 +13,10 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathWater;
+import net.createhotsprings.bath.CloudyMineral;
+import net.createhotsprings.bath.MineralMix;
+import net.createhotsprings.block.YunohanaBlock;
+import net.createhotsprings.block.YunohanaClusterBlock;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.worldgen.AlpinePool;
@@ -137,6 +143,56 @@ public class AlpinePoolGameTests {
         h.succeed();
     }
 
+    /** Yunohana lies round a lake by its water, off the rim that holds it, in the same places whichever chunk comes first. */
+    @GameTest(template = "empty")
+    public static void aLakeIsRingedByTheYunohanaOfItsWater(GameTestHelper h) {
+        var site = new AlpinePool.Site(new BlockPos(-121, 145, -107), 36, 31, 1.2, SpringRegion.PEAKS);
+        var mix = new MineralMix(new EnumMap<>(Map.of(CloudyMineral.IRON, 2.0, CloudyMineral.SILICA, 1.0)));
+        var chunks = new ArrayList<ChunkPos>();
+        var centre = new ChunkPos(site.centre());
+        for (int x = centre.x - 4; x <= centre.x + 4; x++) {
+            for (int z = centre.z - 4; z <= centre.z + 4; z++) {
+                if (site.intersects(new ChunkPos(x, z))) {
+                    chunks.add(new ChunkPos(x, z));
+                }
+            }
+        }
+        Map<BlockPos, BlockState> first = new HashMap<>();
+        Map<BlockPos, BlockState> second = new HashMap<>();
+        for (var lake : List.of(first, second)) {
+            for (var chunk : chunks) {
+                AlpinePool.placeChunk(terrain(chunk, lake), chunk, site);
+            }
+        }
+        int placed = 0;
+        for (var chunk : chunks) {
+            placed += AlpinePool.deposits(surface(chunk, first), chunk, site, mix);
+        }
+        Collections.reverse(chunks);
+        for (var chunk : chunks) {
+            AlpinePool.deposits(surface(chunk, second), chunk, site, mix);
+        }
+        h.assertTrue(first.equals(second), "The order of the chunks does not matter");
+        int iron = 0;
+        int silica = 0;
+        int clusters = 0;
+        for (var entry : first.entrySet()) {
+            var pos = entry.getKey();
+            if (entry.getValue().getBlock() instanceof YunohanaBlock crust) {
+                h.assertTrue(site.distance(pos.getX(), pos.getZ()) > 0, "None in the water: " + pos);
+                iron += crust.mineral() == CloudyMineral.IRON ? 1 : 0;
+                silica += crust.mineral() == CloudyMineral.SILICA ? 1 : 0;
+            } else if (entry.getValue().getBlock() instanceof YunohanaClusterBlock) {
+                clusters++;
+                h.assertTrue(first.get(pos.below()).getBlock() instanceof YunohanaBlock, "A cluster stands on its crust: " + pos);
+            }
+        }
+        h.assertTrue(iron + silica == placed && placed > 60 && iron > silica && silica > 0 && clusters > placed / 3,
+            "Both kinds lie there by their shares: " + iron + " " + silica + " " + clusters);
+        h.assertTrue(BathShape.find(terrain(null, first), site.vent(), Direction.EAST).whole(), "and the lake still holds its water");
+        h.succeed();
+    }
+
     /** Where the view reaches farther than the simulation, a pool nobody has come near still shows its water. */
     @GameTest(template = "empty", batch = "far_vent", timeoutTicks = 200)
     public static void aPoolFillsWhereNothingTicks(GameTestHelper h) {
@@ -197,6 +253,21 @@ public class AlpinePoolGameTests {
     /** Rejects cross-chunk access during construction; a null chunk allows a final read-only survey of all completed chunks. */
     private static LevelAccessor terrain(ChunkPos chunk, Map<BlockPos, BlockState> writes) {
         return terrain(chunk, writes, AlpinePoolGameTests::top);
+    }
+
+    /** The same with its heights taken from what has been written. */
+    private static LevelAccessor surface(ChunkPos chunk, Map<BlockPos, BlockState> writes) {
+        var level = terrain(chunk, writes);
+        return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class}, (proxy, method, args) -> {
+            if (!method.getName().equals("getHeight")) {
+                return method.invoke(level, args);
+            }
+            var pos = new BlockPos.MutableBlockPos((int) args[1], 200, (int) args[2]);
+            while (level.getBlockState(pos).isAir()) {
+                pos.move(Direction.DOWN);
+            }
+            return pos.getY() + 1;
+        });
     }
 
     /** The same on ground of any shape. */

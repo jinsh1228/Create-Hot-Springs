@@ -6,6 +6,7 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
+import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.bath.BathFilterBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlock;
@@ -355,13 +356,24 @@ public final class ExtrasPonderScenes {
             scene.idle(15);
         }
         scene.overlay().showText(130)
-            .text("Sulfur water leaves yunohana, the flowers of sulfur, on the boards of each flume it runs through. They grow from the walls inward in lumps. Gather them with a Yunohana Rake.")
+            .text("Spring water leaves yunohana on the boards of each flume it runs through. The spring type decides the kind: sulfur for a sulfur spring. Gather them with a Yunohana Rake.")
             .pointAt(util.vector().topOf(new BlockPos(2, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(80);
         scene.overlay().showControls(util.vector().topOf(new BlockPos(2, 1, 2)), Pointing.DOWN, 50).rightClick()
             .withItem(new ItemStack(HSItems.YUNOHANA_RAKE.get()));
         scene.world().modifyBlockEntity(new BlockPos(2, 1, 2), ChannelEntity.class, flume -> flume.previewDeposit(0));
         scene.idle(60);
+        for (int x = 0; x <= 5; x++) {
+            scene.world().modifyBlockEntity(new BlockPos(x, 1, 2), ChannelEntity.class, flume -> {
+                flume.previewDeposit(0);
+                flume.previewDeposit(CloudyMineral.IRON, 480);
+                flume.previewDeposit(CloudyMineral.ALUM, 320);
+            });
+        }
+        scene.overlay().showText(140)
+            .text("A spring of several types leaves every kind that suits it, more of the stronger one. Sixteen sulfur yunohana stop a flume; the other kinds do not.")
+            .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
         scene.overlay().showText(130)
             .text("Use yunohana on a bath spout to dissolve them in the water as a bath additive: 20 mg of sulfur each. The spout posts a bath additive.")
             .independent(20).attachKeyFrame();
@@ -380,7 +392,7 @@ public final class ExtrasPonderScenes {
         scene.idle(10);
         var block = new BlockPos(3, 1, 2);
         scene.overlay().showText(110)
-            .text("Sulfur springs leave a crust round their pools: yunohana blocks, with clusters of yunohana growing out of them.")
+            .text("Hot springs leave a crust round their pools: yunohana blocks, with clusters of yunohana growing out of them. A sulfur spring leaves sulfur yunohana.")
             .pointAt(util.vector().topOf(block)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.overlay().showText(110)
@@ -408,6 +420,17 @@ public final class ExtrasPonderScenes {
         scene.overlay().showControls(util.vector().topOf(up), Pointing.DOWN, 40).rightClick()
             .withItem(new ItemStack(Items.IRON_PICKAXE));
         scene.idle(50);
+        int place = 0;
+        for (var mineral : new CloudyMineral[] {CloudyMineral.IRON, CloudyMineral.LIME, CloudyMineral.ALUM, CloudyMineral.SILICA}) {
+            var crust = new BlockPos(place++, 1, 0);
+            scene.world().setBlock(crust, HSBlocks.YUNOHANA_BLOCKS.get(mineral).get().defaultBlockState(), false);
+            scene.world().setBlock(crust.above(), HSBlocks.YUNOHANA_CLUSTERS.get(mineral).get().defaultBlockState(), false);
+        }
+        scene.idle(10);
+        scene.overlay().showText(140)
+            .text("Other springs leave iron, lime, alum or silica yunohana. Where a spring is of several types, each kind lies in patches of its own.")
+            .pointAt(util.vector().topOf(new BlockPos(1, 1, 0))).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
         scene.markAsFinished();
     }
 
