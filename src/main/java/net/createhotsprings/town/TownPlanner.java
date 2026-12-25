@@ -53,7 +53,7 @@ public final class TownPlanner {
 
     /** One trough, on a post or on a beam across a street. ports holds the sides opened by hand for falls; outputs every side water leaves by; both in the bits of FlumePorts. fall is how far water drops into it, and rate the mB per tick it is planned for. */
     public record Trough(BlockPos pos, Direction facing, Direction from, boolean slope, int ports, int outputs, boolean covered, boolean post, boolean beam, int line,
-        int fall, float rate) {}
+        int fall, float rate, int cuts) {}
 
     final TownGrid grid;
     private final RandomSource random;
@@ -151,10 +151,14 @@ public final class TownPlanner {
         if (!streets(cx, cz)) {
             return false;
         }
+        roads.tidy(c -> !grid.stream(c));
+        roads.trim();
         gate();
         if (!buildings()) {
             return false;
         }
+        // The paths to the doors meet the streets and each other. Ground that carries or lies under troughs is settled already.
+        roads.tidy(c -> !flumes.has(c) && !grid.stream(c));
         finishFlumes();
         greenery();
         blend();
@@ -930,6 +934,23 @@ public final class TownPlanner {
         return side == front ? 1 : side == front.getCounterClockWise() ? 2 : side == front.getClockWise() ? 4 : 8;
     }
 
+    /**
+     * The sides on which another trough, or a plot with troughs and spouts of its own, lies beside this one without belonging to its way. Troughs
+     * side by side join by themselves, so where a line turns back beside itself the water would take the short cut. These joints are cut.
+     */
+    private int cuts(int cell) {
+        int cuts = 0;
+        for (var side : TownGrid.SIDES) {
+            int next = grid.next(cell, side);
+            boolean linked = side == flumes.incoming(cell).getOpposite() || flumes.children(cell).contains(next)
+                || flumes.tap(cell) != null && side == flumes.facing(cell);
+            if (next >= 0 && !linked && (flumes.has(next) || grid.built[next] || grid.kind[next] == TownGrid.LOT)) {
+                cuts |= bit(flumes.facing(cell), side);
+            }
+        }
+        return cuts;
+    }
+
     private void finishFlumes() {
         new TownProfile(flumes, grid).apply();
         var heat = new TownHeat(flumes, grid, springs, ambient);
@@ -951,7 +972,7 @@ public final class TownPlanner {
             }
             troughs.add(new Trough(new BlockPos(grid.x(cell), flumes.level(cell), grid.z(cell)), facing, flumes.incoming(cell).getOpposite(),
                 flumes.slope(cell), ports, outputs, heat.covered(cell), posts.contains(cell),
-                grid.road(cell) || grid.stream(cell) && !grid.fixed(cell), flumes.line(cell), flumes.fall(cell), (float) heat.rate(cell)));
+                grid.road(cell) || grid.stream(cell) && !grid.fixed(cell), flumes.line(cell), flumes.fall(cell), (float) heat.rate(cell), cuts(cell)));
         }
         for (int i = 0; i < towers.size(); i++) {
             var tower = towers.get(i);

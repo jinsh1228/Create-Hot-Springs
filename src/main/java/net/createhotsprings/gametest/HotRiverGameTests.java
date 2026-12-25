@@ -63,6 +63,8 @@ public class HotRiverGameTests {
     private static final int SEA_LEVEL = 63;
     private static final int CLIFF = 235;
     private static final int CLIFF_HEIGHT = 16;
+    /** How high over the ground the leaves of overgrown terrain begin. */
+    private static final int CROWN = 3;
     private static final AlpinePool.Site LAKE = new AlpinePool.Site(new BlockPos(90, 140, 190), 32, 27, 0.8, SpringRegion.PEAKS);
 
     private static int ground(int x, int z) {
@@ -99,9 +101,13 @@ public class HotRiverGameTests {
     }
 
     private static Map<BlockPos, BlockState> build(HotRiverPlan plan, List<ChunkPos> chunks) {
+        return build(plan, chunks, false);
+    }
+
+    private static Map<BlockPos, BlockState> build(HotRiverPlan plan, List<ChunkPos> chunks, boolean overgrown) {
         Map<BlockPos, BlockState> writes = new HashMap<>();
         for (var chunk : chunks) {
-            var level = terrain(chunk, writes);
+            var level = terrain(chunk, writes, overgrown);
             AlpinePool.placeChunk(level, chunk, LAKE);
             HotRivers.place(level, chunk, plan, pos -> false);
         }
@@ -110,6 +116,11 @@ public class HotRiverGameTests {
 
     /** Throws when a chunk is touched other than the one being built; a null chunk is a survey of the finished ground. */
     private static LevelAccessor terrain(ChunkPos chunk, Map<BlockPos, BlockState> writes) {
+        return terrain(chunk, writes, false);
+    }
+
+    /** With {@code overgrown}, chunks grown earlier have reached over with crowns of trees and flowers, everywhere. */
+    private static LevelAccessor terrain(ChunkPos chunk, Map<BlockPos, BlockState> writes, boolean overgrown) {
         return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] { LevelAccessor.class },
             (proxy, method, args) -> switch (method.getName()) {
                 case "getMinBuildHeight" -> -64;
@@ -118,14 +129,14 @@ public class HotRiverGameTests {
                     int x = (int) args[1];
                     int z = (int) args[2];
                     int y = ground(x, z) + 60;
-                    while (state(chunk, writes, new BlockPos(x, y, z)).isAir()) {
+                    while (state(chunk, writes, new BlockPos(x, y, z), overgrown).isAir()) {
                         y--;
                     }
                     yield y + 1;
                 }
                 case "getBlockEntity" -> null;
-                case "getBlockState" -> state(chunk, writes, (BlockPos) args[0]);
-                case "getFluidState" -> state(chunk, writes, (BlockPos) args[0]).getFluidState();
+                case "getBlockState" -> state(chunk, writes, (BlockPos) args[0], overgrown);
+                case "getFluidState" -> state(chunk, writes, (BlockPos) args[0], overgrown).getFluidState();
                 case "setBlock" -> {
                     var pos = ((BlockPos) args[0]).immutable();
                     require(chunk, pos);
@@ -136,7 +147,7 @@ public class HotRiverGameTests {
             });
     }
 
-    private static BlockState state(ChunkPos chunk, Map<BlockPos, BlockState> writes, BlockPos pos) {
+    private static BlockState state(ChunkPos chunk, Map<BlockPos, BlockState> writes, BlockPos pos, boolean overgrown) {
         require(chunk, pos);
         var written = writes.get(pos);
         if (written != null) {
@@ -146,8 +157,56 @@ public class HotRiverGameTests {
         if (pos.getX() > 345 && pos.getY() > SEA_LEVEL - 12 && pos.getY() < SEA_LEVEL) {
             return Blocks.WATER.defaultBlockState();
         }
+        // Neither grows out in the sea.
+        overgrown &= pos.getX() <= 345;
+        if (overgrown && pos.getY() == ground + 1 && Math.floorMod(pos.getX() + 3 * pos.getZ(), 5) == 0) {
+            return Blocks.POPPY.defaultBlockState();
+        }
+        if (overgrown && pos.getY() >= ground + CROWN && pos.getY() <= ground + CROWN + 2) {
+            return Blocks.OAK_LEAVES.defaultBlockState();
+        }
         return (pos.getY() <= -60 ? Blocks.BEDROCK : pos.getY() < ground ? Blocks.STONE : pos.getY() == ground ? Blocks.GRASS_BLOCK : Blocks.AIR)
             .defaultBlockState();
+    }
+
+    @GameTest(template = "empty")
+    public static void crownsOfTreesNextDoorAreNotTakenForTheGround(GameTestHelper h) {
+        var plan = plan(h);
+        var bare = build(plan, chunks());
+        var overgrown = build(plan, chunks(), true);
+        for (var written : overgrown.entrySet()) {
+            var state = written.getValue();
+            h.assertTrue(state.isAir() || state.equals(bare.get(written.getKey())),
+                "Laid because of the trees: " + state.getBlock() + " at " + written.getKey());
+        }
+        int water = 0;
+        for (var written : bare.entrySet()) {
+            var state = written.getValue();
+            h.assertTrue(state.isAir() || state.equals(overgrown.get(written.getKey())), "Missing under the trees at " + written.getKey());
+            water += state.is(HSBlocks.HOT_STREAM.get()) ? 1 : 0;
+        }
+        h.assertTrue(water > 500, "A river was built: " + water);
+        int hanging = 0;
+        for (var chunk : chunks()) {
+            for (var column : plan.columns(chunk)) {
+                if (column.kind() != HotRiverPlan.Kind.WATER || column.x() > 345) {
+                    continue;
+                }
+                // High over the water the crowns hang as they grew; within reach of a bather there is nothing.
+                for (int up = 1; up <= 2; up++) {
+                    var near = new BlockPos(column.x(), column.top() + up, column.z());
+                    h.assertTrue(state(null, overgrown, near, true).isAir(), "Something hangs right over the water at " + near);
+                }
+                int crown = ground(column.x(), column.z()) + CROWN;
+                if (crown > column.top() + 2) {
+                    var high = new BlockPos(column.x(), crown, column.z());
+                    h.assertTrue(state(null, overgrown, high, true).is(Blocks.OAK_LEAVES), "A crown was cut through at " + high);
+                    hanging++;
+                }
+            }
+        }
+        h.assertTrue(hanging > 100, "Crowns over the river: " + hanging);
+        h.succeed();
     }
 
     private static void require(ChunkPos chunk, BlockPos pos) {

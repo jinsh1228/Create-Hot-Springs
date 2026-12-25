@@ -249,8 +249,156 @@ final class TownRoads {
         }
     }
 
+    /** Points a step takes at the least where the street goes on the same way, and where it turns from up to down or back. */
+    private static final int TREAD = 2;
+    private static final int LANDING = 7;
+    private static final int OFFSETS = 4;
+    private static final int STATES = OFFSETS * LANDING * 3;
+
+    /**
+     * Turn the smooth level of a street into whole blocks. Rounding alone would put single steps up and down again wherever the street wavers
+     * about half a block, so the steps are chosen for the whole street at once: near its level, two points apart, and with a landing
+     * between the way up and the way down.
+     */
+    private void quantize(Road road) {
+        double[] level = road.level();
+        int n = level.length;
+        // A state is the height over the least one tried here, the points since the last step (up to a landing), and which way that step went.
+        double[] cost = new double[STATES];
+        int[][] back = new int[n][STATES];
+        Arrays.fill(cost, Double.MAX_VALUE);
+        for (int o = 0; o < OFFSETS; o++) {
+            cost[(o * LANDING + LANDING - 1) * 3] = off(road, 0, o);
+        }
+        for (int i = 1; i < n; i++) {
+            double[] next = new double[STATES];
+            Arrays.fill(next, Double.MAX_VALUE);
+            int shift = least(level[i - 1]) - least(level[i]);
+            for (int s = 0; s < STATES; s++) {
+                if (cost[s] == Double.MAX_VALUE) {
+                    continue;
+                }
+                int run = s / 3 % LANDING;
+                int way = s % 3;
+                for (int step = -1; step <= 1; step++) {
+                    int o = s / 3 / LANDING + shift + step;
+                    int turn = step == 0 ? way : step < 0 ? 1 : 2;
+                    if (o < 0 || o >= OFFSETS || step != 0 && run + 1 < (way == 0 || way == turn ? TREAD : LANDING)) {
+                        continue;
+                    }
+                    int t = (o * LANDING + (step == 0 ? Math.min(run + 1, LANDING - 1) : 0)) * 3 + turn;
+                    double sum = cost[s] + off(road, i, o);
+                    if (sum < next[t]) {
+                        next[t] = sum;
+                        back[i][t] = s;
+                    }
+                }
+            }
+            cost = next;
+        }
+        int best = 0;
+        for (int s = 1; s < STATES; s++) {
+            best = cost[s] < cost[best] ? s : best;
+        }
+        if (cost[best] == Double.MAX_VALUE) {
+            return;
+        }
+        for (int i = n - 1; i >= 0; i--) {
+            int o = best / 3 / LANDING;
+            best = back[i][best];
+            level[i] = least(level[i]) + o;
+        }
+    }
+
+    private static int least(double level) {
+        return (int) Math.floor(level) - 1;
+    }
+
+    /** How far a whole height is from the level of a street. Its ends join other ground, and a bridge must not come down on the water. */
+    private double off(Road road, int i, int offset) {
+        double level = road.level()[i];
+        int height = least(level) + offset;
+        double d = height - level;
+        boolean end = i == 0 || i == road.length() - 1;
+        boolean low = height < Math.round(level) && grid.stream(grid.at((int) Math.round(road.x()[i]), (int) Math.round(road.z()[i])));
+        return d * d + (end && height != Math.round(level) ? 100 : 0) + (low ? 100 : 0);
+    }
+
+    /**
+     * Even out the ground where streets and paths meet: no single row that stands up or lies deep between two others, and never more than one step
+     * between neighbours. The square, plots and columns that may not change keep their height. Gives whether anything changed.
+     */
+    boolean tidy(java.util.function.IntPredicate free) {
+        var open = new ArrayList<Integer>();
+        for (int c = 0; c < grid.kind.length; c++) {
+            if (grid.road(c) && grid.kind[c] != TownGrid.PLAZA && !grid.edge(c) && !grid.built[c] && free.test(c)) {
+                open.add(c);
+            }
+        }
+        boolean any = false;
+        boolean changed = true;
+        for (int round = 0; changed && round < 32; round++) {
+            changed = false;
+            for (int c : open) {
+                int step = even(c);
+                if (step != 0) {
+                    grid.height[c] += (short) step;
+                    changed = true;
+                    any = true;
+                }
+            }
+        }
+        return any;
+    }
+
+    /** Which way a column has to move to lie evenly between its neighbours. */
+    private int even(int c) {
+        int lower = 0;
+        int higher = 0;
+        boolean cliff = false;
+        for (int s = 0; s < 4; s++) {
+            int next = c + TownGrid.STEPS[s];
+            if (grid.walked(c, next)) {
+                int d = grid.height[next] - grid.height[c];
+                lower |= d < 0 ? 1 << s : 0;
+                higher |= d > 0 ? 1 << s : 0;
+                cliff |= d < -1;
+            }
+        }
+        if (between(lower) && higher == 0 || cliff && !between(higher)) {
+            return -1;
+        }
+        return between(higher) && lower == 0 ? 1 : 0;
+    }
+
+    /** Whether a set of sides has two opposite ones. */
+    static boolean between(int sides) {
+        return (sides & 5) == 5 || (sides & 10) == 10;
+    }
+
+    /** Keep the strip along the streets within the heights of the street beside it. */
+    void trim() {
+        for (int c = 0; c < grid.kind.length; c++) {
+            if (grid.kind[c] != TownGrid.SHOULDER || grid.edge(c) || grid.built[c]) {
+                continue;
+            }
+            int least = Integer.MAX_VALUE;
+            int most = Integer.MIN_VALUE;
+            for (int step : TownGrid.STEPS) {
+                if (grid.road(c + step)) {
+                    least = Math.min(least, grid.height[c + step]);
+                    most = Math.max(most, grid.height[c + step]);
+                }
+            }
+            if (least <= most) {
+                grid.height[c] = (short) Math.clamp(grid.height[c], least, most);
+            }
+        }
+    }
+
     /** Draw a street with a strip along both edges, which is kept free for troughs and lamps. */
     void pave(Road road) {
+        quantize(road);
         double edge = road.half() + 1.3;
         int reach = (int) Math.ceil(edge);
         double[] nearest = new double[TownGrid.SIZE * TownGrid.SIZE];
