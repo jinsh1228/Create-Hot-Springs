@@ -1,0 +1,63 @@
+{
+  "setupWait": 40,
+  "shots": [
+    {
+      "name": "tones-ready",
+      "camera": [
+        10.5,
+        -57,
+        9.5,
+        180,
+        0
+      ],
+      "wait": 60
+    },
+    {
+      "name": "tones-trickle",
+      "commands": [
+        "stopsound @p block",
+        "playsound japanese_hot_springs:trickle block @p 10.5 -55.5 6.5 1 1"
+      ],
+      "commandWait": 5,
+      "openWait": 5,
+      "wait": 116
+    },
+    {
+      "name": "tones-running_water",
+      "commands": [
+        "stopsound @p block",
+        "playsound japanese_hot_springs:running_water block @p 10.5 -55.5 6.5 1 1"
+      ],
+      "commandWait": 5,
+      "openWait": 5,
+      "wait": 116
+    },
+    {
+      "name": "tones-spill_impact",
+      "commands": [
+        "stopsound @p block",
+        "playsound japanese_hot_springs:spill_impact block @p 10.5 -55.5 6.5 1 1"
+      ],
+      "commandWait": 5,
+      "openWait": 5,
+      "wait": 116
+    },
+    {
+      "name": "tones-falling_water",
+      "commands": [
+        "stopsound @p block",
+        "playsound japanese_hot_springs:falling_water block @p 10.5 -55.5 6.5 1 1.1"
+      ],
+      "commandWait": 5,
+      "openWait": 5,
+      "wait": 116
+    },
+    {
+      "name": "tones-silent",
+      "commands": [
+        "stopsound @p block"
+      ],
+      "wait": 25
+    }
+  ]
+}

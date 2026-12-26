@@ -7,6 +7,7 @@ timeline, including transients that cross the boundary.
 """
 
 import ctypes as c
+import os
 import sys
 import hashlib
 import tempfile
@@ -35,7 +36,7 @@ class Info(c.Structure):
     ]
 
 
-lib = c.CDLL("libsndfile.so.1")
+lib = c.CDLL(os.environ.get("SNDFILE_LIBRARY", "libsndfile.so.1"))
 lib.sf_open.argtypes = [c.c_char_p, c.c_int, c.POINTER(Info)]
 lib.sf_open.restype = c.c_void_p
 lib.sf_close.argtypes = [c.c_void_p]
@@ -47,14 +48,14 @@ for function in (lib.sf_readf_float, lib.sf_writef_float):
     function.restype = c.c_longlong
 
 
-def write_ogg(path, samples):
+def write_ogg(path, samples, quality=0.65):
     data = np.ascontiguousarray(samples, dtype=np.float32)
     info = Info(0, RATE, 1, 0x200060, 0, 0)  # Ogg container, Vorbis codec
     handle = lib.sf_open(str(path).encode(), 0x20, c.byref(info))
     if not handle:
         raise OSError(f"Cannot open {path}")
     try:
-        quality = c.c_double(0.65)
+        quality = c.c_double(quality)
         lib.sf_command(handle, 0x1300, c.byref(quality), c.sizeof(quality))
         for offset in range(0, data.size, 65536):
             chunk = data[offset:offset + 65536]

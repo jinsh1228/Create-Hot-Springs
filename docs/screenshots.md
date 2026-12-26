@@ -77,6 +77,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | 撮影設定 | 撮るもの |
 | --- | --- |
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
+| `docs/shots/water-tones.json` | せせらぎ・湯どい・着水・落水を1種類ずつ鳴らす録音用の場面。落水は速度1.1倍、ほかは等速。[測定手順](archive/extras.md#water-tones) |
 | `docs/shots/spring-audio.json` | 内蔵音響の実機検査。左右の滝の遮蔽と開口、屋外・檜・タイル・石室での鹿威しを比較（内蔵音響オン、Sound Physics Remasteredなし） |
 | `docs/shots/water-audio.json` | 並んだ滝の再生位置・再生開始回数・再生速度と、`/hotsprings water` で滝音が切り替わることをゲーム内で検査（音声出力が必要。Sound Physics Remasteredを入れると鳴らし直しで回数が変わる） |
 | `docs/shots/ponders.json` | Ponder：へらの落とし口、支持台と保温ぶた、ハーブ湯とペースト、井戸のハンドル |
