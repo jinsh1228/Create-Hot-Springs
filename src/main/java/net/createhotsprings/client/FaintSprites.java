@@ -28,6 +28,8 @@ final class FaintSprites implements SpriteSource {
     /** Of finer textures from resource packs no copies are made, as they would fill the atlas. */
     private static final int BROADEST = 64;
     private static final List<ResourceLocation> FADING = fading();
+    private static final java.util.Map<ResourceLocation, ResourceLocation[]> FAINT_NAMES = faintNames();
+    private static final java.util.Map<ResourceLocation, Integer> KEPT_FRAME = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
     private static final MapCodec<FaintSprites> CODEC = MapCodec.unit(FaintSprites::new);
     private static final SpriteSourceType TYPE = new SpriteSourceType(CODEC);
 
@@ -55,6 +57,18 @@ final class FaintSprites implements SpriteSource {
 
     private static ResourceLocation name(ResourceLocation of, int step) {
         return CreateHotSprings.id("faint/" + of.getPath() + "_" + step);
+    }
+
+    private static java.util.Map<ResourceLocation, ResourceLocation[]> faintNames() {
+        var map = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<ResourceLocation, ResourceLocation[]>(FADING.size());
+        for (var sprite : FADING) {
+            var steps = new ResourceLocation[STEPS - 1];
+            for (int i = 1; i < STEPS; i++) {
+                steps[i - 1] = name(sprite, i);
+            }
+            map.put(sprite, steps);
+        }
+        return map;
     }
 
     @Override
@@ -140,10 +154,23 @@ final class FaintSprites implements SpriteSource {
 
     /** Sodium only moves the sprites that were asked for since the last frame. */
     static void keepMoving(ResourceLocation... sprites) {
+        int frame = WorldWater.frame();
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         for (var sprite : sprites) {
-            for (int i = 1; i < STEPS; i++) {
-                atlas.apply(name(sprite, i));
+            Integer last = KEPT_FRAME.get(sprite);
+            if (last != null && last == frame) {
+                continue;
+            }
+            KEPT_FRAME.put(sprite, frame);
+            var steps = FAINT_NAMES.get(sprite);
+            if (steps != null) {
+                for (var name : steps) {
+                    atlas.apply(name);
+                }
+            } else {
+                for (int i = 1; i < STEPS; i++) {
+                    atlas.apply(name(sprite, i));
+                }
             }
         }
     }

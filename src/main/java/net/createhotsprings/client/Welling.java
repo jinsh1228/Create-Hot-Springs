@@ -67,14 +67,36 @@ final class Welling {
         JetFoot.land(spout, branch, strike, up ? 1 : facing.getStepX(), up ? 0 : facing.getStepZ(), up ? .3f : .26f, force, pose, buffers);
     }
 
+    private static final org.joml.Matrix4f CLIP = new org.joml.Matrix4f();
+    private static final org.joml.FrustumIntersection FRUSTUM = new org.joml.FrustumIntersection();
+
     private static void fountain(BathSpoutBlockEntity spout, double surface, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         var level = spout.getLevel();
         var pos = spout.getBlockPos();
+        var mc = Minecraft.getInstance();
+        boolean world = level == mc.level;
+        if (world) {
+            var eye = mc.gameRenderer.getMainCamera().getPosition();
+            double rx = pos.getX() + .5 - eye.x;
+            double ry = surface + UpwardVentBlock.HEIGHT * .5 - eye.y;
+            double rz = pos.getZ() + .5 - eye.z;
+            if (rx * rx + ry * ry + rz * rz > RANGE * RANGE) {
+                return;
+            }
+            if (LakeSteam.canCull()) {
+                CLIP.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix())
+                    .mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+                FRUSTUM.set(CLIP, false);
+                if (!FRUSTUM.testSphere((float) rx, (float) ry, (float) rz, UpwardVentBlock.HEIGHT + 1.5f)) {
+                    return;
+                }
+            }
+        }
         float time = (level.getGameTime() % 24000 + partialTick) / 20f;
-        var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ChannelRenderer.CASCADE);
+        var sprite = mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ChannelRenderer.CASCADE);
         var out = ShaderWater.falling(level, buffers);
         int color = BathWaterColor.of(spout.water());
-        int light = LevelRenderer.getLightColor(level, pos.above(2));
+        int light = world ? WaterParticle.lightAt(mc.level, pos.getX(), pos.getY() + 2, pos.getZ()) : LevelRenderer.getLightColor(level, pos.above(2));
         float foot = (float) (surface - pos.getY()) - .06f;
         // The springs of two pools do not beat together.
         float beat = time + (pos.asLong() & 63);

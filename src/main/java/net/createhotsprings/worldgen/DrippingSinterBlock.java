@@ -54,7 +54,8 @@ public final class DrippingSinterBlock extends Block {
         double x = outlet.x + (bare ? random.nextDouble() * .8 - .4 : 0);
         double z = outlet.z + (bare ? random.nextDouble() * .8 - .4 : 0);
         level.addParticle(ParticleTypes.DRIPPING_DRIPSTONE_WATER, x, outlet.y - .05, z, 0, 0, 0);
-        if (random.nextInt(4) == 0) {
+        double steamShare = ChannelEffects.steamShare.applyAsDouble(level);
+        if (random.nextInt(4) == 0 && (steamShare >= 1 || steamShare > 0 && random.nextDouble() < steamShare)) {
             level.addParticle(ChannelEffects.STEAM.get(), x, outlet.y - .2, z, 0, -.004, 0);
         }
     }

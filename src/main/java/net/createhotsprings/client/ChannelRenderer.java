@@ -56,7 +56,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         if (channel.covered()) {
-            renderLid(channel, pose, buffers.getBuffer(RenderType.solid()), atlas, light);
+            lid(channel, atlas).draw(pose.last(), buffers.getBuffer(RenderType.solid()), light);
         }
         if (channel.depositFraction() > 0 && !channel.slope()) {
             crust(channel, atlas).draw(pose.last(), buffers.getBuffer(RenderType.solid()), light);
@@ -72,12 +72,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         int color = churned(channel);
         pose.pushPose();
         pose.translate(.5, 0, .5);
+        drawWater(channel, pose.last(), buffers, out, atlas, light, width, y, color);
         if (channel.slope()) {
-            run(channel, pose.last(), buffers, out, atlas, light, width, y, color);
             y += channel.outletOffset();
-        } else {
-            var current = channel.flow() > 0 ? new FlumeCurrent(channel, pose.last(), buffers, atlas, light, color) : null;
-            surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y, color, current);
         }
         pose.pushPose();
         pose.translate(-.5, 0, -.5);
@@ -169,6 +166,86 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 .5f, y1 + lift, z1, .5f, y0 + lift, z0, .5f, y0, z0, .5f, y1, z1);
         }
         pose.popPose();
+    }
+
+    private record Lid(BlockState state, TextureAtlasSprite sprite, Mesh mesh) { }
+
+    private static Mesh lid(ChannelEntity channel, Function<ResourceLocation, TextureAtlasSprite> atlas) {
+        var wood = channel.getBlockState().getBlock() instanceof ChannelBlock block ? block.wood() : FlumeWood.SPRUCE;
+        var boards = atlas.apply(wood.planksTexture());
+        if (channel.drawnLid instanceof Lid known && known.state() == channel.getBlockState() && known.sprite() == boards) {
+            return known.mesh();
+        }
+        var mesh = new Mesh();
+        renderLid(channel, new PoseStack(), mesh, atlas, 0);
+        channel.drawnLid = new Lid(channel.getBlockState(), boards, mesh);
+        return mesh;
+    }
+
+    private static final class DrawnWater {
+        final Mesh surface = new Mesh();
+        final Mesh current = new Mesh();
+        BlockState state;
+        TextureAtlasSprite sprite;
+        int light;
+        float width;
+        float y;
+        int color;
+        int flow;
+        float currentFlow;
+        float residualFoam;
+        int setting;
+        int fallsPacked;
+        long tick = Long.MIN_VALUE;
+    }
+
+    private static void drawWater(ChannelEntity channel, PoseStack.Pose pose, MultiBufferSource buffers, VertexConsumer out,
+            Function<ResourceLocation, TextureAtlasSprite> atlas, int light, float width, float y, int color) {
+        var foamSprite = atlas.apply(FOAM);
+        var state = channel.getBlockState();
+        int flow = channel.flow();
+        float currentFlow = channel.currentFlow();
+        float residualFoam = channel.residualFoam();
+        int setting = channel.settingIndex();
+        int fallsPacked = (channel.fall(0) + 2) | (channel.fall(1) + 2) << 8 | (channel.fall(2) + 2) << 16;
+        long tick = channel.getLevel().getGameTime();
+        DrawnWater drawn;
+        if (channel.drawnWater instanceof DrawnWater existing) {
+            drawn = existing;
+        } else {
+            drawn = new DrawnWater();
+            channel.drawnWater = drawn;
+        }
+        if (drawn.tick != tick || drawn.state != state || drawn.sprite != foamSprite || drawn.light != light
+                || drawn.width != width || drawn.y != y || drawn.color != color || drawn.flow != flow
+                || drawn.currentFlow != currentFlow || drawn.residualFoam != residualFoam
+                || drawn.setting != setting || drawn.fallsPacked != fallsPacked) {
+            drawn.tick = tick;
+            drawn.state = state;
+            drawn.sprite = foamSprite;
+            drawn.light = light;
+            drawn.width = width;
+            drawn.y = y;
+            drawn.color = color;
+            drawn.flow = flow;
+            drawn.currentFlow = currentFlow;
+            drawn.residualFoam = residualFoam;
+            drawn.setting = setting;
+            drawn.fallsPacked = fallsPacked;
+            drawn.surface.clear();
+            drawn.current.clear();
+            var identity = new PoseStack().last();
+            if (channel.slope()) {
+                run(channel, identity, drawn.current, drawn.surface, atlas, light, width, y, color);
+            } else {
+                var current = flow > 0 ? new FlumeCurrent(channel, identity, drawn.current, atlas, light, color) : null;
+                surface(channel, identity, drawn.surface, foamSprite, light, width, y, color, current);
+            }
+        }
+        drawn.surface.drawLit(pose, out);
+        if (!drawn.current.isEmpty()) {
+            drawn.current.drawLit(pose, ShaderWater.current(channel.getLevel(), buffers));
+        }
     }
 
     private record Crust(BlockState state, double[] deposits, TextureAtlasSprite sprite, Mesh mesh) { }
@@ -368,7 +445,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return neighbor.slope() ? average(tint, other) : other;
     }
 
-    private static void run(ChannelEntity channel, PoseStack.Pose p, MultiBufferSource buffers, VertexConsumer out,
+    private static void run(ChannelEntity channel, PoseStack.Pose p, VertexConsumer currentOut, VertexConsumer out,
             Function<ResourceLocation, TextureAtlasSprite> atlas, int light, float width, float y, int tint) {
         var pos = channel.getBlockPos();
         var facing = channel.facing();
@@ -381,7 +458,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         int tintBelow = below != null && below.residualFoam() > 0 ? tint : edgeTint(below, tint);
         var tile = new Tile(atlas.apply(FOAM), (pos.getX() & 1) == 0 ? 1 : -1, (pos.getZ() & 1) == 0 ? 1 : -1);
         var current = channel.flow() > 0 && channel.fall(0) >= 0 && FlumePorts.open(channel.getBlockState(), 1)
-            ? new FlumeCurrent(channel, p, buffers, atlas, light, tint) : null;
+            ? new FlumeCurrent(channel, p, currentOut, atlas, light, tint) : null;
         float from = -.5f;
         float y0 = top;
         if (tintAbove != tint) {

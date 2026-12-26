@@ -35,6 +35,7 @@ public class HotSpringsClient {
     public HotSpringsClient(IEventBus modEventBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, HSClientConfig.SPEC);
         WaterLook.register(modEventBus);
+        SteamLook.register(modEventBus);
         modEventBus.addListener(FaintSprites::onRegister);
         modEventBus.addListener(HotSpringsClient::fluids);
         modEventBus.addListener(SlopeDebris::register);
@@ -52,6 +53,10 @@ public class HotSpringsClient {
             var eye = SpringAudio.ear();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
         };
+        net.createhotsprings.flow.ChannelEffects.boundsDistanceSquared = box -> box.distanceToSqr(SpringAudio.ear());
+        net.createhotsprings.flow.ChannelEffects.steamShare = SteamLook::particleShare;
+        net.createhotsprings.flow.ChannelEffects.steamRangeSquared = SteamLook::rangeSquared;
+        net.createhotsprings.flow.ChannelEffects.sprayShare = SteamLook::sprayShare;
         FlumeFrameModel.register(modEventBus);
         if (CreateHotSprings.hasCreate()) {
             EmbeddedPipeModel.register(modEventBus);
@@ -82,6 +87,7 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(SteamLayer::tick);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
         NeoForge.EVENT_BUS.addListener(LateVapour::render);
+        modEventBus.addListener(LakeSteam::register);
         modEventBus.addListener(LateVapour::register);
         modEventBus.addListener(BehindWater::register);
         NeoForge.EVENT_BUS.addListener(SteamLayer::onLoggingOut);
@@ -99,6 +105,9 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(SpringAudio::begin);
         NeoForge.EVENT_BUS.addListener(SpringAudio::loaded);
         NeoForge.EVENT_BUS.addListener(SpringAudio::unloaded);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load event) -> ClientBlocks.chunk(event));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload event) -> ClientBlocks.chunk(event));
+        NeoForge.EVENT_BUS.addListener(ClientBlocks::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(LoopSound::advance);
         NeoForge.EVENT_BUS.addListener(WaterLoopOffsets::start);
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);

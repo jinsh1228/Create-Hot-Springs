@@ -227,4 +227,83 @@ public class ShortcutGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty", batch = "shortcut_noise")
+    public static void hoistedSmoothNoiseMatchesReferenceSeedHashBitForBit(GameTestHelper h) {
+        double[] coords = {-1024.75, -17.3, -1.0, -0.001, 0.0, 0.37, 15.875, 339.625, 4096.125};
+        for (double x : coords) {
+            for (double y : coords) {
+                for (double z : coords) {
+                    int ix = net.minecraft.util.Mth.floor(x);
+                    int iy = net.minecraft.util.Mth.floor(y);
+                    int iz = net.minecraft.util.Mth.floor(z);
+                    double fx = net.minecraft.util.Mth.smoothstep(x - ix);
+                    double fy = net.minecraft.util.Mth.smoothstep(y - iy);
+                    double fz = net.minecraft.util.Mth.smoothstep(z - iz);
+                    double expected = net.minecraft.util.Mth.lerp3(fx, fy, fz,
+                        refHash(ix, iy, iz), refHash(ix + 1, iy, iz), refHash(ix, iy + 1, iz), refHash(ix + 1, iy + 1, iz),
+                        refHash(ix, iy, iz + 1), refHash(ix + 1, iy, iz + 1), refHash(ix, iy + 1, iz + 1), refHash(ix + 1, iy + 1, iz + 1));
+                    double actual = net.createhotsprings.flow.ChannelEffects.smoothNoise(x, y, z);
+                    h.assertTrue(Double.doubleToLongBits(expected) == Double.doubleToLongBits(actual),
+                        "Noise mismatch at " + x + "," + y + "," + z + ": " + expected + " vs " + actual);
+                }
+            }
+        }
+        var level = h.getLevel();
+        for (int dx = -8; dx <= 8; dx += 4) {
+            for (int dz = -8; dz <= 8; dz += 4) {
+                var pos = h.absolutePos(new BlockPos(8 + dx, 2, 8 + dz));
+                float expected = level.getBiome(pos).value().getBaseTemperature();
+                float first = net.createhotsprings.flow.ChannelEffects.climate(level, pos);
+                float second = net.createhotsprings.flow.ChannelEffects.climate(level, pos);
+                h.assertTrue(Float.floatToIntBits(expected) == Float.floatToIntBits(first)
+                    && Float.floatToIntBits(expected) == Float.floatToIntBits(second),
+                    "Cached climate matches biome temperature at " + pos);
+            }
+        }
+        h.succeed();
+    }
+
+    private static double refHash(int x, int y, int z) {
+        long s = net.minecraft.util.Mth.getSeed(x, y, z) * 0x9E3779B97F4A7C15L;
+        return (s >>> 40) / (double) (1 << 24);
+    }
+
+    @GameTest(template = "empty", batch = "shortcut_room")
+    public static void steamRoomDependsOnlyOnItsImmediateShell(GameTestHelper h) {
+        for (int x = 0; x <= 6; x++) {
+            for (int z = 0; z <= 6; z++) {
+                var base = h.absolutePos(new BlockPos(x, 1, z));
+                int top = Math.max(base.getY() + 22,
+                    h.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, base.getX(), base.getZ()));
+                for (int y = base.getY(); y <= top; y++) {
+                    h.getLevel().setBlock(new BlockPos(base.getX(), y, base.getZ()), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (int x = 1; x <= 5; x++) {
+            for (int y = 1; y <= 5; y++) {
+                for (int z = 1; z <= 5; z++) {
+                    boolean shell = x == 1 || x == 5 || y == 1 || y == 5 || z == 1 || z == 5;
+                    h.setBlock(new BlockPos(x, y, z), shell ? (z == 1 && y >= 3 && y <= 4 && x >= 2 && x <= 4 ? Blocks.GLASS : Blocks.STONE_BRICKS) : Blocks.AIR);
+                }
+            }
+        }
+        var start = h.absolutePos(new BlockPos(3, 2, 3));
+        var before = net.createhotsprings.bath.SteamRoom.survey(h.getLevel(), start);
+        h.assertTrue(before.cells().length == 27 && before.panes().size() == 6,
+            "Closed 3x3x3 room with 6 glass panes: cells=" + before.cells().length + " panes=" + before.panes().size());
+        // Placing blocks outside the 1-block shell around the room air cells leaves the room survey identical.
+        h.setBlock(new BlockPos(0, 3, 3), Blocks.STONE_BRICKS);
+        h.setBlock(new BlockPos(6, 5, 3), Blocks.OAK_PLANKS);
+        var outsideChanged = net.createhotsprings.bath.SteamRoom.survey(h.getLevel(), start);
+        h.assertTrue(java.util.Arrays.equals(before.cells(), outsideChanged.cells())
+            && before.panes().equals(outsideChanged.panes())
+            && before.ceiling() == outsideChanged.ceiling(), "Changes outside the 1-block shell do not alter the room");
+        // Opening a hole in the ceiling shell vents the room.
+        h.setBlock(new BlockPos(3, 5, 3), Blocks.AIR);
+        var vented = net.createhotsprings.bath.SteamRoom.survey(h.getLevel(), start);
+        h.assertTrue(vented.cells().length == 0, "Opening the shell vents the room");
+        h.succeed();
+    }
 }

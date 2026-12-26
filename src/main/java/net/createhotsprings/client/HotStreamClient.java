@@ -535,13 +535,15 @@ public final class HotStreamClient {
         var random = level.random;
         var at = landing.strike();
         double distance = eye.distanceToSqr(at);
-        if (distance > 64 * 64 || !lands(level, landing)) {
+        double maxSteamSqr = 64 * 64 * SteamLook.rangeSquared(level);
+        if (distance > Math.max(32 * 32, maxSteamSqr) || !lands(level, landing)) {
             return;
         }
         float force = landing.force();
         double dx = landing.dx();
         double dz = landing.dz();
-        if (distance < 32 * 32 && random.nextFloat() < .15f + .85f * force) {
+        float sprayShare = SteamLook.sprayShare(level);
+        if (distance < 32 * 32 && sprayShare > 0f && random.nextFloat() < (.15f + .85f * force) * sprayShare) {
             for (int i = 0; i < 1 + 5 * force; i++) {
                 double angle = (random.nextDouble() - 0.5) * Math.PI * 1.1;
                 double speed = (0.04 + 0.16 * random.nextDouble()) * (0.5 + 0.9 * force);
@@ -551,7 +553,7 @@ public final class HotStreamClient {
                     (dz * Math.cos(angle) + dx * Math.sin(angle)) * speed);
             }
         }
-        if (force > .35f) {
+        if (force > .35f && distance <= maxSteamSqr) {
             ChannelEffects.billow(level, at, dx, dz, landing.half(), force, random);
         }
     }
@@ -668,13 +670,17 @@ public final class HotStreamClient {
 
     private static void effects(ClientLevel level, ChunkPos chunk, StreamChunk water, Vec3 eye, Vec3 ear, long now) {
         var random = level.random;
+        double rangeSqr = SteamLook.rangeSquared(level);
+        double closeSteamSqr = 40 * 40 * rangeSqr;
+        double farSteamSqr = 64 * 64 * rangeSqr;
+        boolean allowSteam = SteamLook.particleShare(level) > 0f;
         for (var column : water.columns()) {
             double distance = eye.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, column.surface() + .5, chunk.getMinBlockZ() + column.z() + .5);
             int drop = column.top() - column.surface();
-            if (distance > 40 * 40 && (drop < 6 || distance > 64 * 64)) {
+            if (distance > closeSteamSqr && (drop < 6 || distance > farSteamSqr) && distance > 400) {
                 continue;
             }
-            boolean steams = random.nextInt(24) == 0;
+            boolean steams = allowSteam && (distance <= closeSteamSqr || drop >= 6 && distance <= farSteamSqr) && random.nextInt(24) == 0;
             // The falls are heard by WaterfallSounds. Here it is only the river that runs on.
             boolean sounds = now % 4 == 0 && drop == 0
                 && ear.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, column.surface() + .5, chunk.getMinBlockZ() + column.z() + .5) < 400;

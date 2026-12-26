@@ -141,9 +141,30 @@ final class StreamFoot {
     }
 
     /** One block of foaming water: how far each corner of its pieces is from the fall, and how near that is for the fall. */
-    private record Foam(BlockPos pos, Cell cell, float[] distance, float[] near) { }
+    private static final class Foam {
+        final BlockPos pos;
+        final Cell cell;
+        final float[] distance;
+        final float[] near;
+        int light;
+        long litTick = Long.MIN_VALUE;
+
+        Foam(BlockPos pos, Cell cell, float[] distance, float[] near) {
+            this.pos = pos;
+            this.cell = cell;
+            this.distance = distance;
+            this.near = near;
+        }
+    }
+
+    private static final org.joml.Matrix4f CLIP = new org.joml.Matrix4f();
+    private static final org.joml.FrustumIntersection FRUSTUM = new org.joml.FrustumIntersection();
+    private static final float[] RAY_A = new float[8];
+    private static final float[] RAY_B = new float[8];
 
     private final List<Landing> landings = new ArrayList<>();
+    private final it.unimi.dsi.fastutil.ints.IntArrayList landingLights = new it.unimi.dsi.fastutil.ints.IntArrayList();
+    private final it.unimi.dsi.fastutil.longs.LongArrayList landingLitTicks = new it.unimi.dsi.fastutil.longs.LongArrayList();
     private final Long2ObjectOpenHashMap<Foam> foam = new Long2ObjectOpenHashMap<>();
 
     /** Looks at one falling column. */
@@ -237,6 +258,8 @@ final class StreamFoot {
     /** Adds a fall into water whose blocks lie at a height. */
     void add(Landing landing, int y, Water water) {
         landings.add(landing);
+        landingLights.add(0);
+        landingLitTicks.add(Long.MIN_VALUE);
         var strike = landing.strike();
         float spread = landing.spread();
         int side = PIECES + 1;
@@ -250,10 +273,10 @@ final class StreamFoot {
                         continue;
                     }
                     known = new Foam(new BlockPos(x, y, z), cell, new float[side * side], new float[side * side]);
-                    Arrays.fill(known.distance(), Float.MAX_VALUE);
+                    Arrays.fill(known.distance, Float.MAX_VALUE);
                     foam.put(key, known);
                 }
-                var cell = known.cell();
+                var cell = known.cell;
                 for (int i = 0; i <= PIECES; i++) {
                     for (int j = 0; j <= PIECES; j++) {
                         double px = x + Mth.lerp((float) i / PIECES, cell.x0(), cell.x1()) - strike.x;
@@ -262,8 +285,8 @@ final class StreamFoot {
                         double along = Math.max(0, Math.abs(px * -landing.dz() + pz * landing.dx()) - landing.half());
                         float distance = (float) Math.sqrt(outward * outward + along * along);
                         int k = i * side + j;
-                        known.distance()[k] = Math.min(known.distance()[k], distance);
-                        known.near()[k] = Math.max(known.near()[k], landing.whiteness() * (1 - distance / spread));
+                        known.distance[k] = Math.min(known.distance[k], distance);
+                        known.near[k] = Math.max(known.near[k], landing.whiteness() * (1 - distance / spread));
                     }
                 }
             }
@@ -320,12 +343,30 @@ final class StreamFoot {
 
     /** Draws the foam within a distance of the eye. The pose stands at origin; time is in seconds. */
     void drawFoam(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, double range, float time) {
-        var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
+        if (foam.isEmpty()) {
+            return;
+        }
+        var mc = Minecraft.getInstance();
+        boolean world = level == mc.level;
+        boolean cull = world && LakeSteam.canCull();
+        Vec3 cam = world ? mc.gameRenderer.getMainCamera().getPosition() : null;
+        if (cull) {
+            CLIP.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix()).mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            FRUSTUM.set(CLIP, false);
+        }
+        long tick = world ? mc.level.getGameTime() : Long.MIN_VALUE;
+        var sprite = mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
+        double rangeSqr = range * range;
         for (var cell : foam.values()) {
-            double away = cell.pos().distToCenterSqr(eye.x, eye.y, eye.z);
-            if (away < range * range) {
-                foam(level, pose.last(), out, sprite, origin, cell, time, away < 28 * 28 ? 1 : 2);
+            var pos = cell.pos;
+            double away = pos.distToCenterSqr(eye.x, eye.y, eye.z);
+            if (away >= rangeSqr) {
+                continue;
             }
+            if (cull && !FRUSTUM.testSphere((float) (pos.getX() + .5 - cam.x), (float) (pos.getY() + .8 - cam.y), (float) (pos.getZ() + .5 - cam.z), 1.35f)) {
+                continue;
+            }
+            foam(level, pose.last(), out, sprite, origin, cell, time, away < 28 * 28 ? 1 : 2, world, tick);
         }
     }
 
@@ -344,18 +385,61 @@ final class StreamFoot {
     }
 
     void drawHeaps(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, Vec3 origin, Vec3 eye, double range, float time, Heaps which) {
-        var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
-        for (var landing : landings) {
-            if (eye.distanceToSqr(landing.strike()) < range * range) {
-                for (int way = 1; way >= (landing.free() ? -1 : 1); way -= 2) {
-                    float before = which == Heaps.ALL ? 1 : before(landing, way, eye);
-                    if (which == Heaps.BEHIND ? before < 1 : before > 0) {
-                        float dense = which == Heaps.BEHIND ? 1 : before;
-                        heap(level, pose.last(), out, sprite, origin, landing, way, dense, which == Heaps.BEFORE ? 0 : dense, time);
-                    }
+        if (landings.isEmpty()) {
+            return;
+        }
+        var mc = Minecraft.getInstance();
+        boolean world = level == mc.level;
+        boolean cull = world && LakeSteam.canCull();
+        Vec3 cam = world ? mc.gameRenderer.getMainCamera().getPosition() : null;
+        if (cull) {
+            CLIP.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix()).mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            FRUSTUM.set(CLIP, false);
+        }
+        long tick = world ? mc.level.getGameTime() : Long.MIN_VALUE;
+        var sprite = mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(FOAM);
+        var lastPose = pose.last();
+        lastPose.transformNormal(0, 1, 0, UP);
+        double rangeSqr = range * range;
+        for (int idx = 0, size = landings.size(); idx < size; idx++) {
+            var landing = landings.get(idx);
+            var strike = landing.strike();
+            if (eye.distanceToSqr(strike) >= rangeSqr) {
+                continue;
+            }
+            if (cull) {
+                float reach = landing.half() + landing.length() * 1.4f + landing.height() + 1.0f;
+                if (!FRUSTUM.testSphere((float) (strike.x - cam.x), (float) (strike.y - cam.y), (float) (strike.z - cam.z), reach)) {
+                    continue;
+                }
+            }
+            for (int way = 1; way >= (landing.free() ? -1 : 1); way -= 2) {
+                float before = which == Heaps.ALL ? 1 : before(landing, way, eye);
+                if (which == Heaps.BEHIND ? before < 1 : before > 0) {
+                    float dense = which == Heaps.BEHIND ? 1 : before;
+                    int light = landingLight(level, idx, strike, world, tick);
+                    heap(lastPose, out, sprite, light, origin, landing, way * landing.dx(), way * landing.dz(), dense,
+                        which == Heaps.BEFORE ? 0 : dense, time);
                 }
             }
         }
+    }
+
+    private int landingLight(BlockAndTintGetter level, int idx, Vec3 strike, boolean world, long tick) {
+        if (world && landingLitTicks.getLong(idx) == tick) {
+            return landingLights.getInt(idx);
+        }
+        var lit = BlockPos.containing(strike);
+        int light = LevelRenderer.getLightColor(level, lit);
+        for (int i = 0; light == 0 && i < BANK; i++) {
+            lit = lit.above();
+            light = LevelRenderer.getLightColor(level, lit);
+        }
+        if (world) {
+            landingLitTicks.set(idx, tick);
+            landingLights.set(idx, light);
+        }
+        return light;
     }
 
     /** Reused on the render thread. */
@@ -363,8 +447,8 @@ final class StreamFoot {
     private static final Vector3f UP = new Vector3f();
 
     private static void foam(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Vec3 origin, Foam cell,
-            float time, int step) {
-        var pos = cell.pos();
+            float time, int step, boolean world, long tick) {
+        var pos = cell.pos;
         int side = PIECES + 1;
         var alpha = ALPHA;
         Arrays.fill(alpha, 0);
@@ -372,15 +456,15 @@ final class StreamFoot {
         for (int i = 0; i <= PIECES; i += step) {
             for (int j = 0; j <= PIECES; j += step) {
                 int k = i * side + j;
-                float near = cell.near()[k];
+                float near = cell.near[k];
                 if (near <= 0) {
                     continue;
                 }
-                double x = pos.getX() + Mth.lerp((float) i / PIECES, cell.cell().x0(), cell.cell().x1());
-                double z = pos.getZ() + Mth.lerp((float) j / PIECES, cell.cell().z0(), cell.cell().z1());
+                double x = pos.getX() + Mth.lerp((float) i / PIECES, cell.cell.x0(), cell.cell.x1());
+                double z = pos.getZ() + Mth.lerp((float) j / PIECES, cell.cell.z0(), cell.cell.z1());
                 double uneven = StreamFilm.noise(x * 1.15, time * .7, z * 1.15);
                 double churned = Mth.clamp(Math.pow(near, 1.35) * (.75 + 1.7 * uneven), 0, 1);
-                double ring = Math.max(0, Math.sin((cell.distance()[k] * .85 - time * .75 + .12 * uneven) * Mth.TWO_PI));
+                double ring = Math.max(0, Math.sin((cell.distance[k] * .85 - time * .75 + .12 * uneven) * Mth.TWO_PI));
                 double seen = Math.max(churned, .55 * ring * ring * Math.min(1, near * 1.8));
                 alpha[k] = (int) (245 * seen);
                 most = Math.max(most, alpha[k]);
@@ -389,7 +473,16 @@ final class StreamFoot {
         if (most < 5) {
             return;
         }
-        int light = LevelRenderer.getLightColor(level, pos.above());
+        int light;
+        if (world && cell.litTick == tick) {
+            light = cell.light;
+        } else {
+            light = LevelRenderer.getLightColor(level, pos.above());
+            if (world) {
+                cell.litTick = tick;
+                cell.light = light;
+            }
+        }
         float x0 = (float) (pos.getX() - origin.x);
         float y0 = (float) (pos.getY() - origin.y) + .022f;
         float z0 = (float) (pos.getZ() - origin.z);
@@ -419,98 +512,93 @@ final class StreamFoot {
 
     private static void corner(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Foam cell, int light, float x0, float y0, float z0,
             int i, int j) {
-        var pos = cell.pos();
-        float u = Mth.lerp((float) i / PIECES, cell.cell().x0(), cell.cell().x1());
-        float v = Mth.lerp((float) j / PIECES, cell.cell().z0(), cell.cell().z1());
-        var height = cell.cell().height();
+        var pos = cell.pos;
+        float u = Mth.lerp((float) i / PIECES, cell.cell.x0(), cell.cell.x1());
+        float v = Mth.lerp((float) j / PIECES, cell.cell.z0(), cell.cell.z1());
+        var height = cell.cell.height();
         float y = height(u, v, height[0], height[1], height[2], height[3]);
         Mesh.vertex(p.pose(), out, x0 + u, y0 + y, z0 + v, ALPHA[i * (PIECES + 1) + j] << 24 | WHITE, sprite.getU(((pos.getX() & 1) + u) / 2),
             sprite.getV(((pos.getZ() & 1) + v) / 2), light, UP);
-    }
-
-    /**
-     * White water piled against the foot of the fall and falling away from it, carried round the ends of a broad fall.
-     *
-     * @param way 1 for the side to which the water was going, -1 for the other
-     * @param dense how much of it is seen
-     * @param crest the same at its crest, which has to fade where no fall is drawn over it
-     */
-    private static void heap(BlockAndTintGetter level, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, Vec3 origin,
-            Landing landing, int way, float dense, float crest, float time) {
-        // The edges of a broad fall may strike the banks, inside of which it is dark.
-        var lit = BlockPos.containing(landing.strike());
-        int light = LevelRenderer.getLightColor(level, lit);
-        for (int i = 0; light == 0 && i < BANK; i++) {
-            lit = lit.above();
-            light = LevelRenderer.getLightColor(level, lit);
-        }
-        heap(p, out, sprite, light, origin, landing, way * landing.dx(), way * landing.dz(), dense, crest, time);
     }
 
     private static void heap(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Vec3 origin, Landing landing, float dx,
             float dz, float dense, float crest, float time) {
         float half = landing.half();
         int parts = half > .3f ? ROUND * Math.max(1, Math.round(half * 1.5f)) : ROUND / 2;
-        // Each line down the heap ends one strip and begins the next.
-        var last = ray(origin, landing, dx, dz, time, -half, 0);
+        float[] last = RAY_A;
+        float[] next = RAY_B;
+        ray(last, origin, landing, dx, dz, time, -half, 0);
         for (int part = 0; part < parts; part++) {
-            var next = ray(origin, landing, dx, dz, time, ((part + 1f) / parts * 2 - 1) * half, 0);
+            ray(next, origin, landing, dx, dz, time, ((part + 1f) / parts * 2 - 1) * half, 0);
             strip(p, out, sprite, light, last, next, dense, crest);
+            float[] swap = last;
             last = next;
+            next = swap;
         }
         if (landing.rightEnd()) {
-            last = ray(origin, landing, dx, dz, time, half, 0);
+            ray(last, origin, landing, dx, dz, time, half, 0);
             for (int part = 0; part < ROUND; part++) {
-                var next = ray(origin, landing, dx, dz, time, half, Mth.HALF_PI * (part + 1) / ROUND);
+                ray(next, origin, landing, dx, dz, time, half, Mth.HALF_PI * (part + 1) / ROUND);
                 strip(p, out, sprite, light, last, next, dense, crest);
+                float[] swap = last;
                 last = next;
+                next = swap;
             }
         }
         if (landing.leftEnd()) {
-            last = ray(origin, landing, dx, dz, time, -half, -0f);
+            ray(last, origin, landing, dx, dz, time, -half, -0f);
             for (int part = 0; part < ROUND; part++) {
-                var next = ray(origin, landing, dx, dz, time, -half, -(Mth.HALF_PI * (part + 1) / ROUND));
+                ray(next, origin, landing, dx, dz, time, -half, -(Mth.HALF_PI * (part + 1) / ROUND));
                 strip(p, out, sprite, light, next, last, dense, crest);
+                float[] swap = last;
                 last = next;
+                next = swap;
             }
         }
     }
 
-    private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Ray a, Ray b, float dense, float crest) {
+    private static void strip(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, float[] a, float[] b, float dense, float crest) {
+        var matrix = p.pose();
         for (int i = 0; i < OUTWARD; i++) {
-            corner(p, out, sprite, light, a, (float) i / OUTWARD, i == 0 ? crest : dense);
-            corner(p, out, sprite, light, b, (float) i / OUTWARD, i == 0 ? crest : dense);
-            corner(p, out, sprite, light, b, (i + 1f) / OUTWARD, dense);
-            corner(p, out, sprite, light, a, (i + 1f) / OUTWARD, dense);
+            float t0 = (float) i / OUTWARD;
+            float t1 = (i + 1f) / OUTWARD;
+            float d0 = i == 0 ? crest : dense;
+            corner(matrix, out, sprite, light, a, t0, d0);
+            corner(matrix, out, sprite, light, b, t0, d0);
+            corner(matrix, out, sprite, light, b, t1, dense);
+            corner(matrix, out, sprite, light, a, t1, dense);
         }
     }
 
-    /** One line down the heap: from its crest at the fall outward to the pool. */
-    private record Ray(float x, float y, float z, float dx, float dz, float height, float length, float u) { }
-
-    /** Seen from above, lateral runs to the right of someone who looks along outward. */
-    private static Ray ray(Vec3 origin, Landing landing, float outX, float outZ, float time, float along, float angle) {
+    /** Seen from above, lateral runs to the right of someone who looks along outward. Writes (x, y, z, dx, dz, height, length, u) into {@code dst}. */
+    private static void ray(float[] dst, Vec3 origin, Landing landing, float outX, float outZ, float time, float along, float angle) {
         float acrossX = -outZ;
         float acrossZ = outX;
         double x = landing.strike().x + acrossX * along;
         double z = landing.strike().z + acrossZ * along;
-        float dx = Mth.cos(angle) * outX + Mth.sin(angle) * acrossX;
-        float dz = Mth.cos(angle) * outZ + Mth.sin(angle) * acrossZ;
+        float cos = Mth.cos(angle);
+        float sin = Mth.sin(angle);
+        float dx = cos * outX + sin * acrossX;
+        float dz = cos * outZ + sin * acrossZ;
         // By place, so that the heaps of neighbouring blocks join.
         double surge = StreamFilm.noise((x + .5 * dx) * 2.6, time * 2.6, (z + .5 * dz) * 2.6);
         double sway = StreamFilm.noise((x + .5 * dx) * 1.9 + 31, time * 1.7, (z + .5 * dz) * 1.9 + 7);
-        float height = (float) (landing.height() * (.35 + 1.1 * surge));
-        float length = (float) (landing.length() * (.65 + .7 * sway));
-        return new Ray((float) (x - origin.x), (float) (landing.strike().y - origin.y), (float) (z - origin.z), dx, dz, height, length,
-            Mth.frac(along + .5f) * .5f + Math.abs(angle) / Mth.TWO_PI);
+        dst[0] = (float) (x - origin.x);
+        dst[1] = (float) (landing.strike().y - origin.y);
+        dst[2] = (float) (z - origin.z);
+        dst[3] = dx;
+        dst[4] = dz;
+        dst[5] = (float) (landing.height() * (.35 + 1.1 * surge));
+        dst[6] = (float) (landing.length() * (.65 + .7 * sway));
+        dst[7] = Mth.frac(along + .5f) * .5f + Math.abs(angle) / Mth.TWO_PI;
     }
 
-    private static void corner(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, Ray ray, float t, float dense) {
+    private static void corner(org.joml.Matrix4f matrix, VertexConsumer out, TextureAtlasSprite sprite, int light, float[] ray, float t, float dense) {
         // The crest reaches a little into the falling water, which hides where the two meet.
-        float away = ray.length() * t - Math.min(.12f, ray.length() * .3f);
-        float y = ray.y() + .03f + ray.height() * (1 - t) * (1 - t);
+        float away = ray[6] * t - Math.min(.12f, ray[6] * .3f);
+        float y = ray[1] + .03f + ray[5] * (1 - t) * (1 - t);
         int alpha = (int) (250 * dense * (1 - t * t));
-        out.addVertex(p, ray.x() + ray.dx() * away, y, ray.z() + ray.dz() * away).setColor(alpha << 24 | WHITE)
-            .setUv(sprite.getU(ray.u()), sprite.getV(t / 2)).setLight(light).setNormal(p, 0, 1, 0);
+        Mesh.vertex(matrix, out, ray[0] + ray[3] * away, y, ray[2] + ray[4] * away, alpha << 24 | WHITE,
+            sprite.getU(ray[7]), sprite.getV(t / 2), light, UP);
     }
 }

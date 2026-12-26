@@ -42,6 +42,20 @@ public final class BoardLighting implements MultiBufferSource {
         SOLID.put(type, RenderType.entityCutoutNoCull(texture, false));
     }
 
+    static RenderType resolve(MultiBufferSource buffers, RenderType type) {
+        if (buffers instanceof BoardLighting) {
+            return SOLID.getOrDefault(type, type);
+        }
+        return type;
+    }
+
+    static MultiBufferSource unwrap(MultiBufferSource buffers) {
+        if (buffers instanceof BoardLighting lighting) {
+            return lighting.buffers;
+        }
+        return buffers;
+    }
+
     @Override
     public VertexConsumer getBuffer(RenderType type) {
         var solid = SOLID.get(type);

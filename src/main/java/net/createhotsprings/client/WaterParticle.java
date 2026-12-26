@@ -2,13 +2,14 @@ package net.createhotsprings.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
-/** Vapour and spray tend to share the same air cells. Keep a small, tick-local light cache. */
+/** Vapour and spray tend to share the same air cells. Keep a tick-local light and collision cache, and remember each particle's light across frames. */
 abstract class WaterParticle extends TextureSheetParticle {
-    private static final int SIZE = 2048;
+    private static final int SIZE = 8192;
     private static final long[] POSITIONS = new long[SIZE];
     private static final long[] TICKS = new long[SIZE];
     private static final int[] LEVELS = new int[SIZE];
@@ -20,22 +21,23 @@ abstract class WaterParticle extends TextureSheetParticle {
     private static final byte[] HOLDS = new byte[SIZE];
     private static final byte SOLID = 1;
     private static final byte TALL = 2;
-    /** Particles move on the render thread alone. */
+    /** Particles move and render on the render thread alone. */
     private static final BlockPos.MutableBlockPos CELL = new BlockPos.MutableBlockPos();
     private boolean touched;
+    private long lightTick = Long.MIN_VALUE;
+    private int cachedLight;
 
     WaterParticle(ClientLevel level, double x, double y, double z) {
         super(level, x, y, z);
     }
 
-    @Override
-    protected int getLightColor(float partial) {
-        long cell = BlockPos.asLong(Mth.floor(x), Mth.floor(y), Mth.floor(z));
+    static int lightAt(ClientLevel level, int bx, int by, int bz) {
+        long cell = BlockPos.asLong(bx, by, bz);
         int slot = (int) it.unimi.dsi.fastutil.HashCommon.mix(cell) & (SIZE - 1);
         int world = System.identityHashCode(level);
         long tick = level.getGameTime();
         if (POSITIONS[slot] != cell || TICKS[slot] != tick || LEVELS[slot] != world) {
-            LIGHT[slot] = super.getLightColor(partial);
+            LIGHT[slot] = LevelRenderer.getLightColor(level, CELL.set(bx, by, bz));
             POSITIONS[slot] = cell;
             TICKS[slot] = tick;
             LEVELS[slot] = world;
@@ -44,7 +46,20 @@ abstract class WaterParticle extends TextureSheetParticle {
     }
 
     @Override
+    protected int getLightColor(float partial) {
+        long tick = level.getGameTime();
+        if (lightTick != tick) {
+            lightTick = tick;
+            cachedLight = lightAt(level, Mth.floor(x), Mth.floor(y), Mth.floor(z));
+        }
+        return cachedLight;
+    }
+
+    @Override
     public void move(double dx, double dy, double dz) {
+        if (dx == 0 && dy == 0 && dz == 0) {
+            return;
+        }
         var box = getBoundingBox();
         if (!touched && clear(level, box, dx, dy, dz)) {
             setBoundingBox(box.move(dx, dy, dz));

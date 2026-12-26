@@ -1,6 +1,7 @@
 package net.createhotsprings.client;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import net.minecraft.locale.Language;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -21,6 +22,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.client.gui.Font;
+import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -89,7 +91,58 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
     }
     private static final RenderType PAPER = BoardLighting.paper(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
     private static final RenderType PATTERN = BoardLighting.paper(InventoryMenu.BLOCK_ATLAS);
-    private record Cached(SpringWaterReading sample, Language language, SpringReportLayout page) { }
+
+    private record Layer(RenderType type, Mesh mesh) { }
+
+    private static final class Cached {
+        final SpringWaterReading sample;
+        final Language language;
+        final SpringReportLayout page;
+        BlockState boardState;
+        BlockState pattern;
+        Object patternSprite;
+        int ink;
+        boolean near;
+        List<Layer> layers;
+
+        Cached(SpringWaterReading sample, Language language, SpringReportLayout page) {
+            this.sample = sample;
+            this.language = language;
+            this.page = page;
+        }
+    }
+
+    private static final class SheetRecorder implements MultiBufferSource {
+        final java.util.LinkedHashMap<RenderType, Mesh> layers = new java.util.LinkedHashMap<>();
+        final float nx;
+        final float ny;
+        final float nz;
+
+        SheetRecorder(Direction facing) {
+            nx = facing.getStepX();
+            ny = facing.getStepY();
+            nz = facing.getStepZ();
+        }
+
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            var mesh = layers.get(type);
+            if (mesh == null) {
+                mesh = new Mesh();
+                layers.put(type, mesh);
+            }
+            final var target = mesh;
+            return new net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper(target) {
+                @Override
+                public VertexConsumer addVertex(float x, float y, float z) {
+                    target.addVertex(x, y, z);
+                    target.setNormal(nx, ny, nz);
+                    return this;
+                }
+            };
+        }
+    }
+
     private final WeakHashMap<NoticeBoardBlockEntity, Cached> pages = new WeakHashMap<>();
 
     @Override
@@ -161,60 +214,77 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         var part = state.getValue(NoticeBoardBlock.PART);
         var cached = pages.get(board);
         var language = Language.getInstance();
-        if (cached == null || cached.sample() != sample || cached.language() != language
-                || cached.page().portrait != part.isPortrait()) {
+        if (cached == null || cached.sample != sample || cached.language != language
+                || cached.page.portrait != part.isPortrait()) {
             cached = new Cached(sample, language, new SpringReportLayout(font, sample, part.isPortrait()));
             pages.put(board, cached);
         }
         int columns = part.width();
         int rows = part.height();
-        int w = cached.page().width();
-        int h = cached.page().height();
-        pose.pushPose();
-        onSheet(pose, state, part, w, h);
-        buffers = BoardLighting.sheet(board, buffers, pose.last());
-        var matrix = pose.last().pose();
-        var base = buffers.getBuffer(PAPER);
-        rect(base, matrix, light, 0, 0, w, h, 0, 0xff643e25);
-        rect(base, matrix, light, 3, 3, w - 3, h - 3, .15f, 0xffd7aa65);
+        int w = cached.page.width();
+        int h = cached.page.height();
         var pattern = board.background();
-        if (!pattern.isAir()) {
-            var tiles = SpringReportLayout.sprite(pattern).wrap(buffers.getBuffer(PATTERN));
-            for (int row = 0; row < rows; row++) {
-                for (int col = 0; col < columns; col++) {
-                    rect(tiles, matrix, light, 5 + (w - 10) * col / columns, 5 + (h - 10) * row / rows,
-                        5 + (w - 10) * (col + 1) / columns, 5 + (h - 10) * (row + 1) / rows, .3f, -1);
-                }
-            }
-        }
-        var paper = buffers.getBuffer(PAPER);
-        if (pattern.isAir()) {
-            rect(paper, matrix, light, 5, 5, w - 5, h - 5, .5f, part.isPortrait() ? 0xfffaf6e9 : 0xfff7e9c6);
-        }
-        for (var rule : cached.page().rules) {
-            rect(paper, matrix, light, rule.x(), rule.y(), rule.endX(), rule.endY(), .75f, rule.color());
-        }
+        var patternSprite = pattern.isAir() ? null : SpringReportLayout.sprite(pattern);
         int ink = switch (board.ink()) {
             case BLACK -> 0xff000000;
             case WHITE -> 0xffffffff;
             default -> 0xff000000 | board.ink().getTextColor();
         };
-        if (!near) {
-            // A faint stroke for each line of writing, which from here looks the same and costs one face instead of one for every letter.
-            for (var line : cached.page().lines) {
-                rect(paper, matrix, light, line.x(), line.y() + line.scaleY() * 2, line.x() + font.width(line.value()) * line.scaleX(),
-                    line.y() + line.scaleY() * 6, 1, ink & 0xffffff | 0x60000000);
+        if (cached.layers == null || cached.boardState != state || cached.pattern != pattern || cached.patternSprite != patternSprite
+                || cached.ink != ink || cached.near != near) {
+            cached.boardState = state;
+            cached.pattern = pattern;
+            cached.patternSprite = patternSprite;
+            cached.ink = ink;
+            cached.near = near;
+            var recorder = new SheetRecorder(state.getValue(NoticeBoardBlock.FACING));
+            var sheetPose = new PoseStack();
+            onSheet(sheetPose, state, part, w, h);
+            var matrix = sheetPose.last().pose();
+            var base = recorder.getBuffer(PAPER);
+            rect(base, matrix, 0, 0, 0, w, h, 0, 0xff643e25);
+            rect(base, matrix, 0, 3, 3, w - 3, h - 3, .15f, 0xffd7aa65);
+            if (!pattern.isAir()) {
+                var tiles = patternSprite.wrap(recorder.getBuffer(PATTERN));
+                for (int row = 0; row < rows; row++) {
+                    for (int col = 0; col < columns; col++) {
+                        rect(tiles, matrix, 0, 5 + (w - 10) * col / columns, 5 + (h - 10) * row / rows,
+                            5 + (w - 10) * (col + 1) / columns, 5 + (h - 10) * (row + 1) / rows, .3f, -1);
+                    }
+                }
             }
-            pose.popPose();
-            return;
+            var paper = recorder.getBuffer(PAPER);
+            if (pattern.isAir()) {
+                rect(paper, matrix, 0, 5, 5, w - 5, h - 5, .5f, part.isPortrait() ? 0xfffaf6e9 : 0xfff7e9c6);
+            }
+            for (var rule : cached.page.rules) {
+                rect(paper, matrix, 0, rule.x(), rule.y(), rule.endX(), rule.endY(), .75f, rule.color());
+            }
+            if (!near) {
+                for (var line : cached.page.lines) {
+                    rect(paper, matrix, 0, line.x(), line.y() + line.scaleY() * 2, line.x() + font.width(line.value()) * line.scaleX(),
+                        line.y() + line.scaleY() * 6, 1, ink & 0xffffff | 0x60000000);
+                }
+            } else {
+                for (var line : cached.page.lines) {
+                    sheetPose.pushPose();
+                    sheetPose.translate(line.x(), line.y(), 1);
+                    sheetPose.scale(line.scaleX(), line.scaleY(), 1);
+                    font.drawInBatch(line.value(), 0, 0, ink, false, sheetPose.last().pose(), recorder, Font.DisplayMode.NORMAL, 0, 0);
+                    sheetPose.popPose();
+                }
+            }
+            var built = new ArrayList<Layer>(recorder.layers.size());
+            for (var entry : recorder.layers.entrySet()) {
+                built.add(new Layer(entry.getKey(), entry.getValue()));
+            }
+            cached.layers = built;
         }
-        for (var line : cached.page().lines) {
-            pose.pushPose();
-            pose.translate(line.x(), line.y(), 1);
-            pose.scale(line.scaleX(), line.scaleY(), 1);
-            font.drawInBatch(line.value(), 0, 0, ink, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
-            pose.popPose();
+        var blockLast = pose.last();
+        var wrapped = BoardLighting.sheet(board, buffers, blockLast);
+        var targetBuffers = BoardLighting.unwrap(wrapped);
+        for (var layer : cached.layers) {
+            layer.mesh().draw(blockLast, targetBuffers.getBuffer(BoardLighting.resolve(wrapped, layer.type())), light);
         }
-        pose.popPose();
     }
 }

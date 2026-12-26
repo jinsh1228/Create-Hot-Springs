@@ -24,9 +24,24 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /** Steam that gathers in closed bathrooms, and what condenses out of it. */
 final class IndoorSteam {
     private static final Map<BlockPos, Cloud> CLOUDS = new HashMap<>();
+    private static final Map<BlockPos, Surveyed> SURVEYS = new HashMap<>();
     private static ClientLevel world;
     private static float fog;
     private static int ticks;
+
+    private static final class Surveyed {
+        net.createhotsprings.bath.BathShape shape;
+        BlockPos start;
+        SteamRoom room;
+        int stamp = -1;
+        int minX;
+        int minY;
+        int minZ;
+        int maxX;
+        int maxY;
+        int maxZ;
+        int seen;
+    }
 
     private static final class Cloud {
         SteamRoom room;
@@ -73,7 +88,7 @@ final class IndoorSteam {
                 continue;
             }
             var start = column.above();
-            var room = SteamRoom.survey(world, start);
+            var room = cachedSurvey(bath, start);
             if (room.cells().length == 0) {
                 return;
             }
@@ -87,10 +102,79 @@ final class IndoorSteam {
         }
     }
 
+    private static SteamRoom cachedSurvey(BathSpoutBlockEntity bath, BlockPos start) {
+        var key = bath.getBlockPos();
+        var cached = SURVEYS.get(key);
+        if (cached != null && cached.shape == bath.shape() && start.equals(cached.start)) {
+            int current = ClientBlocks.areaStamp(cached.minX, cached.minY, cached.minZ, cached.maxX, cached.maxY, cached.maxZ);
+            if (current == cached.stamp) {
+                cached.seen = ticks;
+                return cached.room;
+            }
+        }
+        var room = SteamRoom.survey(world, start);
+        if (cached == null) {
+            cached = new Surveyed();
+            SURVEYS.put(key.immutable(), cached);
+        }
+        cached.shape = bath.shape();
+        cached.start = start.immutable();
+        cached.room = room;
+        cached.seen = ticks;
+        long[] cells = room.cells();
+        if (cells.length == 0) {
+            cached.minX = start.getX() - 33;
+            cached.maxX = start.getX() + 33;
+            cached.minY = start.getY() - 1;
+            cached.maxY = start.getY() + 17;
+            cached.minZ = start.getZ() - 33;
+            cached.maxZ = start.getZ() + 33;
+        } else {
+            int minX = start.getX();
+            int maxX = start.getX();
+            int minY = start.getY();
+            int maxY = start.getY();
+            int minZ = start.getZ();
+            int maxZ = start.getZ();
+            for (long cell : cells) {
+                int cx = BlockPos.getX(cell);
+                int cy = BlockPos.getY(cell);
+                int cz = BlockPos.getZ(cell);
+                if (cx < minX) {
+                    minX = cx;
+                }
+                if (cx > maxX) {
+                    maxX = cx;
+                }
+                if (cy < minY) {
+                    minY = cy;
+                }
+                if (cy > maxY) {
+                    maxY = cy;
+                }
+                if (cz < minZ) {
+                    minZ = cz;
+                }
+                if (cz > maxZ) {
+                    maxZ = cz;
+                }
+            }
+            cached.minX = minX - 1;
+            cached.maxX = maxX + 1;
+            cached.minY = minY - 1;
+            cached.maxY = maxY + 1;
+            cached.minZ = minZ - 1;
+            cached.maxZ = maxZ + 1;
+        }
+        cached.stamp = ClientBlocks.areaStamp(cached.minX, cached.minY, cached.minZ, cached.maxX, cached.maxY, cached.maxZ);
+        return room;
+    }
+
     static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (world != mc.level) {
             CLOUDS.clear();
+            SURVEYS.clear();
             DEW.clear();
             known.clear();
             world = mc.level;
@@ -131,6 +215,7 @@ final class IndoorSteam {
                 }
                 return cloud.density <= 0;
             });
+            SURVEYS.values().removeIf(survey -> ticks - survey.seen > 100);
             known = around;
             DEW.finish(world, mc.player.position());
         }
@@ -139,6 +224,7 @@ final class IndoorSteam {
         DEW.tick(world, camera.getPosition());
         DEW.windows.tick(world, camera.getPosition(), 1);
         var random = world.random;
+        float steamShare = SteamLook.particleShare(world);
         float target = 0;
         int budget = 4;
         for (var cloud : CLOUDS.values()) {
@@ -147,11 +233,14 @@ final class IndoorSteam {
             if (cloud.room.contains(eye)) {
                 target = Math.max(target, cloud.density * Mth.clamp((float) camera.getPosition().y - bottom + 1, 0, 1));
             }
+            if (steamShare <= 0f) {
+                continue;
+            }
             int count = Math.min(budget, 1 + (int) (cloud.density * cells.length / 38));
             budget -= count;
             for (int i = 0; i < count; i++) {
                 var p = BlockPos.of(cells[random.nextInt(cells.length)]);
-                if (p.getY() + 1 < bottom || random.nextFloat() > cloud.density || !world.isEmptyBlock(p)) {
+                if (p.getY() + 1 < bottom || random.nextFloat() > cloud.density * steamShare || !world.isEmptyBlock(p)) {
                     continue;
                 }
                 world.addParticle(ChannelEffects.STEAM.get(), p.getX() + random.nextDouble(), p.getY() + .45,

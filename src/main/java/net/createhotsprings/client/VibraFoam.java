@@ -44,16 +44,19 @@ final class VibraFoam {
                 tint[k] = alpha << 24 | shade << 16 | Math.min(255, shade+22) << 8 | Math.min(255, shade+22);
             }
         }
+        var matrix = pose.pose();
+        pose.transformNormal(0, 1, 0, normal);
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 for (int c = 0; c < 4; c++) {
                     int p = i + (c >= 2 ? 1 : 0), q = j + (c == 1 || c == 2 ? 1 : 0);
                     int k = p*17+q;
                     float u = (float)p / n, v = (float)q / n;
-                    out.addVertex(pose, x+u, height[k], z+v).setColor(tint[k])
-                        .setUv(sprite.getU(u), sprite.getV(v)).setLight(light).setNormal(pose, 0, 1, 0);
+                    Mesh.vertex(matrix, out, x + u, height[k], z + v, tint[k], sprite.getU(u), sprite.getV(v), light, normal);
                 }
             }
         }
     }
+
+    private final org.joml.Vector3f normal = new org.joml.Vector3f();
 }

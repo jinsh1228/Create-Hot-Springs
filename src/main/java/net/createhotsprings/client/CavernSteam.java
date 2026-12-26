@@ -25,11 +25,19 @@ final class CavernSteam {
     private static int ticks;
 
     private static final class Cavern {
+        net.createhotsprings.bath.BathShape shape;
         CavernAir air = CavernAir.NONE;
         long[] cells = new long[0];
         float density;
         float target;
         int surveyed = -SURVEY_INTERVAL;
+        int stamp = -1;
+        int minX;
+        int minY;
+        int minZ;
+        int maxX;
+        int maxY;
+        int maxZ;
         int seen;
     }
 
@@ -43,10 +51,28 @@ final class CavernSteam {
             cavern.target = 0;
             return;
         }
-        if (ticks - cavern.surveyed >= SURVEY_INTERVAL) {
-            boolean first = cavern.cells.length == 0;
+        var level = bath.getLevel();
+        var bounds = bath.shape().bounds();
+        int minX = Mth.floor(bounds.minX) - CavernAir.REACH - 2;
+        int maxX = Mth.ceil(bounds.maxX) + CavernAir.REACH + 2;
+        int minZ = Mth.floor(bounds.minZ) - CavernAir.REACH - 2;
+        int maxZ = Mth.ceil(bounds.maxZ) + CavernAir.REACH + 2;
+        int minY = level.getMinBuildHeight();
+        int maxY = level.getMaxBuildHeight() - 1;
+        int currentStamp = ClientBlocks.areaStamp(minX, minY, minZ, maxX, maxY, maxZ);
+        if (cavern.shape != bath.shape() || cavern.stamp != currentStamp && ticks - cavern.surveyed >= 20
+                || cavern.stamp < 0) {
+            boolean first = cavern.cells.length == 0 && cavern.shape == null;
             cavern.surveyed = ticks;
-            cavern.air = CavernAir.survey(bath.getLevel(), bath.shape().columns());
+            cavern.shape = bath.shape();
+            cavern.minX = minX;
+            cavern.maxX = maxX;
+            cavern.minY = minY;
+            cavern.maxY = maxY;
+            cavern.minZ = minZ;
+            cavern.maxZ = maxZ;
+            cavern.stamp = currentStamp;
+            cavern.air = CavernAir.survey(level, bath.shape().columns());
             cavern.cells = cavern.air.cells().keySet().toLongArray();
             if (first) {
                 // The vapour was there before anyone came to see it.
@@ -70,27 +96,34 @@ final class CavernSteam {
         var camera = mc.gameRenderer.getMainCamera();
         var eye = camera.getBlockPosition();
         var random = world.random;
+        float steamShare = SteamLook.particleShare(world);
+        double maxDistSqr = 40 * 40 * SteamLook.rangeSquared(world);
         float target = 0;
         CAVERNS.values().removeIf(cavern -> ticks - cavern.seen > 60);
         for (var cavern : CAVERNS.values()) {
             cavern.density = Mth.approach(cavern.density, cavern.target, .0015f);
             target = Math.max(target, cavern.density * cavern.air.share(eye));
+            if (steamShare <= 0f) {
+                continue;
+            }
             int tries = cavern.cells.length == 0 ? 0 : 1 + Math.min(5, cavern.cells.length / 900);
             for (int i = 0; i < tries; i++) {
                 long cell = cavern.cells[random.nextInt(cavern.cells.length)];
                 var pos = BlockPos.of(cell);
                 // Warm air gathers under the roof.
                 float height = (pos.getY() - eye.getY() + 12) / 24f;
-                if (random.nextFloat() > cavern.density * cavern.air.share(pos) * Mth.clamp(height, .25f, 1)
-                    || pos.distSqr(eye) > 40 * 40 || pos.distSqr(eye) < 9) {
+                double distSqr = pos.distSqr(eye);
+                if (random.nextFloat() > cavern.density * cavern.air.share(pos) * Mth.clamp(height, .25f, 1) * steamShare
+                    || distSqr > maxDistSqr || distSqr < 9) {
                     continue;
                 }
                 // Great soft banks far off, small wisps near the eye.
-                world.addParticle(pos.distSqr(eye) > 12 * 12 && random.nextInt(3) == 0 ? ChannelEffects.PLUME.get() : ChannelEffects.STEAM.get(), pos.getX() + random.nextDouble(),
+                world.addParticle(distSqr > 12 * 12 && random.nextInt(3) == 0 ? ChannelEffects.PLUME.get() : ChannelEffects.STEAM.get(), pos.getX() + random.nextDouble(),
                     pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(), random.nextGaussian() * .008, .003,
                     random.nextGaussian() * .008);
             }
         }
+        target *= SteamLook.density();
         haze = Mth.approach(haze, target, Math.max(.004f, Math.abs(target - haze) * .06f));
         light = Mth.lerp(.1f, light, brightness(world, eye));
     }

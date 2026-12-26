@@ -30,9 +30,13 @@ final class FlumeCurrent {
     private int in, away;
 
     FlumeCurrent(ChannelEntity channel, PoseStack.Pose pose, MultiBufferSource buffers, Function<ResourceLocation, TextureAtlasSprite> atlas, int light, int tint) {
+        this(channel, pose, ShaderWater.current(channel.getLevel(), buffers), atlas, light, tint);
+    }
+
+    FlumeCurrent(ChannelEntity channel, PoseStack.Pose pose, VertexConsumer out, Function<ResourceLocation, TextureAtlasSprite> atlas, int light, int tint) {
         this.pose = pose;
         this.atlas = atlas;
-        out = ShaderWater.current(channel.getLevel(), buffers);
+        this.out = out;
         this.light = light;
         alpha = Math.min(192, 128 + Math.round(4 * channel.currentFlow()));
         color = moving(tint);

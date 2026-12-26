@@ -49,7 +49,8 @@ final class BehindWater {
     static void before() {
         taken = true;
         if (separate() == null) {
-            ground = LateVapour.copy(ground);
+            var main = Minecraft.getInstance().getMainRenderTarget();
+            ground = LateVapour.copy(ground, main, ShaderPacks.active() ? null : main);
         }
     }
 
@@ -90,8 +91,9 @@ final class BehindWater {
         var main = Minecraft.getInstance().getMainRenderTarget();
         var separate = separate();
         var water = separate == null ? main : separate;
-        whole = LateVapour.copy(whole, water);
-        int bound = GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        boolean packs = ShaderPacks.active();
+        int bound = packs ? GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING) : -1;
+        whole = LateVapour.copy(whole, water, packs ? null : water);
         water.bindWrite(false);
         RenderSystem.setShaderTexture(0, (separate == null ? ground : main).getDepthTextureId());
         RenderSystem.setShaderTexture(1, whole.getDepthTextureId());
@@ -111,13 +113,19 @@ final class BehindWater {
         RenderSystem.enableCull();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.colorMask(true, true, true, true);
-        GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, bound);
+        if (packs) {
+            GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER, bound);
+        } else {
+            main.bindWrite(false);
+        }
         return true;
     }
 
     /** Everything is as far away as before. */
     static void end() {
+        var main = Minecraft.getInstance().getMainRenderTarget();
         var separate = separate();
-        LateVapour.depth(whole, separate == null ? Minecraft.getInstance().getMainRenderTarget() : separate);
+        var target = separate == null ? main : separate;
+        LateVapour.depth(whole, target, ShaderPacks.active() ? null : main);
     }
 }

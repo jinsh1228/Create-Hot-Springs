@@ -288,14 +288,17 @@ public final class ShaderWater {
         void corners(VertexConsumer out) {
             for (int i = 0; i < 4; i++) {
                 int k = i * 8;
-                corner(out, i).setNormal(at[k + 5], at[k + 6], at[k + 7]);
+                out.addVertex(at[k], at[k + 1], at[k + 2], colors[i], at[k + 3], at[k + 4],
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, lights[i], at[k + 5], at[k + 6], at[k + 7]);
             }
         }
 
         /** Iris lights each quad by the way it faces, which turns the strands of a fall into planks. Triangles keep the light they are given. */
         void evenly(VertexConsumer out, Vector3f facing) {
             for (int i : TWO) {
-                corner(out, i).setNormal(facing.x, facing.y, facing.z);
+                int k = i * 8;
+                out.addVertex(at[k], at[k + 1], at[k + 2], colors[i], at[k + 3], at[k + 4],
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, lights[i], facing.x, facing.y, facing.z);
             }
         }
 
@@ -310,11 +313,6 @@ public final class ShaderWater {
                 int k = i * 8;
                 out.addVertex(at[k], at[k + 1], at[k + 2]).setUv(at[k + 3], at[k + 4] + full).setColor(-1).setLight(lights[i]);
             }
-        }
-
-        private VertexConsumer corner(VertexConsumer out, int i) {
-            int k = i * 8;
-            return out.addVertex(at[k], at[k + 1], at[k + 2]).setColor(colors[i]).setUv(at[k + 3], at[k + 4]).setLight(lights[i]);
         }
 
         @Override

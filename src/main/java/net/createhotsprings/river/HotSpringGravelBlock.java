@@ -120,8 +120,11 @@ public class HotSpringGravelBlock extends BathSpoutBlock {
         while (depth < RiverPool.MAX_DEPTH && level.getFluidState(surface.move(0, 1, 0)).is(Fluids.WATER)) {
             depth++;
         }
+        double steamShare = ChannelEffects.steamShare.applyAsDouble(level);
         if (depth == 0) {
-            level.addParticle(ChannelEffects.STEAM.get(), pos.getX() + random.nextDouble(), pos.getY() + 1.05, pos.getZ() + random.nextDouble(), 0, 0.03, 0);
+            if (steamShare >= 1 || steamShare > 0 && random.nextDouble() < steamShare) {
+                level.addParticle(ChannelEffects.STEAM.get(), pos.getX() + random.nextDouble(), pos.getY() + 1.05, pos.getZ() + random.nextDouble(), 0, 0.03, 0);
+            }
             return;
         }
         for (int i = 0; i < 3; i++) {
@@ -131,8 +134,10 @@ public class HotSpringGravelBlock extends BathSpoutBlock {
         double top = pos.getY() + depth + 0.9;
         level.addParticle(ParticleTypes.BUBBLE_POP, pos.getX() + random.nextDouble(), top, pos.getZ() + random.nextDouble(), 0, 0.02, 0);
         for (int i = 0; i < 2; i++) {
-            level.addParticle(ChannelEffects.STEAM.get(), pos.getX() + random.nextDouble(), top + 0.05, pos.getZ() + random.nextDouble(),
-                random.nextGaussian() * 0.01, 0.025 + random.nextDouble() * 0.03, random.nextGaussian() * 0.01);
+            if (steamShare >= 1 || steamShare > 0 && random.nextDouble() < steamShare) {
+                level.addParticle(ChannelEffects.STEAM.get(), pos.getX() + random.nextDouble(), top + 0.05, pos.getZ() + random.nextDouble(),
+                    random.nextGaussian() * 0.01, 0.025 + random.nextDouble() * 0.03, random.nextGaussian() * 0.01);
+            }
         }
         if (random.nextInt(90) == 0) {
             level.playLocalSound(pos.getX() + 0.5, top, pos.getZ() + 0.5, HSSounds.RIVER_BUBBLES.get(), SoundSource.BLOCKS,

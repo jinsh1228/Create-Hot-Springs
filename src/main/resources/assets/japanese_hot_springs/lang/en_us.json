@@ -1,6 +1,7 @@
 {
   "commands.japanese_hot_springs.water.on": "Natural look of ordinary water: on",
   "commands.japanese_hot_springs.water.off": "Natural look of ordinary water: off",
+  "commands.japanese_hot_springs.steam": "Hot spring steam: %s%%, distance: %s%%",
   "block.japanese_hot_springs.shower": "Shower",
   "effect.japanese_hot_springs.muddy": "Muddy",
   "japanese_hot_springs.ponder.mud_bath.header": "Mud baths and showers",

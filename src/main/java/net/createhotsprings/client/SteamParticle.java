@@ -54,6 +54,26 @@ final class SteamParticle extends WaterParticle {
         friction = .96f;
     }
 
+    boolean visible(boolean packs) {
+        return packs ? Vapour.shows(alpha) : alpha >= .004f;
+    }
+
+    float cullRadius() {
+        return radius * 1.55f + .65f;
+    }
+
+    double renderX(float partial) {
+        return Mth.lerp(partial, xo, x);
+    }
+
+    double renderY(float partial) {
+        return Mth.lerp(partial, yo, y);
+    }
+
+    double renderZ(float partial) {
+        return Mth.lerp(partial, zo, z);
+    }
+
     @Override
     public void render(VertexConsumer out, Camera camera, float partial) {
         double at = y;

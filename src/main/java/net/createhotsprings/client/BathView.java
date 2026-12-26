@@ -37,10 +37,17 @@ final class BathView {
     /** Which column stands where, once that was asked for. */
     private Long2IntOpenHashMap places;
     private final RiverMouth mouth = new RiverMouth();
+    private float climate = Float.NaN;
 
     /** What of the bath stays on the graphics card. */
     final MineralFilm.Kept crust = new MineralFilm.Kept();
     final BathSpoutRenderer.Kept water = new BathSpoutRenderer.Kept();
+    final Mesh frothMesh = new Mesh();
+    long frothStep = Long.MIN_VALUE;
+    float frothY = Float.NaN;
+    int frothSubdiv;
+    int frothHash;
+    Object frothSprite;
 
     private List<SpillEdge> edges;
     private Stain[] stains;
@@ -135,6 +142,13 @@ final class BathView {
 
     int light(int i) {
         return lights[i];
+    }
+
+    float climate(BathSpoutBlockEntity bath) {
+        if (Float.isNaN(climate)) {
+            climate = bath.getLevel().getBiome(bath.getBlockPos()).value().getBaseTemperature();
+        }
+        return climate;
     }
 
     /** The light at a corner of the blocks: that of all the columns meeting there, as far as they were looked at. */

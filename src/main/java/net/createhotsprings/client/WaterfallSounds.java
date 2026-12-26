@@ -46,6 +46,7 @@ final class WaterfallSounds {
     private static final int VOICES = 5;
 
     private static final Long2ObjectOpenHashMap<List<Column>> CHUNKS = new Long2ObjectOpenHashMap<>();
+    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet SCANNED = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private static final LongLinkedOpenHashSet QUEUE = new LongLinkedOpenHashSet();
     /** Chunks that have come or changed, also told by the threads that build meshes. */
     private static final Set<Long> CHANGED = ConcurrentHashMap.newKeySet();
@@ -91,6 +92,7 @@ final class WaterfallSounds {
 
     /** A chunk has come, or blocks of it may have changed: it is looked through before the others. */
     static void changed(long chunk) {
+        SCANNED.remove(chunk);
         CHANGED.add(chunk);
     }
 
@@ -101,6 +103,7 @@ final class WaterfallSounds {
     }
 
     static void unloaded(long chunk) {
+        SCANNED.remove(chunk);
         CHANGED.remove(chunk);
         QUEUE.remove(chunk);
         regroup |= CHUNKS.remove(chunk) != null;
@@ -108,6 +111,7 @@ final class WaterfallSounds {
 
     /** Looks through all chunks again at the next tick, as the setting changes which water is heard. */
     static void lookAgain() {
+        SCANNED.clear();
         ticks = 0;
     }
 
@@ -121,6 +125,7 @@ final class WaterfallSounds {
         PLAYING.forEach(fall -> fall.stop(sounds));
         PLAYING.clear();
         CHUNKS.clear();
+        SCANNED.clear();
         QUEUE.clear();
         CHANGED.clear();
         GROUPS.clear();
@@ -159,7 +164,7 @@ final class WaterfallSounds {
         play(mc.getSoundManager(), eye);
     }
 
-    /** Queues all chunks around the player, the near ones first, and forgets those that are left behind. */
+    /** Queues unscanned chunks around the player, the near ones first, and forgets those that are left behind. */
     private static void look(ChunkPos centre) {
         for (var each = CHUNKS.keySet().iterator(); each.hasNext();) {
             var pos = new ChunkPos(each.nextLong());
@@ -168,11 +173,20 @@ final class WaterfallSounds {
                 regroup = true;
             }
         }
+        for (var each = SCANNED.iterator(); each.hasNext();) {
+            var pos = new ChunkPos(each.nextLong());
+            if (pos.getChessboardDistance(centre) > RADIUS) {
+                each.remove();
+            }
+        }
         for (int ring = 0; ring <= RADIUS; ring++) {
             for (int x = -ring; x <= ring; x++) {
                 for (int z = -ring; z <= ring; z++) {
                     if (Math.max(Math.abs(x), Math.abs(z)) == ring) {
-                        QUEUE.add(ChunkPos.asLong(centre.x + x, centre.z + z));
+                        long key = ChunkPos.asLong(centre.x + x, centre.z + z);
+                        if (!SCANNED.contains(key)) {
+                            QUEUE.add(key);
+                        }
                     }
                 }
             }
@@ -183,6 +197,9 @@ final class WaterfallSounds {
         var pos = new ChunkPos(key);
         var chunk = pos.getChessboardDistance(centre) > RADIUS ? null
             : level.getChunkSource().getChunk(pos.x, pos.z, ChunkStatus.FULL, false);
+        if (chunk instanceof LevelChunk) {
+            SCANNED.add(key);
+        }
         var found = chunk instanceof LevelChunk loaded ? columns(loaded) : List.<Column>of();
         var before = found.isEmpty() ? CHUNKS.remove(key) : CHUNKS.put(key, found);
         if (before == null ? !found.isEmpty() : !before.equals(found)) {

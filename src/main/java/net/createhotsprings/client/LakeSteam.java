@@ -1,35 +1,66 @@
 package net.createhotsprings.client;
 
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import java.io.IOException;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.FrustumIntersection;
+import org.joml.Matrix4f;
 
-/** Continuous, wind-sheared banks of vapour. Interpolated alpha avoids sprite edges and texture magnification. */
+/** Continuous, wind-sheared banks of vapour. Evaluated per pixel on the GPU to avoid sprite edges, faceting and CPU mesh rebuilds. */
 final class LakeSteam {
-    private static final RenderType MIST = RenderType.create("hot_spring_mist", DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.QUADS, 262144, false, false, RenderType.CompositeState.builder()
-            .setShaderState(RenderType.POSITION_COLOR_SHADER).setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
-            .setCullState(RenderType.NO_CULL).setWriteMaskState(RenderType.COLOR_WRITE).createCompositeState(false));
+    private static final float EXTENT = 1.15f;
+    private static ShaderInstance shader;
+    private static final RenderType MIST = RenderType.create("hot_spring_mist", DefaultVertexFormat.PARTICLE,
+        VertexFormat.Mode.QUADS, 65536, false, false, RenderType.CompositeState.builder()
+            .setShaderState(new RenderStateShard.ShaderStateShard(() -> LakeSteam.shader))
+            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+            .setCullState(RenderType.NO_CULL)
+            .setWriteMaskState(RenderType.COLOR_WRITE)
+            .createCompositeState(false));
 
-    private static final MultiBufferSource.BufferSource VAPOUR = MultiBufferSource.immediate(new ByteBufferBuilder(1048576));
+    private static final MultiBufferSource.BufferSource VAPOUR = MultiBufferSource.immediate(new ByteBufferBuilder(262144));
+    private static final Matrix4f CLIP = new Matrix4f();
+    private static final FrustumIntersection FRUSTUM = new FrustumIntersection();
 
-    private LakeSteam() { }
+    private LakeSteam() {
+    }
+
+    static void register(RegisterShadersEvent event) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateHotSprings.id("lake_mist"), DefaultVertexFormat.PARTICLE),
+                made -> shader = made);
+        } catch (IOException e) {
+            throw new IllegalStateException("The shader of lake mist is missing", e);
+        }
+    }
 
     static void finish() {
         VAPOUR.endBatch(MIST);
+    }
+
+    private static int quantizeRoll(float radians) {
+        return Mth.floor(Mth.positiveModulo(radians, Mth.TWO_PI) * (8192f / Mth.TWO_PI)) & 8191;
+    }
+
+    private static int quantizeBeat(float radians) {
+        return Mth.floor(Mth.positiveModulo(radians, Mth.TWO_PI) * (16384f / Mth.TWO_PI)) & 16383;
     }
 
     // A drifting translucent layer close to the eye, independent of the world's fog planes.
@@ -39,7 +70,7 @@ final class LakeSteam {
             return;
         }
         int water = PoolMist.underwater();
-        float density = Math.max(IndoorSteam.opacity(), PoolMist.opacity());
+        float density = Math.max(IndoorSteam.opacity(), PoolMist.opacity()) * SteamLook.density();
         if (density < .015f && water == 0) {
             return;
         }
@@ -50,17 +81,26 @@ final class LakeSteam {
             // Use the particle atlas for the near layer too when a pack replaces the colour shader.
             var buffer = SteamLayer.buffer();
             float alpha = water == 0 ? density : .6f + .4f * Haze.thickness(water >>> 24);
-            for (int i = 0; i < 3; i++) {
-                float offset = .08f * Mth.sin(i * 2 + Minecraft.getInstance().level.getGameTime() * .015f);
-                for (int k = 0; k < 4; k++) {
-                    float x = k == 0 || k == 3 ? -1 : 1;
-                    float y = k < 2 ? -1 : 1;
-                    buffer.addVertex(pose.last(), x * .72f + offset, y * .46f, -.17f)
-                        .setUv(Vapour.u(i, .5f + x * .24f), Vapour.v(alpha * .36f, .5f + y * .24f))
-                        .setColor(water == 0 ? 244 : 82, water == 0 ? 248 : 155, 252, 255)
-                        .setLight(net.minecraft.client.renderer.LevelRenderer.getLightColor(Minecraft.getInstance().level, camera.getBlockPosition()));
+            if (Vapour.shows(alpha * .36f)) {
+                var level = Minecraft.getInstance().level;
+                var blockPos = camera.getBlockPosition();
+                int light = WaterParticle.lightAt(level, blockPos.getX(), blockPos.getY(), blockPos.getZ());
+                for (int i = 0; i < 3; i++) {
+                    float offset = .08f * Mth.sin(i * 2 + level.getGameTime() * .015f);
+                    for (int k = 0; k < 4; k++) {
+                        float x = k == 0 || k == 3 ? -1 : 1;
+                        float y = k < 2 ? -1 : 1;
+                        buffer.addVertex(pose.last(), x * .72f + offset, y * .46f, -.17f)
+                            .setUv(Vapour.u(i, .5f + x * .24f), Vapour.v(alpha * .36f, .5f + y * .24f))
+                            .setColor(water == 0 ? 244 : 82, water == 0 ? 248 : 155, 252, 255)
+                            .setLight(light);
+                    }
                 }
             }
+            pose.popPose();
+            return;
+        }
+        if (shader == null) {
             pose.popPose();
             return;
         }
@@ -73,75 +113,101 @@ final class LakeSteam {
         int green = water == 0 ? light - 2 : (water >> 8 & 255) / 2;
         int blue = water == 0 ? light : (int) ((water & 255) * .7);
         // Cloudy water lets less be seen from inside it as well.
-        float murk = water == 0 ? 0 : 85 + 130 * Haze.thickness(water >>> 24);
+        int murk = water == 0 ? 0 : Mth.clamp(Math.round(85 + 130 * Haze.thickness(water >>> 24)), 0, 255);
         float phase = (float) (camera.getPosition().x * .6 + camera.getPosition().z * .35) + clock;
+        float uMax = 12 * .34f;
+        float vMax = 6 * .34f;
+        int v2 = water == 0 ? quantizeBeat(-clock) : 0;
+        var last = pose.last();
         // Keep both layers close to the eye so they do not cut a hard line across the lake. The second one fills gaps between rising plumes.
         for (int layer = 0; layer < 2; layer++) {
             float z = layer == 0 ? .30f : .14f;
-            for (int y = 0; y <= 12; y++) {
-                for (int x = 0; x <= 24; x++) {
-                    float u = (x - 12) * .34f;
-                    float v = (y - 6) * .34f;
-                    float curl = Mth.sin(phase + 3 * u + Mth.cos(v * 4 - clock) + layer * 3);
-                    float billow = Mth.cos(2 * v - clock + 1.3f * curl);
-                    float alpha = water == 0 ? density * (layer == 0 ? 175 : 103) * (.83f + .18f * curl + .16f * billow) : murk;
-                    int index = (y % 2) * 25 + x;
-                    opacity[index] = (int) alpha;
-                    if (x > 0 && y > 0) {
-                        int prev = index + (y % 2 == 0 ? 25 : -25);
-                        out.addVertex(pose.last(), (u - .34f) * z, (v - .34f) * z, -z).setColor(red, green, blue, opacity[prev - 1]);
-                        out.addVertex(pose.last(), u * z, (v - .34f) * z, -z).setColor(red, green, blue, opacity[prev]);
-                        out.addVertex(pose.last(), u * z, v * z, -z).setColor(red, green, blue, opacity[index]);
-                        out.addVertex(pose.last(), (u - .34f) * z, v * z, -z).setColor(red, green, blue, opacity[index - 1]);
-                    }
-                }
+            int alpha = water == 0 ? Mth.clamp(Math.round(density * (layer == 0 ? 175 : 103)), 0, 255) : murk;
+            if (alpha <= 0) {
+                continue;
             }
+            int u2 = water == 0 ? (quantizeRoll(phase + layer * 3) << 2) | 2 : 3;
+            float xMax = uMax * z;
+            float yMax = vMax * z;
+            out.addVertex(last, -xMax, -yMax, -z).setUv(-uMax, -vMax).setColor(red, green, blue, alpha).setUv2(u2, v2);
+            out.addVertex(last, xMax, -yMax, -z).setUv(uMax, -vMax).setColor(red, green, blue, alpha).setUv2(u2, v2);
+            out.addVertex(last, xMax, yMax, -z).setUv(uMax, vMax).setColor(red, green, blue, alpha).setUv2(u2, v2);
+            out.addVertex(last, -xMax, yMax, -z).setUv(-uMax, vMax).setColor(red, green, blue, alpha).setUv2(u2, v2);
         }
         pose.popPose();
     }
 
-    private static final int[] opacity = new int[50];
-
     static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose) {
+        float steamDensity = SteamLook.density();
+        if (steamDensity <= 0f) {
+            return;
+        }
         var level = pool.getLevel();
+        var mc = Minecraft.getInstance();
         var shape = pool.shape();
-        if (level == null || level != Minecraft.getInstance().level || shape.columns().size() <= 256 || pool.water().kelvin() < 285) {
+        if (level == null || level != mc.level || shape.columns().size() <= 256 || pool.water().kelvin() < 285) {
+            return;
+        }
+        boolean packs = ShaderPacks.active();
+        if (!packs && shader == null) {
+            return;
+        }
+        var viewCamera = mc.gameRenderer.getMainCamera();
+        var camera = viewCamera.getPosition();
+        double maxDist = 144.0 * SteamLook.range();
+        double maxDistSqr = maxDist * maxDist;
+        if (shape.bounds().distanceToSqr(camera) > maxDistSqr) {
             return;
         }
         var origin = pool.getBlockPos();
-        var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        // The vapour keeps the same amount whether the eye is above or below the surface.
-        float filter = 1;
-        float climate = level.getBiome(origin).value().getBaseTemperature();
+        var bathView = BathView.of(pool);
+        bathView.begin(shape);
+        float climate = bathView.climate(pool);
         float heat = (float) Mth.clamp((pool.water().kelvin() - BathHygiene.ambientKelvin(climate) - 7) / 58, 0, 1);
         if (heat <= 0) {
             return;
         }
         float time = (level.getGameTime() % 240000 + partial) * .016f;
         float angle = .6f + .28f * Mth.sin(time * .18f);
-        float dx = Mth.cos(angle), dz = Mth.sin(angle);
+        float dx = Mth.cos(angle);
+        float dz = Mth.sin(angle);
         int light = (int) (105 + 145 * Mth.clamp(Mth.cos(level.getTimeOfDay(partial) * Mth.TWO_PI) * 2, 0, 1));
         boolean cave = pool.underground();
         // No wind blows in a cave, its roof stops the plumes, and only the light in it shows them.
         float wind = cave ? .3f : 1;
         float roof = cave ? Math.max(3, CavernSteam.roof(origin) - 1) : 64;
         if (cave) {
-            light = 40 + (int) (200 * CavernSteam.brightness(Minecraft.getInstance().level, origin.relative(pool.facing(), 3).above(2)));
+            light = 40 + (int) (200 * CavernSteam.brightness(mc.level, origin.relative(pool.facing(), 3).above(2)));
         }
-        // Shader packs replace the plain colour pipeline, so the interpolated-alpha mesh breaks up into triangles.
-        // They get soft sprite billboards through the particle pipeline instead.
-        boolean packs = ShaderPacks.active();
+        // Shader packs replace the plain colour pipeline, so they get soft sprite billboards through the particle pipeline instead.
         var out = packs ? SteamLayer.buffer() : VAPOUR.getBuffer(MIST);
         var columns = shape.columns();
-        // Dense convection over a few fixed cells interrupts the low drifting banks. Each lobe expands, curls and loses density as it drifts.
-        var view = Minecraft.getInstance().gameRenderer.getMainCamera();
-        var right = view.getLeftVector();
-        var up = view.getUpVector();
-        var frustum = frustum();
-        var matrix = pose.last().pose();
+        var right = viewCamera.getLeftVector();
+        var up = viewCamera.getUpVector();
+        var look = viewCamera.getLookVector();
+        boolean cull = canCull();
+        if (cull) {
+            CLIP.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
+            FRUSTUM.set(CLIP, false);
+        }
+        var last = pose.last();
+        var matrix = last.pose();
+        boolean pureTranslation = WaterBuffer.fits(last);
+        float tx = matrix.m30();
+        float ty = matrix.m31();
+        float tz = matrix.m32();
+        int blockY = Mth.floor(surface);
+        float y = (float) (surface - origin.getY());
+        int red = light - 5;
+        int green = light - 1;
+        int blue = light;
         for (int i = 0; i < columns.size(); i += 24) {
             var cell = columns.get(i);
-            if (surface <= shape.bottomY(cell) || pool.covered(cell)) {
+            if (surface <= shape.bottomY(cell)) {
+                continue;
+            }
+            bathView.look(pool, i, cell, blockY);
+            if (bathView.covered(i)) {
                 continue;
             }
             float seed = (Mth.getSeed(cell) & 65535) * .00096f;
@@ -150,7 +216,6 @@ final class LakeSteam {
             float plume = updraft ? 1 : .5f + .5f * Mth.cos(seed * 4);
             float x = cell.getX() - origin.getX() + .5f;
             float z = cell.getZ() - origin.getZ() + .5f;
-            float y = (float) (surface - origin.getY());
             float cycle = time * (updraft ? .23f : .30f + .11f * plume) + seed;
             for (int age = 0; age < count; age++) {
                 float t = Mth.frac(cycle + age / (float) count);
@@ -166,118 +231,117 @@ final class LakeSteam {
                 float cx = x + dx * drift - dz * cross;
                 float cz = z + dz * drift + dx * cross;
                 float room = Math.min(1, roof / (updraft ? 5 + 13 * heat : 2 + heat * (2 + 10 * plume * plume)));
-                float cy = y + .2f + t * room * (2 + heat * (2 + 10 * plume * plume));
+                float cy;
                 float span = (2.6f + 4.5f * t) * (.92f + .16f * Mth.cos(roll));
-                float height = span * (.44f + .42f * plume);
-                float opacity = (56 + 110 * heat) * heat * Mth.sin(t * Mth.PI) * (1 - .55f * t);
+                float height;
+                float opacity;
                 if (updraft) {
                     cy = y + .15f + t * room * (5 + 13 * heat);
                     span *= .78f + t * .52f;
                     height = span * 1.19f;
                     opacity = 240 * heat * Math.min(1, t * 9) * (1 - t * t);
+                } else {
+                    cy = y + .2f + t * room * (2 + heat * (2 + 10 * plume * plume));
+                    height = span * (.44f + .42f * plume);
+                    opacity = (56 + 110 * heat) * heat * Mth.sin(t * Mth.PI) * (1 - .55f * t);
                 }
-                double forward = (cx + origin.getX() - camera.x) * view.getLookVector().x()
-                    + (cy + origin.getY() - camera.y) * view.getLookVector().y()
-                    + (cz + origin.getZ() - camera.z) * view.getLookVector().z();
-                if (forward <= 0 || opacity < 1) {
+                opacity *= steamDensity;
+                if (opacity < 1f) {
                     continue;
                 }
-                opacity *= filter;
-                if (frustum != null && hidden(frustum, cx + origin.getX(), cy + origin.getY(), cz + origin.getZ(), span, height, camera)) {
+                double rx = cx + origin.getX() - camera.x;
+                double ry = cy + origin.getY() - camera.y;
+                double rz = cz + origin.getZ() - camera.z;
+                double distSqr = rx * rx + ry * ry + rz * rz;
+                if (distSqr > maxDistSqr) {
                     continue;
+                }
+                double forward = rx * look.x() + ry * look.y() + rz * look.z();
+                if (forward <= 0) {
+                    continue;
+                }
+                if (cull) {
+                    float reach = EXTENT * Mth.sqrt(span * span + height * height) + .5f + .02f * Mth.sqrt((float) distSqr);
+                    if (!FRUSTUM.testSphere((float) rx, (float) ry, (float) rz, reach)) {
+                        continue;
+                    }
                 }
                 if (packs) {
                     // Packs add light as the eye does, in which white covers more. Right before the eye a puff would fill the picture.
                     float near = Mth.clamp(((float) forward - 1) / (1.5f * span), 0, 1);
-                    billboard(out, pose, level, origin, right, up, cx, cy, cz, span, height, opacity / 255 * .62f * near, i + age);
+                    billboard(out, last, mc.level, origin, right, up, cx, cy, cz, span, height, opacity / 255f * .62f * near, i + age);
                     continue;
                 }
-                for (int col = 0; col <= 10; col++) {
-                    float u = col * .2f - 1;
-                    bend[col] = 1.4f * Mth.cos(6 * u - roll);
-                    lifts[col] = .14f * Mth.cos(5 * u - roll);
-                }
-                for (int row = 0; row <= 10; row++) {
-                    float v = row * .2f - 1;
-                    float sway = .13f * Mth.sin(roll + 3 * v);
-                    float beat = Mth.sin(7 * v - phase + t * 3);
-                    for (int col = 0; col <= 10; col++) {
-                        float u = col * .2f - 1;
-                        float a = Math.max(0, 1 - u*u - v*v);
-                        float density = 0;
-                        // Nothing is seen of the corners and the faintest rims, whatever swirls there.
-                        if (opacity * a * a >= 1) {
-                            float swirl = roll + v * 5 + u * 3;
-                            float fold = Mth.sin(swirl + bend[col]);
-                            float eddy = Mth.cos(8 * u + 3 * v + roll) * beat;
-                            density = Mth.clamp(.62f + .27f * fold + .36f * eddy, .05f, 1);
-                        }
-                        float side = span * (u + sway);
-                        float lift = height * (v + lifts[col]);
-                        int index = (row % 2 * 11 + col) * 4;
-                        float high = cy + right.y() * side + up.y() * lift;
-                        matrix.transformPosition(cx + right.x() * side + up.x() * lift, high, cz + right.z() * side + up.z() * lift, AT);
-                        vertices[index] = AT.x();
-                        vertices[index + 1] = AT.y();
-                        vertices[index + 2] = AT.z();
-                        vertices[index + 3] = opacity * a * a * density * Mth.clamp((high - y) * 2, 0, 1);
-                        if (row > 0 && col > 0) {
-                            int prev = index + (row % 2 == 0 ? 44 : -44);
-                            if (vertices[prev - 1] < 1 && vertices[prev + 3] < 1
-                                    && vertices[index + 3] < 1 && vertices[index - 1] < 1) {
-                                continue;
-                            }
-                            vertex(out, prev - 4, light);
-                            vertex(out, prev, light);
-                            vertex(out, index, light);
-                            vertex(out, index - 4, light);
-                        }
-                    }
+                int peak = Mth.clamp(Math.round(opacity), 1, 255);
+                int qRoll = quantizeRoll(roll) << 2;
+                int qBeat = quantizeBeat(-phase + t * 3f);
+                float rxSpan = right.x() * (span * EXTENT);
+                float rySpan = right.y() * (span * EXTENT);
+                float rzSpan = right.z() * (span * EXTENT);
+                float uxHeight = up.x() * (height * EXTENT);
+                float uyHeight = up.y() * (height * EXTENT);
+                float uzHeight = up.z() * (height * EXTENT);
+                float above = cy - y;
+                float h0 = above - rySpan - uyHeight;
+                float h1 = above - rySpan + uyHeight;
+                float h2 = above + rySpan + uyHeight;
+                float h3 = above + rySpan - uyHeight;
+                if (pureTranslation) {
+                    float bx = tx + cx;
+                    float by = ty + cy;
+                    float bz = tz + cz;
+                    out.addVertex(bx - rxSpan - uxHeight, by - rySpan - uyHeight, bz - rzSpan - uzHeight)
+                        .setUv(-EXTENT, h0).setColor(red, green, blue, peak).setUv2(qRoll, qBeat);
+                    out.addVertex(bx - rxSpan + uxHeight, by - rySpan + uyHeight, bz - rzSpan + uzHeight)
+                        .setUv(-EXTENT, h1).setColor(red, green, blue, peak).setUv2(qRoll | 1, qBeat);
+                    out.addVertex(bx + rxSpan + uxHeight, by + rySpan + uyHeight, bz + rzSpan + uzHeight)
+                        .setUv(EXTENT, h2).setColor(red, green, blue, peak).setUv2(qRoll | 1, qBeat);
+                    out.addVertex(bx + rxSpan - uxHeight, by + rySpan - uyHeight, bz + rzSpan - uzHeight)
+                        .setUv(EXTENT, h3).setColor(red, green, blue, peak).setUv2(qRoll, qBeat);
+                } else {
+                    out.addVertex(last, cx - rxSpan - uxHeight, cy - rySpan - uyHeight, cz - rzSpan - uzHeight)
+                        .setUv(-EXTENT, h0).setColor(red, green, blue, peak).setUv2(qRoll, qBeat);
+                    out.addVertex(last, cx - rxSpan + uxHeight, cy - rySpan + uyHeight, cz - rzSpan + uzHeight)
+                        .setUv(-EXTENT, h1).setColor(red, green, blue, peak).setUv2(qRoll | 1, qBeat);
+                    out.addVertex(last, cx + rxSpan + uxHeight, cy + rySpan + uyHeight, cz + rzSpan + uzHeight)
+                        .setUv(EXTENT, h2).setColor(red, green, blue, peak).setUv2(qRoll | 1, qBeat);
+                    out.addVertex(last, cx + rxSpan - uxHeight, cy + rySpan - uyHeight, cz + rzSpan - uzHeight)
+                        .setUv(EXTENT, h3).setColor(red, green, blue, peak).setUv2(qRoll, qBeat);
                 }
             }
         }
     }
 
-    private static void billboard(VertexConsumer out, PoseStack pose, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos origin,
-            org.joml.Vector3f right, org.joml.Vector3f up, float cx, float cy, float cz, float span, float height, float alpha, int variant) {
+    private static void billboard(VertexConsumer out, PoseStack.Pose last, net.minecraft.client.multiplayer.ClientLevel level,
+            net.minecraft.core.BlockPos origin, org.joml.Vector3f right, org.joml.Vector3f up, float cx, float cy, float cz, float span, float height,
+            float alpha, int variant) {
         if (!Vapour.shows(alpha)) {
             return;
         }
-        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, net.minecraft.core.BlockPos.containing(origin.getX() + cx, origin.getY() + cy, origin.getZ() + cz));
-        float rx = right.x() * span, ry = right.y() * span, rz = right.z() * span;
-        float ux = up.x() * height, uy = up.y() * height, uz = up.z() * height;
-        float[][] corner = {{-1, -1, 0, 1}, {-1, 1, 0, 0}, {1, 1, 1, 0}, {1, -1, 1, 1}};
-        for (var c : corner) {
-            out.addVertex(pose.last(), cx + rx * c[0] + ux * c[1], cy + ry * c[0] + uy * c[1], cz + rz * c[0] + uz * c[1])
-                .setUv(Vapour.u(variant, c[2]), Vapour.v(alpha, c[3]))
-                .setColor(240, 244, 248, 255).setLight(light);
-        }
+        int light = WaterParticle.lightAt(level, Mth.floor(origin.getX() + cx), Mth.floor(origin.getY() + cy), Mth.floor(origin.getZ() + cz));
+        float rx = right.x() * span;
+        float ry = right.y() * span;
+        float rz = right.z() * span;
+        float ux = up.x() * height;
+        float uy = up.y() * height;
+        float uz = up.z() * height;
+        float u0 = Vapour.u(variant, 0);
+        float u1 = Vapour.u(variant, 1);
+        float v0 = Vapour.v(alpha, 0);
+        float v1 = Vapour.v(alpha, 1);
+        out.addVertex(last, cx - rx - ux, cy - ry - uy, cz - rz - uz).setUv(u0, v1).setColor(240, 244, 248, 255).setLight(light);
+        out.addVertex(last, cx - rx + ux, cy - ry + uy, cz - rz + uz).setUv(u0, v0).setColor(240, 244, 248, 255).setLight(light);
+        out.addVertex(last, cx + rx + ux, cy + ry + uy, cz + rz + uz).setUv(u1, v0).setColor(240, 244, 248, 255).setLight(light);
+        out.addVertex(last, cx + rx - ux, cy + ry - uy, cz + rz - uz).setUv(u1, v1).setColor(240, 244, 248, 255).setLight(light);
     }
 
-    /** Whether a lobe lies wholly outside the view, with a margin for the sway of the walking eye. */
-    private static boolean hidden(Frustum frustum, double x, double y, double z, float span, float height, Vec3 camera) {
-        double reach = 1.15 * Math.sqrt(span * span + height * height);
-        double margin = reach + .5 + .02 * Math.sqrt(camera.distanceToSqr(x, y, z));
-        return !frustum.isVisible(new AABB(x - margin, y - margin, z - margin, x + margin, y + margin, z + margin));
-    }
-
-    /** What the game culls by, or null while the picture is bent or thrown about beyond it. */
-    private static Frustum frustum() {
+    /** Whether the game's frustum can be used without the picture being bent or thrown about beyond it. */
+    static boolean canCull() {
         var mc = Minecraft.getInstance();
         var player = mc.player;
-        return player == null || player.hurtTime > 0 || player.spinningEffectIntensity > 0 || player.hasEffect(MobEffects.CONFUSION) ? null
-            : mc.levelRenderer.getFrustum();
-    }
-
-    private static final org.joml.Vector3f AT = new org.joml.Vector3f();
-    private static final float[] bend = new float[11];
-    private static final float[] lifts = new float[11];
-
-    // Two rows, reused on the render thread.
-    private static final float[] vertices = new float[88];
-
-    private static void vertex(VertexConsumer out, int i, int light) {
-        out.addVertex(vertices[i], vertices[i + 1], vertices[i + 2])
-            .setColor(light - 5, light - 1, light, Math.max(0, (int) vertices[i + 3]));
+        if (player == null || mc.levelRenderer.getFrustum() == null) {
+            return false;
+        }
+        return player.hurtTime <= 0 && player.spinningEffectIntensity <= 0 && !player.hasEffect(MobEffects.CONFUSION);
     }
 }

@@ -209,9 +209,13 @@ final class Overflow {
     private List<Ground> rivals = List.of();
     private Looks looks = new Looks();
     private List<Pool> pools = List.of();
+    private List<Direction> flumeSides = List.of();
+    private long flumeRivals;
     private long checked;
     /** How far from the edge the crust reaches over the rim, and how strong it is: the film over it is clearer. */
     private float crusted;
+    private static final org.joml.Matrix4f CLIP = new org.joml.Matrix4f();
+    private static final org.joml.FrustumIntersection FRUSTUM = new org.joml.FrustumIntersection();
 
     private Overflow(BathShape shape, double rim, int wall, long built) {
         this.shape = shape;
@@ -797,11 +801,34 @@ final class Overflow {
         }
         var sides = ChannelRenderer.spillSides(channel);
         double rim = channel.getBlockPos().getY() + FLUME_RIM + channel.outletOffset();
-        if (field == null || field.rim != rim || Math.abs(level.getGameTime() - field.built) > 20) {
-            field = renew(channel, field, around(channel, level, sides, rim, field));
+        long now = level.getGameTime();
+        if (field == null || field.rim != rim || !sides.equals(field.flumeSides) || Math.abs(now - field.checked) > LOOK_AGAIN) {
+            long rivals = flumeRivals(channel, level);
+            if (field == null || field.rim != rim || !sides.equals(field.flumeSides) || field.flumeRivals != rivals || !field.looks.same(level)) {
+                field = renew(channel, field, around(channel, level, sides, rim, field));
+                field.flumeSides = sides;
+                field.flumeRivals = rivals;
+            }
+            field.checked = now;
         }
         field.draw(channel, level, rate == 0 ? 0 : Mth.sqrt(Math.min(1, rate / 50f)), color, pose, buffers, sides,
             channel.getBlockPos().getY() + water);
+    }
+
+    private static long flumeRivals(ChannelEntity channel, Level level) {
+        var at = channel.getBlockPos();
+        long hash = 1469598103934665603L;
+        for (var near : BlockPos.betweenClosed(at.offset(-2 * REACH, 0, -2 * REACH), at.offset(2 * REACH, 0, 2 * REACH))) {
+            if (!near.equals(at) && level.hasChunkAt(near) && level.getBlockEntity(near) instanceof ChannelEntity other && other.spillRate() > 0) {
+                hash = (hash ^ near.asLong()) * 1099511628211L;
+                hash = (hash ^ ChannelRenderer.spillSides(other).hashCode()) * 1099511628211L;
+            }
+        }
+        var back = channel.facing().getOpposite();
+        if (!channel.slope() && level.getBlockEntity(at.relative(back)) instanceof ChannelEntity upstream && upstream.spillRate() <= 0) {
+            hash ^= 0x9E3779B97F4A7C15L;
+        }
+        return hash;
     }
 
     private static Overflow renew(BlockEntity owner, Overflow old, Overflow next) {
@@ -904,6 +931,19 @@ final class Overflow {
         if (close == null) {
             close = new WaterBuffer(0);
             rest = new WaterBuffer(1);
+        }
+        boolean inView = true;
+        if (shape != null && LakeSteam.canCull()) {
+            var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            CLIP.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix())
+                .mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            FRUSTUM.set(CLIP, false);
+            var b = shape.bounds();
+            inView = FRUSTUM.testAab((float) (b.minX - 3 - eye.x), (float) (b.minY - DEEPEST - eye.y), (float) (b.minZ - 3 - eye.z),
+                (float) (b.maxX + 3 - eye.x), (float) (b.maxY + 2 - eye.y), (float) (b.maxZ + 3 - eye.z));
+        }
+        if (!inView && volume > 0 && target > 0) {
+            return;
         }
         boolean near = away() < CLOSE * CLOSE;
         boolean due = rest.lost() || close.lost() || due(now);

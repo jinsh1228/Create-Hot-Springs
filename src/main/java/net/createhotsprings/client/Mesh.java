@@ -2,15 +2,14 @@ package net.createhotsprings.client;
 
 import java.util.Arrays;
 
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
 
-/** Vertices that stay the same from frame to frame, kept in the space of their block. The light is given when they are drawn. */
+/** Vertices that stay the same from frame to frame, kept in the space of their block. The light is given when they are drawn, or stored per vertex. */
 final class Mesh implements VertexConsumer {
     private static final int STRIDE = 8;
     private static final Vector3f AT = new Vector3f();
@@ -18,13 +17,18 @@ final class Mesh implements VertexConsumer {
 
     private float[] values = new float[64 * STRIDE];
     private int[] colors = new int[64];
+    private int[] lights;
     private int count;
 
     @Override
     public VertexConsumer addVertex(float x, float y, float z) {
         if (count == colors.length) {
-            colors = Arrays.copyOf(colors, count * 2);
-            values = Arrays.copyOf(values, count * 2 * STRIDE);
+            int nextSize = count * 2;
+            colors = Arrays.copyOf(colors, nextSize);
+            values = Arrays.copyOf(values, nextSize * STRIDE);
+            if (lights != null) {
+                lights = Arrays.copyOf(lights, nextSize);
+            }
         }
         put(0, x, y, z);
         count++;
@@ -59,6 +63,10 @@ final class Mesh implements VertexConsumer {
 
     @Override
     public VertexConsumer setUv2(int u, int v) {
+        if (lights == null) {
+            lights = new int[colors.length];
+        }
+        lights[count - 1] = u & 0xFFFF | v << 16;
         return this;
     }
 
@@ -74,6 +82,10 @@ final class Mesh implements VertexConsumer {
     /** Empty again, keeping its room. */
     void clear() {
         count = 0;
+    }
+
+    boolean isEmpty() {
+        return count == 0;
     }
 
     int quads() {
@@ -114,12 +126,36 @@ final class Mesh implements VertexConsumer {
         }
     }
 
+    void drawLit(PoseStack.Pose pose, VertexConsumer out) {
+        drawInternal(pose, out, 0, null, true);
+    }
+
     void draw(PoseStack.Pose pose, VertexConsumer out, int light) {
-        draw(pose, out, light, null);
+        drawInternal(pose, out, light, null, false);
     }
 
     void draw(PoseStack.Pose pose, VertexConsumer out, int light, int[] palette) {
+        drawInternal(pose, out, light, palette, false);
+    }
+
+    private void drawInternal(PoseStack.Pose pose, VertexConsumer out, int light, int[] palette, boolean useStoredLights) {
+        if (count == 0) {
+            return;
+        }
         var matrix = pose.pose();
+        boolean perVertexLight = useStoredLights && lights != null;
+        if ((matrix.properties() & Matrix4fc.PROPERTY_TRANSLATION) != 0) {
+            float tx = matrix.m30();
+            float ty = matrix.m31();
+            float tz = matrix.m32();
+            for (int i = 0, at = 0; i < count; i++, at += STRIDE) {
+                int color = palette == null ? colors[i] : palette[colors[i] & 0xFFFFFF];
+                int vertexLight = perVertexLight ? lights[i] : light;
+                out.addVertex(values[at] + tx, values[at + 1] + ty, values[at + 2] + tz, color, values[at + 3], values[at + 4],
+                    OverlayTexture.NO_OVERLAY, vertexLight, values[at + 5], values[at + 6], values[at + 7]);
+            }
+            return;
+        }
         float nx = Float.NaN;
         float ny = 0;
         float nz = 0;
@@ -131,12 +167,20 @@ final class Mesh implements VertexConsumer {
                 pose.transformNormal(nx, ny, nz, NORMAL);
             }
             int color = palette == null ? colors[i] : palette[colors[i] & 0xFFFFFF];
-            vertex(matrix, out, values[at], values[at + 1], values[at + 2], color, values[at + 3], values[at + 4], light, NORMAL);
+            int vertexLight = perVertexLight ? lights[i] : light;
+            matrix.transformPosition(values[at], values[at + 1], values[at + 2], AT);
+            out.addVertex(AT.x(), AT.y(), AT.z(), color, values[at + 3], values[at + 4], OverlayTexture.NO_OVERLAY, vertexLight,
+                NORMAL.x(), NORMAL.y(), NORMAL.z());
         }
     }
 
     /** One vertex in a single call, which the game writes straight into its buffer. Only on the render thread. */
     static void vertex(Matrix4f matrix, VertexConsumer out, float x, float y, float z, int color, float u, float v, int light, Vector3f normal) {
+        if ((matrix.properties() & Matrix4fc.PROPERTY_TRANSLATION) != 0) {
+            out.addVertex(x + matrix.m30(), y + matrix.m31(), z + matrix.m32(), color, u, v, OverlayTexture.NO_OVERLAY, light,
+                normal.x(), normal.y(), normal.z());
+            return;
+        }
         matrix.transformPosition(x, y, z, AT);
         out.addVertex(AT.x(), AT.y(), AT.z(), color, u, v, OverlayTexture.NO_OVERLAY, light, normal.x(), normal.y(), normal.z());
     }

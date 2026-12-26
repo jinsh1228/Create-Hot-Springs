@@ -67,6 +67,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
     /** Deeper water is not cloudier to look into. */
     private static final double HAZE_ENDS = 12;
     private static final org.joml.Vector3f UP = new org.joml.Vector3f();
+    private static final org.joml.Matrix4f CLIP = new org.joml.Matrix4f();
+    private static final org.joml.FrustumIntersection FRUSTUM = new org.joml.FrustumIntersection();
     private final VibraFoam froth = new VibraFoam();
 
     public BathSpoutRenderer(BlockEntityRendererProvider.Context context) {
@@ -148,7 +150,19 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (kept) {
             keep(spout, paint, above, pose);
         } else {
-            paint(spout, paint, pose, consumer, murk, body, false);
+            boolean cullBath = spout.getLevel() == Minecraft.getInstance().level && LakeSteam.canCull();
+            boolean bathVisible = true;
+            if (cullBath) {
+                CLIP.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix())
+                    .mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+                FRUSTUM.set(CLIP, false);
+                var b = spout.renderBounds();
+                bathVisible = FRUSTUM.testAab((float) (b.minX - eye.x) - 1f, (float) (b.minY - eye.y) - 1f, (float) (b.minZ - eye.z) - 1f,
+                    (float) (b.maxX - eye.x) + 1f, (float) (b.maxY - eye.y) + 1f, (float) (b.maxZ - eye.z) + 1f);
+            }
+            if (bathVisible) {
+                paint(spout, paint, pose, consumer, murk, body, false);
+            }
         }
         if (far) {
             return;
@@ -181,7 +195,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         private boolean far;
         private boolean above;
         private Haze haze;
-        private long next;
+        private long surfaceNext;
+        private long cloudsNext;
     }
 
     /** Within so many blocks the clouds in the water are seen to drift, and light and covers are looked at as soon as they may be. */
@@ -196,37 +211,75 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var view = BathView.of(spout);
         var kept = view.water;
         long now = net.minecraft.Util.getMillis();
-        if (kept.surface.lost() || kept.clouds.lost() || now >= kept.next || kept.shape != spout.shape() || kept.base != paint.base || kept.y != paint.y
-                || kept.far != paint.far || kept.above != above || !paint.haze.equals(kept.haze)) {
+        boolean stateChanged = kept.shape != spout.shape() || kept.base != paint.base || kept.y != paint.y
+            || kept.far != paint.far || kept.above != above || !paint.haze.equals(kept.haze);
+        boolean rebuildSurface = kept.surface.lost() || stateChanged || now >= kept.surfaceNext
+            || (!above && (kept.clouds.lost() || now >= kept.cloudsNext));
+        boolean rebuildClouds = above && paint.haze.layers() > 0
+            && (kept.clouds.lost() || stateChanged || rebuildSurface || now >= kept.cloudsNext);
+        if (rebuildSurface || rebuildClouds) {
             double away = spout.shape().bounds().distanceToSqr(paint.eye);
-            kept.next = now + (paint.haze.layers() > 0 && away < DRIFTS * DRIFTS ? STEP : away < WATCHED * WATCHED ? net.createhotsprings.flow.ChannelEntity.LOOK_AGAIN
-                : SELDOM + (spout.getBlockPos().hashCode() & 255));
-            kept.shape = spout.shape();
-            kept.base = paint.base;
-            kept.y = paint.y;
-            kept.far = paint.far;
-            kept.above = above;
-            kept.haze = paint.haze;
-            // All of it lies flat: from above the lowest comes first, from below the highest.
+            long lookStep = away < WATCHED * WATCHED ? net.createhotsprings.flow.ChannelEntity.LOOK_AGAIN
+                : SELDOM + (spout.getBlockPos().hashCode() & 255);
+            long driftStep = paint.haze.layers() > 0 && away < DRIFTS * DRIFTS ? STEP : lookStep;
             var order = com.mojang.blaze3d.vertex.VertexSorting.byDistance(above ? at -> -at.y() : at -> at.y());
-            var out = kept.surface.fill();
-            var clouds = kept.clouds.fill();
-            paint(spout, paint, new PoseStack().last(), out, paint.haze.layers() == 0 ? null : above ? clouds : out, null, true);
-            kept.surface.filled(order, above ? 1 : 0);
-            kept.clouds.filled(order, above ? 1 : 0);
+            if (rebuildSurface) {
+                kept.surfaceNext = now + lookStep;
+                kept.cloudsNext = now + driftStep;
+                kept.shape = spout.shape();
+                kept.base = paint.base;
+                kept.y = paint.y;
+                kept.far = paint.far;
+                kept.above = above;
+                kept.haze = paint.haze;
+                var out = kept.surface.fill();
+                var clouds = kept.clouds.fill();
+                paint(spout, paint, new PoseStack().last(), out, paint.haze.layers() == 0 ? null : above ? clouds : out, null, true);
+                kept.surface.filled(order, above ? 1 : 0);
+                kept.clouds.filled(order, above ? 1 : 0);
+            } else {
+                kept.cloudsNext = now + driftStep;
+                var clouds = kept.clouds.fill();
+                paint(spout, paint, new PoseStack().last(), null, clouds, null, true);
+                kept.clouds.filled(order, 1);
+            }
         }
         WorldWater.clouds(kept.clouds, pose);
         WorldWater.surface(kept.surface, pose);
         if (paint.foam != null) {
-            // It never stands still.
+            drawCachedFroth(spout, view, paint, pose, WorldWater.surface());
+        }
+    }
+
+    private void drawCachedFroth(BathSpoutBlockEntity spout, BathView view, Paint paint, PoseStack.Pose pose, VertexConsumer out) {
+        var origin = spout.getBlockPos();
+        int n = paint.eye.distanceToSqr(origin.getX(), paint.surface, origin.getZ()) < 144 && spout.foamCells.size() < 40 ? 16 : 4;
+        long step = Math.round(paint.clock * 1.5);
+        int foamHash = spout.foamCells.size() * 31 + spout.foamJets.size();
+        if (view.frothStep != step || view.frothY != paint.y || view.frothSubdiv != n || view.frothHash != foamHash
+                || view.frothSprite != paint.foam) {
+            view.frothStep = step;
+            view.frothY = paint.y;
+            view.frothSubdiv = n;
+            view.frothHash = foamHash;
+            view.frothSprite = paint.foam;
+            view.frothMesh.clear();
+            var identity = new PoseStack().last();
             var shape = spout.shape();
+            int level = (int) Math.floor(paint.surface);
+            float time = (float) (paint.clock % 24000);
             for (int i = 0; i < shape.columns().size(); i++) {
                 var column = shape.columns().get(i);
-                if (spout.foamCells.containsKey(column) && paint.surface - shape.bottomY(column) > .002 && !view.covered(i)) {
-                    froth(spout, paint, pose, WorldWater.surface(), column, view.light(i));
+                if (spout.foamCells.containsKey(column) && paint.surface - shape.bottomY(column) > .002) {
+                    view.look(spout, i, column, level);
+                    if (!view.covered(i)) {
+                        froth.draw(view.frothMesh, identity, paint.foam, view.light(i), column, spout.foamCells, spout.foamJets,
+                            column.getX() - origin.getX(), paint.y, column.getZ() - origin.getZ(), time, n);
+                    }
                 }
             }
         }
+        view.frothMesh.drawLit(pose, out);
     }
 
     private void froth(BathSpoutBlockEntity spout, Paint paint, PoseStack.Pose pose, VertexConsumer out, net.minecraft.core.BlockPos column, int light) {
@@ -271,6 +324,12 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var mouth = view.mouth(spout);
         mouth.colored(spout, base);
         float bottom = (float) (Math.ceil(surface - 1e-3) - 1 - origin.getY());
+        boolean cullColumns = !kept && columns.size() > 16 && spout.getLevel() == Minecraft.getInstance().level && LakeSteam.canCull();
+        if (cullColumns) {
+            CLIP.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix())
+                .mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            FRUSTUM.set(CLIP, false);
+        }
         // How far the water of a lake stands below its brim.
         double drained = columns.isEmpty() ? 0 : Math.max(0, columns.getFirst().getY() + 1 - surface);
         for (int i = 0, count = columns.size(); i < count; i++) {
@@ -285,6 +344,13 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             if (depth <= .002) {
                 continue;
             }
+            if (cullColumns) {
+                float reach = 1.9f + .5f * (float) depth;
+                if (!FRUSTUM.testSphere((float) (column.getX() + .5 - eye.x), (float) (surface - .5 * depth - eye.y),
+                        (float) (column.getZ() + .5 - eye.z), reach)) {
+                    continue;
+                }
+            }
             view.look(spout, i, column, level);
             if (view.covered(i)) {
                 continue;
@@ -297,15 +363,17 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             float z1 = z0 + 1;
             int packed = view.light(i);
             // The bath goes on into a sluice gate in its wall, as far as the board, even when it is closed.
-            for (var side : BathView.sides()) {
-                if (!view.gates(i)) {
-                    break;
-                }
-                if (view.gate(i, side) && (!large || !shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ()))) {
-                    GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, ripples);
-                    if (paint.veil != null) {
-                        GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y + ShaderWater.VEIL_RISE, pose, ShaderWater.SKIN,
-                            paint.veil, ShaderWater.veilAlpha(color >>> 24) << 24 | color & 0xFFFFFF);
+            if (consumer != null) {
+                for (var side : BathView.sides()) {
+                    if (!view.gates(i)) {
+                        break;
+                    }
+                    if (view.gate(i, side) && (!large || !shape.contains(column.getX() + side.getStepX(), column.getZ() + side.getStepZ()))) {
+                        GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y, pose, consumer, sprite, ripples);
+                        if (paint.veil != null) {
+                            GateWater.beside(spout.getLevel(), column, side, origin, origin.getY() + y + ShaderWater.VEIL_RISE, pose, ShaderWater.SKIN,
+                                paint.veil, ShaderWater.veilAlpha(color >>> 24) << 24 | color & 0xFFFFFF);
+                        }
                     }
                 }
             }
@@ -321,41 +389,43 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 l10 = view.cornerLight(column.getX() + 1, column.getZ(), packed);
             }
             boolean running = mouth.near(i);
-            if (running) {
-                mouth.draw(spout.getLevel(), i, pose, consumer, sprite, x0, y, z0, bottom,
-                    paint.lake ? hiding(ripples, lakeAlpha(depth), mouth.deep(i), calm) : ripples, packed);
-            } else {
-                int c00 = ripples;
-                int c01 = ripples;
-                int c11 = ripples;
-                int c10 = ripples;
-                if (paint.lake) {
-                    // Corner by corner, so that the depth does not show in squares.
-                    float deep = mouth.deep(i);
-                    c00 = lakeColour(base, depthAtCorner(shape, column.getX(), column.getZ(), drained), deep, calm);
-                    c01 = lakeColour(base, depthAtCorner(shape, column.getX(), column.getZ() + 1, drained), deep, calm);
-                    c11 = lakeColour(base, depthAtCorner(shape, column.getX() + 1, column.getZ() + 1, drained), deep, calm);
-                    c10 = lakeColour(base, depthAtCorner(shape, column.getX() + 1, column.getZ(), drained), deep, calm);
-                }
-                Mesh.vertex(matrix, consumer, x0, y, z0, c00, u0, v0, l00, UP);
-                Mesh.vertex(matrix, consumer, x0, y, z1, c01, u0, v1, l01, UP);
-                Mesh.vertex(matrix, consumer, x1, y, z1, c11, u1, v1, l11, UP);
-                Mesh.vertex(matrix, consumer, x1, y, z0, c10, u1, v0, l10, UP);
-                if (below) {
-                    // Shader packs show the waves from below as well.
-                    Mesh.vertex(matrix, consumer, x1, y, z0, ripples, u1, v0, packed, UP);
-                    Mesh.vertex(matrix, consumer, x1, y, z1, ripples, u1, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x0, y, z1, ripples, u0, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x0, y, z0, ripples, u0, v0, packed, UP);
+            if (consumer != null) {
+                if (running) {
+                    mouth.draw(spout.getLevel(), i, pose, consumer, sprite, x0, y, z0, bottom,
+                        paint.lake ? hiding(ripples, lakeAlpha(depth), mouth.deep(i), calm) : ripples, packed);
+                } else {
+                    int c00 = ripples;
+                    int c01 = ripples;
+                    int c11 = ripples;
+                    int c10 = ripples;
+                    if (paint.lake) {
+                        // Corner by corner, so that the depth does not show in squares.
+                        float deep = mouth.deep(i);
+                        c00 = lakeColour(base, depthAtCorner(shape, column.getX(), column.getZ(), drained), deep, calm);
+                        c01 = lakeColour(base, depthAtCorner(shape, column.getX(), column.getZ() + 1, drained), deep, calm);
+                        c11 = lakeColour(base, depthAtCorner(shape, column.getX() + 1, column.getZ() + 1, drained), deep, calm);
+                        c10 = lakeColour(base, depthAtCorner(shape, column.getX() + 1, column.getZ(), drained), deep, calm);
+                    }
+                    Mesh.vertex(matrix, consumer, x0, y, z0, c00, u0, v0, l00, UP);
+                    Mesh.vertex(matrix, consumer, x0, y, z1, c01, u0, v1, l01, UP);
+                    Mesh.vertex(matrix, consumer, x1, y, z1, c11, u1, v1, l11, UP);
+                    Mesh.vertex(matrix, consumer, x1, y, z0, c10, u1, v0, l10, UP);
+                    if (below) {
+                        // Shader packs show the waves from below as well.
+                        Mesh.vertex(matrix, consumer, x1, y, z0, ripples, u1, v0, packed, UP);
+                        Mesh.vertex(matrix, consumer, x1, y, z1, ripples, u1, v1, packed, UP);
+                        Mesh.vertex(matrix, consumer, x0, y, z1, ripples, u0, v1, packed, UP);
+                        Mesh.vertex(matrix, consumer, x0, y, z0, ripples, u0, v0, packed, UP);
+                    }
                 }
             }
-            if (paint.veil != null) {
+            if (consumer != null && paint.veil != null) {
                 veil(matrix, paint, column, x0, z0, color, running ? mouth : null, i, packed);
             }
             if (body != null && clearness < depth - .02) {
                 ShaderWater.body(matrix, body, paint.white, column, x0, y - clearness, z0, base, packed);
             }
-            if (paint.foam != null && !kept && spout.foamCells.containsKey(column)) {
+            if (paint.foam != null && !kept && consumer != null && spout.foamCells.containsKey(column)) {
                 froth(spout, paint, pose, packs ? ShaderWater.FOAM.layer(RayWater.FOAM) : consumer, column, packed);
             }
             // What hangs in the water hides what stands in it, the more the deeper it is.
@@ -369,7 +439,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             }
             // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
             // and reads as submerged instead of pasted on top of the surface.
-            if (!packs && !far && !large && shape.columns().size() <= 256) {
+            if (consumer != null && !packs && !far && !large && shape.columns().size() <= 256) {
                 int opacity = color >>> 24;
                 int layerColor = Math.max(16, opacity / 2) << 24 | (color & 0xFFFFFF);
                 for (int k = 1; k <= 4 && k * .4 < Math.min(depth - .05, haze.reach()); k++) {

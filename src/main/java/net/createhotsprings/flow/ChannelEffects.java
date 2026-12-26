@@ -82,7 +82,62 @@ public final class ChannelEffects {
 
     public static java.util.function.ObjDoubleConsumer<net.createhotsprings.bath.BathSpoutBlockEntity> localMist = (pool, surface) -> { };
     public static java.util.function.ToDoubleFunction<BlockPos> distanceSquared = pos -> 0;
+    public static java.util.function.ToDoubleFunction<net.minecraft.world.phys.AABB> boundsDistanceSquared = box -> 0;
+    public static java.util.function.ToDoubleFunction<Level> steamShare = level -> 1;
+    public static java.util.function.ToDoubleFunction<Level> steamRangeSquared = level -> 1;
+    public static java.util.function.ToDoubleFunction<Level> sprayShare = level -> 1;
+
+    private static final int CLIMATE_CACHE_SIZE = 8192;
+    private static final long[] CLIMATE_KEYS = new long[CLIMATE_CACHE_SIZE];
+    private static final int[] CLIMATE_LEVELS = new int[CLIMATE_CACHE_SIZE];
+    private static final float[] CLIMATE_TEMPS = new float[CLIMATE_CACHE_SIZE];
+
     private ChannelEffects() { }
+
+    private static final double HASH_SCALE = 1.0 / (1 << 24);
+
+    public static float climate(Level level, BlockPos pos) {
+        long key = pos.asLong();
+        int slot = (int) it.unimi.dsi.fastutil.HashCommon.mix(key) & (CLIMATE_CACHE_SIZE - 1);
+        int world = System.identityHashCode(level);
+        if (CLIMATE_KEYS[slot] != key || CLIMATE_LEVELS[slot] != world) {
+            float temp = level.getBiome(pos).value().getBaseTemperature();
+            CLIMATE_TEMPS[slot] = temp;
+            CLIMATE_KEYS[slot] = key;
+            CLIMATE_LEVELS[slot] = world;
+            return temp;
+        }
+        return CLIMATE_TEMPS[slot];
+    }
+
+    /** Smooth trilinear value noise in [0, 1], bit-exact with {@link Mth#getSeed(int, int, int)} corner hashing. */
+    public static double smoothNoise(double x, double y, double z) {
+        int ix = Mth.floor(x);
+        int iy = Mth.floor(y);
+        int iz = Mth.floor(z);
+        double fx = Mth.smoothstep(x - ix);
+        double fy = Mth.smoothstep(y - iy);
+        double fz = Mth.smoothstep(z - iz);
+        long x0 = (long) (ix * 3129871);
+        long x1 = (long) ((ix + 1) * 3129871);
+        long z0 = (long) iz * 116129781L;
+        long z1 = (long) (iz + 1) * 116129781L;
+        long y0 = (long) iy;
+        long y1 = (long) (iy + 1);
+        long xz00 = x0 ^ z0;
+        long xz10 = x1 ^ z0;
+        long xz01 = x0 ^ z1;
+        long xz11 = x1 ^ z1;
+        return Mth.lerp3(fx, fy, fz,
+            mixSeed(xz00 ^ y0), mixSeed(xz10 ^ y0), mixSeed(xz00 ^ y1), mixSeed(xz10 ^ y1),
+            mixSeed(xz01 ^ y0), mixSeed(xz11 ^ y0), mixSeed(xz01 ^ y1), mixSeed(xz11 ^ y1));
+    }
+
+    private static double mixSeed(long i) {
+        long s = (i * i * 42317861L + i * 11L) >> 16;
+        long h = s * 0x9E3779B97F4A7C15L;
+        return (h >>> 40) * HASH_SCALE;
+    }
 
     /** At the lip and the foot of the water as it is drawn. A film on a flush floor has no impact. */
     private static void spillSound(Level level, BlockPos wall, net.minecraft.core.Direction side, double rim, float drop, float rate) {
@@ -138,7 +193,7 @@ public final class ChannelEffects {
         var rng = level.random;
         var along = toward.getClockWise();
         float force = Math.min(1, drop / 3);
-        float count = (.25f + 1.6f * force) * Math.min(1, (float) Math.sqrt(rate / 50));
+        float count = (.25f + 1.6f * force) * Math.min(1, (float) Math.sqrt(rate / 50)) * (float) sprayShare.applyAsDouble(level);
         for (float left = count; left > rng.nextFloat(); left--) {
             double offset = rng.nextDouble() - .5;
             double out = .56 + rng.nextDouble() * (.06 + .12 * force);
@@ -174,7 +229,8 @@ public final class ChannelEffects {
 
     /** The cloud of fine water that rolls away from the foot of a fall, hot or not. */
     public static void billow(Level level, Vec3 at, double dx, double dz, double half, float force, RandomSource random) {
-        if (random.nextFloat() >= .7f * force * force + .03f) {
+        double share = steamShare.applyAsDouble(level);
+        if (share <= 0 || random.nextFloat() >= (.7f * force * force + .03f) * share) {
             return;
         }
         double push = (.015 + .05 * random.nextDouble()) * (.4 + force);
@@ -189,10 +245,11 @@ public final class ChannelEffects {
     }
 
     public static void mist(Level level, BlockPos pos, double y, double kelvin, double area, RandomSource random, boolean naturalSpring) {
-        if (kelvin <= 282 || distanceSquared.applyAsDouble(pos) > 34 * 34) {
+        double share = steamShare.applyAsDouble(level);
+        if (share <= 0 || kelvin <= 282 || distanceSquared.applyAsDouble(pos) > 34 * 34 * steamRangeSquared.applyAsDouble(level)) {
             return;
         }
-        float climate = level.getBiome(pos).value().getBaseTemperature();
+        float climate = climate(level, pos);
         double ambient = BathHygiene.ambientKelvin(climate);
         double warmth = Mth.clamp((kelvin - ambient - 5) / 55, 0, 1.6);
         double evaporation = Mth.clamp((kelvin - 282) / 65, 0, 1.4);
@@ -207,6 +264,7 @@ public final class ChannelEffects {
             // Long-lived vapour accumulates quickly, so limit both the cold-air boost and emission rate.
             strength = intensity * (.25 + density * (.10 + .05 * billow));
         }
+        strength *= share;
         int count = Math.min(naturalSpring ? 2 : 10, (int) (strength + random.nextDouble()));
         for (int i = 0; i < count; i++) {
             boolean cloud = random.nextDouble() < density * (naturalSpring ? .055 : 1) && area >= .45;
@@ -229,7 +287,8 @@ public final class ChannelEffects {
     private static void splash(Level level, long now, Vec3 at, double ax, double az, double half, float force, int flow, double kelvin) {
         var rng = level.random;
         if (now % 2 == 0) {
-            int spray = 2 + Math.min(4, flow / 12);
+            float share = (float) sprayShare.applyAsDouble(level);
+            int spray = share >= 1f ? 2 + Math.min(4, flow / 12) : Math.round((2 + Math.min(4, flow / 12)) * share);
             for (int n = 0; n < spray; n++) {
                 double angle = rng.nextDouble() * Math.PI * 2;
                 double dx = Mth.cos((float) angle), dz = Mth.sin((float) angle);
@@ -396,7 +455,7 @@ public final class ChannelEffects {
                 }
                 var rng = level.random;
                 float strength = fall.strength();
-                if (rng.nextFloat() < .09f + .5f * strength) {
+                if (rng.nextFloat() < (.09f + .5f * strength) * sprayShare.applyAsDouble(level)) {
                     float angle = rng.nextFloat() * Mth.TWO_PI;
                     double dx = Mth.cos(angle);
                     double dz = Mth.sin(angle);

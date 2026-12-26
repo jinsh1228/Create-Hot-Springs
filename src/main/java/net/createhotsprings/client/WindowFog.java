@@ -154,12 +154,16 @@ final class WindowFog {
         }
     }
 
+    private static final org.joml.Matrix4f CLIP = new org.joml.Matrix4f();
+    private static final org.joml.FrustumIntersection FRUSTUM = new org.joml.FrustumIntersection();
+
     private final List<Long2ObjectOpenHashMap<Pane>> panes = new ArrayList<>();
     private final Map<SteamRoom.Pane, Sketch> sketches = new HashMap<>();
     private final List<Drop> drops = new ArrayList<>();
     private final RandomSource random = RandomSource.create();
     private BlockPos origin = BlockPos.ZERO;
     private int seconds = 1;
+    private int checkedGeneration = -1;
 
     WindowFog() {
         for (int i = 0; i < Direction.values().length; i++) {
@@ -188,6 +192,7 @@ final class WindowFog {
         panes.forEach(Long2ObjectOpenHashMap::clear);
         sketches.clear();
         drops.clear();
+        checkedGeneration = -1;
     }
 
     // ---------------------------------------------------------------- once a second
@@ -280,24 +285,44 @@ final class WindowFog {
     // ---------------------------------------------------------------- the drops
 
     void tick(Level level, @Nullable Vec3 eye, int steps) {
+        boolean world = level == Minecraft.getInstance().level;
+        int currentGeneration = world ? ClientBlocks.generation() : -1;
+        boolean checkBlocks = !world || currentGeneration != checkedGeneration;
+        if (world) {
+            checkedGeneration = currentGeneration;
+        }
         for (var side : panes) {
-            side.values().removeIf(pane -> {
-                var state = level.getBlockState(pane.pos);
-                if (state != pane.state) {
-                    // Broken, replaced, or a pane that joins its new neighbour.
-                    pane.state = state;
-                    pane.stale = true;
-                    if (!state.is(SteamRoom.FOGGING_GLASS)) {
-                        sketches.remove(key(pane));
-                        return true;
+            if (side.isEmpty()) {
+                continue;
+            }
+            if (checkBlocks) {
+                side.values().removeIf(pane -> {
+                    var state = level.getBlockState(pane.pos);
+                    if (state != pane.state) {
+                        // Broken, replaced, or a pane that joins its new neighbour.
+                        pane.state = state;
+                        pane.stale = true;
+                        if (!state.is(SteamRoom.FOGGING_GLASS)) {
+                            sketches.remove(key(pane));
+                            return true;
+                        }
+                    }
+                    if (pane.dew > RUNNING && pane.side.getAxis().isHorizontal()
+                            && random.nextFloat() < RUNS * steps * (pane.dew - RUNNING) / (1 - RUNNING)
+                            && (eye == null || pane.pos.closerToCenterThan(eye, NEAR))) {
+                        begin(pane, .04 + .92 * random.nextDouble(), .2 + .78 * random.nextDouble());
+                    }
+                    return false;
+                });
+            } else {
+                for (var pane : side.values()) {
+                    if (pane.dew > RUNNING && pane.side.getAxis().isHorizontal()
+                            && random.nextFloat() < RUNS * steps * (pane.dew - RUNNING) / (1 - RUNNING)
+                            && (eye == null || pane.pos.closerToCenterThan(eye, NEAR))) {
+                        begin(pane, .04 + .92 * random.nextDouble(), .2 + .78 * random.nextDouble());
                     }
                 }
-                if (pane.side.getAxis().isHorizontal() && random.nextFloat() < RUNS * steps * (pane.dew - RUNNING) / (1 - RUNNING)
-                        && (eye == null || pane.pos.closerToCenterThan(eye, NEAR))) {
-                    begin(pane, .04 + .92 * random.nextDouble(), .2 + .78 * random.nextDouble());
-                }
-                return false;
-            });
+            }
         }
         drops.removeIf(drop -> {
             drop.acrossBefore = drop.across;
@@ -503,15 +528,31 @@ final class WindowFog {
 
     /** Draws the film and the drops; the pose stands at {@link #origin}. */
     void draw(PoseStack.Pose pose, VertexConsumer out, float partial) {
-        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        var mc = Minecraft.getInstance();
+        var atlas = mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         var film = atlas.apply(FILM);
         var normal = new Vector3f();
+        boolean cull = WaterBuffer.fits(pose) && LakeSteam.canCull();
+        Vec3 cam = cull ? mc.gameRenderer.getMainCamera().getPosition() : null;
+        if (cull) {
+            CLIP.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix())
+                .mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+            FRUSTUM.set(CLIP, false);
+        }
         for (var side : panes) {
+            if (side.isEmpty()) {
+                continue;
+            }
+            pose.transformNormal(side.values().iterator().next().side.getStepX(), side.values().iterator().next().side.getStepY(),
+                side.values().iterator().next().side.getStepZ(), normal);
             for (var pane : side.values()) {
+                if (cull && !FRUSTUM.testSphere((float) (pane.pos.getX() + .5 - cam.x), (float) (pane.pos.getY() + .5 - cam.y),
+                        (float) (pane.pos.getZ() + .5 - cam.z), 1.25f)) {
+                    continue;
+                }
                 if (pane.stale) {
                     build(pane, film);
                 }
-                pose.transformNormal(pane.side.getStepX(), pane.side.getStepY(), pane.side.getStepZ(), normal);
                 float x = pane.pos.getX() - origin.getX();
                 float y = pane.pos.getY() - origin.getY();
                 float z = pane.pos.getZ() - origin.getZ();
@@ -524,6 +565,10 @@ final class WindowFog {
         }
         var sprite = atlas.apply(DROP);
         for (var drop : drops) {
+            if (cull && !FRUSTUM.testSphere((float) (drop.pane.pos.getX() + .5 - cam.x), (float) (drop.up - cam.y),
+                    (float) (drop.pane.pos.getZ() + .5 - cam.z), 1.1f)) {
+                continue;
+            }
             draw(drop, sprite, pose, out, partial, normal);
         }
     }

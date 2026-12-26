@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -21,6 +20,8 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.FrustumIntersection;
+import org.joml.Matrix4f;
 
 /**
  * Vapour is drawn after the clouds. The vanilla order is terrain, particles, clouds, weather, so clouds drawn later would
@@ -33,18 +34,24 @@ final class SteamLayer {
         VertexFormat.Mode.QUADS, 262144, false, false, RenderType.CompositeState.builder()
             .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getParticleShader))
             .setTextureState(new RenderStateShard.TextureStateShard(TextureAtlas.LOCATION_PARTICLES, false, false))
-            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY).setLightmapState(RenderType.LIGHTMAP)
-            .setCullState(RenderType.NO_CULL).setWriteMaskState(RenderType.COLOR_WRITE).createCompositeState(false));
+            .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+            .setLightmapState(RenderType.LIGHTMAP)
+            .setCullState(RenderType.NO_CULL)
+            .setWriteMaskState(RenderType.COLOR_WRITE)
+            .createCompositeState(false));
 
     private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new ByteBufferBuilder(1048576));
     private static final List<SteamParticle> PARTICLES = new ArrayList<>();
+    private static final Matrix4f CLIP = new Matrix4f();
+    private static final FrustumIntersection FRUSTUM = new FrustumIntersection();
     private static ClientLevel world;
     /** Counts client ticks in which {@link net.minecraft.client.particle.ParticleEngine#tick()} ran. */
     private static long clock;
     private static Class<?> ponderScreen;
     private static boolean lookedPonder;
 
-    private SteamLayer() { }
+    private SteamLayer() {
+    }
 
     static void onReload(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resources -> clear());
@@ -72,6 +79,9 @@ final class SteamLayer {
     }
 
     static void add(SteamParticle particle, ClientLevel level) {
+        if (SteamLook.density() <= 0f) {
+            return;
+        }
         var mc = Minecraft.getInstance();
         if (mc.level == null || level != mc.level || inPonder(mc.screen)) {
             return;
@@ -136,23 +146,53 @@ final class SteamLayer {
             PARTICLES.clear();
             world = mc.level;
         }
-        if (!PARTICLES.isEmpty()) {
+        if (!PARTICLES.isEmpty() && SteamLook.density() > 0f) {
             var camera = mc.gameRenderer.getMainCamera();
+            var eye = camera.getPosition();
+            var look = camera.getLookVector();
             float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
             boolean packs = ShaderPacks.active();
+            boolean cull = LakeSteam.canCull();
+            if (cull) {
+                CLIP.set(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
+                FRUSTUM.set(CLIP, false);
+            }
+            double maxDist = 96.0 * SteamLook.range();
+            double maxDistSqr = maxDist * maxDist;
             VertexConsumer out = null;
-            var it = PARTICLES.iterator();
-            while (it.hasNext()) {
-                var particle = it.next();
+            int size = PARTICLES.size();
+            int write = 0;
+            for (int i = 0; i < size; i++) {
+                var particle = PARTICLES.get(i);
                 if (drop(particle)) {
-                    it.remove();
-                } else {
-                    if (out == null) {
-                        out = packs ? buffer() : BUFFER.getBuffer(QUADS);
-                    }
-                    particle.soft = packs;
-                    particle.render(out, camera, partial);
+                    continue;
                 }
+                PARTICLES.set(write++, particle);
+                if (!particle.visible(packs)) {
+                    continue;
+                }
+                double rx = particle.renderX(partial) - eye.x;
+                double ry = particle.renderY(partial) - eye.y;
+                double rz = particle.renderZ(partial) - eye.z;
+                double distSqr = rx * rx + ry * ry + rz * rz;
+                if (distSqr > maxDistSqr) {
+                    continue;
+                }
+                float reach = particle.cullRadius();
+                if (rx * look.x() + ry * look.y() + rz * look.z() < -reach) {
+                    continue;
+                }
+                if (cull && !FRUSTUM.testSphere((float) rx, (float) ry, (float) rz, reach)) {
+                    continue;
+                }
+                if (out == null) {
+                    out = packs ? buffer() : BUFFER.getBuffer(QUADS);
+                }
+                particle.soft = packs;
+                particle.render(out, camera, partial);
+            }
+            if (write < size) {
+                PARTICLES.subList(write, size).clear();
             }
         }
         LakeSteam.localCloud(event);

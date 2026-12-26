@@ -61,6 +61,7 @@ final class StreamFall {
     private static final int PIECES = 8;
 
     private static final ResourceLocation[] MOVING = { MASS, DROPS, MIST, ChannelRenderer.CASCADE, ChannelRenderer.FLOW, ChannelRenderer.FOAM };
+    private static int keptFrame = -1;
 
     private StreamFall() { }
 
@@ -69,6 +70,11 @@ final class StreamFall {
      * and nothing else asks for these.
      */
     static void keepMoving() {
+        int frame = WorldWater.frame();
+        if (keptFrame == frame) {
+            return;
+        }
+        keptFrame = frame;
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         for (var sprite : MOVING) {
             atlas.apply(sprite);

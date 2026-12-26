@@ -78,6 +78,9 @@ final class LateVapour {
     }
 
     static void render(RenderLevelStageEvent event) {
+        if (!ShaderPacks.spoilsVapour() && !before && !filled) {
+            return;
+        }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             // Before water and glass are drawn, as vapour is to be seen through windows.
             if (before || filled) {
@@ -138,26 +141,43 @@ final class LateVapour {
 
     /** The depth of the picture so far, in a target that is made for it when needed. */
     static RenderTarget copy(RenderTarget to) {
-        return copy(to, Minecraft.getInstance().getMainRenderTarget());
+        return copy(to, Minecraft.getInstance().getMainRenderTarget(), null);
     }
 
     static RenderTarget copy(RenderTarget to, RenderTarget from) {
+        return copy(to, from, null);
+    }
+
+    static RenderTarget copy(RenderTarget to, RenderTarget from, RenderTarget restore) {
         if (to == null || to.width != from.width || to.height != from.height || to.isStencilEnabled() != from.isStencilEnabled()) {
             if (to != null) {
                 to.destroyBuffers();
             }
-            int bound = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            int bound = restore == null ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : -1;
             to = new TextureTarget(from.width, from.height, true, Minecraft.ON_OSX);
             if (from.isStencilEnabled()) {
                 to.enableStencil();
             }
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, bound);
+            if (restore != null) {
+                restore.bindWrite(false);
+            } else {
+                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, bound);
+            }
         }
-        depth(from, to);
+        depth(from, to, restore);
         return to;
     }
 
     static void depth(RenderTarget from, RenderTarget to) {
+        depth(from, to, null);
+    }
+
+    static void depth(RenderTarget from, RenderTarget to, RenderTarget restore) {
+        if (restore != null) {
+            to.copyDepthFrom(from);
+            restore.bindWrite(false);
+            return;
+        }
         int drawn = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         to.copyDepthFrom(from);

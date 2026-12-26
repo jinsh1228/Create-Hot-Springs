@@ -337,8 +337,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return 24f;
     }
 
-    /** What the client has drawn of the crust in this flume, kept until it changes. */
+    /** What the client has drawn of the crust, lid and water in this flume, kept until they change. */
     public Object drawnCrust;
+    public Object drawnLid;
+    public Object drawnWater;
     /** How long a look at what lies below a rim holds for drawing and sound, in milliseconds. */
     public static final long LOOK_AGAIN = 200;
     private final float[] spillDrops = new float[4];

@@ -104,7 +104,8 @@ public class BathSpoutBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return createTickerHelper(type, HSBlockEntities.BATH_SPOUT.get(), (world, pos, tickState, spout) -> {
-            if (spout.shape().whole() && !spout.water().isEmpty()) {
+            if (spout.shape().whole() && !spout.water().isEmpty()
+                    && (!world.isClientSide || net.createhotsprings.flow.ChannelEffects.boundsDistanceSquared.applyAsDouble(spout.shape().bounds()) <= 64 * 64)) {
                 SpringDrag.apply(world, spout.shape(), spout.water().amount());
                 net.createhotsprings.spa.JetNozzleBlock.push(world, spout);
             }
@@ -116,6 +117,9 @@ public class BathSpoutBlock extends BaseEntityBlock {
             if (!world.isClientSide) {
                 spout.serverTick();
             } else if (beat % 4 == 0 && spout.shape().whole() && !spout.water().isEmpty()) {
+                if (net.createhotsprings.flow.ChannelEffects.boundsDistanceSquared.applyAsDouble(spout.shape().bounds()) > 36 * 36) {
+                    return;
+                }
                 var columns = spout.shape().columns();
                 double surface = spout.shape().surface(spout.water().amount());
                 net.createhotsprings.flow.ChannelEffects.localMist.accept(spout, surface);

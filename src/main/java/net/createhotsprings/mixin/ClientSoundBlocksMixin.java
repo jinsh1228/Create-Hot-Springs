@@ -1,5 +1,6 @@
 package net.createhotsprings.mixin;
 
+import net.createhotsprings.client.ClientBlocks;
 import net.createhotsprings.client.SpringAudio;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -14,7 +15,9 @@ abstract class ClientSoundBlocksMixin {
     @Inject(method = "sendBlockUpdated", at = @At("HEAD"))
     private void hotSprings$changed(BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
         if (before != after) {
-            SpringAudio.changed((ClientLevel) (Object) this, pos);
+            var level = (ClientLevel) (Object) this;
+            SpringAudio.changed(level, pos);
+            ClientBlocks.changed(level, pos);
         }
     }
 }

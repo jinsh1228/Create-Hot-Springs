@@ -49,11 +49,7 @@ final class LoylyBurst extends NoRenderParticle {
             return;
         }
         float left = 1 - age / (float) lifetime;
-        float share = switch (Minecraft.getInstance().options.particles().get()) {
-            case ALL -> 1;
-            case DECREASED -> .5f;
-            case MINIMAL -> .2f;
-        };
+        float share = SteamLook.particleShare(level);
         if (age < BURST) {
             jet += 6 * power * share;
         }

@@ -133,6 +133,8 @@ final class FallCurtains {
 
     /** Whether the meshes are made for a shader pack. */
     private static boolean packs;
+    private static int cachedProgramId = -1;
+    private static int cachedNormalsLoc = -1;
 
     private FallCurtains() { }
 
@@ -319,9 +321,12 @@ final class FallCurtains {
             shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, event.getProjectionMatrix(), Minecraft.getInstance().getWindow());
             shader.apply();
             // All of these meshes face up, whichever way that is said to be.
-            int normals = GL20.glGetUniformLocation(shader.getId(), "iris_NormalMat");
-            if (normals >= 0) {
-                GL20.glUniformMatrix3fv(normals, false, facing);
+            if (shader.getId() != cachedProgramId) {
+                cachedProgramId = shader.getId();
+                cachedNormalsLoc = GL20.glGetUniformLocation(cachedProgramId, "iris_NormalMat");
+            }
+            if (cachedNormalsLoc >= 0) {
+                GL20.glUniformMatrix3fv(cachedNormalsLoc, false, facing);
             }
             mesh.draw();
             shader.clear();

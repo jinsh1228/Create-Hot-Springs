@@ -185,18 +185,6 @@ final class StreamFilm {
 
     /** Smooth noise of a place, 0 to 1. */
     static double noise(double x, double y, double z) {
-        int ix = Mth.floor(x);
-        int iy = Mth.floor(y);
-        int iz = Mth.floor(z);
-        double fx = Mth.smoothstep(x - ix);
-        double fy = Mth.smoothstep(y - iy);
-        double fz = Mth.smoothstep(z - iz);
-        return Mth.lerp3(fx, fy, fz, hash(ix, iy, iz), hash(ix + 1, iy, iz), hash(ix, iy + 1, iz), hash(ix + 1, iy + 1, iz),
-            hash(ix, iy, iz + 1), hash(ix + 1, iy, iz + 1), hash(ix, iy + 1, iz + 1), hash(ix + 1, iy + 1, iz + 1));
-    }
-
-    private static double hash(int x, int y, int z) {
-        long h = Mth.getSeed(x, y, z) * 0x9E3779B97F4A7C15L;
-        return (h >>> 40) / (double) (1 << 24);
+        return net.createhotsprings.flow.ChannelEffects.smoothNoise(x, y, z);
     }
 }
