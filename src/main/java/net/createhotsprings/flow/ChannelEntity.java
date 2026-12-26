@@ -23,7 +23,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -727,18 +729,58 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     /** mg of each kind settled on the boards, in the order of {@link CloudyMineral}. */
     private final double[] deposits = new double[MINERALS.length];
     private boolean covered;
+    private BlockState lining;
+    private ItemStack liningItem = ItemStack.EMPTY;
+
     /**
      * The mB per tick a trough of a town was planned for, or 0. Water cools there as it would at that rate, so that it comes to the baths at the
      * planned heat also while a branch of the line lies in chunks that are not loaded, or while batches run together.
      */
     private float townRate;
 
+    public boolean framed() {
+        return getBlockState().hasProperty(ChannelBlock.FRAMED) && getBlockState().getValue(ChannelBlock.FRAMED);
+    }
+
+    @Nullable
+    public BlockState lining() {
+        return lining;
+    }
+
+    public void line(@Nullable BlockState material, ItemStack item) {
+        lining = material;
+        liningItem = item;
+        changed();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    ItemStack removeFramePart() {
+        if (lining != null) {
+            var back = liningItem;
+            line(null, ItemStack.EMPTY);
+            return back;
+        }
+        level.setBlockAndUpdate(worldPosition, getBlockState().setValue(ChannelBlock.FRAMED, false));
+        return new ItemStack(HSItems.PIPE_FRAME.get());
+    }
+
+    void dropFrame() {
+        Block.popResource(level, worldPosition, new ItemStack(HSItems.PIPE_FRAME.get()));
+        if (lining != null) {
+            Block.popResource(level, worldPosition, liningItem);
+            liningItem = ItemStack.EMPTY;
+            lining = null;
+        }
+    }
+
     public boolean covered() {
         return covered;
     }
 
     public boolean setCovered(boolean value) {
-        if (level == null || level.isClientSide || !getBlockState().hasProperty(FlumePorts.FRONT) || covered == value) {
+        if (level == null || level.isClientSide || !getBlockState().hasProperty(FlumePorts.FRONT) || covered == value || value && framed()) {
             return false;
         }
         covered = value;
@@ -754,6 +796,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     int struck(int amount) {
         if (amount > 0 && level != null) {
             struckUntil = level.getGameTime() + STRUCK_TICKS;
+            if (framed() && !level.isClientSide) {
+                dropFrame();
+                level.setBlockAndUpdate(worldPosition, getBlockState().setValue(ChannelBlock.FRAMED, false));
+            }
             if (setCovered(false)) {
                 Block.popResource(level, worldPosition, new ItemStack(HSItems.FLUME_LID.get()));
             }
@@ -1066,6 +1112,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("ManualPorts", manualPorts);
         tag.putInt("DisconnectedPorts", disconnectedPorts);
         tag.putBoolean("Covered", covered);
+        if (lining != null) {
+            tag.put("Lining", NbtUtils.writeBlockState(lining));
+            tag.put("LiningItem", liningItem.saveOptional(registries));
+        }
         if (owed > 0) {
             tag.putInt("Owed", owed);
         }
@@ -1095,7 +1145,18 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         for (var mineral : MINERALS) {
             deposits[mineral.ordinal()] = tag.getDouble(depositKey(mineral));
         }
-        covered = tag.getBoolean("Covered") && getBlockState().hasProperty(FlumePorts.FRONT);
+        covered = tag.getBoolean("Covered") && getBlockState().hasProperty(FlumePorts.FRONT) && !framed();
+        var before = lining;
+        lining = framed() && tag.contains("Lining") ? NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompound("Lining")) : null;
+        if (lining != null && lining.isAir()) {
+            lining = null;
+        }
+        liningItem = lining == null ? ItemStack.EMPTY : tag.contains("LiningItem")
+            ? ItemStack.parseOptional(registries, tag.getCompound("LiningItem")) : new ItemStack(lining.getBlock());
+        if (before != lining && level != null && level.isClientSide) {
+            requestModelDataUpdate();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 16);
+        }
         spillRate = tag.getInt("Spill");
         spillTicks = spillRate > 0 ? INTERVAL * 3 : 0;
         lastFlow = tag.getInt("Flow");

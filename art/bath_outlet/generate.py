@@ -1,7 +1,7 @@
 """Rebuild the stone, rock and wooden bath outlets: block model, blockstate, item model, recipe, drop and mining tag.
 
 The stone outlets use vanilla polished stones and need Create; the rock outlet uses the boulder textures of art/japanese_materials and does not.
-No PNG is made here.
+The wood, the end grain of the cedar log and the boards of the box come from tools/generate_textures.py.
 """
 import json
 from pathlib import Path
@@ -142,11 +142,13 @@ write(tag, tags)
 write(here / 'bath_outlet.model.json', {'credit': 'Japanese Hot Springs', 'elements': ELEMENTS})
 
 
-def timber(name, a, b, material, ends=None):
+def timber(name, a, b, material, ends=None, top=None):
     part = box(a, b, name)
     for side, face in part['faces'].items():
         face['texture'] = '#' + (ends if ends and side in ('north', 'south') else material)
-        if ends and side in ('east', 'west'):
+        if top and side == 'up':
+            face['texture'] = '#' + top
+        if ends and side in ('up', 'down') and not top:
             face['rotation'] = 90
     return part
 
@@ -181,29 +183,36 @@ def wooden(name, elements, materials, ingredient, pattern):
 tag = root / 'data/minecraft/tags/block/mineable/axe.json'
 tags = json.loads(tag.read_text(encoding='utf-8'))
 masu = [
-    timber('bottom', [0, 0, 3], [16, 2, 16], 'wood'),
-    timber('lip', [4, 1, 0], [12, 3, 3], 'heart'),
-    timber('sill', [5, 2, 3], [11, 3, 5], 'heart'),
+    timber('plinth', [1, 0, 2], [15, 2, 16], 'cedar'),
+    timber('bottom', [0, 2, 2], [16, 4, 16], 'wood'),
+    timber('lip', [3, 2, 0], [13, 4, 2], 'wood'),
+    timber('sill', [4, 4, 0], [12, 5, 4], 'heart'),
+    timber('lintel', [0, 10, 14], [16, 16, 16], 'cedar'),
 ]
+board(masu, 'side', [0, 4, 2], [2, 10, 14], 'wood', 'end', 'heart')
+board(masu, 'front', [2, 4, 2], [4, 10, 4], 'wood', None, 'heart')
+board(masu, 'back', [0, 4, 14], [3, 10, 16], 'cedar')
+board(masu, 'cheek', [3, 4, 0], [4, 7, 2], 'heart')
+for h in (4, 8):
+    board(masu, f'tenon_{h}', [0, h, 1.75], [2, h + 1, 2], 'wood')
+board(masu, 'pin', [2, 8, 1.75], [3, 9, 2], 'copper')
+wooden('hinoki_masu', masu, {'wood': 'masu_boards', 'heart': 'stripped_hinoki_log', 'end': 'stripped_hinoki_log_top',
+                             'cedar': 'spout_cedar', 'copper': 'copper_hoop'}, 'hinoki_planks', ['W W', 'WCW'])
+
 log = [
     timber('foot', [4, 0, 0], [12, 1, 16], 'wood', 'end'),
-    timber('bed', [2, 1, 0], [14, 3, 16], 'wood', 'end'),
+    timber('lower', [2, 1, 0], [14, 3, 16], 'wood', 'end'),
+    timber('bed', [1, 3, 0], [15, 4, 16], 'wood', 'end', 'heart'),
+    timber('collar', [0, 12, 14], [16, 16, 16], 'wood'),
 ]
-log[-1]['faces']['up']['texture'] = '#heart'
-board(masu, 'side', [0, 2, 3], [2, 10, 16], 'wood', 'end')
-board(masu, 'front', [2, 2, 3], [5, 10, 5], 'wood')
-board(masu, 'back', [2, 2, 14], [3, 10, 16], 'wood')
-board(masu, 'cheek', [4, 3, 0], [5, 6, 3], 'heart')
-for h in (2, 8):
-    board(masu, f'strap_{h}', [0, h, 2.75], [4, h + 1, 3], 'copper')
-board(log, 'side', [1, 3, 0], [3, 9, 16], 'wood', 'end')
-board(log, 'rim', [2, 9, 0], [4, 10, 16], 'heart', 'end')
-board(log, 'hollow', [3, 3, 0], [4, 5, 16], 'heart', 'end')
-for z in (3, 12):
-    board(log, f'band_{z}', [.75, 3, z], [1, 9, z + 1], 'copper')
-    board(log, f'clip_{z}', [2, 10, z], [4, 10.25, z + 1], 'copper')
-wooden('hinoki_masu', masu, {'wood': 'hinoki_planks', 'heart': 'stripped_hinoki_log', 'end': 'stripped_hinoki_log_top', 'copper': 'copper_hoop'},
-       'hinoki_planks', ['W W', 'WCW'])
-wooden('log_spout', log, {'wood': 'sugi_log', 'heart': 'stripped_sugi_log', 'end': 'sugi_log_top', 'copper': 'copper_hoop'},
+board(log, 'flank', [0, 4, 0], [4, 10, 16], 'wood', 'end', 'heart')
+board(log, 'shoulder', [1, 10, 0], [4, 12, 16], 'wood', 'end', 'heart')
+board(log, 'rim', [2, 12, 0], [4, 13, 14], 'wood', 'end', 'heart')
+board(log, 'hollow', [4, 4, 0], [5, 7, 16], 'heart', 'end', 'heart')
+board(log, 'band', [-.25, 4, 10], [0, 10, 12], 'copper')
+board(log, 'clasp', [2, 13, 10], [4, 13.25, 12], 'copper')
+board(log, 'strap', [.75, 10, 10], [1, 12, 12], 'copper')
+board(log, 'cap', [1.75, 12, 10], [2, 13, 12], 'copper')
+wooden('log_spout', log, {'wood': 'spout_cedar', 'heart': 'stripped_sugi_log', 'end': 'spout_end', 'copper': 'copper_hoop'},
        'sugi_log', ['CW', ' W'])
 write(tag, tags)

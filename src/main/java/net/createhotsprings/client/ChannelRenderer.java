@@ -17,6 +17,8 @@ import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.NozzleBlock;
+import net.createhotsprings.flow.NozzleEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -28,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -264,7 +267,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 && (index == 1 && state.getValue(ChannelBlock.INCOMING_LEFT)
                     || index == 2 && state.getValue(ChannelBlock.INCOMING_RIGHT));
             var next = pos.relative(side);
-            var neighbor = level.getBlockEntity(next) instanceof ChannelEntity other ? other : null;
+            var adjacent = level.getBlockEntity(next);
+            var neighbor = adjacent instanceof ChannelEntity other ? other : null;
             boolean wet = neighbor != null && (neighbor.flow() > 0 || neighbor.amount() > 0);
             boolean outlet = index >= 0 && ((ChannelBlock.outputs(state) & (1 << index)) != 0
                 || channel.gate() && index == 0);
@@ -272,7 +276,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 continue;
             }
             float rim = width;
-            float edgeY = y;
+            float edgeY = outlet ? outletDepth(adjacent, side, y) : y;
             int edgeTint = tint;
             int edgeLight = light;
             if (wet && !neighbor.slope()) {
@@ -321,16 +325,28 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             .setLight(light).setNormal(p, 0, 1, 0);
     }
 
-    /** The flume that goes on from an end of a slope, or null. */
+    private static float outletDepth(@Nullable BlockEntity next, Direction side, float depth) {
+        if (next instanceof NozzleEntity nozzle && nozzle.facing() == side && nozzle.flow() > 0
+            && (nozzle.kind() == NozzleBlock.Kind.MASU || nozzle.kind() == NozzleBlock.Kind.LOG)) {
+            return nozzle.kind().waterY();
+        }
+        return depth;
+    }
+
+    /** The flume or outlet that goes on from an end of a slope, or null. */
     @Nullable
-    private static ChannelEntity beyond(ChannelEntity slope, boolean upstream) {
+    private static BlockEntity beyond(ChannelEntity slope, boolean upstream) {
         var side = upstream ? slope.facing().getOpposite() : slope.facing();
         var next = slope.getBlockPos().relative(side);
         if (upstream && slope.inletOffset() == 1) {
             next = next.above();
         }
         var level = slope.getLevel();
-        if (level.getBlockEntity(next) instanceof ChannelEntity other && (upstream || other.inletOffset() == slope.outletOffset())) {
+        var adjacent = level.getBlockEntity(next);
+        if (!upstream && slope.outletOffset() == 0 && adjacent instanceof NozzleEntity) {
+            return adjacent;
+        }
+        if (adjacent instanceof ChannelEntity other && (upstream || other.inletOffset() == slope.outletOffset())) {
             return other;
         }
         return !upstream && slope.outletOffset() == 0 && level.getBlockEntity(next.below()) instanceof ChannelEntity other && other.inletOffset() == 1
@@ -356,10 +372,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             Function<ResourceLocation, TextureAtlasSprite> atlas, int light, float width, float y, int tint) {
         var pos = channel.getBlockPos();
         var facing = channel.facing();
-        var above = beyond(channel, true);
-        var below = beyond(channel, false);
+        var above = beyond(channel, true) instanceof ChannelEntity inlet ? inlet : null;
+        var next = beyond(channel, false);
+        var below = next instanceof ChannelEntity outlet ? outlet : null;
         float top = channel.inletOffset() + edgeDepth(above, y);
-        float bottom = channel.outletOffset() + edgeDepth(below, y);
+        float bottom = channel.outletOffset() + outletDepth(next, facing, edgeDepth(below, y));
         int tintAbove = edgeTint(above, tint);
         int tintBelow = below != null && below.residualFoam() > 0 ? tint : edgeTint(below, tint);
         var tile = new Tile(atlas.apply(FOAM), (pos.getX() & 1) == 0 ? 1 : -1, (pos.getZ() & 1) == 0 ? 1 : -1);

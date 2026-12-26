@@ -21,6 +21,7 @@ GRAIN = {
     'black_lacquer': ('wood', .14), 'red_lacquer': ('wood', .10), 'bath_clock': ('wood', .06), 'bamboo_culms': ('wood', .08),
     'green_culms': ('wood', .08), 'chabudai_top': ('planks', .12), 'shoe_locker_front': ('planks', .10), 'shoe_locker_open': ('planks', .10),
     'tatami_side': ('planks', .10), 'bamboo_reeds': ('planks', .08), 'bath_cover': ('planks', .06), 'hinoki': ('planks', .06),
+    'masu_boards': ('planks', .07), 'spout_cedar': ('planks', .10), 'spout_end': ('stone', .06),
     'hinoki_planks': ('planks', .06), 'sugi_planks': ('planks', .07), 'stripped_hinoki_log': ('wood', .06), 'stripped_sugi_log': ('wood', .07),
     'hinoki_log_top': ('stone', .07), 'sugi_log_top': ('stone', .08), 'stripped_hinoki_log_top': ('stone', .07), 'stripped_sugi_log_top': ('stone', .08),
     'steamer_band': ('planks', .07), 'steamer_slats': ('wood', .07),

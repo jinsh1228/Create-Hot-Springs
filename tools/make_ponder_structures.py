@@ -841,8 +841,10 @@ def town_outlets():
             s.block(x, height, z, HS + "sloped_flume", facing="north", open_back="true", open_front="true")
         else:
             s.block(x, height, z, HS + "flume", facing="north", open_back="true", open_front="true", branch="1")
+    for x in (1, 3):
+        s.block(x, 3, 5, HS + "hinoki_slab", type="bottom")
     s.block(2, 3, 5, HS + "hinoki_masu", facing="north")
-    s.block(6, 3, 5, HS + "hinoki_planks")
+    s.block(6, 3, 5, "minecraft:stripped_dark_oak_log", axis="y")
     s.block(6, 4, 5, HS + "log_spout", facing="north")
     return s
 
@@ -865,6 +867,9 @@ def rock_outlet():
     for x in (1, 2, 4, 5):
         s.block(x, 3, 5, HS + "bath_boulder", facing="north" if x % 2 else "south")
     s.block(3, 3, 5, HS + "rock_bath_outlet", facing="north")
+    for x in (2, 4):
+        for y in range(1, 4):
+            s.block(x, y, 6, "minecraft:mossy_cobblestone")
     for z in (6, 7):
         s.block(3, 1, z, "minecraft:mossy_cobblestone")
         s.block(3, 2, z, "minecraft:mossy_cobblestone")

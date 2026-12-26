@@ -497,6 +497,61 @@ def analysis_sheet():
 HINOKI = {"k": (120, 88, 52), "d": (176, 138, 88), "m": (214, 182, 128), "l": (234, 208, 160), "h": (246, 228, 190)}
 
 
+def masu_boards():
+    """Sapwood along the upper edge, darker where the water has soaked into the lower courses."""
+    return draw([
+        "llhlllllllhlhlll",
+        "mmmmlmmmllllmmmm",
+        "ldmmmmdddmmmmmll",
+        "mmlllmmmmmllmmmm",
+        "ddddddkkdddddddd",
+        "lhllhlllllhlhlll",
+        "mmmllmmmmllllmmm",
+        "ddmmmmlmlmmmmddd",
+        "mmmddmmmmlmmmmlm",
+        "hhllmmmllllllmmm",
+        "dkdddddddddkdddd",
+        "lmllllmmmmlmllmm",
+        "mmmmdmmmmmmmddmm",
+        "ddmmdmmmmdddmddd",
+        "dkdddkdddddddddk",
+        "kkdkdddkddkkkkdk",
+    ], {"k": (104, 64, 34), "d": (160, 106, 56), "m": (201, 148, 83), "l": (227, 184, 119), "h": (244, 211, 156)})
+
+
+def spout_cedar():
+    return draw([
+        "mmllmmmllmmmllll",
+        "dmmmmlmmmmmmllmm",
+        "kdddmmdddkkddddd",
+        "mmddmmmmdmdmmddd",
+        "ddmmmlmmmddmmmmm",
+        "mmddddddkkddmmmd",
+        "lkddmmmlmmlmmddm",
+        "ddmmmmdddkdddmmm",
+        "mmmmlmmmmmddmmmm",
+        "ddmmmmldmmmmddkk",
+        "kkddddddmmdmddmd",
+        "mmdmmmlmmmmmmmml",
+        "dddkkkddddddmmdd",
+        "mdddmmddkkdddmmd",
+        "ddmmddmmmmmmmddd",
+        "kdkkdddkkdkddkkk",
+    ], {"k": (64, 40, 26), "d": (90, 55, 32), "m": (117, 76, 43), "l": (146, 97, 55)})
+
+
+def spout_end():
+    """One set of growth rings across all the steps of the hollow log."""
+    rings = [(205, 149, 84), (176, 115, 59), (219, 166, 99), (190, 132, 71),
+             (225, 178, 110), (178, 119, 62), (235, 193, 129), (108, 70, 40), (80, 48, 28)]
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            radius = math.hypot(x - 7.1, (y - 7.3) * 1.06)
+            image.putpixel((x, y), rings[min(8, int(radius))] + (255,))
+    return image
+
+
 def hinoki(seed=0, vertical=False):
     """Pale hinoki boards: fine grain along the boards and a darker gap every four pixels."""
     image = Image.new("RGBA", (16, 16), HINOKI["m"] + (255,))
@@ -1390,6 +1445,9 @@ TEXTURES = {
     "block/bath_spout_front": ("bath_spout", bath_spout_front),
     "block/bath_spout_top": ("bath_spout", bath_spout_top),
     "block/bath_spout_lip": ("bath_spout", bath_spout_lip),
+    "block/masu_boards": ("bath_outlet", masu_boards),
+    "block/spout_cedar": ("bath_outlet", spout_cedar),
+    "block/spout_end": ("bath_outlet", spout_end),
     "block/bath_drain_top": ("bath_drain", bath_drain_top),
     "block/bath_drain_side": ("bath_drain", bath_drain_side),
     "mob_effect/afterglow": ("bath_effects", effect_afterglow),

@@ -68,11 +68,11 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(net.createhotsprings.registry.HSBlocks.OUTLET_BLOCKS.entrySet().stream()
                 .filter(entry -> entry.getValue().get().kind().needsCreate()).map(entry -> CreateHotSprings.id(entry.getKey())).toArray(ResourceLocation[]::new))
             .addStoryBoard("bath_outlet", ShowerPonderScenes::outlet);
-        helper.forComponents(CreateHotSprings.id("rock_bath_outlet"), CreateHotSprings.id("bath_boulder"))
-            .addStoryBoard("rock_outlet", PipePonderScenes::rock);
         var pipe = ResourceLocation.fromNamespaceAndPath("create", "fluid_pipe");
         helper.forComponents(CreateHotSprings.id("pipe_frame"), CreateHotSprings.id("embedded_pipe"), pipe)
             .addStoryBoard("pipe_falls", PipePonderScenes::embedding);
+        helper.forComponents(plus(woods("flume"), "rock_bath_outlet", "bath_boulder", "pipe_frame"))
+            .addStoryBoard("rock_outlet", PipePonderScenes::rock);
         helper.forComponents(plus(woods("shower_spout"), "pipe_frame", "embedded_pipe", "rock_bath_outlet", "hinoki_masu", "log_spout"))
             .addStoryBoard("pipe_falls", PipePonderScenes::falls);
         helper.forComponents(pipe).addStoryBoard("pipe_falls", PipePonderScenes::falls);

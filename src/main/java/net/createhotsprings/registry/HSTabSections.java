@@ -67,10 +67,7 @@ public final class HSTabSections {
         out.addAll(HSItems.HALF_SLOPED_FLUMES.values());
         out.addAll(HSItems.SHOWER_SPOUTS.values());
         out.addAll(List.of(HSItems.FLUME_SUPPORT, HSItems.FLUME_LID, HSItems.SLUICE_GATE, HSItems.FLUME_PADDLE, HSItems.FLUME_WRENCH,
-            HSItems.YUNOHANA_RAKE, HSItems.MINERAL_SCRAPER));
-        if (CreateHotSprings.hasCreate()) {
-            out.add(net.createhotsprings.pipe.EmbeddedPipes.FRAME);
-        }
+            HSItems.YUNOHANA_RAKE, HSItems.MINERAL_SCRAPER, HSItems.PIPE_FRAME));
     }
 
     /** The outlets that only a Create pipe feeds, and the filter, are left out without Create. */

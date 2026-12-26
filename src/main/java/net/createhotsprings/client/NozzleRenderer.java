@@ -47,16 +47,17 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         float y = kind.waterY();
         float half = kind.channelHalf();
         int color = nozzle.waterColor();
+        int surface = kind == NozzleBlock.Kind.MASU || kind == NozzleBlock.Kind.LOG ? color | 0xff000000 : color;
         var p = pose.last();
         float back = .5f;
         if (kind == NozzleBlock.Kind.MASU) {
-            // The pool spans the box. Only the middle six pixels run on through the notch.
-            back = -3 / 16f;
+            // The pool spans the box. Only the middle eight pixels run on through the notch.
+            back = -4 / 16f;
             float edge = 6 / 16f;
-            out.addVertex(p, -edge, y, .5f).setColor(color).setUv(flow.getU(0), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, edge, y, .5f).setColor(color).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, edge, y, back).setColor(color).setUv(flow.getU(.5f), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, -edge, y, back).setColor(color).setUv(flow.getU(0), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -edge, y, .5f).setColor(surface).setUv(flow.getU(0), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, edge, y, .5f).setColor(surface).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, edge, y, back).setColor(surface).setUv(flow.getU(.5f), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -edge, y, back).setColor(surface).setUv(flow.getU(0), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
         } else if (kind == NozzleBlock.Kind.SEAT) {
             // Down the back of the seat in a thin film, out of the slot along its top.
             back = 3 / 16f;
@@ -75,10 +76,10 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         float brink = (back + .5f) / 2;
         FallLip lip = null;
         if (!kind.diagonal()) {
-            out.addVertex(p, -half, y, back).setColor(color).setUv(flow.getU(0), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, half, y, back).setColor(color).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, half, y, -.5f).setColor(color).setUv(flow.getU(.5f), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
-            out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -half, y, back).setColor(surface).setUv(flow.getU(0), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, half, y, back).setColor(surface).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, half, y, -.5f).setColor(surface).setUv(flow.getU(.5f), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -half, y, -.5f).setColor(surface).setUv(flow.getU(0), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
             lip = new FallLip(flow, new FallLip.Skin(.25f, brink, .25f / half, 0, 0, .5f), color, light);
         }
         int flowing = Math.max(2, nozzle.flow() / 3);

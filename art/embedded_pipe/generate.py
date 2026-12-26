@@ -1,6 +1,6 @@
 """Rebuild the filled-in pipe (埋め込み配管) and its frame (配管の埋め込み枠): models, blockstate, item model, recipe and tags.
 
-Everything here needs Create: the pipe in the frame is drawn with Create's own pipe models and texture. No PNG is made here.
+Only the pipe needs Create. The flume frame fits over the open channel. No PNG is made here.
 """
 import json
 from pathlib import Path
@@ -58,6 +58,21 @@ for side, (axis, far) in SIDES.items():
     write(assets / f'models/block/pipe_rim_{side}.json', {
         'credit': CREDIT, 'textures': {'pipe': 'create:block/pipes', 'particle': 'create:block/pipes'}, 'elements': [{'from': a, 'to': b, 'faces': faces}]})
 
+# The timber frame starts on the flume's four corner posts. After filling, only the upper seven pixels of the wall are needed.
+rails = []
+for u in (0, 16 - T):
+    for v in (0, 16 - T):
+        rails.append(beam([u, 9, v], [u + T, 16, v + T]))
+    rails.append(beam([T, 14, u], [16 - T, 16, u + T]))
+    rails.append(beam([u, 14, T], [u + T, 16, 16 - T]))
+for name, parts in [('flume_frame', rails), ('flume_lining', [beam([0, 9, 0], [16, 16, 16])])]:
+    for part in parts:
+        for face in part['faces'].values():
+            face.pop('cullface', None)
+    model = dict(frame, elements=parts)
+    write(assets / f'models/block/{name}.json', model)
+    write(here / f'{name}.model.json', model)
+
 # The frame, then the pipe in it. The game leaves the frame out once a block fills it, and draws the pipe only behind a clear block.
 write(assets / 'blockstates/embedded_pipe.json', {'multipart': [
     {'when': {'fill': 'frame'}, 'apply': {'model': f'{MOD}:block/pipe_frame'}},
@@ -68,6 +83,12 @@ write(data / 'recipe/pipe_frame.json', {
     'neoforge:conditions': [{'type': 'neoforge:mod_loaded', 'modid': 'create'}],
     'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['S S', ' A ', 'S S'],
     'key': {'S': {'item': 'minecraft:stick'}, 'A': {'item': 'create:andesite_alloy'}},
+    'result': {'id': f'{MOD}:pipe_frame', 'count': 4}})
+
+write(data / 'recipe/pipe_frame_standalone.json', {
+    'neoforge:conditions': [{'type': 'neoforge:not', 'value': {'type': 'neoforge:mod_loaded', 'modid': 'create'}}],
+    'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['S S', ' A ', 'S S'],
+    'key': {'S': {'item': 'minecraft:stick'}, 'A': {'item': 'minecraft:copper_ingot'}},
     'result': {'id': f'{MOD}:pipe_frame', 'count': 4}})
 
 # The block is registered only with Create, so the tags may not require it.

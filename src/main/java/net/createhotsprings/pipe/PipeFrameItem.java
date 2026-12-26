@@ -2,55 +2,67 @@ package net.createhotsprings.pipe;
 
 import java.util.List;
 
-import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
-import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
-import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.ChannelBlock;
+import net.createhotsprings.flow.ChannelEntity;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** The frame that goes over a Create pipe (配管の埋め込み枠). Used on a copper or glass pipe it turns it into an {@link EmbeddedPipeBlock}. */
+/** Frames the space above a flat flume, or around a Create pipe when Create is present. */
 public class PipeFrameItem extends Item {
     public PipeFrameItem(Properties properties) {
         super(properties);
     }
 
-    /** The framed pipe that joins the same sides as a bare one, or null for anything else. */
     @Nullable
-    static BlockState framed(BlockState pipe) {
-        var frame = EmbeddedPipes.BLOCK.get().defaultBlockState();
-        if (pipe.getBlock() instanceof FluidPipeBlock) {
-            return EncasedPipeBlock.transferSixWayProperties(pipe, frame);
+    public static BlockState lining(ItemStack stack, UseOnContext context) {
+        if (!(stack.getItem() instanceof BlockItem item) || item.getBlock() instanceof EntityBlock) {
+            return null;
         }
-        if (pipe.getBlock() instanceof GlassFluidPipeBlock) {
-            for (var side : Direction.values()) {
-                frame = frame.setValue(EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(side), side.getAxis() == pipe.getValue(GlassFluidPipeBlock.AXIS));
-            }
-            return frame;
-        }
-        return null;
+        var state = item.getBlock().getStateForPlacement(new BlockPlaceContext(context));
+        var level = context.getLevel();
+        var pos = context.getClickedPos();
+        return state != null && !state.hasBlockEntity() && state.getFluidState().isEmpty() && state.canOcclude()
+            && Block.isShapeFullBlock(state.getShape(level, pos)) && Block.isShapeFullBlock(state.getCollisionShape(level, pos)) ? state : null;
     }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
         var level = context.getLevel();
         var pos = context.getClickedPos();
-        var frame = framed(level.getBlockState(pos));
-        if (frame == null) {
+        var state = level.getBlockState(pos);
+        if (state.hasProperty(ChannelBlock.FRAMED) && level.getBlockEntity(pos) instanceof ChannelEntity channel) {
+            if (state.getValue(ChannelBlock.FRAMED) || channel.covered() || channel.underFall()) {
+                return InteractionResult.FAIL;
+            }
+            if (!level.isClientSide) {
+                level.setBlockAndUpdate(pos, state.setValue(ChannelBlock.FRAMED, true));
+            }
+        } else if (CreateHotSprings.hasCreate()) {
+            var frame = EmbeddedPipes.framed(state);
+            if (frame == null) {
+                return InteractionResult.PASS;
+            }
+            if (!level.isClientSide) {
+                EmbeddedPipeBlock.frame(level, pos, frame);
+            }
+        } else {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
-            EmbeddedPipeBlock.frame(level, pos, frame);
             context.getItemInHand().consume(1, context.getPlayer());
             level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1, 1);
         }

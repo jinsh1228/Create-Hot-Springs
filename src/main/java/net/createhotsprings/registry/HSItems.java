@@ -209,6 +209,8 @@ public final class HSItems {
     /** Scrapes the mineral crust off flumes, outlets and baths (256 uses, a stage each). */
     public static final DeferredItem<net.createhotsprings.item.MineralScraperItem> MINERAL_SCRAPER = ITEMS.registerItem("mineral_scraper",
         net.createhotsprings.item.MineralScraperItem::new, new Item.Properties().durability(256));
+    public static final DeferredItem<net.createhotsprings.pipe.PipeFrameItem> PIPE_FRAME = ITEMS.registerItem("pipe_frame",
+        net.createhotsprings.pipe.PipeFrameItem::new);
     public static final DeferredItem<net.createhotsprings.flow.FlumeLidItem> FLUME_LID = ITEMS.register("flume_lid",
         () -> new net.createhotsprings.flow.FlumeLidItem(new Item.Properties()));
     public static final DeferredItem<BlockItem> FLUME_SUPPORT = ITEMS.registerSimpleBlockItem(HSBlocks.FLUME_SUPPORT);

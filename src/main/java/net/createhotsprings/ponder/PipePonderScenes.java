@@ -5,6 +5,7 @@ import com.simibubi.create.AllItems;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createhotsprings.client.PipeStreamElement;
+import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.NozzleEntity;
 import net.createhotsprings.flow.PipeStream;
@@ -148,7 +149,7 @@ public final class PipePonderScenes {
             .pointAt(util.vector().topOf(4, 4, 7)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.world().showSection(util.select().fromTo(2, 1, 6, 6, 4, 6), Direction.NORTH);
-        scene.world().showSection(util.select().fromTo(2, 3, 5, 6, 4, 5), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(1, 3, 5, 6, 4, 5), Direction.DOWN);
         scene.idle(15);
         scene.world().modifyBlockEntity(new BlockPos(4, 4, 8), ChannelEntity.class, part -> part.preview(318, 80, 0, -1, -1, 0));
         for (int x = 2; x <= 6; x++) {
@@ -161,10 +162,10 @@ public final class PipePonderScenes {
             scene.world().modifyBlockEntity(outlet.south(), ChannelEntity.class, part -> part.preview(317, 40, 0, -1, -1, 4));
             scene.world().modifyBlockEntity(outlet, NozzleEntity.class, part -> part.preview(316, 40, SURFACE));
         }
-        scene.overlay().showText(110).text("Run a sloped flume into the back of a Hinoki Water Box. Water pools inside and pours through the notch into the bath.")
+        scene.overlay().showText(110).text("Set a Hinoki Water Box on the rim, between two low ledges. Run a sloped flume into its back and leave the front notch clear.")
             .pointAt(util.vector().centerOf(box)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
-        scene.overlay().showText(110).text("Set a Hollow Log Spout higher for a longer fall. Leave the space in front clear. Both outlets hold 500 mB and pour up to 16 mB per tick.")
+        scene.overlay().showText(110).text("Rest the Hollow Log Spout on a post with its cut end over the bath. Both outlets hold 500 mB and pour up to 16 mB per tick.")
             .pointAt(util.vector().centerOf(log)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.markAsFinished();
@@ -197,7 +198,19 @@ public final class PipePonderScenes {
         scene.overlay().showText(120).text("A flume fits its back, so it needs no other mod. It pours up to 16 mB a tick, and holds 500 mB.")
             .pointAt(util.vector().topOf(rock.south())).placeNearTarget().attachKeyFrame();
         scene.idle(130);
-        scene.world().hideSection(util.select().fromTo(3, 1, 6, 3, 3, 7), Direction.SOUTH);
+        var behind = rock.south();
+        scene.world().showSection(util.select().fromTo(2, 1, 6, 2, 3, 6), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(4, 1, 6, 4, 3, 6), Direction.DOWN);
+        scene.overlay().showControls(util.vector().topOf(behind), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(EmbeddedPipes.FRAME.get()));
+        scene.world().modifyBlock(behind, state -> state.setValue(ChannelBlock.FRAMED, true), false);
+        scene.idle(45);
+        scene.overlay().showControls(util.vector().topOf(behind), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(Blocks.MOSSY_COBBLESTONE));
+        scene.world().modifyBlockEntity(behind, ChannelEntity.class,
+            part -> part.line(Blocks.MOSSY_COBBLESTONE.defaultBlockState(), new ItemStack(Blocks.MOSSY_COBBLESTONE)));
+        scene.overlay().showText(110).text("Fit a Pipe Frame to a flat flume, then add a solid block. Only the gap above the channel closes. Sneak and use an empty hand to remove each part.")
+            .pointAt(util.vector().topOf(behind)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.world().hideSection(util.select().fromTo(2, 1, 6, 4, 3, 7), Direction.SOUTH);
         scene.idle(20);
         scene.world().setBlock(rock.below(), embedded(EmbeddedPipeBlock.Fill.SOLID, Direction.UP, Direction.DOWN), false);
         fill(scene, rock.below(), Blocks.MOSSY_COBBLESTONE, Direction.UP, Direction.SOUTH);

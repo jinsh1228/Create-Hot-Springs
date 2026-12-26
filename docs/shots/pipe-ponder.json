@@ -6,7 +6,7 @@
       "name": "ponder-rock-outlet",
       "ponder": {
         "id": "japanese_hot_springs:rock_bath_outlet",
-        "time": 300
+        "time": 365
       },
       "openWait": 40,
       "wait": 40,

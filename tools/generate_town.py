@@ -253,7 +253,7 @@ class Build:
     def person(self, x, y, z, job):
         self.people.append((x, y, z, job))
 
-    def flume(self, x, y, z, facing, falls=0, slope=False, source=None, outlets=None):
+    def flume(self, x, y, z, facing, falls=0, slope=False, source=None, outlets=None, in_wall=False):
         """One piece of trough. falls has the sides opened by hand, as with the paddle, that water drops from: 1 front, 2 left, 4 right."""
         source = source or OPPOSITE[facing]
         outlets = outlets or {facing}
@@ -261,11 +261,16 @@ class Build:
             self.put(x, y, z, MOD + "sloped_flume", facing=facing, open_front=True, open_back=True)
             entries = [named(TAG_BYTE, "Covered", b"\0")]
         else:
+            wall = self.name_at(x, y, z) if in_wall else AIR
             left, right = OPPOSITE[RIGHT[facing]], RIGHT[facing]
             outputs = int(facing in outlets) + 2 * (left in outlets) + 4 * (right in outlets)
             self.put(x, y, z, MOD + "flume", facing=facing, branch=outputs, open_front=facing in outlets, open_back=source == OPPOSITE[facing],
                      incoming_left=left in outlets or source == left, incoming_right=right in outlets or source == right)
             entries = [named(TAG_INT, "ManualPorts", struct.pack(">i", falls))]
+            if wall != AIR:
+                assert wall in (NAMAKO, YAKISUGI, POST, MOD + "shikkui", "minecraft:blue_concrete"), (self.name, wall)
+                self.cells[x, y, z][1]["framed"] = "true"
+                entries.append(named(TAG_COMPOUND, "Lining", compound([named(TAG_STRING, "Name", string(wall))])))
         self.tags[x, y, z] = compound(entries)
         self.joints[x, y, z] = outlets | {source}, entries
 
@@ -288,6 +293,30 @@ class Build:
             if cuts:
                 self.tags[x, y, z] = compound(entries + [named(TAG_INT, "DisconnectedPorts", struct.pack(">i", cuts))])
                 print(f"{self.name}: trough {x, y, z} parted from its neighbours ({cuts})")
+
+    def masu(self, x, y, z, facing):
+        """Set the box on the bath rim, with a low ledge on either side where the tiled wall meets it."""
+        dx, dz = SIDES[facing]
+        rx, rz = SIDES[RIGHT[facing]]
+        lintel = self.name_at(x - dx, y + 1, z - dz) == AIR
+        for side in (0, -1, 1):
+            u, v = x + side * rx, z + side * rz
+            if side and not self.name_at(u, y, v).endswith("mosaic_tile"):
+                continue
+            above = self.name_at(u, y + 1, v)
+            if above.endswith("mosaic_tile"):
+                if lintel:
+                    self.put(u, y + 1, v, POST, axis="x" if rx else "z")
+                else:
+                    self.clear(u, y + 1, v)
+            elif above != AIR:
+                continue
+            if side:
+                sill = "hinoki_slab" if self.name_at(u, y - 1, v) == MOD + "hinoki_planks" else "polished_mikage_stone_slab"
+                self.put(u, y, v, MOD + sill, type="bottom")
+                if self.name_at(u - dx, y, v - dz) == NAMAKO:
+                    self.put(u - dx, y, v - dz, POST, axis="x" if rx else "z")
+        self.put(x, y, z, MASU, facing=facing)
 
     def water(self, paths, ends, lowest=None, posts=None, spring=0, mouths=None):
         """Lay the troughs from the inlet to every bath. Each path is a list of corner points; paths may share their beginning, and
@@ -399,13 +428,17 @@ class Build:
                     assert level[parent[c]] == level[c], (self.name, "outlet needs a level connection", c)
                     dx, dz = SIDES[facing]
                     assert all(self.name_at(x + dx, y, z + dz) == AIR for y in range(2, level[c] + 1)), (self.name, "blocked outlet", c)
-                    self.put(x, level[c], z, tips[c], facing=facing)
+                    if tips[c] == MASU:
+                        self.masu(x, level[c], z, facing)
+                    else:
+                        self.put(x, level[c], z, tips[c], facing=facing)
                     continue
                 if self.name_at(x, 1, z) == MOD + "bath_spout":
                     facing = self.cells[x, 1, z][1]["facing"]
                 falls = 1
             source = way(c, parent[c]) if c in parent else self.edge(c)
-            self.flume(c[0], level[c], c[1], facing, falls, c in slopes, source, {way(c, child) for child in below})
+            self.flume(c[0], level[c], c[1], facing, falls, c in slopes, source, {way(c, child) for child in below},
+                       in_wall=not falls and any(child in tips for child in below))
         if posts is None:
             posts = [c for i, c in enumerate(order) if i % 5 == 2 or len(children.get(c, [])) > 1]
         for x, z in posts:
@@ -1820,7 +1853,7 @@ def inn_flumes(b, cx, back, near, far, approach):
     level = b.water(paths, [2] * 4, lowest, posts, mouths=[MASU] * 4)
     for path in paths:
         x, z = path[-1]
-        assert level[x, back] == level[x, z] == 2 and b.name_at(x, 3, z).endswith("mosaic_tile"), (b.name, "open bath wall", x, z)
+        assert level[x, back] == level[x, z] == 2 and b.name_at(x, 2, z) == MASU, (b.name, "misaligned box", x, z)
     for x, z in posts:
         assert b.name_at(x, level[x, z] - 1, z) == MOD + "flume_support", (b.name, "unsupported trough", x, z)
 
@@ -2582,6 +2615,8 @@ def grand_bath():
     # Water comes in low, close to the tubs: the first spring from both sides between the halls and the garden, the other two from the back.
     for side in (-1, 1):
         edge = cx + side * 25
+        b.put(cx + side * 15, 2, 35, POST, axis="y")
+        b.put(cx + side * 15, 2, 34, "dark_oak_stairs", facing="south", half="top")
         b.water([[(edge, 37), (cx + side * u, 37), (cx + side * u, z)] for u, z in ((15, 34), (11, 35), (6, 35))],
                 [3, 3, 2], mouths=[LOG_SPOUT, MASU, MASU])
     low = b.water([[(cx, 54), (cx, 52), (cx + side * 2, 52), (cx + side * 2, 50)] for side in (-1, 1)], [2, 2], spring=1, mouths=[MASU] * 2)
@@ -2856,8 +2891,11 @@ def garden_outlets(b, cx, wall, hinoki, rock, spring):
     for side in (-1, 1):
         x = cx + side * hinoki
         b.put(x, 2, wall - 1, POST, axis="y")
-        for u, z in ((hinoki, wall - 2), (rock, wall - 1)):
-            paths.append([(cx, b.d - 1), (cx, wall + 1), (cx + side * u, wall + 1), (cx + side * u, z)])
+        b.box(x - 1, 4, wall, x + 1, 4, wall, POST, axis="x")
+        for post in (x - 1, x + 1):
+            b.box(post, 2, wall, post, 3, wall, POST, axis="y")
+        for u in (hinoki, rock):
+            paths.append([(cx, b.d - 1), (cx, wall + 1), (cx + side * u, wall + 1), (cx + side * u, wall - 1)])
     b.water(paths, [3, 2] * 2, spring=spring, mouths=[LOG_SPOUT, ROCK_OUTLET] * 2)
 
 
@@ -3300,7 +3338,10 @@ def spa_palace():
     # Water comes in low, close to the tubs: the first spring from both sides between the halls and the garden, the second from the back.
     for side in (-1, 1):
         edge = cx + side * 37
-        b.water([[(edge, outer + 1), (cx + side * u, outer + 1), (cx + side * u, tubs)] for u in (29, 22, 15)],
+        x = cx + side * 29
+        b.box(x, 2, tubs, x, high + 1, tubs, POST, axis="y")
+        b.put(x, 3, tubs - 1, "dark_oak_stairs", facing="south", half="top")
+        b.water([[(edge, outer + 1), (cx + side * u, outer + 1), (cx + side * u, z)] for u, z in ((29, tubs - 1), (22, tubs), (15, tubs))],
                 [4, 3, 2], mouths=[LOG_SPOUT, MASU, MASU])
     garden_outlets(b, cx, last, 6, 16, 1)
     for x, text in ((cx - 19, "大岩風呂"), (cx - 4, "檜の湯"), (cx + 4, "檜の湯"), (cx + 19, "大岩風呂")):

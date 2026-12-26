@@ -3,6 +3,7 @@ package net.createhotsprings.flow;
 import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 import net.createhotsprings.item.HotSpringBucketItem;
+import net.createhotsprings.pipe.PipeFrameItem;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
@@ -36,6 +37,7 @@ public class ChannelBlock extends BaseEntityBlock {
     public static final IntegerProperty OPENING = IntegerProperty.create("opening", 0, 4);
     public static final BooleanProperty INCOMING_LEFT = BooleanProperty.create("incoming_left");
     public static final BooleanProperty INCOMING_RIGHT = BooleanProperty.create("incoming_right");
+    public static final BooleanProperty FRAMED = BooleanProperty.create("framed");
     public static final BooleanProperty UPPER = BooleanProperty.create("upper");
     private static final MapCodec<ChannelBlock> CODEC = simpleCodec(ChannelBlock::new);
 
@@ -55,7 +57,7 @@ public class ChannelBlock extends BaseEntityBlock {
             state = state.setValue(control(), this instanceof Gate ? 0 : 1);
         }
         if (state.hasProperty(INCOMING_LEFT)) {
-            state = state.setValue(INCOMING_LEFT, false).setValue(INCOMING_RIGHT, false);
+            state = state.setValue(INCOMING_LEFT, false).setValue(INCOMING_RIGHT, false).setValue(FRAMED, false);
         }
         if (state.hasProperty(FlumePorts.FRONT)) {
             state = state.setValue(FlumePorts.FRONT, false).setValue(FlumePorts.BACK, false);
@@ -161,7 +163,7 @@ public class ChannelBlock extends BaseEntityBlock {
         } else if (!(this instanceof Slope)) {
             builder.add(control());
             if (!(this instanceof Gate)) {
-                builder.add(INCOMING_LEFT, INCOMING_RIGHT);
+                builder.add(INCOMING_LEFT, INCOMING_RIGHT, FRAMED);
             }
         }
     }
@@ -233,7 +235,27 @@ public class ChannelBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
-    // All woods and port states share just twelve collision profiles.
+    // The same sixteen passages serve every wood. Only the lintel above the trough takes up the space from 9 to 16.
+    private static final VoxelShape[] PASSAGES = passages();
+
+    private static VoxelShape[] passages() {
+        var shapes = new VoxelShape[16];
+        var walls = new VoxelShape[] {box(0, 2, 13, 16, 9, 16), box(0, 2, 0, 3, 9, 16),
+            box(0, 2, 0, 16, 9, 3), box(13, 2, 0, 16, 9, 16)};
+        var base = Shapes.or(box(0, 0, 0, 16, 2, 16), box(0, 9, 0, 16, 16, 16), box(0, 2, 0, 3, 9, 3),
+            box(13, 2, 0, 16, 9, 3), box(0, 2, 13, 3, 9, 16), box(13, 2, 13, 16, 9, 16));
+        for (int mask = 0; mask < shapes.length; mask++) {
+            var shape = base;
+            for (int i = 0; i < walls.length; i++) {
+                if ((mask & (1 << i)) == 0) {
+                    shape = Shapes.or(shape, walls[i]);
+                }
+            }
+            shapes[mask] = shape;
+        }
+        return shapes;
+    }
+
     private static final java.util.concurrent.ConcurrentMap<Integer, VoxelShape> RAMPS =
         new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -257,6 +279,15 @@ public class ChannelBlock extends BaseEntityBlock {
         }
         if (this instanceof Slope) {
             return ramp(state);
+        }
+        if (state.getValue(FRAMED)) {
+            int mask = 0;
+            for (var side : Direction.Plane.HORIZONTAL) {
+                if (FlumePorts.open(state, FlumePorts.bit(state.getValue(FACING), side))) {
+                    mask |= 1 << side.get2DDataValue();
+                }
+            }
+            return PASSAGES[mask];
         }
         return box(0, 0, 0, 16, 9, 16);
     }
@@ -299,6 +330,14 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChannelEntity entity) {
+            if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && entity.framed()) {
+                var back = entity.removeFramePart();
+                if (!player.getInventory().add(back)) {
+                    player.drop(back, false);
+                }
+                level.playSound(null, pos, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, .65f, 1);
+                return InteractionResult.SUCCESS;
+            }
             if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && entity.setCovered(false)) {
                 var lid = new ItemStack(HSItems.FLUME_LID.get());
                 if (!player.getInventory().add(lid)) {
@@ -335,8 +374,13 @@ public class ChannelBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!level.isClientSide && !state.is(newState.getBlock()) && !moving
-            && level.getBlockEntity(pos) instanceof ChannelEntity entity && entity.setCovered(false)) {
-            popResource(level, pos, new ItemStack(HSItems.FLUME_LID.get()));
+            && level.getBlockEntity(pos) instanceof ChannelEntity entity) {
+            if (entity.setCovered(false)) {
+                popResource(level, pos, new ItemStack(HSItems.FLUME_LID.get()));
+            }
+            if (entity.framed()) {
+                entity.dropFrame();
+            }
         }
         super.onRemove(state, level, pos, newState, moving);
     }
@@ -349,6 +393,21 @@ public class ChannelBlock extends BaseEntityBlock {
         }
         if (!(level.getBlockEntity(pos) instanceof ChannelEntity entity)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (stack.is(HSItems.PIPE_FRAME.get())) {
+            return stack.getItem().useOn(new UseOnContext(player, hand, hit)).consumesAction()
+                ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.FAIL;
+        }
+        if (entity.framed() && entity.lining() == null) {
+            var material = PipeFrameItem.lining(stack, new UseOnContext(player, hand, hit));
+            if (material != null) {
+                if (!level.isClientSide) {
+                    entity.line(material, stack.copyWithCount(1));
+                    stack.consume(1, player);
+                    level.playSound(null, pos, material.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 1, .8f);
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            }
         }
         if (state.hasProperty(FlumePorts.FRONT) && (stack.getItem() instanceof FlumeWrenchItem || stack.getItem() instanceof FlumeLidItem)) {
             stack.getItem().useOn(new UseOnContext(player, hand, hit));

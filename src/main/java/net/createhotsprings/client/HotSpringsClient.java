@@ -52,6 +52,7 @@ public class HotSpringsClient {
             var eye = SpringAudio.ear();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
         };
+        FlumeFrameModel.register(modEventBus);
         if (CreateHotSprings.hasCreate()) {
             EmbeddedPipeModel.register(modEventBus);
         }
