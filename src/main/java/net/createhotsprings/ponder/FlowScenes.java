@@ -135,7 +135,7 @@ public final class FlowScenes {
             scene.idle(10);
         }
         scene.idle(35);
-        scene.overlay().showText(125).text("Watch the current turn at right angles into the two branches. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
+        scene.overlay().showText(125).text("Follow the ripples around the corners into both branches. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
             .independent(20).attachKeyFrame();
         scene.idle(135);
         var pool = new BlockPos(7, 1, 4);

@@ -24,7 +24,7 @@ final class FlumeCurrent {
     private final VertexConsumer out;
     private final int light;
     private final int color;
-    private final float left, right, middle, scale, du, dv;
+    private final float left, span, middle, scale, du, dv;
     private final Function<ResourceLocation, TextureAtlasSprite> atlas;
     private int in, away;
 
@@ -50,7 +50,7 @@ final class FlumeCurrent {
         du = (east - west) * pixel;
         dv = (south - north) * pixel;
         left = water.getU((centre - 5) / 32);
-        right = water.getU((centre + 5) / 32);
+        span = 10 * pixel;
 
         // The flow repeats every 16 texels. Crossing a block advances eight, less the drop in height.
         float inlet = channel.inletOffset();
@@ -78,10 +78,10 @@ final class FlumeCurrent {
         int dz = side.getStepZ();
         float near = leaving ? start : -start;
         float far = leaving ? .5f : -.5f;
-        vertex(start * dx + width * dz, y, start * dz - width * dx, !leaving, near, light, color);
-        vertex(start * dx - width * dz, y, start * dz + width * dx, leaving, near, light, color);
-        vertex(.5f * dx - rim * dz, edgeY, .5f * dz + rim * dx, leaving, far, edgeLight, color);
-        vertex(.5f * dx + rim * dz, edgeY, .5f * dz - rim * dx, !leaving, far, edgeLight, color);
+        vertex(start * dx + width * dz, y, start * dz - width * dx, leaving ? 0 : 1, near, light, color);
+        vertex(start * dx - width * dz, y, start * dz + width * dx, leaving ? 1 : 0, near, light, color);
+        vertex(.5f * dx - rim * dz, edgeY, .5f * dz + rim * dx, leaving ? 1 : 0, far, edgeLight, color);
+        vertex(.5f * dx + rim * dz, edgeY, .5f * dz - rim * dx, leaving ? 0 : 1, far, edgeLight, color);
         if (foam) {
             float middle = (start + .5f) * .5f;
             float h = leaving ? .14f : .085f;
@@ -99,7 +99,7 @@ final class FlumeCurrent {
             for (int entries = in == 0 ? 1 << to : in; entries != 0; entries &= entries - 1) {
                 int from = Integer.numberOfTrailingZeros(entries);
                 for (var corner : PATHS[from][to]) {
-                    vertex(corner.x * width, y, corner.z * width, corner.right, corner.along * width, light, tint);
+                    vertex(corner.x * width, y, corner.z * width, corner.across, corner.along * width, light, tint);
                 }
                 if (routes == 1 && from != to) {
                     var exit = Direction.from2DDataValue(to);
@@ -110,8 +110,8 @@ final class FlumeCurrent {
         }
     }
 
-    private void vertex(float x, float y, float z, boolean onRight, float along, int light, int tint) {
-        float u = (onRight ? right : left) + x * du + z * dv;
+    private void vertex(float x, float y, float z, float across, float along, int light, int tint) {
+        float u = left + across * span + x * du + z * dv;
         out.addVertex(pose, x, y + .006f, z).setColor(tint).setUv(u, middle + along * scale).setLight(light).setNormal(pose, 0, 1, 0);
     }
 
@@ -129,36 +129,54 @@ final class FlumeCurrent {
         out.addVertex(pose, x, y + .012f, z).setColor(-1).setUv(u, v).setLight(light).setNormal(pose, 0, 1, 0);
     }
 
-    private record Corner(int x, int z, boolean right, int along) { }
+    private record Corner(float x, float z, float across, float along) { }
 
-    private static Corner corner(Direction flow, boolean right, int along) {
+    private static Corner[] straight(Direction flow) {
         int dx = flow.getStepX();
         int dz = flow.getStepZ();
-        return new Corner(along * dx + (right ? -dz : dz), along * dz + (right ? dx : -dx), right, along);
+        return new Corner[] {
+            new Corner(-dx + dz, -dz - dx, 0, -1), new Corner(-dx - dz, -dz + dx, 1, -1),
+            new Corner(dx - dz, dz + dx, 1, 1), new Corner(dx + dz, dz - dx, 0, 1)
+        };
+    }
+
+    private static Corner[] bend(Direction from, Direction to) {
+        boolean clockwise = from.getClockWise() == to;
+        float[] steps = { 0, .0625f, .5f, 1 };
+        int n = steps.length;
+        var grid = new Corner[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                float a = steps[i];
+                float b = steps[j];
+                float x = (2 * a - 1) * from.getStepX() + (1 - 2 * b) * to.getStepX();
+                float z = (2 * a - 1) * from.getStepZ() + (1 - 2 * b) * to.getStepZ();
+                // Distance from the inside corner, stretched to reach 1 along both outer walls.
+                float radius = (float) Math.sqrt(a * a + b * b - a * a * b * b);
+                float along = radius == 0 ? 0 : (a - b) / radius;
+                grid[i][j] = new Corner(x, z, clockwise ? 1 - radius : radius, along);
+            }
+        }
+        var path = new Corner[4 * (n - 1) * (n - 1)];
+        int k = 0;
+        for (int i = 1; i < n; i++) {
+            for (int j = 1; j < n; j++) {
+                path[k++] = grid[i - 1][j - 1];
+                path[k++] = clockwise ? grid[i][j - 1] : grid[i - 1][j];
+                path[k++] = grid[i][j];
+                path[k++] = clockwise ? grid[i - 1][j] : grid[i][j - 1];
+            }
+        }
+        return path;
     }
 
     private static Corner[][][] paths() {
         var paths = new Corner[4][4][];
         for (var from : Direction.Plane.HORIZONTAL) {
             for (var to : Direction.Plane.HORIZONTAL) {
-                if (from.getOpposite() == to) {
-                    continue;
+                if (from != to.getOpposite()) {
+                    paths[from.get2DDataValue()][to.get2DDataValue()] = from == to ? straight(from) : bend(from, to);
                 }
-                var a = corner(from, false, -1);
-                var b = corner(from, true, -1);
-                var c = corner(to, true, 1);
-                var d = corner(to, false, 1);
-                Corner[] path;
-                if (from == to) {
-                    path = new Corner[] { a, b, c, d };
-                } else {
-                    // Split the square on its diagonal. Each half carries its arm's texture up to the outer corner.
-                    boolean outerRight = from.getCounterClockWise() == to;
-                    var incoming = corner(from, outerRight, 1);
-                    var outgoing = corner(to, outerRight, -1);
-                    path = new Corner[] { a, b, incoming, incoming, c, d, outgoing, outgoing };
-                }
-                paths[from.get2DDataValue()][to.get2DDataValue()] = path;
             }
         }
         return paths;
