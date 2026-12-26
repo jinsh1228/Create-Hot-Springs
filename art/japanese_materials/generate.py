@@ -213,8 +213,11 @@ def door(name, japanese, english):
                 shift = (14 if right else -14) if opened else 0
                 for half, part in zip(('lower', 'upper'), halves(boxes)):
                     track = [rail(0, 0, 5, 16, 1, 11)] if half == 'lower' else [rail(0, 15, 5, 16, 16, 11)]
-                    model = f'{name}_{half}_{"right" if right else "left"}' + ('_open' if opened else '') + ('_rear' if rear else '')
-                    art.model(model, track + moved(part, dx=shift, dz=9 if rear else 7), render, ao=not opened, keep=not (right or opened or rear))
+                    # Shut leaves stand in one plane in the middle; only an open one moves into a groove beside it.
+                    groove = opened and rear
+                    depth = (10 if rear else 6) if opened else 8
+                    model = f'{name}_{half}_{"right" if right else "left"}' + ('_open' if opened else '') + ('_rear' if groove else '')
+                    art.model(model, track + moved(part, dx=shift, dz=depth), render, ao=not opened, keep=not (right or opened))
                     for side, y in TURN.items():
                         entry = {'model': ref(model)}
                         if y:

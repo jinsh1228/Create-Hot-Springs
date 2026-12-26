@@ -175,7 +175,7 @@ class Build:
 
     def leaf(self, x, y, z, facing, hinge, kind="shoji_door", open=False):
         """A sliding door on floor layer y - 1. It slides to its hinge side as seen by somebody looking the way it faces. Leaves side by side
-        take turns in the two grooves, as SlidingDoorBlock sets them."""
+        take turns in the two grooves they open into, as SlidingDoorBlock sets them."""
         rear = ((x + z) % 2 == 1) != (facing in ("south", "west"))
         for part, h in (("lower", y), ("upper", y + 1)):
             self.put(x, h, z, MOD + kind, half=part, facing=facing, hinge=hinge, open=open, powered=False, rear=rear)

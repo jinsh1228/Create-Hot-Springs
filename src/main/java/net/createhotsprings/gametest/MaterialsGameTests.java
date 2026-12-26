@@ -100,18 +100,26 @@ public class MaterialsGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void slidingDoorsRunInSeparateGrooves(GameTestHelper h) {
+    public static void slidingDoorsLineUpAndPassEachOther(GameTestHelper h) {
         // Looking north, the left of the player is the west: the left half slides west and the right half east.
         var left = place(h, "shoji_door", new BlockPos(4, 1, 2), Direction.UP, 180, .2);
         var right = place(h, "shoji_door", new BlockPos(8, 1, 2), Direction.UP, 180, .8);
         h.assertTrue(left.getValue(SlidingDoorBlock.HINGE) == DoorHingeSide.LEFT, "Left half slides left");
         h.assertTrue(right.getValue(SlidingDoorBlock.HINGE) == DoorHingeSide.RIGHT, "Right half slides right");
         var next = place(h, "shoji_door", new BlockPos(5, 1, 2), Direction.UP, 180, .8);
-        h.assertTrue(left.getValue(SlidingDoorBlock.REAR) != next.getValue(SlidingDoorBlock.REAR), "Neighbours use different grooves");
+        h.assertTrue(left.getValue(SlidingDoorBlock.REAR) != next.getValue(SlidingDoorBlock.REAR), "Neighbours open into different grooves");
         // The same row set from the other side still alternates in space.
         var back = place(h, "shoji_door", new BlockPos(6, 1, 2), Direction.UP, 0, .5);
         h.assertTrue(back.getShape(h.getLevel(), h.absolutePos(new BlockPos(6, 2, 2))).bounds()
-            .equals(left.getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds()), "Every other leaf shares a groove from either side");
+            .equals(left.getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds()), "Shut leaves line up from either side");
+        // Shut leaves stand in one plane whichever groove they open into and whichever side they were set from, as the windows do.
+        var middle = next.getShape(h.getLevel(), h.absolutePos(new BlockPos(5, 2, 2))).bounds();
+        h.assertTrue(middle.equals(left.getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds()), "Neighbours line up when shut");
+        h.assertTrue(middle.minZ == 7 / 16.0 && middle.maxZ == 9 / 16.0, "A shut leaf stands in the middle of the block");
+        for (var leaf : new BlockState[] {left, next}) {
+            var open = leaf.setValue(SlidingDoorBlock.OPEN, true).getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds();
+            h.assertTrue(open.maxZ <= middle.minZ || open.minZ >= middle.maxZ, "An open leaf passes beside a shut one");
+        }
 
         var pos = new BlockPos(4, 2, 2);
         h.assertTrue(left.getCollisionShape(h.getLevel(), h.absolutePos(pos)).bounds().getXsize() == 1, "A shut door closes the way");

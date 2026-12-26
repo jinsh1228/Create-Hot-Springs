@@ -1055,7 +1055,7 @@
   "block.japanese_hot_springs.shoe_locker": "靴箱",
   "japanese_hot_springs.ponder.sliding_doors.header": "障子・襖・引き戸と畳",
   "japanese_hot_springs.ponder.sliding_doors.text_1": "床の左半分を狙って置くと左へ、右半分を狙って置くと右へ滑る戸になる。",
-  "japanese_hot_springs.ponder.sliding_doors.text_2": "開けた戸は壁の中や隣の戸の裏へ滑り込む。隣り合う戸は別々の溝を通る。レッドストーンでも動く。",
+  "japanese_hot_springs.ponder.sliding_doors.text_2": "開けた戸は壁の中や隣の戸の裏へ滑り込む。閉じた戸は同じ面にそろい、開くと別々の溝を通る。レッドストーンでも動く。",
   "japanese_hot_springs.ponder.sliding_doors.text_3": "戸の上や横のすき間は、障子窓と格子窓で埋める。",
   "japanese_hot_springs.ponder.sliding_doors.text_4": "畳は半畳ずつ置くと、自動で1×2の一枚に揃う。スニーク中は向いている方向のまま敷ける。",
   "japanese_hot_springs.ponder.sliding_doors.text_5": "琉球畳は縁なし。隣どうしで目の向きが変わり、市松模様の床になる。",

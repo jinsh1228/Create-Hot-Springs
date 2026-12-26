@@ -52,7 +52,7 @@ public final class MaterialsPonderScenes {
             }
             scene.idle(20);
         }
-        say(scene, "An open leaf slides into the wall or past the next leaf. Leaves side by side run in separate grooves. Redstone moves them too.",
+        say(scene, "An open leaf slides into the wall or past the next leaf. Shut leaves line up; open ones pass in separate grooves. Redstone moves them too.",
             util.vector().centerOf(2, 2, 4));
         say(scene, "Fill the space above or beside the doors with shoji and lattice windows.", util.vector().centerOf(4, 3, 4));
         for (int z = 3; z >= 0; z--) {

@@ -1055,7 +1055,7 @@
   "block.japanese_hot_springs.shoe_locker": "Shoe Locker",
   "japanese_hot_springs.ponder.sliding_doors.header": "Sliding doors and tatami",
   "japanese_hot_springs.ponder.sliding_doors.text_1": "Set the leaf from the left half of the floor to make it slide left, or from the right half to make it slide right.",
-  "japanese_hot_springs.ponder.sliding_doors.text_2": "An open leaf slides into the wall or past the next leaf. Leaves side by side run in separate grooves. Redstone moves them too.",
+  "japanese_hot_springs.ponder.sliding_doors.text_2": "An open leaf slides into the wall or past the next leaf. Shut leaves line up; open ones pass in separate grooves. Redstone moves them too.",
   "japanese_hot_springs.ponder.sliding_doors.text_3": "Fill the space above or beside the doors with shoji and lattice windows.",
   "japanese_hot_springs.ponder.sliding_doors.text_4": "Tatami halves complete a mat of one block by two on their own. Sneak while laying one to keep the direction you face.",
   "japanese_hot_springs.ponder.sliding_doors.text_5": "Ryukyu tatami has no border. Each half lies crosswise to the next and makes a chequered floor.",
