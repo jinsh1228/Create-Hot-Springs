@@ -42,6 +42,11 @@ public final class HSAttachments {
             .serialize(com.mojang.serialization.Codec.LONG_STREAM.xmap(stream -> java.util.BitSet.valueOf(stream.toArray()),
                 bits -> java.util.Arrays.stream(bits.toLongArray()))).build());
 
+    /** The troughs a town laid in a chunk, until they have been looked at again after all of its generation. */
+    public static final Supplier<AttachmentType<java.util.List<net.minecraft.nbt.CompoundTag>>> TOWN_TROUGHS = TYPES.register("town_troughs",
+        () -> AttachmentType.<java.util.List<net.minecraft.nbt.CompoundTag>>builder(() -> new java.util.ArrayList<>())
+            .serialize(net.minecraft.nbt.CompoundTag.CODEC.listOf()).build());
+
     /** The hot river water a chunk was generated with (temperature and analysis by stretch). Clients need it for the colour. */
     public static final Supplier<AttachmentType<net.createhotsprings.river.StreamChunk>> STREAM = TYPES.register("stream",
         () -> AttachmentType.builder(() -> new net.createhotsprings.river.StreamChunk(java.util.List.of(), new long[0]))

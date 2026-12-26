@@ -173,6 +173,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .map(CreateHotSprings::id).forEach(mineralComponents::add);
         helper.forComponents(mineralComponents.toArray(ResourceLocation[]::new))
             .addStoryBoard("mineral_deposits", MineralDepositPonderScenes::minerals);
+        helper.forComponents(CreateHotSprings.id("hot_spring_water_bucket"), CreateHotSprings.id("bath_spout"))
+            .addStoryBoard("bath", BathPonderScenes::bucket);
     }
 
     private static ResourceLocation[] materials(HSDecor.Group... groups) {

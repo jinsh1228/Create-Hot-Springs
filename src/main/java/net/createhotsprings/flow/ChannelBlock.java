@@ -2,6 +2,7 @@ package net.createhotsprings.flow;
 
 import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
+import net.createhotsprings.item.HotSpringBucketItem;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
@@ -26,10 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 public class ChannelBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -385,13 +384,11 @@ public class ChannelBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (stack.is(Items.WATER_BUCKET) && !(this instanceof Gate)) {
-            if (!level.isClientSide && entity.fill(new FluidStack(Fluids.WATER, 1000), 0, true) == 1000) {
-                entity.fill(new FluidStack(Fluids.WATER, 1000), 0, false);
-                if (!player.hasInfiniteMaterials()) {
-                    player.setItemInHand(hand, new ItemStack(Items.BUCKET));
-                }
-                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1, 1);
+        var bucket = HotSpringBucketItem.contents(stack);
+        if (!bucket.isEmpty() && !(this instanceof Gate)) {
+            if (!level.isClientSide && entity.fill(bucket, 0, true) == bucket.getAmount()) {
+                entity.fill(bucket, 0, false);
+                HotSpringBucketItem.emptied(level, pos, player, hand);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

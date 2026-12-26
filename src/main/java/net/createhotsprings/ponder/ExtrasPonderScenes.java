@@ -459,10 +459,6 @@ public final class ExtrasPonderScenes {
             .text("The bathhouses of the towns have a sauna, a plunge pool and open-air baths behind the bath halls. The largest also has warm stones to lie on, wide changing rooms and halls to rest in.")
             .independent(20).attachKeyFrame();
         scene.idle(140);
-        scene.overlay().showText(130)
-            .text("At work, a yumori clears deposits from nearby flumes and stores the yunohana in the collection basket. Leave room in it.")
-            .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
         scene.markAsFinished();
     }
 

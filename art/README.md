@@ -44,6 +44,7 @@
 | タオル（アイテムと置いたブロック・頭に乗せた姿） | [towel](towel/README.md) | 実装済み |
 | 浴衣（4柄） | [yukata](yukata/README.md) | 実装済み |
 | 下駄 | [geta](geta/README.md) | 実装済み |
+| 温泉水入りバケツ | [hot_spring_water_bucket](hot_spring_water_bucket/README.md) | 実装済み（0.6.203） |
 | ミネラルウォーター | [mineral_water](mineral_water/README.md) | 実装済み |
 | 四ツ矢サイダーと爽快 | [yotsuya_cider](yotsuya_cider/README.md) | 実装済み |
 | Maiji フルーツとMaiji コーヒー | [maiji_drinks](maiji_drinks/README.md) | 実装済み |

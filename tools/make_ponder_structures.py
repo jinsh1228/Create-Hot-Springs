@@ -64,8 +64,7 @@ def furnishings():
             s.block(x, y, 7, "japanese_hot_springs:sugi_planks" if x%4 else "minecraft:spruce_log")
     for name,x,y,z in [
         ("bamboo_blind",3,3,2), ("fuji_mural",5,3,2), ("bath_clock",6,3,2),
-        ("bath_counter",2,1,5), ("bath_stool",5,1,5), ("dressing_basket",4,1,4), ("yumori_basket",3,1,6),
-        ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
+        ("bath_counter",2,1,5), ("bath_stool",5,1,5), ("dressing_basket",4,1,4), ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
         ("shishi_odoshi",7,1,7), ("bamboo_fence",7,1,3)]:
         s.block(x, y, 8-z, "japanese_hot_springs:"+name, facing="north", open="false")
     s.block(2, 3, 6, "japanese_hot_springs:noren", facing="north", part="whole", swing="none")

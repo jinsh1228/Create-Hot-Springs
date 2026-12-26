@@ -328,6 +328,8 @@ public final class HSBlocks {
         Timber.register(BLOCKS, bus);
         // The stone heads of the artesian wells of worlds saved before 0.6.182.
         BLOCKS.addAlias(CreateHotSprings.id("artesian_well"), ResourceLocation.withDefaultNamespace("mossy_cobblestone"));
+        // The collection baskets of the yumori, gone since 0.6.204: they stand on as changing baskets and keep what is in them.
+        BLOCKS.addAlias(CreateHotSprings.id("yumori_basket"), CreateHotSprings.id("dressing_basket"));
         BLOCKS.register(bus);
     }
 }

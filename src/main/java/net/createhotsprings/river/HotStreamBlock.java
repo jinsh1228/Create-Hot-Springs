@@ -28,7 +28,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The water of a hot river. It looks and pushes like running water but is never a source, so it cannot be bucketed or pumped. The river as it was
+ * The water of a hot river. It looks and pushes like running water but is never a source, so it
+ * cannot be pumped; {@link net.createhotsprings.item.HotSpringBucketItem} fills a bucket from the river itself. The river as it was
  * generated never changes and costs no fluid ticks. Where its bed or its banks were dug away the water runs on as {@link #SPILLED} water,
  * by the rules of {@link StreamSpill}. What the water is stands in the chunk's {@link StreamChunk} and {@link SpillChunk}.
  */

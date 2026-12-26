@@ -28,7 +28,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public class BathFurniture extends HorizontalDirectionalBlock {
     public enum Kind {
         BAMBOO_BLIND, BAMBOO_FENCE, STONE_LANTERN, DUCKBOARD, BATH_STOOL,
-        WOODEN_TUB, DRESSING_BASKET, FUJI_MURAL, BATH_CLOCK, BATH_COUNTER, SHISHI_ODOSHI, YUMORI_BASKET, SHOP_COUNTER
+        WOODEN_TUB, DRESSING_BASKET, FUJI_MURAL, BATH_CLOCK, BATH_COUNTER, SHISHI_ODOSHI, SHOP_COUNTER
     }
 
     private static final String SEAT = "japanese_hot_springs.stool";
@@ -41,7 +41,7 @@ public class BathFurniture extends HorizontalDirectionalBlock {
         if (stone) {
             props.lightLevel(state -> 14);
         }
-        return kind == Kind.DRESSING_BASKET || kind == Kind.YUMORI_BASKET ? new BasketBlock(props, kind) : new BathFurniture(props, kind);
+        return kind == Kind.DRESSING_BASKET ? new BasketBlock(props, kind) : new BathFurniture(props, kind);
     }
 
     BathFurniture(Properties properties, Kind kind) {
@@ -87,7 +87,7 @@ public class BathFurniture extends HorizontalDirectionalBlock {
             case DUCKBOARD -> box(0, 0, 0, 16, 2, 16);
             case BATH_STOOL -> box(3, 0, 3, 13, 8, 13);
             case WOODEN_TUB -> box(3, 0, 3, 13, 7, 13);
-            case DRESSING_BASKET, YUMORI_BASKET -> box(1, 0, 1, 15, 8, 15);
+            case DRESSING_BASKET -> box(1, 0, 1, 15, 8, 15);
             case STONE_LANTERN -> box(2, 0, 2, 14, 16, 14);
             case BATH_COUNTER, SHOP_COUNTER -> box(0, 0, 0, 16, 15, 16);
             case SHISHI_ODOSHI -> box(1, 0, 1, 15, 11, 15);
