@@ -13,11 +13,15 @@ import net.minecraft.world.phys.Vec2;
  * Where water goes over an edge. The surface of the water above bends over the edge as the same film, with its own texture running on, and
  * gives way to the strands of the fall little by little, so no line shows where the one ends and the other begins.
  */
-record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
+record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light, float depth) {
     /** How far down the fall the film can still be seen, along the water. */
     private static final float LENGTH = .8f;
     private static final float PIECE = .12f;
     private static final float INSIDE = .04f;
+
+    FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
+        this(sprite, skin, color, light, 0);
+    }
 
     /**
      * The place in the sprite, in shares of it: where the middle of the edge lies, and how far a step across the water and a step along it
@@ -43,7 +47,7 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
     }
 
     FallLip lit(int light) {
-        return new FallLip(sprite, skin, color, light);
+        return new FallLip(sprite, skin, color, light, depth);
     }
 
     /** The outline of a fall: it leaves the edge at a height and place, falling grade·reach·t + bend·t² over its reach. */

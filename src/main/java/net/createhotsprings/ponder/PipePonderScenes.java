@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createhotsprings.client.PipeStreamElement;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.NozzleBlock;
 import net.createhotsprings.flow.NozzleEntity;
 import net.createhotsprings.flow.PipeStream;
 import net.createhotsprings.pipe.EmbeddedPipeBlock;
@@ -165,8 +166,8 @@ public final class PipePonderScenes {
         scene.overlay().showText(110).text("Set a Hinoki Water Box on the rim, between two low ledges. Run a sloped flume into its back and leave the front notch clear.")
             .pointAt(util.vector().centerOf(box)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
-        scene.overlay().showText(110).text("Rest the Hollow Log Spout on a post with its cut end over the bath. Both outlets hold 500 mB and pour up to 16 mB per tick.")
-            .pointAt(util.vector().centerOf(log)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(110).text("Rest the Hollow Log Spout on a post. Water flows over the end of the groove into the bath. Both outlets hold 500 mB and pour up to 16 mB per tick.")
+            .pointAt(util.vector().of(log.getX() + .5, log.getY() + NozzleBlock.Kind.LOG.waterY(), log.getZ())).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.markAsFinished();
     }

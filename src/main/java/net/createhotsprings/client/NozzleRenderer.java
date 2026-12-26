@@ -47,7 +47,12 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         float y = kind.waterY();
         float half = kind.channelHalf();
         int color = nozzle.waterColor();
-        int surface = kind == NozzleBlock.Kind.MASU || kind == NozzleBlock.Kind.LOG ? color | 0xff000000 : color;
+        float depth = switch (kind) {
+            case LOG -> y - 4 / 16f;
+            case MASU -> y - 5 / 16f;
+            default -> 0;
+        };
+        int surface = depth > 0 ? color | 0xff000000 : color;
         var p = pose.last();
         float back = .5f;
         if (kind == NozzleBlock.Kind.MASU) {
@@ -80,7 +85,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, half, y, back).setColor(surface).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, half, y, -.5f).setColor(surface).setUv(flow.getU(.5f), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, -half, y, -.5f).setColor(surface).setUv(flow.getU(0), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
-            lip = new FallLip(flow, new FallLip.Skin(.25f, brink, .25f / half, 0, 0, .5f), color, light);
+            lip = new FallLip(flow, new FallLip.Skin(.25f, brink, .25f / half, 0, 0, .5f), surface, light, depth);
         }
         int flowing = Math.max(2, nozzle.flow() / 3);
         float reach = ChannelEntity.fallReach(flowing, y - bottom, 0);
@@ -88,7 +93,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         // Of a stream that runs between two sides the little that misses a flume is not worth a cut.
         var flume = kind.diagonal() ? null : nozzle.caught(y);
         ChannelRenderer.cascade(pose.last(), ShaderWater.falling(nozzle.getLevel(), buffers), atlas.apply(CASCADE), light,
-            color, y, bottom, 0, kind.streamHalf(), flowing, lip, flume, FallTear.out(nozzle.getLevel(), buffers, flume));
+            color, y, bottom, 0, depth > 0 ? half : kind.streamHalf(), flowing, lip, flume, FallTear.out(nozzle.getLevel(), buffers, flume));
         pose.popPose();
         float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
         var turned = front.getClockWise();

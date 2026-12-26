@@ -502,6 +502,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         // A low fall on a flume keeps between its walls; from high up some of it strikes their edge.
         float drawn = flume != null && flume.held() ? .14f : 0;
         int last = flume == null || flume.held() ? steps : Mth.ceil(steps * Math.max(1, FallCatch.time(y - flume.rim() + FallCut.LOST, height, reach, grade)));
+        float depth = lip == null ? 0 : lip.depth();
+        var start = section(0, y, reach, grade, bend, width);
         for (int lane = 0; lane < lanes; lane++) {
             float h = Mth.frac(Mth.sin(lane * 12.9898f + 3.7f) * 43758.55f);
             float centre = ((lane + .5f) / lanes * 2 - 1) * .9f;
@@ -512,8 +514,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             var strip = new FallLip.Strip(width * (2f * lane / lanes - 1), width * (2f * (lane + 1) / lanes - 1), 0, y, y);
             float t = 0;
             float way = 0;
-            var a = laneSection(section(0, y, reach, grade, bend, width), 0, centre, fraction, thin, h, lip == null ? 0 : FallLip.inside(0, arc, h),
-                lip == null ? 1 : 0);
+            boolean left = depth == 0 || lane == 0;
+            boolean right = depth == 0 || lane == lanes - 1;
+            var a = depth > 0 ? spoutLane(start, strip, depth)
+                : laneSection(start, 0, centre, fraction, thin, h, lip == null ? 0 : FallLip.inside(0, arc, h), lip == null ? 1 : 0);
+            int film = depth > 0 ? lip.color() : 0;
             int colorA = lip == null ? aerated(color, 0, arc) : FallLip.faded(aerated(color, 0, arc), 0);
             for (int i = 1; i <= last; i++) {
                 int j = (i - 1 + shift) % perTile;
@@ -529,22 +534,48 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                     } else {
                         var before = section(t, y, reach, grade, bend, width);
                         after += Mth.sqrt(Mth.square(plain.y() - before.y()) + Mth.square(plain.z() - before.z()));
+                        float shown = FallLip.shown(after, arc);
                         lip.draw(p, out, outline, strip, t, way, next, after);
-                        b = laneSection(plain, next, centre, fraction, thin, h, FallLip.inside(after, arc, h), FallLip.shown(after, arc));
-                        colorB = FallLip.faded(colorB, FallLip.shown(after, arc));
+                        if (depth > 0) {
+                            b = spoutLane(plain, strip, depth);
+                            if (film >>> 24 >= CLEAR) {
+                                int far = FallLip.faded(lip.color(), 1 - shown);
+                                sides(p, out, lip.sprite(), light, film, far, a, b, left, right, lip.skin().v() + way * .5f, lip.skin().v() + after * .5f);
+                                film = far;
+                            }
+                        } else {
+                            b = laneSection(plain, next, centre, fraction, thin, h, FallLip.inside(after, arc, h), shown);
+                        }
+                        colorB = FallLip.faded(colorB, shown);
                     }
                     float v = cascadeV((j + (piece - 1f) / pieces) / perTile);
                     float w = cascadeV((j + (float) piece / pieces) / perTile);
                     strip(p, out, water, light, colorA, colorB, a, b, -1, 0, 1, 0, v, w);
-                    strip(p, out, water, light, colorA, colorB, a, b, 1, 0, 1, -2, v, w);
-                    strip(p, out, water, light, colorA, colorB, a, b, 1, -2, -1, -2, v, w);
-                    strip(p, out, water, light, colorA, colorB, a, b, -1, -2, -1, 0, v, w);
+                    sides(p, out, water, light, colorA, colorB, a, b, left, right, v, w);
                     t = next;
                     way = after;
                     a = b;
                     colorA = colorB;
                 }
             }
+        }
+    }
+
+    /** Water leaving a wooden channel keeps the width of its opening. Turn the underside with the arc, clear of the sill. */
+    private static Section spoutLane(Section s, FallLip.Strip strip, float depth) {
+        float scale = depth / (2 * Mth.sqrt(Mth.square(s.dy()) + Mth.square(s.dz())));
+        float dz = Math.max(s.dz() * scale, (s.z() + .5f) / 4);
+        return new Section((strip.left() + strip.right()) / 2, s.y(), s.z(), (strip.right() - strip.left()) / 2, s.dy() * scale, dz);
+    }
+
+    private static void sides(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int start, int end,
+            Section a, Section b, boolean left, boolean right, float v, float w) {
+        if (right) {
+            strip(p, out, sprite, light, start, end, a, b, 1, 0, 1, -2, v, w);
+        }
+        strip(p, out, sprite, light, start, end, a, b, 1, -2, -1, -2, v, w);
+        if (left) {
+            strip(p, out, sprite, light, start, end, a, b, -1, -2, -1, 0, v, w);
         }
     }
 
