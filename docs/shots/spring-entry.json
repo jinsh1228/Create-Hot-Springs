@@ -1,0 +1,257 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 41,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "fill 8 -63 -1 16 -61 5 minecraft:grass_block",
+    "fill 9 -63 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -63 1 14 -63 3 minecraft:smooth_stone",
+    "fill 10 -62 1 14 -61 3 minecraft:air",
+    "setblock 12 -63 2 japanese_hot_springs:bath_drain",
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
+    "setblock 9 -62 2 minecraft:smooth_stone",
+    "fill 15 -61 1 21 -61 3 minecraft:polished_granite",
+    "fill 23 -63 0 27 -61 4 minecraft:stone",
+    "fill 24 -62 1 26 -61 3 minecraft:water",
+    "fill 28 -63 0 32 -61 4 minecraft:stone",
+    "fill 29 -62 1 31 -61 3 japanese_hot_springs:hot_stream"
+  ],
+  "setupWait": 100,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 29250,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "entry-rim",
+      "camera": [
+        16.4,
+        -60,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [],
+      "openWait": 12,
+      "wait": 2,
+      "entrySounds": [],
+      "commands": [
+        "gamemode survival @a",
+        "effect clear @a"
+      ]
+    },
+    {
+      "name": "entry-walk",
+      "camera": [
+        16.4,
+        -60,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [
+        {
+          "ticks": 6
+        },
+        {
+          "ticks": 15,
+          "forward": true
+        },
+        {
+          "ticks": 20
+        }
+      ],
+      "openWait": 50,
+      "wait": 2,
+      "entrySounds": [
+        "spring_step"
+      ]
+    },
+    {
+      "name": "entry-soak",
+      "probe": [
+        {
+          "ticks": 20
+        },
+        {
+          "ticks": 8,
+          "forward": true
+        },
+        {
+          "ticks": 14
+        }
+      ],
+      "openWait": 44,
+      "wait": 2,
+      "entrySounds": []
+    },
+    {
+      "name": "entry-run",
+      "camera": [
+        17.55,
+        -60,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [
+        {
+          "ticks": 6
+        },
+        {
+          "ticks": 15,
+          "forward": true,
+          "sprint": true
+        },
+        {
+          "ticks": 20
+        }
+      ],
+      "openWait": 50,
+      "wait": 2,
+      "entrySounds": [
+        "spring_splash"
+      ]
+    },
+    {
+      "name": "entry-jump",
+      "camera": [
+        17.36,
+        -60,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [
+        {
+          "ticks": 6
+        },
+        {
+          "ticks": 7,
+          "forward": true
+        },
+        {
+          "ticks": 3,
+          "forward": true,
+          "jump": true
+        },
+        {
+          "ticks": 6,
+          "forward": true
+        },
+        {
+          "ticks": 27
+        }
+      ],
+      "openWait": 66,
+      "wait": 2,
+      "entrySounds": [
+        "spring_plunge"
+      ]
+    },
+    {
+      "name": "entry-rim-again",
+      "camera": [
+        16.5,
+        -60,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [],
+      "openWait": 15,
+      "wait": 2,
+      "entrySounds": []
+    },
+    {
+      "name": "entry-drop",
+      "camera": [
+        12.5,
+        -55,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [
+        {
+          "ticks": 40
+        }
+      ],
+      "openWait": 55,
+      "wait": 2,
+      "entrySounds": [
+        "spring_plunge"
+      ]
+    },
+    {
+      "name": "entry-water",
+      "camera": [
+        25.5,
+        -57,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [
+        {
+          "ticks": 32
+        }
+      ],
+      "openWait": 40,
+      "wait": 2,
+      "entrySounds": []
+    },
+    {
+      "name": "entry-river",
+      "camera": [
+        30.5,
+        -56,
+        2.5,
+        90,
+        12
+      ],
+      "probe": [
+        {
+          "ticks": 40
+        }
+      ],
+      "openWait": 55,
+      "wait": 2,
+      "entrySounds": [
+        "spring_plunge"
+      ]
+    },
+    {
+      "name": "ponder-entry",
+      "ponder": {
+        "id": "japanese_hot_springs:bath_spout"
+      },
+      "keys": [
+        68
+      ],
+      "wait": 53,
+      "openWait": 40,
+      "width": 800,
+      "output": "docs/images/ponder-entry.png"
+    }
+  ]
+}

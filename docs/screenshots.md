@@ -101,6 +101,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/noren.json` | 6種ののれんと長のれんを1〜3枚並べた様子、のれんのPonder（Createあり） |
 | `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種（Createあり） |
+| `docs/shots/spring-entry.json` | 歩行・ダッシュ・ジャンプ・高所からの着水と、湯の中での移動・普通の水・温泉の川で鳴った入水音を照合。入浴のPonderも撮影（Createあり） |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
 | `docs/shots/regeneration.json` | プレイヤーと動物・村人の再生能力の温度条件を説明するPonder（Createあり） |

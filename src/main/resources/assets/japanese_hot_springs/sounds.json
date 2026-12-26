@@ -35,6 +35,29 @@
       "japanese_hot_springs:shower_jet"
     ]
   },
+  "spring_step": {
+    "subtitle": "subtitles.japanese_hot_springs.spring_step",
+    "sounds": [
+      "japanese_hot_springs:spring_step_1",
+      "japanese_hot_springs:spring_step_2",
+      "japanese_hot_springs:spring_step_3"
+    ]
+  },
+  "spring_splash": {
+    "subtitle": "subtitles.japanese_hot_springs.spring_splash",
+    "sounds": [
+      "japanese_hot_springs:spring_splash_1",
+      "japanese_hot_springs:spring_splash_2",
+      "japanese_hot_springs:spring_splash_3"
+    ]
+  },
+  "spring_plunge": {
+    "subtitle": "subtitles.japanese_hot_springs.spring_plunge",
+    "sounds": [
+      "japanese_hot_springs:spring_plunge_1",
+      "japanese_hot_springs:spring_plunge_2"
+    ]
+  },
   "water_drip": {
     "subtitle": "subtitles.japanese_hot_springs.water_drip",
     "sounds": [

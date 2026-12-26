@@ -4,12 +4,14 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
 import net.createhotsprings.bath.SpringBody;
+import net.createhotsprings.bath.SpringEntry;
 import net.createhotsprings.registry.HSFluids;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -76,7 +78,11 @@ abstract class EntityMixin implements SpringBody {
     private void japanese_hot_springs$splash(Entity self, double surface) {
         Vec3 motion = self.getKnownMovement();
         float force = Math.min(1, (float) Math.sqrt(motion.x * motion.x * .2 + motion.y * motion.y + motion.z * motion.z * .2) * .2f);
-        self.playSound(force < .25f ? getSwimSplashSound() : getSwimHighSpeedSplashSound(), force, 1 + (random.nextFloat() - random.nextFloat()) * .4f);
+        if (self instanceof Player player) {
+            SpringEntry.play(player, surface, motion);
+        } else {
+            self.playSound(force < .25f ? getSwimSplashSound() : getSwimHighSpeedSplashSound(), force, 1 + (random.nextFloat() - random.nextFloat()) * .4f);
+        }
         if (level().isClientSide) {
             float width = self.getBbWidth();
             int drops = Math.round((1 + width * 20) * Mth.clamp(.3f + 5 * force, .3f, 1.5f));

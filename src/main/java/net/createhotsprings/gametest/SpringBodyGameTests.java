@@ -6,6 +6,8 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.SpringBody;
 import net.createhotsprings.bath.SpringDrag;
+import net.createhotsprings.bath.SpringEntry;
+import net.createhotsprings.registry.HSSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -24,6 +27,20 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(CreateHotSprings.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class SpringBodyGameTests {
+    @GameTest(template = "empty", batch = "spring_body")
+    public static void enteringWaterDependsOnImpact(GameTestHelper h) {
+        var step = SpringEntry.of(new Vec3(.215, -.078, 0));
+        var rush = SpringEntry.of(new Vec3(0, -.078, .28));
+        var jump = SpringEntry.of(new Vec3(0, -.45, 0));
+        var plunge = SpringEntry.of(new Vec3(0, -2, 0));
+        h.assertTrue(step.sound() == HSSounds.SPRING_STEP.get() && rush.sound() == HSSounds.SPRING_SPLASH.get(), "Walking and running in");
+        h.assertTrue(jump.sound() == HSSounds.SPRING_PLUNGE.get() && plunge.sound() == jump.sound(), "Jumping and falling in");
+        h.assertTrue(step.volume() < rush.volume() && rush.volume() < jump.volume() && jump.volume() < plunge.volume()
+            && plunge.volume() <= 1 && step.pitch() > plunge.pitch(), "Harder impacts sound louder and deeper");
+        h.assertTrue(SpringEntry.of(new Vec3(0, .5, 0)).sound() == step.sound(), "Rising is not a plunge");
+        h.succeed();
+    }
+
     /** A river running east in the middle of a block of stone, two blocks over the floor of the test. */
     private static BlockPos river(GameTestHelper h) {
         for (var pos : BlockPos.betweenClosed(0, 1, 0, 6, 3, 4)) {

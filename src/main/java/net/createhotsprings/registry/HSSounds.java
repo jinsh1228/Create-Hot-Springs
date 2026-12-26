@@ -11,6 +11,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class HSSounds {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, CreateHotSprings.MOD_ID);
 
+    public static final Supplier<SoundEvent> SPRING_STEP = sound("spring_step");
+    public static final Supplier<SoundEvent> SPRING_SPLASH = sound("spring_splash");
+    public static final Supplier<SoundEvent> SPRING_PLUNGE = sound("spring_plunge");
     public static final Supplier<SoundEvent> LADLE_SCOOP = sound("ladle_scoop");
     public static final Supplier<SoundEvent> LOYLY = sound("loyly");
     public static final Supplier<SoundEvent> AUFGUSS = sound("aufguss");
