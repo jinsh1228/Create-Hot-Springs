@@ -186,9 +186,6 @@ public final class PipePonderScenes {
         scene.idle(10);
         scene.world().showSection(util.select().fromTo(1, 3, 5, 5, 3, 5), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(100).text("The Rock Bath Outlet is a heap of natural stones for the rim of an open-air bath. The water comes out of the cleft in it.")
-            .pointAt(util.vector().centerOf(rock)).placeNearTarget().attachKeyFrame();
-        scene.idle(110);
         scene.world().showSection(util.select().fromTo(3, 1, 6, 3, 3, 7), Direction.NORTH);
         scene.idle(15);
         for (int z = 6; z <= 7; z++) {
@@ -196,6 +193,9 @@ public final class PipePonderScenes {
             scene.world().modifyBlockEntity(new BlockPos(3, 3, z), ChannelEntity.class, part -> part.preview(328, 60, 0, -1, -1, grade));
         }
         scene.world().modifyBlockEntity(rock, NozzleEntity.class, spout -> spout.preview(326, 80, SURFACE));
+        scene.overlay().showText(100).text("Set the Rock Bath Outlet on the rim of an open-air bath. Water runs over the flat stone and falls in a stream as wide as the cleft.")
+            .pointAt(util.vector().of(rock.getX() + .5, rock.getY() + NozzleBlock.Kind.ROCK.waterY(), rock.getZ())).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
         scene.overlay().showText(120).text("A flume fits its back, so it needs no other mod. It pours up to 16 mB a tick, and holds 500 mB.")
             .pointAt(util.vector().topOf(rock.south())).placeNearTarget().attachKeyFrame();
         scene.idle(130);

@@ -25,7 +25,16 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
     public static final float AXIS = .3f;
     public static final float HALF_WIDTH = .14f;
 
+    private static final ChannelRenderer.Section ROCK_LEFT = rockSection(3);
+    private static final ChannelRenderer.Section ROCK_RIGHT = rockSection(1);
+    private static final ChannelRenderer.Section ROCK_LIP = rockSection(0);
+
     public NozzleRenderer(BlockEntityRendererProvider.Context context) { }
+
+    private static ChannelRenderer.Section rockSection(int z) {
+        var rock = NozzleBlock.Kind.ROCK;
+        return new ChannelRenderer.Section(0, rock.waterY(), (z - 8) / 16f, rock.channelHalf(), (rock.waterY() - 4 / 16f) / 2, 0);
+    }
 
     @Override
     public void render(NozzleEntity nozzle, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
@@ -48,7 +57,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         float half = kind.channelHalf();
         int color = nozzle.waterColor();
         float depth = switch (kind) {
-            case LOG -> y - 4 / 16f;
+            case LOG, ROCK -> y - 4 / 16f;
             case MASU -> y - 5 / 16f;
             default -> 0;
         };
@@ -63,6 +72,12 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, edge, y, .5f).setColor(surface).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, edge, y, back).setColor(surface).setUv(flow.getU(.5f), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
             out.addVertex(p, -edge, y, back).setColor(surface).setUv(flow.getU(0), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
+        } else if (kind == NozzleBlock.Kind.ROCK) {
+            // The two rocks end at different distances from the lip, leaving the sides of the water exposed.
+            back = 1 / 16f;
+            float end = (back - ROCK_LIP.z()) / 2;
+            ChannelRenderer.strip(p, out, flow, light, surface, surface, ROCK_LEFT, ROCK_LIP, -1, -2, -1, 0, (back - ROCK_LEFT.z()) / 2, end);
+            ChannelRenderer.strip(p, out, flow, light, surface, surface, ROCK_RIGHT, ROCK_LIP, 1, 0, 1, -2, (back - ROCK_RIGHT.z()) / 2, end);
         } else if (kind == NozzleBlock.Kind.SEAT) {
             // Down the back of the seat in a thin film, out of the slot along its top.
             back = 3 / 16f;

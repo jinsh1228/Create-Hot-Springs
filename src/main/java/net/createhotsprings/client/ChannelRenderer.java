@@ -638,7 +638,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
     }
 
-    /** Water leaving a wooden channel keeps the width of its opening. Turn the underside with the arc, clear of the sill. */
+    /** Water leaving a spout keeps the width of its opening. Turn the underside with the arc, clear of the sill. */
     private static Section spoutLane(Section s, FallLip.Strip strip, float depth) {
         float scale = depth / (2 * Mth.sqrt(Mth.square(s.dy()) + Mth.square(s.dz())));
         float dz = Math.max(s.dz() * scale, (s.z() + .5f) / 4);

@@ -156,25 +156,26 @@
       "width": 960,
       "commands": [],
       "camera": [
-        13.6,
-        -58.6,
-        11.2,
-        160,
-        22
-      ],
-      "output": "docs/images/rock-outlet.png"
-    },
-    {
-      "name": "rock-outlet-close",
-      "wait": 0,
-      "width": 960,
-      "commands": [],
-      "camera": [
         12.6,
         -60.0,
         9.4,
         152,
         27
+      ],
+      "output": "docs/images/rock-outlet.png"
+    },
+    {
+      "name": "rock-outlet-close",
+      "wait": 5,
+      "width": 1152,
+      "commands": [],
+      "fov": 33,
+      "camera": [
+        12.57,
+        -60.69,
+        8.75,
+        149,
+        21
       ],
       "output": "docs/images/rock-outlet-close.png"
     },
