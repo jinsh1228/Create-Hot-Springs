@@ -54,6 +54,31 @@ public class AcousticGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", batch = "ridge", skyAccess = true)
+    public static void waterfallsCarryOverARidgeButNotThroughARoof(GameTestHelper h) {
+        var trace = new AcousticTrace(h.getLevel());
+        var ridge = new AcousticTrace.Ridge();
+        var a = Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 2, 2)));
+        var b = Vec3.atCenterOf(h.absolutePos(new BlockPos(13, 2, 2)));
+        h.assertTrue(trace.trace(a, b, false).gain() == 1, "Clear ground");
+        for (int x = 4; x <= 10; x++) {
+            for (int z = 0; z < 5; z++) {
+                h.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+                h.setBlock(new BlockPos(x, 3, z), Blocks.STONE);
+            }
+        }
+        var wall = trace.trace(a, b, false, ridge);
+        var over = trace.over(a, b, wall, ridge);
+        h.assertTrue(wall.gain() < .001f && over.gain() > .1f && over.gain() < .6f && over.high() < over.gain(), "Over the ridge");
+        var reverse = trace.trace(b, a, false, ridge);
+        h.assertTrue(Math.abs(trace.over(b, a, reverse, ridge).gain() - over.gain()) < .0001f, "Both directions");
+        h.setBlock(new BlockPos(13, 3, 2), Blocks.STONE);
+        h.setBlock(new BlockPos(12, 3, 2), Blocks.STONE);
+        var roof = trace.trace(a, b, false, ridge);
+        h.assertTrue(trace.over(a, b, roof, ridge).equals(roof), "Roof above the listener");
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void soundCanBendOnlyThroughAnOpening(GameTestHelper h) {
         var trace = new AcousticTrace(h.getLevel());

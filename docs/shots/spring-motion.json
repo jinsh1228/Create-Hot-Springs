@@ -228,6 +228,110 @@
         12
       ],
       "waterfallStarts": 2
+    },
+    {
+      "name": "sound-ridge",
+      "commands": [
+        "fill -2 -60 10 22 -51 18 stone",
+        "fill -2 -50 11 22 -50 11 dark_oak_fence",
+        "fill 5 -55 20 15 -55 28 stone"
+      ],
+      "camera": [
+        10.5,
+        -54,
+        25.5,
+        180,
+        0
+      ],
+      "thirdPerson": "first",
+      "probe": [
+        {
+          "ticks": 12
+        }
+      ],
+      "probeGain": [
+        0.1,
+        0.55
+      ],
+      "commandWait": 35,
+      "wait": 32,
+      "waterfallX": [
+        8,
+        12
+      ],
+      "waterfallStarts": 2,
+      "muffledX": [
+        8,
+        12
+      ]
+    },
+    {
+      "name": "sound-sealed",
+      "commands": [
+        "fill 8 -55 23 12 -51 27 stone hollow"
+      ],
+      "camera": [
+        10.5,
+        -54,
+        25.5,
+        180,
+        0
+      ],
+      "thirdPerson": "first",
+      "probe": [
+        {
+          "ticks": 12
+        }
+      ],
+      "probeGain": [
+        0,
+        0.005
+      ],
+      "commandWait": 35,
+      "wait": 32,
+      "waterfallX": [
+        8,
+        12
+      ],
+      "waterfallStarts": 2,
+      "muffledX": [
+        8,
+        12
+      ]
+    },
+    {
+      "name": "sound-reopened",
+      "commands": [
+        "fill 8 -54 23 12 -51 27 air"
+      ],
+      "camera": [
+        10.5,
+        -54,
+        25.5,
+        180,
+        0
+      ],
+      "thirdPerson": "first",
+      "probe": [
+        {
+          "ticks": 12
+        }
+      ],
+      "probeGain": [
+        0.1,
+        0.55
+      ],
+      "commandWait": 35,
+      "wait": 32,
+      "waterfallX": [
+        8,
+        12
+      ],
+      "waterfallStarts": 2,
+      "muffledX": [
+        8,
+        12
+      ]
     }
   ]
 }

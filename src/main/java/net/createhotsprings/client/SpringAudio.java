@@ -242,6 +242,10 @@ public final class SpringAudio {
         }
         Vec3 at = new Vec3(heard.x(), heard.y(), heard.z());
         var route = route(at);
+        if (route.ridge == null) {
+            route.ridge = new AcousticTrace.Ridge();
+            route.dirty = true;
+        }
         Column edge = null;
         if (columns.size() > 1) {
             edge = columns.getFirst() == heard.column() ? columns.getLast() : columns.getFirst();
@@ -300,6 +304,7 @@ public final class SpringAudio {
                 break;
             }
             if (route.used == tick) {
+                route.over();
                 route.detour();
             }
         }
@@ -319,6 +324,8 @@ public final class SpringAudio {
         int remaining;
         int bend = -1;
         Column edge;
+        AcousticTrace.Ridge ridge;
+        boolean pending;
         boolean dirty = true;
         boolean sampled;
 
@@ -334,7 +341,7 @@ public final class SpringAudio {
                 tried = tick;
                 trace.watch(sections);
                 sections.clear();
-                var result = trace.trace(source, ear, false);
+                var result = trace.trace(source, ear, false, ridge);
                 if (result != null) {
                     direct = path = result;
                     measured = tick;
@@ -353,11 +360,29 @@ public final class SpringAudio {
                         }
                     }
                     sampleEdge();
+                    pending = ridge != null && result.middle() > 0;
+                    if (pending && trace.raysLeft() > 6 && trace.cellsLeft() > 160) {
+                        over();
+                    }
                     return;
                 }
             }
             if (tick - measured > 20) {
                 direct = path = Path.CLEAR;
+            }
+        }
+
+        void over() {
+            if (!pending || dirty || trace.raysLeft() < 3 || trace.cellsLeft() < 32) {
+                return;
+            }
+            trace.watch(sections);
+            var result = trace.over(source, listener, direct, ridge);
+            if (result != null) {
+                pending = false;
+                if (result.gain() > path.gain()) {
+                    path = result;
+                }
             }
         }
 
@@ -470,8 +495,9 @@ public final class SpringAudio {
             if (gain >= 0 && Math.abs(gain - target) < .001f && Math.abs(high - treble) < .001f && Math.abs(wet - roomGain) < .003f) {
                 return;
             }
-            float g = gain < 0 ? target : Mth.lerp(.42f, gain, target);
-            float h = gain < 0 ? treble : Mth.lerp(.42f, high, treble);
+            float rate = route.ridge == null ? .42f : .2f;
+            float g = gain < 0 ? target : Mth.lerp(rate, gain, target);
+            float h = gain < 0 ? treble : Mth.lerp(rate, high, treble);
             float w = gain < 0 ? roomGain : Mth.lerp(.25f, wet, roomGain);
             wet = w;
             gain = g;

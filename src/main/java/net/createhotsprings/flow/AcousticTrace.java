@@ -15,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -51,6 +52,41 @@ public final class AcousticTrace {
 
     public record Path(float gain, float high, double middle, float reflection) {
         public static final Path CLEAR = new Path(1, 1, 0, 0);
+    }
+
+    /** A roofline above the direct ray, bounded by the steepest climb at either end. */
+    public static final class Ridge {
+        private static final int MAX_RISE = 12;
+        private double lift;
+        private double climb;
+        private double descent;
+
+        private void clear() {
+            lift = climb = descent = 0;
+        }
+
+        private void sample(LevelChunk chunk, int x, int z, double y, double dy, double start, double end, LongSet sections) {
+            if (lift > MAX_RISE) {
+                return;
+            }
+            int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1;
+            if (top - y > Math.min(start * dy, end * dy)) {
+                if (sections != null) {
+                    sections.add(SectionPos.asLong(x >> 4, (top - 1) >> 4, z >> 4));
+                }
+                // Allow for the part of a fence that stands above its block.
+                include(start, top + .55 - y - start * dy);
+                include(end, top + .55 - y - end * dy);
+            }
+        }
+
+        private void include(double t, double rise) {
+            if (rise > 0) {
+                lift = Math.max(lift, rise);
+                climb = Math.max(climb, rise / t);
+                descent = Math.max(descent, rise / (1 - t));
+            }
+        }
     }
 
     public AcousticTrace(Level level) {
@@ -98,6 +134,13 @@ public final class AcousticTrace {
 
     /** Null means unknown (missing chunk or exhausted budget), never a solid wall. For probes middle is the distance to the first surface. */
     public Path trace(Vec3 from, Vec3 to, boolean probe) {
+        return trace(from, to, probe, null);
+    }
+
+    public Path trace(Vec3 from, Vec3 to, boolean probe, Ridge ridge) {
+        if (ridge != null) {
+            ridge.clear();
+        }
         Vec3 d = to.subtract(from);
         double length = d.length();
         if (length < 1e-6) {
@@ -145,6 +188,9 @@ public final class AcousticTrace {
                 }
                 pos.set(x, y, z);
                 BlockState state = chunk.getBlockState(pos);
+                if (ridge != null && (start > 0 || state.getFluidState().isEmpty())) {
+                    ridge.sample(chunk, x, z, from.y, d.y, start, end, sections);
+                }
                 if (!state.isAir()) {
                     VoxelShape shape = state.getBlock() instanceof NorenBlock ? state.getShape(level, pos) : state.getCollisionShape(level, pos);
                     double inside = 0;
@@ -232,6 +278,37 @@ public final class AcousticTrace {
 
     private static float amplitude(double db) {
         return (float) Math.pow(10, -Math.min(72, db) / 20);
+    }
+
+    /** Check every leg against actual shapes. A height map alone would let sound escape through a roof. */
+    public Path over(Vec3 from, Vec3 to, Path direct, Ridge ridge) {
+        if (ridge.lift <= 0 || ridge.lift > Ridge.MAX_RISE || direct.middle == 0) {
+            return direct;
+        }
+        Vec3 first = from.lerp(to, ridge.lift / ridge.climb).add(0, ridge.lift, 0);
+        Vec3 last = from.lerp(to, 1 - ridge.lift / ridge.descent).add(0, ridge.lift, 0);
+        Path a = trace(from, first, false);
+        if (a == null || a.middle > 0) {
+            return a == null ? null : direct;
+        }
+        Path b = trace(last, to, false);
+        if (b == null || b.middle > 0) {
+            return b == null ? null : direct;
+        }
+        Path crest = trace(first, last, false);
+        if (crest == null || crest.middle > 0) {
+            return crest == null ? null : direct;
+        }
+        Vec3 line = to.subtract(from);
+        Vec3 direction = line.normalize();
+        double distance = line.length();
+        double extra = from.distanceTo(first) + first.distanceTo(last) + last.distanceTo(to) - distance;
+        double bend = 2 - first.subtract(from).normalize().dot(direction) - to.subtract(last).normalize().dot(direction);
+        double height = Math.max(0, ridge.lift - 6);
+        double loss = 6 + 4 / (1 + distance * .1) + 1.4 * extra + 3 * bend + 2 * height * height;
+        float gain = amplitude(loss) * a.gain * crest.gain * b.gain;
+        float high = amplitude(loss + 2 * extra + 5 * bend) * a.high * crest.high * b.high;
+        return new Path(Math.max(direct.gain, gain), Math.max(direct.high, high), direct.middle, 0);
     }
 
     /** Try a single opening. Both legs must pass through it without crossing any solid shape. */
