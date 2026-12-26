@@ -42,11 +42,18 @@ public final class FlowScenes {
         scene.showBasePlate();
         scene.rotateCameraY(180);
         for (int z : new int[]{2, 4}) {
+            int firstFlat = z == 2 ? 3 : 4;
             for (int x = 0; x <= 5; x++) {
                 scene.world().showSection(util.select().fromTo(x, 1, z, x, 3, z), Direction.DOWN);
                 var pos = new BlockPos(x, x <= 1 ? 3 : 2, z);
-                int grade = x <= 1 ? x : Math.max(0, x - (z == 2 ? 3 : 4));
-                scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(328, 15, 0, -1, -1, grade));
+                int grade = x <= 1 ? x : Math.max(0, x - firstFlat);
+                boolean downstream = x >= firstFlat;
+                scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> {
+                    part.preview(328, 15, 0, -1, -1, grade);
+                    if (downstream) {
+                        part.previewRunoff(z == 2 ? 1 : .5f);
+                    }
+                });
                 scene.idle(8);
             }
             String instruction = z == 2 ? "Stand downstream, face upstream, and place a sloped flume one block lower."
@@ -55,7 +62,7 @@ public final class FlowScenes {
                 .pointAt(util.vector().topOf(new BlockPos(2, 2, z))).placeNearTarget().attachKeyFrame();
             scene.idle(135);
         }
-        scene.overlay().showText(100).text("Compare the two slopes. A larger flow and a steeper slope turn the water whiter. It speeds up downhill and slows on the level.")
+        scene.overlay().showText(100).text("Water speeds up downhill. Steeper slopes and larger flows make it whiter. The foam fades gradually on the level.")
             .independent(20).attachKeyFrame();
         scene.idle(110);
         scene.markAsFinished();

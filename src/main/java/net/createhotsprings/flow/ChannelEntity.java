@@ -47,10 +47,13 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public static final int INTERVAL = 5;
     public static final int CAPACITY = 2000;
     public static final int MAX_GRADE = 7;
+    private static final int FULL_FOAM = 6;
     private static final String KEY = "japanese_hot_springs.flow.";
     private final IFluidHandler inlet = new Inlet();
     private FluidStack held = FluidStack.EMPTY;
     private int grade;
+    private int foam;
+    private boolean freshBatch = true;
     // Local inlet bits for the currently held batch, retained across saves until the next fill of an empty trough.
     private int incomingPorts;
     private int cursor;
@@ -114,6 +117,16 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     public int grade() {
         return grade;
+    }
+
+    /** Each level section halves the foam from the last slope: 6, 3, 1, then none. */
+    private int outgoingFoam() {
+        return slope() ? Math.round(FULL_FOAM * (inletOffset() - outletOffset())) : foam / 2;
+    }
+
+    /** Midpoint between the inlet and outlet, relative to a full slope. */
+    public float residualFoam() {
+        return foam > 0 && flow() > 0 ? (foam + foam / 2) / (2f * FULL_FOAM) : 0;
     }
 
     public int flow() {
@@ -409,6 +422,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
                 spillTicks = INTERVAL * 3;
                 spillRate = excess;
             }
+            if (freshBatch || held.isEmpty()) {
+                foam = 0;
+                freshBatch = false;
+            }
             if (held.isEmpty()) {
                 held = stack.copyWithAmount(kept);
                 grade = incomingGrade;
@@ -464,10 +481,13 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return time >= flowedAt && time - flowedAt < MISSED_TICKS;
     }
 
-    int fillFrom(FluidStack stack, int incomingGrade, Direction side, boolean levelTransfer) {
+    int fillFrom(FluidStack stack, int incomingGrade, Direction side, boolean levelTransfer, int incomingFoam) {
         int accepted = fill(stack, incomingGrade, false);
         if (accepted > 0 && levelTransfer) {
             incomingPorts |= FlumePorts.bit(facing(), side);
+        }
+        if (accepted > 0 && incomingFoam > 0 && !slope()) {
+            foam = Math.max(foam, incomingFoam);
         }
         return accepted;
     }
@@ -532,7 +552,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             landing.drop(), !gate() && !covered);
         var outgoing = WaterTemperature.with(stack, temp);
         var settled = gate() || slope() ? Map.<CloudyMineral, Double>of() : settling.pass(outgoing);
-        int sent = landing.receive(server, direction, outgoing, grade);
+        int sent = landing.receive(server, direction, outgoing, grade, outgoingFoam());
         if (sent > 0) {
             settle(settled, sent / 1000.0);
             falls[index] = landing.drop();
@@ -671,6 +691,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         falls[1] = leftDrop;
         falls[2] = rightDrop;
         keepShown();
+    }
+
+    public void previewRunoff(float slope) {
+        foam = Math.round(FULL_FOAM * slope) >> grade;
     }
 
     public void previewLid() {
@@ -865,6 +889,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     /** Called when this tick's batch, if there was one, has left. */
     private void settleShown(long time) {
         if (lastFlow > 0) {
+            freshBatch = true;
             long since = time - flowedAt;
             period = since > 0 && since <= MISSED_TICKS ? (int) since : 0;
             flowedAt = time;
@@ -925,7 +950,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     // Compare actual fields, not a hash. An unchanged running channel needs no repeated fluid NBT.
     private FluidStack sentWater;
-    private int sentFlow, sentPeriod, sentGrade, sentTint, sentPorts, sentDisconnect;
+    private int sentFlow, sentPeriod, sentGrade, sentFoam, sentTint, sentPorts, sentDisconnect;
     private boolean sentCover;
     private int sentMineralStage, sentMineralColor;
     private float sentMineralStrength;
@@ -937,8 +962,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     private boolean needsUpdate() {
         var water = seenWater();
+        int visibleFoam = running() ? foam : 0;
         if (sentWater != null && spillRate() == 0 && sentFlow == seenFlow() && sentPeriod == period && sentGrade == grade
-                && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
+                && sentFoam == visibleFoam && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
                 && sentCover == covered && !temperatureShows() && !depositShows() && Arrays.equals(sentDrops, seenFalls())
                 && Arrays.equals(sentSurfaces, surfaces) && Arrays.equals(sentFallAmounts, fallAmounts)
                 && sentMineralStage == minerals.stage() && sentMineralColor == minerals.color()
@@ -951,6 +977,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         sentFlow = seenFlow();
         sentPeriod = period;
         sentGrade = grade;
+        sentFoam = visibleFoam;
         sentTint = outgoingColor;
         sentPorts = manualPorts;
         sentDisconnect = disconnectedPorts;
@@ -1039,6 +1066,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         minerals.load(tag);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         grade = tag.getInt("Grade");
+        foam = Math.clamp(tag.getByte("SlopeFoam"), 0, FULL_FOAM);
         incomingPorts = tag.getInt("IncomingPorts") & 15;
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;
@@ -1090,6 +1118,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             tag.put("Water", seenWater().save(registries));
         }
         tag.putInt("Flow", seenFlow());
+        if (running() && foam > 0) {
+            tag.putByte("SlopeFoam", (byte) foam);
+        }
         tag.putInt("Period", period);
         tag.putInt("FlowColor", outgoingColor);
         tag.putDouble("Temperature", seenKelvin());

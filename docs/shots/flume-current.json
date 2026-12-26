@@ -58,7 +58,10 @@
     "setblock 22 -57 3 japanese_hot_springs:flume[facing=east]",
     "fill 23 -60 3 23 -58 3 japanese_hot_springs:flume_support",
     "setblock 23 -57 3 japanese_hot_springs:flume[facing=east]",
-    "data merge block 23 -57 3 {ManualPorts:1}",
+    "fill 24 -60 3 24 -58 3 japanese_hot_springs:flume_support",
+    "fill 25 -60 3 25 -58 3 japanese_hot_springs:flume_support",
+    "fill 24 -57 3 25 -57 3 japanese_hot_springs:flume[facing=east]",
+    "data merge block 25 -57 3 {ManualPorts:1}",
     "setblock 17 -55 5 japanese_hot_springs:flume[facing=east]",
     "fill 18 -60 5 18 -56 5 japanese_hot_springs:flume_support",
     "setblock 18 -55 5 japanese_hot_springs:flume[facing=east]",
@@ -72,7 +75,10 @@
     "setblock 22 -57 5 japanese_hot_springs:half_sloped_flume[facing=east,upper=false]",
     "fill 23 -60 5 23 -58 5 japanese_hot_springs:flume_support",
     "setblock 23 -57 5 japanese_hot_springs:flume[facing=east]",
-    "data merge block 23 -57 5 {ManualPorts:1}"
+    "fill 24 -60 5 24 -58 5 japanese_hot_springs:flume_support",
+    "fill 25 -60 5 25 -58 5 japanese_hot_springs:flume_support",
+    "fill 24 -57 5 25 -57 5 japanese_hot_springs:flume[facing=east]",
+    "data merge block 25 -57 5 {ManualPorts:1}"
   ],
   "spills": [
     {
@@ -120,11 +126,11 @@
     },
     {
       "name": "slope-current",
-      "camera": [20.55, -51.55, 6.49, 171, 66],
-      "fov": 52,
+      "camera": [21.7, -50.5, 6.87, 171, 66],
+      "fov": 53,
       "wait": 30,
       "frames": 32,
-      "width": 640,
+      "width": 800,
       "output": "docs/images/slope-current.webp"
     }
   ]

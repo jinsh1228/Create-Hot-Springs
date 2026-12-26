@@ -243,7 +243,10 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         var level = channel.getLevel();
         var pos = channel.getBlockPos();
         var tile = new Tile(water, (pos.getX() & 1) == 0 ? 1 : -1, (pos.getZ() & 1) == 0 ? 1 : -1);
-        if (!channel.gate()) {
+        // On a straight run the two arms meet in the middle, so the fade spans the whole block.
+        boolean fading = channel.residualFoam() > 0 && channel.fall(0) >= 0 && FlumePorts.open(state, 8)
+            && FlumePorts.open(state, 1) && !FlumePorts.open(state, 2) && !FlumePorts.open(state, 4);
+        if (!channel.gate() && !fading) {
             vertex(p, out, tile, light, tint, -width, y, width);
             vertex(p, out, tile, light, tint, width, y, width);
             vertex(p, out, tile, light, tint, width, y, -width);
@@ -279,10 +282,12 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 edgeTint = average(tint, churned(neighbor));
                 int otherLight = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, next);
                 edgeLight = Math.max(light & 0xffff, otherLight & 0xffff) | Math.max(light >>> 16, otherLight >>> 16) << 16;
+            } else if (wet && neighbor.facing() == side.getOpposite() && channel.residualFoam() > 0) {
+                edgeTint = churned(neighbor);
             }
             int dx = side.getStepX();
             int dz = side.getStepZ();
-            float start = channel.gate() ? -.066f : width;
+            float start = channel.gate() ? -.066f : fading ? 0 : width;
             float startY = channel.gate() ? .124f + .125f * channel.settingIndex() : y;
             float inside = channel.gate() ? .375f : width;
             vertex(p, out, tile, light, tint, start * dx + inside * dz, startY, start * dz - inside * dx);
@@ -291,13 +296,13 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             vertex(p, out, tile, edgeLight, edgeTint, .5f * dx + rim * dz, edgeY, .5f * dz - rim * dx);
             if (current != null) {
                 boolean leaving = index >= 0 && channel.fall(index) >= 0;
-                if (leaving || FlumeCurrent.feeds(neighbor, side.getOpposite())) {
+                if (leaving || fading || FlumeCurrent.feeds(neighbor, side.getOpposite())) {
                     boolean foam = channel.gate() || !leaving && neighbor != null && neighbor.slope();
                     current.arm(side, leaving, start, inside, startY, rim, edgeY, edgeLight, edgeTint, foam);
                 }
             }
         }
-        if (current != null && !channel.gate()) {
+        if (current != null && !channel.gate() && !fading) {
             current.centre(width, y);
         }
     }
@@ -356,7 +361,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         float top = channel.inletOffset() + edgeDepth(above, y);
         float bottom = channel.outletOffset() + edgeDepth(below, y);
         int tintAbove = edgeTint(above, tint);
-        int tintBelow = edgeTint(below, tint);
+        int tintBelow = below != null && below.residualFoam() > 0 ? tint : edgeTint(below, tint);
         var tile = new Tile(atlas.apply(FOAM), (pos.getX() & 1) == 0 ? 1 : -1, (pos.getZ() & 1) == 0 ? 1 : -1);
         var current = channel.flow() > 0 && channel.fall(0) >= 0 && FlumePorts.open(channel.getBlockState(), 1)
             ? new FlumeCurrent(channel, p, buffers, atlas, light, tint) : null;
@@ -547,7 +552,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         if (part.flow() == 0) {
             return color;
         }
-        float air = FlumeFall.aeration(part.currentFlow(), part.inletOffset() - part.outletOffset());
+        float slope = part.slope() ? part.inletOffset() - part.outletOffset() : part.residualFoam();
+        float air = FlumeFall.aeration(part.currentFlow(), slope);
         return FastColor.ARGB32.lerp(air, color, 0xFFF4FAFC);
     }
 

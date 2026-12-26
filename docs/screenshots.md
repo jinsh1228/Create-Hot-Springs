@@ -154,7 +154,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/shader-cloudy.json` | BSLで見た4種のにごり湯（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/shader-spill.json` | Blissで見た湯船から溢れる湯（[準備](#影modでの撮影)） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
-| `docs/shots/flume-current.json` | 曲がり角と、急坂・ハーフを並べた湯どいの流れ。各32コマを毎秒20コマのWebPにします |
+| `docs/shots/flume-current.json` | 曲がり角と、急坂・ハーフの先で白い筋が徐々に薄れる様子。各32コマを毎秒20コマのWebPにします |
 | `docs/shots/slopes.json` | 急坂・ハーフの接続、ふた、切断と再接続、Ponder「勾配をつけて湯を引く」「湯どいの支持台と保温ぶた」 |
 | `docs/shots/flume-flow.json` | 毎秒8・40・80 mBの落水を並べて32コマ撮影したWebP、同じ湯量での急坂の比較、平らな湯どいと急坂のふたの下をのぞいた様子 |
 | `docs/shots/flume-overshoot.json` | 10ブロック下の湯どいで受ける滝と、下段の湯どいから湯船へ注ぐPonder |

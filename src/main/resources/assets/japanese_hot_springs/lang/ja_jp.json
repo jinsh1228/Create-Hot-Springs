@@ -579,7 +579,7 @@
   "japanese_hot_springs.ponder.slopes.header": "勾配をつけて湯を引く",
   "japanese_hot_springs.ponder.slopes.text_1": "上流から1段下げ、下流側に立って上流を向き、斜め湯どいを置く。1本で1ブロック下がる。",
   "japanese_hot_springs.ponder.slopes.text_2": "ハーフは1段下の同じ高さに上流から2本並べる。素手の右クリックで上半分と下半分を切り替えられる。",
-  "japanese_hot_springs.ponder.slopes.text_3": "湯量が多いほど、また坂が急なほど、湯は白く泡立つ。坂で流れが速くなり、平らな区間でまた穏やかになる。",
+  "japanese_hot_springs.ponder.slopes.text_3": "坂で流れが速くなり、湯量が多いほど、また坂が急なほど白く泡立つ。平らな湯どいに入ってもしばらく泡が残り、徐々に元の色に戻る。",
   "japanese_hot_springs.flow.slope": "1段下り",
   "japanese_hot_springs.flow.upper": "半段下り（上側）",
   "japanese_hot_springs.flow.lower": "半段下り（下側）",

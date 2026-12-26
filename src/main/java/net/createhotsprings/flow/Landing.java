@@ -79,19 +79,23 @@ public record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade)
     }
 
     int receive(ServerLevel level, Direction direction, FluidStack stack, int grade) {
+        return receive(level, direction, stack, grade, 0);
+    }
+
+    int receive(ServerLevel level, Direction direction, FluidStack stack, int grade, int foam) {
         if (open) {
             var pool = drop == 0 ? find(level, pos, true) : basin(level, pos, true);
             return pool == null ? stack.getAmount() : pool.arrive(stack);
         }
         if (level.getBlockEntity(pos) instanceof ChannelEntity channel) {
             if (direction.getAxis().isVertical()) {
-                return channel.struck(channel.fillFrom(stack, 0, direction.getOpposite(), false));
+                return channel.struck(channel.fillFrom(stack, 0, direction.getOpposite(), false, 0));
             }
             if (drop == 0 && (direction == channel.facing().getOpposite() || channel.isDisconnected(direction.getOpposite()))) {
                 return 0;
             }
             boolean levelTransfer = drop == 0 && !resetsGrade;
-            int taken = channel.fillFrom(stack, levelTransfer ? grade + 1 : 0, direction.getOpposite(), levelTransfer);
+            int taken = channel.fillFrom(stack, levelTransfer ? grade + 1 : 0, direction.getOpposite(), levelTransfer, drop == 0 ? foam : 0);
             return drop == 0 ? taken : channel.struck(taken);
         }
         if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {

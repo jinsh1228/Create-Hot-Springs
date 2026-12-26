@@ -390,6 +390,50 @@ public class FlowGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "gravity_slopes", timeoutTicks = 180)
+    public static void foamFadesAlongTheLevelRun(GameTestHelper h) {
+        var full = new BlockPos(1, 2, 1);
+        var half = new BlockPos(1, 2, 3);
+        h.setBlock(full, HSBlocks.SLOPED_FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST));
+        var ramp = HSBlocks.HALF_SLOPED_FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST);
+        h.setBlock(half.west(), ramp);
+        h.setBlock(half, ramp.setValue(ChannelBlock.UPPER, false));
+        for (var start : new BlockPos[]{full, half}) {
+            for (int i = 1; i <= 4; i++) {
+                var part = flume(h, start.east(i), Direction.EAST, 0);
+                if (i == 4) {
+                    part.togglePort(Direction.EAST);
+                }
+            }
+        }
+        ((ChannelEntity) h.getBlockEntity(full)).fill(BathGameTests.water(1600, 330), 0, false);
+        ((ChannelEntity) h.getBlockEntity(half.west())).fill(BathGameTests.water(1600, 330), 0, false);
+        h.runAfterDelay(75, () -> {
+            var registry = h.getLevel().registryAccess();
+            for (var start : new BlockPos[]{full, half}) {
+                float previous = start.equals(full) ? 1 : .5f;
+                for (int i = 1; i <= 4; i++) {
+                    var part = (ChannelEntity) h.getBlockEntity(start.east(i));
+                    var client = new ChannelEntity(part.getBlockPos(), part.getBlockState());
+                    client.loadWithComponents(part.getUpdateTag(registry), registry);
+                    float foam = client.residualFoam();
+                    h.assertTrue(client.flow() > 0, "The level section still carries water");
+                    if (i <= (start.equals(full) ? 3 : 2)) {
+                        h.assertTrue(foam > 0 && foam < previous, "The slope's foam fades downstream");
+                    } else {
+                        h.assertTrue(foam == 0, "Only the ordinary level current remains");
+                    }
+                    previous = foam;
+                }
+            }
+            h.runAfterDelay(90, () -> {
+                var part = (ChannelEntity) h.getBlockEntity(full.east());
+                h.assertTrue(part.flow() == 0 && part.residualFoam() == 0, "Foam disappears when the current stops");
+                h.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", batch = "gravity_slopes_blocked")
     public static void slopesRejectUphillAndBackwardFlow(GameTestHelper h) {
         var pos = new BlockPos(3, 2, 2);

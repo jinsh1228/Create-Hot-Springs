@@ -579,7 +579,7 @@
   "japanese_hot_springs.ponder.slopes.header": "Descending flumes",
   "japanese_hot_springs.ponder.slopes.text_1": "Stand downstream, face upstream, and place a sloped flume one block lower.",
   "japanese_hot_springs.ponder.slopes.text_2": "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.",
-  "japanese_hot_springs.ponder.slopes.text_3": "Compare the two slopes. A larger flow and a steeper slope turn the water whiter. It speeds up downhill and slows on the level.",
+  "japanese_hot_springs.ponder.slopes.text_3": "Water speeds up downhill. Steeper slopes and larger flows make it whiter. The foam fades gradually on the level.",
   "japanese_hot_springs.flow.slope": "Full descent",
   "japanese_hot_springs.flow.upper": "Half descent (upper)",
   "japanese_hot_springs.flow.lower": "Half descent (lower)",
