@@ -25,7 +25,8 @@
     {"name": "town-garden-lobby", "wait": 100, "output": "docs/images/town-garden-lobby.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 26, 3.5, 4.5, -25, -2]},
     {"name": "town-garden-noren", "wait": 60, "output": "docs/images/town-garden-noren.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 19.4, 3.4, 18.5, 12, 0]},
     {"name": "town-garden-hall", "wait": 60, "output": "docs/images/town-garden-hall.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 7, 4.4, 33.5, -60, 14]},
-    {"name": "town-garden-yard", "wait": 60, "output": "docs/images/town-garden-yard.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 28.6, 5, 41.2, 62, 20]},
+    {"name": "town-garden-inlet", "wait": 65, "output": "docs/images/town-garden-inlet.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 13.4, 7.3, 43, -50, 22]},
+    {"name": "town-garden-yard", "wait": 65, "output": "docs/images/town-garden-yard.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 28.3, 5.2, 42.2, 70, 18]},
     {"name": "town-garden-back", "wait": 60, "output": "docs/images/town-garden-back.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 0, 19, 58, -145, 32]}
   ]
 }

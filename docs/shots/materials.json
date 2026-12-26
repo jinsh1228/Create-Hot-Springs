@@ -427,10 +427,11 @@
     {
       "name": "ponder-tiled-roof",
       "ponder": {
-        "id": "japanese_hot_springs:roof_tiles"
+        "id": "japanese_hot_springs:roof_tiles",
+        "time": 220
       },
       "openWait": 25,
-      "wait": 330,
+      "wait": 20,
       "output": "docs/images/ponder-tiled-roof.png",
       "width": 950
     },

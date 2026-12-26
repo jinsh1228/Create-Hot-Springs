@@ -9,7 +9,6 @@ import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.world.item.ItemStack;
 import net.createmod.catnip.math.Pointing;
 import net.createhotsprings.registry.HSItems;
-import net.createhotsprings.flow.FlumeSupportBlock;
 import net.createhotsprings.spring.WaterTemperature;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -76,23 +75,18 @@ public final class FlowScenes {
         scene.rotateCameraY(180);
         var row = util.select().fromTo(4, 4, 4, 6, 4, 4);
         scene.world().showSection(row, Direction.DOWN);
-        scene.world().modifyBlock(new BlockPos(6, 4, 4), state -> state.setValue(FlumePorts.FRONT, true), false);
         for (int x = 4; x <= 6; x++) {
             int grade = x - 4;
             int drop = x == 6 ? 3 : 0;
             scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, drop, -1, -1, grade));
         }
         scene.idle(20);
-        var parts = new FlumeSupportBlock.Part[] {FlumeSupportBlock.Part.BASE, FlumeSupportBlock.Part.MIDDLE, FlumeSupportBlock.Part.TOP};
         for (int y = 1; y <= 3; y++) {
-            var pos = new BlockPos(5, y, 4);
-            scene.world().setBlock(pos, HSBlocks.FLUME_SUPPORT.get().defaultBlockState().setValue(FlumeSupportBlock.PART, parts[y - 1])
-                .setValue(FlumeSupportBlock.AXIS, Direction.Axis.X), false);
-            scene.world().showSection(util.select().position(pos), Direction.UP);
+            scene.world().showSection(util.select().fromTo(4, y, 4, 6, y, 4), Direction.UP);
             scene.idle(6);
         }
-        scene.overlay().showText(130).text("Stack Flume Supports up to the height of the flume. A single support has both its stone foot and its wooden cradle; in a taller stack the foot stays at the bottom, the cradle at the top and braced timber between.")
-            .pointAt(util.vector().centerOf(new BlockPos(5, 2, 4))).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(130).text("Stack supports under both ends as the inns do. The frame turns across the flume. The stone feet stay at the bottom and the cradle at the top.")
+            .pointAt(util.vector().centerOf(new BlockPos(6, 2, 4))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showControls(util.vector().topOf(new BlockPos(4, 4, 4)), Pointing.DOWN, 40).rightClick()
             .withItem(new ItemStack(HSItems.FLUME_LID.get()));

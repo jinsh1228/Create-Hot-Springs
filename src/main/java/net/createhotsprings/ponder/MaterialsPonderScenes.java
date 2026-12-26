@@ -76,8 +76,8 @@ public final class MaterialsPonderScenes {
             scene.world().showSection(util.select().fromTo(0, y, 0, 8, y, 8), Direction.DOWN);
             scene.idle(12);
         }
-        say(scene, "Lay the slopes with roof tile stairs. The ribs run down the slope, and corners turn as ordinary stairs do.",
-            util.vector().centerOf(4, 4, 1));
+        say(scene, "Build the slopes with roof tile stairs. Run a full row of roof tiles along the foot of each gable to cover the ceiling.",
+            util.vector().centerOf(0, 4, 4));
         scene.world().showSection(util.select().fromTo(0, 7, 0, 8, 7, 8), Direction.DOWN);
         scene.idle(15);
         say(scene, "Run ridge tiles along the top and close both ends with an onigawara facing out.", util.vector().centerOf(0, 7, 4));

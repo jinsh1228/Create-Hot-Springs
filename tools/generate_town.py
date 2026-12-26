@@ -43,6 +43,7 @@ def tiled(glaze):
 KAWARA, GREEN, RED = tiled(""), tiled("green_"), tiled("red_")
 # Cypress bark, for the shrine and the humbler roofs: full block, stairs, slab, wall for the ridge ends.
 BARK = ("minecraft:mud_bricks", "minecraft:mud_brick_stairs", "minecraft:mud_brick_slab", "minecraft:deepslate_tile_wall")
+ROOF_BLOCKS = {block for tile in (KAWARA, GREEN, RED, BARK) for block in tile[:3]}
 CUSHIONS = ("crimson", "indigo", "mustard", "moss")
 
 # How high the air stands over the floor: entrance halls and baths, and the guest floors of the inns, whose baths share them.
@@ -111,6 +112,7 @@ class Build:
         self.rooms = 0
         self.private = []
         self.reports = []
+        self.verges = {}
         # For every trough, the sides on which its water comes in and goes on.
         self.joints = {}
         self.door, self.ports = None, []
@@ -248,16 +250,21 @@ class Build:
     def person(self, x, y, z, job):
         self.people.append((x, y, z, job))
 
-    def flume(self, x, y, z, facing, falls=0, slope=False):
+    def flume(self, x, y, z, facing, falls=0, slope=False, source=None, outlets=None):
         """One piece of trough. falls has the sides opened by hand, as with the paddle, that water drops from: 1 front, 2 left, 4 right."""
+        source = source or OPPOSITE[facing]
+        outlets = outlets or {facing}
         if slope:
             self.put(x, y, z, MOD + "sloped_flume", facing=facing, open_front=True, open_back=True)
             entries = [named(TAG_BYTE, "Covered", b"\0")]
         else:
-            self.put(x, y, z, MOD + "flume", facing=facing, branch=1, open_front=True, open_back=True)
+            left, right = OPPOSITE[RIGHT[facing]], RIGHT[facing]
+            outputs = int(facing in outlets) + 2 * (left in outlets) + 4 * (right in outlets)
+            self.put(x, y, z, MOD + "flume", facing=facing, branch=outputs, open_front=facing in outlets, open_back=source == OPPOSITE[facing],
+                     incoming_left=left in outlets or source == left, incoming_right=right in outlets or source == right)
             entries = [named(TAG_INT, "ManualPorts", struct.pack(">i", falls))]
         self.tags[x, y, z] = compound(entries)
-        self.joints[x, y, z] = {facing, OPPOSITE[facing]}, entries
+        self.joints[x, y, z] = outlets | {source}, entries
 
     def edge(self, cell):
         """The side of the template a cell lies on."""
@@ -278,11 +285,11 @@ class Build:
                 self.tags[x, y, z] = compound(entries + [named(TAG_INT, "DisconnectedPorts", struct.pack(">i", cuts))])
                 print(f"{self.name}: trough {x, y, z} parted from its neighbours ({cuts})")
 
-    def water(self, paths, ends, lowest=None, posts=True, spring=0):
+    def water(self, paths, ends, lowest=None, posts=None, spring=0):
         """Lay the troughs from the inlet to every bath. Each path is a list of corner points; paths may share their beginning, and
         the branches then divide the water. ends gives the height of each last trough, which pours into its bath. Heights are worked out
         upstream from there: a slope or a short fall before more than eight level troughs, as the water needs. lowest maps cells to the least
-        height that leaves room to pass beneath. The first cell becomes an inlet for the given spring of the town."""
+        height that leaves room to pass beneath. posts can specify the columns to support. The first cell is the inlet of the spring."""
         lowest = lowest or {}
         children, parent, last, lengths = {}, {}, {}, []
         for path, end in zip(paths, ends):
@@ -379,25 +386,19 @@ class Build:
                     falls |= 1 if out == facing else 4 if out == RIGHT[facing] else 2
             if c in last:
                 falls = 1
-            self.flume(c[0], level[c], c[1], facing, falls, c in slopes)
-            joints = self.joints[c[0], level[c], c[1]][0]
-            joints.clear()
-            joints.update(way(c, child) for child in below)
-            # An inlet takes its water from outside, and the last trough gives it to its spout.
-            joints.add(way(c, parent[c]) if c in parent else OPPOSITE[facing] if len(below) != 1 else self.edge(c))
-            if c in last:
-                joints.add(facing)
-        if posts:
-            for i, c in enumerate(order):
-                if i % 5 == 2 or len(children.get(c, [])) > 1:
-                    x, z = c
-                    column = range(2, level[c])
-                    if column and all((x, y, z) not in self.cells for y in column):
-                        flow = way(c, children[c][0]) if c in children else way(parent[c], c)
-                        self.put(x, 1, z, STONE)
-                        for y in column:
-                            part = "single" if len(column) == 1 else "base" if y == 2 else "top" if y == level[c] - 1 else "middle"
-                            self.put(x, y, z, MOD + "flume_support", part=part, axis="z" if SIDES[flow][1] else "x")
+            source = way(c, parent[c]) if c in parent else self.edge(c)
+            self.flume(c[0], level[c], c[1], facing, falls, c in slopes, source, {way(c, child) for child in below})
+        if posts is None:
+            posts = [c for i, c in enumerate(order) if i % 5 == 2 or len(children.get(c, [])) > 1]
+        for x, z in posts:
+            top = level[x, z]
+            column = range(2, top)
+            if column and all((x, y, z) not in self.cells for y in column):
+                flow = self.cells[x, top, z][1]["facing"]
+                self.put(x, 1, z, STONE)
+                for y in column:
+                    part = "single" if len(column) == 1 else "base" if y == 2 else "top" if y == top - 1 else "middle"
+                    self.put(x, y, z, MOD + "flume_support", part=part, axis="z" if SIDES[flow][1] else "x")
         x, z = root
         out = self.edge(root)
         assert z in (0, self.d - 1) or x in (0, self.w - 1), (self.name, "an inlet lies on the edge", root)
@@ -678,27 +679,21 @@ class Build:
         # The upright gables: set one cell back under the verge, plastered between dark timbers.
         if hip < middle:
             length = x1 - x0 if along else z1 - z0
-            # The hipped slopes run on under the verges up to the foot of the gables; without this course a slot would open into the roof.
-            if hip:
-                level, shape = self.rise(hip, gentle)
-                for end_cell, facing in ((hip, "east" if along else "south"), (length - hip, "west" if along else "north")):
-                    for a in range(hip + 1, span - hip):
-                        x, z = (x0 + end_cell, z0 + a) if along else (x0 + a, z0 + end_cell)
-                        name, state = self.cells.get((x, y + level, z), (AIR, {}))
-                        if name == AIR:
-                            if shape == "stairs":
-                                self.put(x, y + level, z, tile[1], facing=facing, half="bottom")
-                            else:
-                                self.put(x, y + level, z, tile[2], type=shape)
-                        elif shape == "bottom" and state.get("type") == "top":
-                            self.put(x, y + level, z, tile[2], type="double")
+            # A whole course under each verge hides the ceiling and meets the gable even on a plain pitched roof.
+            lower = y + self.rise(hip, gentle)[0]
+            for end_cell, out in ((hip, -1), (length - hip, 1)):
+                dx, dz = (out, 0) if along else (0, out)
+                for a in range(hip + 1, span - hip):
+                    x, z = (x0 + end_cell, z0 + a) if along else (x0 + a, z0 + end_cell)
+                    self.verges[x, lower, z] = tile[0], x + dx, z + dz
+                    if self.name_at(x, lower, z) in (AIR, tile[2]):
+                        self.put(x, lower, z, tile[0])
             for end_cell in ((hip + 1), length - hip - 1):
                 for a in range(0, span + 1):
                     d = min(a, span - a)
                     x, z = (x0 + end_cell, z0 + a) if along else (x0 + a, z0 + end_cell)
                     height, shape = self.rise(d, gentle)
                     upper = y + height
-                    lower = y + (self.rise(hip, gentle)[0] if hip else 0)
                     # So would a slab of a lower roof that runs through the gable: it becomes whole.
                     for h in range(lower, upper):
                         name, state = self.cells.get((x, h, z), (AIR, {}))
@@ -781,6 +776,10 @@ class Build:
     # --- checks and output ------------------------------------------------------------------------------------------------------------
 
     def verify(self):
+        # A crossing roof can absorb a verge only where it extends past the outer face.
+        for (x, y, z), (material, outside_x, outside_z) in self.verges.items():
+            if self.name_at(x, y, z) != material:
+                assert any(self.name_at(outside_x, h, outside_z) in ROOF_BLOCKS for h in range(y + 1, self.h)), (self.name, "open gable foot", (x, y, z))
         for start, capacity in self.pools:
             seen, queue = {start}, [start]
             while queue:
@@ -1692,7 +1691,7 @@ def garden_baths(b, x0, x1, wall, house, plaster, tile):
         b.box(X(10), 1, hall + 2, X(11), 1, hall + 4, BASE)
         lo, hi = span(1, 9)
         b.pool(lo, hall + 2, hi, back - 1, 1, (X(5), hall + 2), MOD + "natural_stone_bath_rim", MOD + "river_stones")
-        for u, z, h in ((1, back - 1, 3), (1, back - 2, 2)) * (sgn > 0) + ((2, back - 1, 2), (9, back - 1, 2), (8, back - 1, 2), (9, back - 2, 2), (5, back - 1, 2), (9, hall + 2, 2)):
+        for u, z, h in ((1, back - 1, 3), (1, back - 2, 2), (2, back - 1, 2), (9, back - 1, 2), (8, back - 1, 2), (9, back - 2, 2), (5, back - 1, 2), (9, hall + 2, 2)):
             b.box(X(u), 2, z, X(u), h, z, MOD + "bath_boulder", facing=b.rng.choice(list(SIDES)))
         for u in (3, 7):
             b.put(X(u), 0, back - 3, "sea_lantern")
@@ -1712,23 +1711,21 @@ def garden_baths(b, x0, x1, wall, house, plaster, tile):
         b.targets += [(X(4), 2, wall + 4), (X(5), 2, house + 3), (X(7), 2, hall - 2), (X(8), 2, hall + 1), (X(10), 2, hall + 4)]
         near, far = span(1, 11)
         b.seclude(kind, [(near, wall, far, back - 1, 2)], [(near, wall + 3, far, back - 1, 2)])
-    # The two yards are parted by a wall. The trough of the spring comes in low beside it, above the rim of the men's bath, and falls to all four baths
-    # behind the hall: a low inlet can be reached from far more places in a town than a high one.
+    # The partition carries the line to the hall, where it drops to a matching pair of troughs at the foot of the wall.
     b.box(mid, 1, hall + 1, mid, 1, back, "stone_bricks")
     b.box(mid, 2, hall + 1, mid, 5, back, MOD + "sugi_planks")
     b.box(mid, 6, hall + 1, mid, 6, back, tile[2], type="bottom")
-    along = mid - 1
-    ways = [[(along, back), (along, hall + 1), (mid - u, hall + 1), (mid - u, z)] for u, z in ((4, hall), (5, hall + 2))]
-    # It crosses the wall above eye level, so that the gap over it shows nobody.
-    ways += [[(along, back), (along, hall + 3), (mid + 1, hall + 3), (mid + 1, hall + 1), (mid + u, hall + 1), (mid + u, z)]
-             for u, z in ((4, hall), (5, hall + 2))]
-    # Nothing may stand over the inlet itself, so the fence steps in by one behind it.
-    b.clear_box(along, 2, back, along, 6, back)
-    b.box(along, 2, back - 1, along, 5, back - 1, MOD + "sugi_planks")
-    b.put(along, 6, back - 1, tile[2], type="bottom")
-    b.water(ways, [2] * 4, {(mid, hall + 3): 4})
-    b.box(along, 1, hall + 2, along, 1, back - 1, MOD + "natural_stone_bath_rim")
-    b.box(mid + 1, 1, hall + 2, mid + 1, 1, hall + 3, MOD + "natural_stone_bath_rim")
+    b.clear(mid - 1, 6, back)
+    b.clear(mid, 5, back - 1)
+    b.box(mid - 1, 4, hall + 2, mid + 1, 4, back - 1, BEAM)
+    ways, lowest = [], {(mid, back): 5}
+    for side in (-1, 1):
+        x = mid + side
+        b.box(x, 2, hall + 2, x, 3, hall + 2, MOD + "sugi_planks")
+        lowest[x, hall + 2] = 4
+        for u, z in ((4, hall), (5, hall + 2)):
+            ways.append([(mid - 1, back), (mid, back), (mid, hall + 2), (x, hall + 2), (x, hall + 1), (mid + side * u, hall + 1), (mid + side * u, z)])
+    b.water(ways, [2] * 4, lowest, posts=[])
     b.roof(x0 - 2, house + 1, x1 + 2, house + 11, HALL + 3, tile, "x", hip=3, gentle=10, plaster=plaster)
 
 
@@ -1776,6 +1773,24 @@ def view_garden(b, wx0, z0, tile):
         b.box(x, 2, 1, x, 3, 1, "bamboo_block" if x % 4 == 3 else YAKISUGI, **({"axis": "y"} if x % 4 == 3 else {}))
         b.put(x, 4, 1, tile[2], type="bottom")
     b.targets += [(12, 2, z0 - 3), (16, 2, 10)]
+
+
+def inn_flumes(b, cx, back, near, far):
+    row = back + 2
+    paths, lowest = [], {}
+    posts = [(cx, b.d - 1), (cx, row)]
+    for side in (-1, 1):
+        for start, end in ((0, near), (near, far)):
+            x = cx + side * end
+            assert b.name_at(x, 4, back) != POST, (b.name, "trough cuts a pillar", x, back)
+            b.clear_box(x, 3, back - 1, x, 4, back - 1)
+            paths.append([(cx, b.d - 1), (cx, row), (x, row), (x, back - 1)])
+            lowest[x, back] = 4
+            spans = math.ceil((end - start) / 4)
+            posts.extend((cx + side * (start + round(i * (end - start) / spans)), row) for i in range(1, spans + 1))
+    level = b.water(paths, [2] * 4, lowest, posts)
+    for x, z in posts:
+        assert b.name_at(x, level[x, z] - 1, z) == MOD + "flume_support", (b.name, "unsupported trough", x, z)
 
 
 def palace_inn():
@@ -1844,7 +1859,7 @@ def palace_inn():
     b.box(cx - 3, 1, front - 1, cx + 3, 1, front - 1, FLOOR)
     side = ["glazed", "plaster", "high", "high", "high"]
     b.storey(a, front, c, back, 1, {"north": ([0, 4, 8, 13, 19, 24, 28, 32], ["high", "high", "glazed", "open", "glazed", "high", "high"]),
-                                    "south": (list(range(0, 33, 4)), ["high"] * 8), "west": ([0, 4, 8, 12, 16, 20], side),
+                                    "south": ([0, 4, 8, 13, 16, 19, 24, 28, 32], ["high"] * 8), "west": ([0, 4, 8, 12, 16, 20], side),
                                     "east": ([0, 4, 8, 12, 16, 20], side[::-1])}, height=HALL, plaster=plaster, panel=NAMAKO)
     top = HALL + 1
     b.box(cx, 2, front + 4, cx, top, back - 1, plaster)
@@ -1914,11 +1929,7 @@ def palace_inn():
     b.box(cx - 3, 6, front - 2, cx + 3, 6, front - 1, tile[0])
     for x in (cx - 10, cx + 10):
         steam_vent(b, x - 3, front + 8, x + 3, front + 12, tile, plaster)
-    # The troughs pass the wall above eye level, so that nobody looks in over them, and fall to the tubs behind it.
-    for x in (cx - 9, cx - 4, cx + 4, cx + 9):
-        b.clear_box(x, 3, back - 1, x, 4, back - 1)
-    b.water([[(cx, b.d - 1), (cx, back + 2), (cx + way * u, back + 2), (cx + way * u, back - 1)] for way in (-1, 1) for u in (4, 9)], [2] * 4,
-            {(cx + way * u, back): 4 for way in (-1, 1) for u in (4, 9)})
+    inn_flumes(b, cx, back, 4, 9)
     # Gardens: the court on both sides of the passage and a strip round the house.
     b.garden(a - 1, z1 + 2, cx - 4, front - 2, 0.9)
     b.garden(cx + 4, z1 + 2, c + 1, front - 2, 0.9)
@@ -2718,7 +2729,7 @@ def spa_inn(name, floors, plaster, tile, carpet, seed):
     b.box(a, 1, front, c, 1, back, FLOOR)
     side = ["glazed", "plaster", "high", "high", "high", "high"]
     b.storey(a, front, c, back, 1, {"north": ([0, 4, 8, 13, 19, 24, 28, 32], ["plaster"] * 3 + ["open"] + ["plaster"] * 3),
-                                    "south": (list(range(0, 33, 4)), ["high"] * 8), "west": ([0, 4, 8, 12, 16, 20, 25], side),
+                                    "south": ([0, 5, 8, 12, 16, 20, 24, 27, 32], ["high"] * 8), "west": ([0, 4, 8, 12, 16, 20, 25], side),
                                     "east": ([0, 5, 9, 13, 17, 21, 25], side[::-1])}, height=HALL, plaster=plaster, panel=NAMAKO)
     b.box(cx - 2, 2, z1, cx + 2, 4, front, AIR)
     b.box(cx - 2, 5, z1, cx + 2, 5, z1, "stripped_dark_oak_log", axis="x")
@@ -2779,11 +2790,7 @@ def spa_inn(name, floors, plaster, tile, carpet, seed):
     b.cells.update({k: v for k, v in before.items() if k[2] <= z1})
     for x in (cx - 10, cx + 10):
         steam_vent(b, x - 3, front + 11, x + 3, front + 15, tile, plaster)
-    # The troughs pass the wall above eye level and fall to the tubs behind it.
-    for u in (-12, -5, 5, 12):
-        b.clear_box(cx + u, 3, back - 1, cx + u, 4, back - 1)
-    b.water([[(cx, b.d - 1), (cx, back + 2), (cx + way * u, back + 2), (cx + way * u, back - 1)] for way in (-1, 1) for u in (5, 12)], [2] * 4,
-            {(cx + way * u, back): 4 for way in (-1, 1) for u in (5, 12)})
+    inn_flumes(b, cx, back, 5, 12)
     b.garden(0, z0 - 2, cx - 7, z0 - 2, 0.9)
     b.garden(cx + 7, z0 - 2, b.w - 1, z0 - 2, 0.9)
     b.garden(0, z0 - 1, 1, back + 2, 0.5)

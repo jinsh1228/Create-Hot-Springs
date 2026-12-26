@@ -25,6 +25,7 @@
     {"name": "spa-palace-back", "townCamera": ["SPA_PALACE", 0, 37, 26, 92, 180, 32], "wait": 120, "output": "docs/images/spa-palace-back.png", "width": 1152},
     {"name": "spa-inn-front", "townCamera": ["INN_SPA_A", 0, 42, 16, -28, 25, 5], "wait": 200, "output": "docs/images/spa-inn-front.png", "width": 1152},
     {"name": "spa-inn-bath", "townCamera": ["INN_SPA_A", 0, 17.3, 3.4, 34.5, 38, 20], "wait": 150, "output": "docs/images/spa-inn-bath.png", "width": 1152},
+    {"name": "spa-inn-flumes", "townCamera": ["INN_SPA_A", 0, 34, 7, 56, 134, 16], "wait": 120, "output": "docs/images/spa-inn-flumes.png", "width": 1152},
     {"name": "steam-bath", "townCamera": ["STEAM_BATH", 0, 20, 9, -8, 35, 14], "wait": 120, "output": "docs/images/steam-bath.png", "width": 1152},
     {"name": "steam-bath-room", "townCamera": ["STEAM_BATH", 0, 13.2, 2.1, 13.2, 150, 12], "wait": 150, "output": "docs/images/steam-bath-room.png", "width": 1152},
     {"name": "private-bath", "townCamera": ["PRIVATE_BATH", 0, 2, 6, -10, -30, 8], "wait": 120, "output": "docs/images/private-bath.png", "width": 1152},

@@ -44,7 +44,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(plus(woods("flume"), "sluice_gate", "flume_paddle", "flume_wrench", "pool_inlet"))
             .addStoryBoard("flumes", FlowScenes::flumes);
         helper.forComponents(plus(woods("flume"), "flume_support", "flume_lid"))
-            .addStoryBoard("flumes", FlowScenes::fittings);
+            .addStoryBoard("flume_fittings", FlowScenes::fittings);
         helper.forComponents(CreateHotSprings.id("wellhead"), CreateHotSprings.id("well_handle"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("hot_spring_sample"),
                 CreateHotSprings.id("analysis_sheet"))
             .addStoryBoard("wellhead", WellheadPonderScenes::well);

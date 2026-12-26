@@ -227,7 +227,7 @@ Createを導入している場合は、析出こそぎからPonder「温泉の�
 
 ![高さの異なる支持台](images/flume-support.png)
 
-![支持台と保温ぶたを説明するPonder](images/ponder-flume-fittings.png)
+![Ponderで湯どいの両端に支持台を積んだところ](images/ponder-flume-fittings.png)
 
 ### 熱いまま運ぶ
 

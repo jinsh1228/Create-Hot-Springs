@@ -33,6 +33,7 @@
     {"name": "palace-stairs", "wait": 60, "output": "docs/images/palace-stairs.png", "width": 1152, "townCamera": ["INN_PALACE", 0, 6.5, 10.1, 13, 20, 10]},
     {"name": "palace-suite", "wait": 60, "output": "docs/images/palace-suite.png", "width": 1152, "townCamera": ["INN_PALACE", 0, 14.3, 30.1, 10.3, 120, 12]},
     {"name": "palace-bath", "wait": 60, "output": "docs/images/palace-bath.png", "width": 1152, "townCamera": ["INN_PALACE", 0, 10.5, 3.6, 36, -35, 8]},
+    {"name": "palace-flumes", "wait": 100, "output": "docs/images/palace-flumes.png", "width": 1152, "townCamera": ["INN_PALACE", 0, 13, 8, 55, -133, 23]},
     {"name": "town-shop", "wait": 60, "output": "docs/images/town-shop.png", "width": 1152, "townCamera": ["SHOP_GIFTS", 0, 6.5, 2.1, 3.4, 0, 8]}
   ]
 }

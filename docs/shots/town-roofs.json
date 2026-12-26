@@ -1,0 +1,15 @@
+{
+  "language": "ja_jp",
+  "clouds": false,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a 20 -35 -4",
+    "time set 3000",
+    "forceload add 0 -20 47 31"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {"name": "inn-gable", "commands": ["place template japanese_hot_springs:town/inn_spa_b 0 -61 -20"], "camera": [-0.5, -35, -4, -125, 26], "wait": 160, "output": "docs/images/inn-gable.png", "width": 1152},
+    {"name": "bath-gable", "camera": [43, -46, 6, 46, 20], "wait": 40, "output": "docs/images/bath-gable.png", "width": 1152}
+  ]
+}
