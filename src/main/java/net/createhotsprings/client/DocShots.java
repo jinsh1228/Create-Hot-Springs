@@ -237,6 +237,26 @@ public final class DocShots {
         });
     }
 
+    /** "pours": [{"at": [x, y, z], "from": [x, z], "celsius": 45}] empties a bucket there, of the spring under the chunk of the block "from". */
+    private static void pourOnTheGround(Minecraft mc) {
+        if (!spec.has("pours")) {
+            return;
+        }
+        var server = mc.getSingleplayerServer();
+        var dimension = mc.level.dimension();
+        server.execute(() -> {
+            var level = server.getLevel(dimension);
+            for (JsonElement element : spec.getAsJsonArray("pours")) {
+                var entry = element.getAsJsonObject();
+                var at = entry.getAsJsonArray("at");
+                var from = entry.getAsJsonArray("from");
+                var source = SpringSources.get(level).source(new ChunkPos(from.get(0).getAsInt() >> 4, from.get(1).getAsInt() >> 4)).orElseThrow();
+                net.createhotsprings.river.StreamSpill.pour(level, new BlockPos(at.get(0).getAsInt(), at.get(1).getAsInt(), at.get(2).getAsInt()),
+                    new net.createhotsprings.river.StreamChunk.Reach(entry.get("celsius").getAsDouble() + 273.15, 0, source.data()));
+            }
+        });
+    }
+
     /**
      * "baths": [{"spout": [x, y, z], "celsius": 41, "amount": 9000, "analyzed": true}] fills the bath of that spout with the water of the
      * spring under the spout's chunk, at that temperature, and posts its analysis. Optional: "water" (mB of plain water then added),
@@ -1101,6 +1121,7 @@ public final class DocShots {
         if (shot < 0 && step == 0) {
             postAnalyses(mc);
             fillBaths(mc);
+            pourOnTheGround(mc);
             fillTroughsAndBoards(mc);
         }
         wait = 0;

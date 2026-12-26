@@ -11,6 +11,7 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
+import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.WaterTemperature;
@@ -184,7 +185,7 @@ public final class BathPonderScenes {
             .pointAt(util.vector().topOf(CENTRE.below())).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showText(120)
-            .text("Natural pools, hot spring lakes, hot rivers and cold springs fill buckets too, and never run dry. Water that has run out of a river is too shallow.")
+            .text("Natural pools, hot spring lakes, hot rivers and cold springs fill buckets too, and never run dry. So does a running flume: what flows beyond it then pauses for 1000 mB.")
             .independent(20).attachKeyFrame();
         scene.idle(130);
         var bucket = HotSpringBucketItem.of(hotSpringWater(1000));
@@ -195,10 +196,22 @@ public final class BathPonderScenes {
             .text("Use the full bucket on a bath spout, on the water of a bath or on a flume to pour it in. With Create, tanks fill and empty it too.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
-        scene.overlay().showText(110)
-            .text("The water cannot be placed as a block. Sneak and use the bucket anywhere else to throw it away.")
-            .independent(20).attachKeyFrame();
-        scene.idle(120);
+        var ground = new BlockPos(5, 1, 0);
+        scene.overlay().showControls(util.vector().topOf(ground.below()), Pointing.DOWN, 60).rightClick().withItem(bucket);
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 1, 0), Direction.UP);
+        for (int away = 0; away < 5; away++) {
+            var water = HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(HotStreamBlock.SPILLED, true).setValue(HotStreamBlock.AMOUNT, 8 - away);
+            scene.world().setBlock(ground.west(away), water.setValue(HotStreamBlock.POURED, away == 0), false);
+            if (away == 1) {
+                scene.world().setBlock(ground.east(), water, false);
+            }
+            scene.idle(5);
+        }
+        scene.overlay().showText(140)
+            .text("Use it on the ground to place the water like ordinary water. It stays as hot and as rich, and runs up to seven blocks. An empty bucket used where it was placed takes all of it up again.")
+            .pointAt(util.vector().topOf(ground.below())).placeNearTarget().attachKeyFrame();
+        scene.idle(150);
         scene.markAsFinished();
     }
 

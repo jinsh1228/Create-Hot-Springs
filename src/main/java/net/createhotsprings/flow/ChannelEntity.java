@@ -373,7 +373,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             return 0;
         }
         var incoming = BathWater.Incoming.of(stack);
-        int room = CAPACITY - amount();
+        int room = CAPACITY - amount() + owed;
         int accepted = Math.min(room, stack.getAmount());
         if (stack.getAmount() > room && endsAtRim()) {
             accepted += Math.min(stack.getAmount() - room, INTERVAL * 16);
@@ -383,29 +383,71 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         }
         if (!simulate) {
             int excess = Math.max(0, accepted - room);
+            // The bucket was filled ahead of the water: what comes now is in it already.
+            int paid = Math.min(owed, accepted);
+            owed -= paid;
+            int kept = accepted - paid - excess;
+            if (paid > 0 && kept + excess == 0) {
+                changed();
+                return accepted;
+            }
             if (excess > 0) {
                 spillTicks = INTERVAL * 3;
                 spillRate = excess;
             }
             if (held.isEmpty()) {
-                held = stack.copyWithAmount(Math.min(accepted, CAPACITY));
+                held = stack.copyWithAmount(kept);
                 grade = incomingGrade;
                 incomingPorts = 0;
                 nextMove = level == null ? 0 : level.getGameTime() + INTERVAL;
             } else {
                 grade = Math.max(grade, incomingGrade);
                 if (FluidStack.isSameFluidSameComponents(held, stack)) {
-                    held.grow(accepted - excess);
+                    held.grow(kept);
                 } else {
                     var blend = new BathWater();
                     blend.add(BathWater.Incoming.of(held).orElseThrow(), amount(), CAPACITY);
-                    blend.add(incoming.get(), accepted, CAPACITY);
+                    blend.add(incoming.get(), kept + excess, CAPACITY);
                     held = blend.stack(blend.amount());
                 }
             }
             changed();
         }
         return accepted;
+    }
+
+    /** What was taken out in a bucket before it had come, in mB. It is held back from the water that comes next. */
+    private int owed;
+    /** The water that left last. */
+    private FluidStack left = FluidStack.EMPTY;
+
+    public boolean owes() {
+        return owed > 0;
+    }
+
+    /**
+     * Takes {@code wanted} mB out at once, on the server, or nothing. A running flume holds only a moment's water, so the rest is held back from
+     * what comes next; one in which nothing runs gives only what stands in it.
+     */
+    public FluidStack scoop(int wanted) {
+        boolean runs = level != null && ranWithin(level.getGameTime());
+        var water = held.isEmpty() ? left : held;
+        if (gate() || owed > 0 || water.isEmpty() || amount() < wanted && !runs) {
+            return FluidStack.EMPTY;
+        }
+        var taken = water.copyWithAmount(wanted);
+        int here = Math.min(wanted, amount());
+        owed = wanted - here;
+        held.shrink(here);
+        if (held.isEmpty()) {
+            held = FluidStack.EMPTY;
+        }
+        changed();
+        return taken;
+    }
+
+    private boolean ranWithin(long time) {
+        return time >= flowedAt && time - flowedAt < MISSED_TICKS;
     }
 
     int fillFrom(FluidStack stack, int incomingGrade, Direction side, boolean levelTransfer) {
@@ -475,16 +517,17 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         double temp = cooled(WaterTemperature.kelvin(stack), ambient, townRate > 0 ? townRate : stack.getAmount() / (double) INTERVAL,
             landing.drop(), !gate() && !covered);
         var outgoing = WaterTemperature.with(stack, temp);
-        var left = gate() || slope() ? Map.<CloudyMineral, Double>of() : settling.pass(outgoing);
+        var settled = gate() || slope() ? Map.<CloudyMineral, Double>of() : settling.pass(outgoing);
         int sent = landing.receive(server, direction, outgoing, grade);
         if (sent > 0) {
-            settle(left, sent / 1000.0);
+            settle(settled, sent / 1000.0);
             falls[index] = landing.drop();
             float height = landing.drop() > 0 ? landing.surface(server) : Float.NaN;
             surfaces[index] = Float.isNaN(height) ? NO_SURFACE : Math.round(height * 16);
             lastFlow += sent;
             lastKelvin = temp;
             lastSpring = outgoing.get(HSComponents.SPRING.get());
+            left = outgoing;
             outgoingColor = sample.of(outgoing);
             changed();
         }
@@ -943,6 +986,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("ManualPorts", manualPorts);
         tag.putInt("DisconnectedPorts", disconnectedPorts);
         tag.putBoolean("Covered", covered);
+        if (owed > 0) {
+            tag.putInt("Owed", owed);
+        }
         if (townRate > 0) {
             tag.putFloat("TownRate", townRate);
         }
@@ -964,6 +1010,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         manualPorts = tag.getInt("ManualPorts") & 15;
         disconnectedPorts = tag.getInt("DisconnectedPorts") & 15;
         townRate = tag.getFloat("TownRate");
+        owed = Math.clamp(tag.getInt("Owed"), 0, CAPACITY);
         for (var mineral : MINERALS) {
             deposits[mineral.ordinal()] = tag.getDouble(depositKey(mineral));
         }

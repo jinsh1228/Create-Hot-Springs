@@ -2,6 +2,7 @@ package net.createhotsprings.river;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
@@ -16,9 +17,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForgeMod;
@@ -28,6 +31,7 @@ import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
  * How the water of a hot river runs on where someone has dug into its bed or its banks. It keeps the rules of ordinary water: it falls down holes,
  * spreads seven blocks over level ground, looks for the nearest edge, dries up where nothing feeds it and stands full between two full blocks.
  * The river as it was generated never moves, and it runs only into places that were opened later. Nothing is worked out until a block changes.
+ * Water poured from a bucket runs on by the same rules, except that it never makes more of itself: when it is taken up, all of it is gone.
  */
 public final class StreamSpill {
     /** Ticks between the steps of the water, as many as ordinary water takes. */
@@ -97,15 +101,20 @@ public final class StreamSpill {
         return false;
     }
 
-    /** What the water around a place makes of the water in it, or null where it dries up. */
-    private static BlockState next(ServerLevel level, BlockPos pos) {
+    /**
+     * What the water around a place makes of the water in it, or null where it dries up.
+     *
+     * @param reach the water in it. What was poured is not fed by the river, which runs only into what was opened.
+     */
+    private static BlockState next(ServerLevel level, BlockPos pos, StreamChunk.Reach reach) {
+        boolean poured = reach != null && reach.poured();
         int most = 0;
         int full = 0;
         for (var side : Direction.Plane.HORIZONTAL) {
             var beside = level.getBlockState(pos.relative(side));
-            if (water(beside)) {
+            if (feeds(beside, poured)) {
                 most = Math.max(most, HotStreamBlock.amount(beside));
-                full += HotStreamBlock.full(beside) ? 1 : 0;
+                full += HotStreamBlock.full(beside) && !HotStreamBlock.poured(beside) ? 1 : 0;
             }
         }
         if (full >= 2 && level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION)) {
@@ -114,10 +123,50 @@ public final class StreamSpill {
                 return spilled(8, false);
             }
         }
-        if (water(level.getBlockState(pos.above()))) {
+        if (feeds(level.getBlockState(pos.above()), poured)) {
             return spilled(8, true);
         }
         return most > 1 ? spilled(most - 1, false) : null;
+    }
+
+    private static boolean feeds(BlockState water, boolean poured) {
+        return water(water) && !(poured && HotStreamBlock.river(water));
+    }
+
+    /** Whether a bucketful of hot spring water can be put at a place, unless it lies in a bath. */
+    public static boolean takes(Level level, BlockPos pos) {
+        if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos) || recorded(level, pos) != null) {
+            return false;
+        }
+        var state = level.getBlockState(pos);
+        if (water(state)) {
+            return !HotStreamBlock.full(state);
+        }
+        return washable(state) || state.getBlock() instanceof LiquidBlock && !state.getFluidState().isSource();
+    }
+
+    /** Puts a bucketful of water at a place that {@link #takes} it. */
+    public static void pour(ServerLevel level, BlockPos pos, StreamChunk.Reach water) {
+        wash(level, pos);
+        // The clients have to know the water before they see it.
+        SpillChunk.pour(level, pos, water);
+        level.setBlockAndUpdate(pos, spilled(8, false).setValue(HotStreamBlock.POURED, true));
+    }
+
+    /** Takes up the water that was poured at a place, and with it all that has run from there. */
+    public static Optional<StreamChunk.Reach> take(ServerLevel level, BlockPos pos) {
+        var water = HotStreamBlock.poured(level.getBlockState(pos)) ? HotStreams.reach(level, pos) : Optional.<StreamChunk.Reach>empty();
+        if (water.isPresent()) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+        return water;
+    }
+
+    private static void wash(ServerLevel level, BlockPos pos) {
+        var washed = level.getBlockState(pos);
+        if (!washed.isAir()) {
+            Block.dropResources(washed, level, pos);
+        }
     }
 
     /**
@@ -127,6 +176,10 @@ public final class StreamSpill {
      * @param gone what was there, or air where a command has cleared the place and nobody knows
      */
     static void opened(ServerLevel level, BlockPos river, BlockPos at, Block gone) {
+        if (gone == HSBlocks.HOT_STREAM.get()) {
+            // It was open before. Where the river ran there it is marked already.
+            return;
+        }
         var before = gone.defaultBlockState();
         if (at.getY() > river.getY() || !before.isAir() && washable(before) || !open(level, at) || recorded(level, at) != null) {
             return;
@@ -136,7 +189,7 @@ public final class StreamSpill {
     }
 
     /** What of the river belongs at a place, or null. */
-    static BlockState recorded(ServerLevel level, BlockPos pos) {
+    static BlockState recorded(Level level, BlockPos pos) {
         return StreamChunk.at(level, pos).flatMap(water -> water.column(pos.getX(), pos.getZ())).flatMap(column -> column.state(pos.getY())).orElse(null);
     }
 
@@ -151,16 +204,18 @@ public final class StreamSpill {
         }
         for (var side : Direction.values()) {
             var beside = river.relative(side);
-            if (side != Direction.UP && open(level, beside) && SpillChunk.at(level, beside).flatMap(spill -> spill.reach(beside)).isPresent()) {
-                flow(level, beside, side == Direction.DOWN ? spilled(8, true) : next(level, beside), reach);
+            if (side != Direction.UP && open(level, beside) && SpillChunk.at(level, beside).flatMap(spill -> spill.reach(beside))
+                .filter(mark -> !mark.poured()).isPresent()) {
+                flow(level, beside, side == Direction.DOWN ? spilled(8, true) : next(level, beside, reach), reach);
             }
         }
     }
 
     /** One step of water that has left the river. */
     static void step(ServerLevel level, BlockPos pos, BlockState state) {
+        var reach = HotStreams.reach(level, pos).orElse(null);
         if (!HotStreamBlock.full(state)) {
-            var now = next(level, pos);
+            var now = next(level, pos, reach);
             if (now == null) {
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                 return;
@@ -170,7 +225,6 @@ public final class StreamSpill {
                 level.setBlockAndUpdate(pos, now);
             }
         }
-        var reach = HotStreams.reach(level, pos).orElse(null);
         if (reach == null) {
             return;
         }
@@ -212,7 +266,7 @@ public final class StreamSpill {
         }
         for (var beside : ways.values()) {
             if (open(level, beside)) {
-                var water = next(level, beside);
+                var water = next(level, beside, reach);
                 if (water != null) {
                     flow(level, beside, water, reach);
                 }
@@ -265,10 +319,7 @@ public final class StreamSpill {
         if (water == null) {
             return;
         }
-        var washed = level.getBlockState(pos);
-        if (!washed.isAir()) {
-            Block.dropResources(washed, level, pos);
-        }
+        wash(level, pos);
         var river = recorded(level, pos);
         if (river != null) {
             restore(level, pos, river);
