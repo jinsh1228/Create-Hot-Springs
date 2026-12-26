@@ -106,6 +106,7 @@ public class CreateHotSprings {
         modEventBus.addListener(WellheadBlockEntity::registerCapabilities);
         modEventBus.addListener(BathSpoutBlockEntity::registerCapabilities);
         modEventBus.addListener(BathDrainBlockEntity::registerCapabilities);
+        modEventBus.addListener(net.createhotsprings.item.HotSpringBucketItem::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.bath.BathFilterBlockEntity::registerCapabilities);
         modEventBus.addListener(net.createhotsprings.food.FoodSteamerBlockEntity::registerCapabilities);
         modEventBus.addListener(CreateHotSprings::payloads);
@@ -120,6 +121,7 @@ public class CreateHotSprings {
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotStreams::onUseItem);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.river.HotSpringGravelBlock::onUseItem);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.flow.ColdSpring::onUseItem);
+        NeoForge.EVENT_BUS.addListener(net.createhotsprings.item.HotSpringBucketItem::onUseItem);
         NeoForge.EVENT_BUS.addListener(net.createhotsprings.effect.InvigoratedEffect::onApplicable);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Bathing::onRegenerationApplicable);
     }

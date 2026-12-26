@@ -46,7 +46,7 @@ public final class ColdSpringPonderScenes {
         scene.idle(120);
         scene.overlay().showControls(FALL, Pointing.RIGHT, 70).rightClick().withItem(new ItemStack(Items.GLASS_BOTTLE));
         scene.overlay().showText(110)
-            .text("Use a glass bottle on the spring or its falling water to get Mineral Water. The spring never runs dry.")
+            .text("Use a glass bottle on the spring or its falling water to get Mineral Water, or a bucket to carry the water to a bath. The spring never runs dry.")
             .pointAt(FALL).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.overlay().showControls(util.vector().topOf(new BlockPos(3, 1, 1)), Pointing.DOWN, 100).withItem(new ItemStack(HSItems.MINERAL_WATER.get()));

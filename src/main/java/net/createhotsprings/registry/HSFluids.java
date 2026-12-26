@@ -4,10 +4,12 @@ import java.util.List;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.SpringDrag;
+import net.createhotsprings.item.HotSpringBucketItem;
 import net.createhotsprings.river.HotStreamBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,6 +18,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -71,6 +74,12 @@ public final class HSFluids {
                 var motion = item.getDeltaMovement();
                 item.setDeltaMovement(motion.x * .99, SpringDrag.sinking(motion.y), motion.z * .99);
             }
+
+            /** A tank fills a bucket with the water as it is; water without an analysis fills none. */
+            @Override
+            public ItemStack getBucket(FluidStack stack) {
+                return HotSpringBucketItem.of(stack);
+            }
         });
         DeferredHolder<Fluid, BaseFlowingFluid.Source> source = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(properties(entry[0])) {
             @Override
@@ -104,7 +113,7 @@ public final class HSFluids {
     }
 
     private static BaseFlowingFluid.Properties properties(Entry entry) {
-        return new BaseFlowingFluid.Properties(entry.type(), entry.source(), entry.flowing());
+        return new BaseFlowingFluid.Properties(entry.type(), entry.source(), entry.flowing()).bucket(() -> HSItems.HOT_SPRING_WATER_BUCKET.get());
     }
 
     public static void register(IEventBus bus) {

@@ -9,6 +9,7 @@ import net.createhotsprings.flow.FlumeBlockItem;
 import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.item.NoticeBoardItem;
 import net.createhotsprings.item.GeothermalMeterItem;
+import net.createhotsprings.item.HotSpringBucketItem;
 import net.createhotsprings.item.HotSpringSampleItem;
 import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.item.CloudyMineralItem;
@@ -122,6 +123,8 @@ public final class HSItems {
         () -> new net.createhotsprings.item.SpringMeterItem(new Item.Properties().stacksTo(1), true));
     public static final DeferredItem<HotSpringSampleItem> HOT_SPRING_SAMPLE = ITEMS.registerItem("hot_spring_sample", HotSpringSampleItem::new,
         new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
+    public static final DeferredItem<HotSpringBucketItem> HOT_SPRING_WATER_BUCKET = ITEMS.registerItem("hot_spring_water_bucket", HotSpringBucketItem::new,
+        new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET));
     public static final DeferredItem<AnalysisSheetItem> ANALYSIS_SHEET = ITEMS.registerItem("analysis_sheet", AnalysisSheetItem::new,
         new Item.Properties().stacksTo(16));
 

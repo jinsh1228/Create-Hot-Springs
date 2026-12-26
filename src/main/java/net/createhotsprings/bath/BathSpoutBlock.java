@@ -9,6 +9,7 @@ import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.block.YuokeBlock;
 import net.createhotsprings.item.CloudyMineralItem;
+import net.createhotsprings.item.HotSpringBucketItem;
 import net.createhotsprings.item.YuokeItem;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.registry.HSSounds;
@@ -159,25 +160,27 @@ public class BathSpoutBlock extends BaseEntityBlock {
     }
 
     /**
-     * A glass bottle takes a sample of the bath water; an analysis sheet of the bath's main spring is posted; a yunohana of any kind is stirred into the
+     * A bucket is emptied into the bath or filled from it; a glass bottle takes a sample of the bath water; an analysis sheet of the bath's main spring is posted; a yunohana of any kind is stirred into the
      * water.
      */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
         BlockHitResult hit) {
-        if (stack.is(Items.WATER_BUCKET) && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
+        var bucket = HotSpringBucketItem.contents(stack);
+        if (!bucket.isEmpty() && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
             if (level.isClientSide) {
                 return ItemInteractionResult.SUCCESS;
             }
-            var water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000);
-            if (bath.pour(water, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == 1000) {
-                bath.pour(water, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-                if (!player.hasInfiniteMaterials()) {
-                    player.setItemInHand(hand, new ItemStack(Items.BUCKET));
-                }
-                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1, 1);
+            if (bath.pour(bucket, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) > 0) {
+                HotSpringBucketItem.emptied(level, pos, player, hand);
             }
             return ItemInteractionResult.CONSUME;
+        }
+        if (stack.is(Items.BUCKET) && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath && HotSpringBucketItem.fills(bath)) {
+            if (!level.isClientSide) {
+                HotSpringBucketItem.fillFrom(level, bath, player, hand);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (stack.getItem() instanceof CloudyMineralItem mineral && level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
             if (level instanceof ServerLevel server) {

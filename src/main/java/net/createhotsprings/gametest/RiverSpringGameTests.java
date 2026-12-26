@@ -54,7 +54,7 @@ public class RiverSpringGameTests {
     /** The level of the river. Under it lies a bed of gravel, and beside it, up to x = 7, a bank one block higher. */
     private static final int RIVER = 3;
     private static final int BANK = 7;
-    private static final BlockPos MIDDLE = new BlockPos(16, RIVER, 16);
+    static final BlockPos MIDDLE = new BlockPos(16, RIVER, 16);
     private static final double SPRING = 60;
 
     /** A river one block deep, 23 blocks wide, in a tub of stone. */
@@ -120,7 +120,7 @@ public class RiverSpringGameTests {
         return (BathSpoutBlockEntity) h.getBlockEntity(bed);
     }
 
-    private static void settle(GameTestHelper h, BathSpoutBlockEntity pool, int seconds) {
+    static void settle(GameTestHelper h, BathSpoutBlockEntity pool, int seconds) {
         for (int i = 0; i < seconds; i++) {
             pool.mixWithRiver(h.getLevel());
         }
@@ -275,7 +275,7 @@ public class RiverSpringGameTests {
         h.succeed();
     }
 
-    private static void ringed(GameTestHelper h, List<BlockPos> beds, Consumer<BathSpoutBlockEntity> check, BlockPos... gaps) {
+    static void ringed(GameTestHelper h, List<BlockPos> beds, Consumer<BathSpoutBlockEntity> check, BlockPos... gaps) {
         river(h);
         field(h, MIDDLE);
         for (var bed : beds) {
@@ -402,7 +402,7 @@ public class RiverSpringGameTests {
     }
 
     /** A player on the west wall of the ring, looking down into the middle of the pool. */
-    private static Player onlooker(GameTestHelper h) {
+    static Player onlooker(GameTestHelper h) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var feet = Vec3.atBottomCenterOf(h.absolutePos(MIDDLE.offset(-2, 1, 0)));
         player.moveTo(feet.x, feet.y, feet.z, 0, 0);

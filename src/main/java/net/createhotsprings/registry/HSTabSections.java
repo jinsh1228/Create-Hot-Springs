@@ -57,7 +57,7 @@ public final class HSTabSections {
 
     private static void springs(List<ItemLike> out) {
         out.addAll(List.of(HSItems.WELLHEAD, HSItems.WELL_HANDLE, HSItems.GEOTHERMAL_METER, HSItems.THERMOMETER,
-            HSItems.SPRING_ANALYZER, HSItems.HOT_SPRING_SAMPLE, HSItems.ANALYSIS_SHEET, HSItems.NOTICE_BOARD, HSItems.REPORT_BOARD,
+            HSItems.SPRING_ANALYZER, HSItems.HOT_SPRING_SAMPLE, HSItems.HOT_SPRING_WATER_BUCKET, HSItems.ANALYSIS_SHEET, HSItems.NOTICE_BOARD, HSItems.REPORT_BOARD,
             HSItems.LARGE_REPORT_BOARD, HSItems.PORTRAIT_REPORT_BOARD, HSItems.LARGE_PORTRAIT_REPORT_BOARD));
     }
 
