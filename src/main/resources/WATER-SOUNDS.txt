@@ -2,5 +2,7 @@ Japanese Hot Springs — Water and equipment sounds / 水音と設備の効果�
 
 The 49 Ogg Vorbis files under assets/japanese_hot_springs/sounds were
 created with OpenAI Sound and edited for in-game playback (44.1 kHz, mono).
+The 50th file, waterfall_roar.ogg, is derived from falling_water and torrent
+by tools/generate_roar_sound.py.
 See docs/audio/README.md in the repository for listening examples and
 docs/audio/legacy-credits.txt for the previous recordings.

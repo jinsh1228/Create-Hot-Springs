@@ -1,5 +1,8 @@
 package net.createhotsprings.client;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 import net.createhotsprings.flow.FallAcoustics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -9,6 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * A loop of water that follows its source in place and loudness. The game's own falloff over a distance is off, as it ends in a wall of silence
@@ -24,7 +28,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
     private float reference;
     private float range;
     private float tone;
-    private final float variation;
+    private final Speed speed;
     /** The loudness, without the fading of one loop into another. */
     private float heard;
     private int rising;
@@ -33,9 +37,46 @@ final class LoopSound extends AbstractTickableSoundInstance {
     /** Where the player was as the loop began. */
     private Vec3 begun;
 
-    LoopSound(SoundEvent event, Vec3 at, float variation) {
+    // Use one speed per recording so separate playheads never sweep past each other.
+    private static final Map<SoundEvent, Speed> speeds = new IdentityHashMap<>();
+
+    private static final class Speed {
+        float current;
+        float weighted;
+        float power;
+
+        void advance() {
+            if (power > 0) {
+                current += .10f * (weighted / power - current);
+                weighted = 0;
+                power = 0;
+            } else {
+                current = 0;
+            }
+        }
+
+        float sample(float tone, float volume) {
+            float weight = volume * volume;
+            weighted += tone * weight;
+            power += weight;
+            if (current == 0) {
+                current = tone;
+            }
+            return current;
+        }
+    }
+
+    static void advance(ClientTickEvent.Post event) {
+        if (!Minecraft.getInstance().isPaused()) {
+            for (var speed : speeds.values()) {
+                speed.advance();
+            }
+        }
+    }
+
+    LoopSound(SoundEvent event, Vec3 at) {
         super(event, SoundSource.BLOCKS, RandomSource.create());
-        this.variation = variation;
+        speed = speeds.computeIfAbsent(event, key -> new Speed());
         goal = at;
         x = at.x;
         y = at.y;
@@ -58,9 +99,9 @@ final class LoopSound extends AbstractTickableSoundInstance {
         this.gain = gain;
         this.reference = reference;
         this.range = range;
-        tone = pitch * variation;
+        tone = pitch;
         if (first) {
-            this.pitch = tone;
+            this.pitch = speed.sample(tone, 0);
         }
     }
 
@@ -83,8 +124,8 @@ final class LoopSound extends AbstractTickableSoundInstance {
 
     /** A new loop that takes over from this one without a step. */
     LoopSound renew(SoundEvent event) {
-        var next = new LoopSound(event, goal, variation);
-        next.aim(goal, gain, reference, range, tone / variation);
+        var next = new LoopSound(event, goal);
+        next.aim(goal, gain, reference, range, tone);
         next.heard = heard;
         next.rising = 0;
         leaving = CROSS;
@@ -110,8 +151,8 @@ final class LoopSound extends AbstractTickableSoundInstance {
     @Override
     public void tick() {
         if (leaving >= 0) {
-            // Two loops of the same water are unrelated noise: at equal power their sum stays as loud.
             volume = heard * Mth.sin(Mth.HALF_PI * leaving / CROSS);
+            pitch = speed.sample(tone, volume);
             if (leaving-- == 0) {
                 stop();
             }
@@ -120,7 +161,6 @@ final class LoopSound extends AbstractTickableSoundInstance {
         age++;
         float target = gain <= 0 ? 0 : gain * FallAcoustics.carry(ear().distanceTo(goal), reference, range);
         heard += .16f * (target - heard);
-        pitch += .10f * (tone - pitch);
         if (PHYSICS) {
             x = goal.x;
             y = goal.y;
@@ -134,6 +174,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
             rising++;
         }
         volume = heard * Mth.sin(Mth.HALF_PI * rising / CROSS);
+        pitch = speed.sample(tone, volume);
         if (target == 0 && heard < .002f) {
             stop();
         }

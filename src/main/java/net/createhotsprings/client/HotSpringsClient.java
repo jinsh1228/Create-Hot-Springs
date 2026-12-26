@@ -94,6 +94,8 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(WorldWater::render);
         net.createhotsprings.river.StreamChunk.received = HotStreamClient::receive;
         net.createhotsprings.river.SpillChunk.received = HotStreamClient::spilled;
+        NeoForge.EVENT_BUS.addListener(LoopSound::advance);
+        NeoForge.EVENT_BUS.addListener(WaterLoopOffsets::start);
         NeoForge.EVENT_BUS.addListener(WaterAudio::tick);
         NeoForge.EVENT_BUS.addListener(WaterfallSounds::tick);
         NeoForge.EVENT_BUS.addListener(WaterfallSounds::onChunkLoad);

@@ -15,8 +15,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** Independent positional loops, with a bounded mix even on a wide river. */
 final class WaterAudio {
-    private static final float[] SPEED = {1, 1.009f, .991f, 1.018f};
-    private static final int LIMIT = SPEED.length;
+    private static final int LIMIT = 4;
     private static final EnumMap<WaterSound, Mix> mixes = new EnumMap<>(WaterSound.class);
     private static Level level;
     // SPR traces the normal positional sound sources. No second echo or low-pass filter.
@@ -186,8 +185,7 @@ final class WaterAudio {
                 if (voices[slot] != null) {
                     voices[slot].sound.retire();
                 }
-                // Loops of the same recording must not play in lockstep.
-                var voice = new Voice(best[i].source.key, new LoopSound(kind.event.get(), best[i].source.pos, SPEED[slot]));
+                var voice = new Voice(best[i].source.key, new LoopSound(kind.event.get(), best[i].source.pos));
                 voice.listen(best[i]);
                 voices[slot] = voice;
                 manager.play(voice.sound);

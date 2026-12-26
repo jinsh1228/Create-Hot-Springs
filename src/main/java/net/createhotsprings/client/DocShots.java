@@ -1315,8 +1315,11 @@ public final class DocShots {
                     for (var x : current.getAsJsonArray("waterfallX")) {
                         expected.add(x.getAsInt());
                     }
-                    var active = waterfalls.stream().filter(mc.getSoundManager()::isActive)
-                        .map(sound -> (int) Math.floor(sound.getX())).sorted().toList();
+                    var playing = waterfalls.stream().filter(mc.getSoundManager()::isActive).toList();
+                    if (playing.stream().map(SoundInstance::getPitch).distinct().count() > 1) {
+                        throw new IllegalStateException("Waterfall loops drift apart in " + name);
+                    }
+                    var active = playing.stream().map(sound -> (int) Math.floor(sound.getX())).sorted().toList();
                     LOG.info("DOC SHOTS: {} has waterfalls at x {}, {} starts", name, active, waterfalls.size());
                     if (!active.equals(expected) || current.has("waterfallStarts") && waterfalls.size() != current.get("waterfallStarts").getAsInt()) {
                         throw new IllegalStateException("Unexpected waterfall sounds in " + name);

@@ -365,7 +365,7 @@ final class WaterfallSounds {
                 return;
             }
             if (loop == null) {
-                loop = loops[layer] = new LoopSound(LAYERS[layer].event.get(), at, 1);
+                loop = loops[layer] = new LoopSound(LAYERS[layer].event.get(), at);
                 loop.aim(at, gain, each.reference(), each.range(), pitch);
                 sounds.play(loop);
                 return;
