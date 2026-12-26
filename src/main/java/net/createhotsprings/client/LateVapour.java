@@ -27,9 +27,9 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /**
- * Vapour for the packs that have no place for it: Nostalgia shows one translucent thing before the ground and no more, and SEUS paints the sky
- * over whatever has no ground behind it. For these alone the vapour is laid over the picture once the pack has finished it, by a shader of this
- * mod that thins it out where it meets the ground.
+ * Vapour for the packs that have no place for it: Nostalgia shows one translucent thing before the ground and no more, SEUS paints the sky over
+ * whatever has no ground behind it, and Noble cuts off what is faint and takes away the water behind the rest. For these alone the vapour is laid
+ * over the picture once the pack has finished it, by a shader of this mod that thins it out where it meets the ground.
  */
 final class LateVapour {
     private static final int GROUND = 1;

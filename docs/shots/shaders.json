@@ -167,6 +167,20 @@
       "wait": 120,
       "width": 960,
       "output": "docs/images/shader-nostalgia.png"
+    },
+    {
+      "name": "shader-noble",
+      "shaderPack": "Noble.zip",
+      "camera": [
+        8.7,
+        -53.4,
+        9,
+        128,
+        23
+      ],
+      "wait": 200,
+      "width": 960,
+      "output": "docs/images/shader-noble.png"
     }
   ]
 }

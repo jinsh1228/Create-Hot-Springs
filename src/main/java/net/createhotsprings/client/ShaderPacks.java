@@ -48,7 +48,7 @@ final class ShaderPacks {
 
     /** Whether the pack in use spoils vapour however it is drawn, so that it has to wait for {@link LateVapour}. */
     static boolean spoilsVapour() {
-        return named("nostalgia") || named("seus");
+        return named("nostalgia") || named("seus") || named("noble");
     }
 
     /** The texture in which the pack in use reads how far what lies behind water is, or 0. */
@@ -63,7 +63,11 @@ final class ShaderPacks {
     /** How much of the breadth and height of the screen the pack draws the world in, before it enlarges the picture. */
     static float depthScale() {
         try {
-            return named("nostalgia") ? IrisLink.option("ResolutionScale", 1) : 1;
+            if (named("nostalgia")) {
+                return IrisLink.option("ResolutionScale", 1);
+            }
+            // In hundredths, and three quarters in the lower profiles of Noble.
+            return named("noble") ? IrisLink.option("RENDER_SCALE_OPTION", 100) / 100 : 1;
         } catch (LinkageError e) {
             return 1;
         }
