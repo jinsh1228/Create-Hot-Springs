@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The water of a hot river. It looks and pushes like running water but is never a source, so it
  * cannot be pumped; {@link net.createhotsprings.item.HotSpringBucketItem} fills a bucket from the river itself. The river as it was
  * generated never changes and costs no fluid ticks. Where its bed or its banks were dug away the water runs on as {@link #SPILLED} water,
- * by the rules of {@link StreamSpill}. What the water is stands in the chunk's {@link StreamChunk} and {@link SpillChunk}.
+ * by the rules of {@link StreamSpill}, and so does {@link #POURED} water from where a bucket was emptied. What the water is stands in the chunk's {@link StreamChunk} and {@link SpillChunk}.
  */
 public final class HotStreamBlock extends Block implements LiquidBlockContainer {
     /** The value of {@link #DIRECTION} for water that stands. */
@@ -43,15 +43,23 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
     public static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 1, 8);
     /** Whether the water has left the river. Only this water spreads and dries up. */
     public static final BooleanProperty SPILLED = BooleanProperty.create("spilled");
+    /** Whether spilled water was poured here from a bucket. It stays, feeds the water around it and can be taken up again. */
+    public static final BooleanProperty POURED = BooleanProperty.create("poured");
 
     public HotStreamBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(DIRECTION, STILL).setValue(FALLING, false).setValue(AMOUNT, 8).setValue(SPILLED, false));
+        registerDefaultState(stateDefinition.any().setValue(DIRECTION, STILL).setValue(FALLING, false).setValue(AMOUNT, 8).setValue(SPILLED, false)
+            .setValue(POURED, false));
     }
 
     /** Whether this is the river itself, as it was generated. */
     public static boolean river(BlockState state) {
         return state.is(HSBlocks.HOT_STREAM.get()) && !state.getValue(SPILLED);
+    }
+
+    /** Whether this is a bucketful of water, where it was poured. */
+    public static boolean poured(BlockState state) {
+        return state.is(HSBlocks.HOT_STREAM.get()) && state.getValue(POURED);
     }
 
     /** Whether this is water that has left the river and falls. */
@@ -80,7 +88,7 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(DIRECTION, FALLING, AMOUNT, SPILLED);
+        builder.add(DIRECTION, FALLING, AMOUNT, SPILLED, POURED);
     }
 
     @Override
@@ -135,6 +143,14 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
         if (!level.isClientSide && state.getValue(SPILLED)) {
             level.scheduleTick(pos, this, StreamSpill.STEP);
         }
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState after, boolean moved) {
+        if (!level.isClientSide && state.getValue(POURED) && !poured(after)) {
+            SpillChunk.forget(level, pos);
+        }
+        super.onRemove(state, level, pos, after, moved);
     }
 
     /** Water comes back where a block that stood in the stream was taken away, and runs out where its bed or its banks were. */

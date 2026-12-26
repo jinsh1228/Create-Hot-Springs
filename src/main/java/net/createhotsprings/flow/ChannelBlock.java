@@ -384,6 +384,12 @@ public class ChannelBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (stack.is(Items.BUCKET) && !(this instanceof Gate)) {
+            if (!level.isClientSide) {
+                HotSpringBucketItem.fillFromFlume(level, pos, entity, player, hand);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         var bucket = HotSpringBucketItem.contents(stack);
         if (!bucket.isEmpty() && !(this instanceof Gate)) {
             if (!level.isClientSide && entity.fill(bucket, 0, true) == bucket.getAmount()) {

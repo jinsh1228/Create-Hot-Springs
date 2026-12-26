@@ -11,12 +11,19 @@ import java.util.stream.LongStream;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import io.netty.buffer.ByteBuf;
+import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathWater;
+import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.bath.Bathing;
+import net.createhotsprings.bath.Cloud;
+import net.createhotsprings.bath.Treatment;
 import net.createhotsprings.registry.HSAttachments;
 import net.createhotsprings.spring.SpringData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -28,22 +35,45 @@ import net.neoforged.neoforge.attachment.IAttachmentHolder;
  * there is water; its temperature and analysis are kept here once per stretch, saved with the chunk and sent to the players who see it.
  */
 public final class StreamChunk {
-    /** A stretch of water with one temperature and one analysis. */
-    public record Reach(double kelvin, int flow, SpringData water) {
+    /**
+     * A stretch of water with one temperature and one analysis.
+     *
+     * @param flow      what runs through it, or 0 for water that was poured from a bucket and stands
+     * @param treatment what was done to poured water before
+     */
+    public record Reach(double kelvin, int flow, SpringData water, Optional<Treatment> treatment) {
         static final Codec<Reach> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.DOUBLE.fieldOf("kelvin").forGetter(Reach::kelvin),
             Codec.INT.fieldOf("flow").forGetter(Reach::flow),
-            SpringData.CODEC.fieldOf("water").forGetter(Reach::water)
+            SpringData.CODEC.fieldOf("water").forGetter(Reach::water),
+            Treatment.CODEC.optionalFieldOf("treatment").forGetter(Reach::treatment)
         ).apply(instance, Reach::new));
+
+        public Reach(double kelvin, int flow, SpringData water) {
+            this(kelvin, flow, water, Optional.empty());
+        }
+
+        public boolean poured() {
+            return flow == 0;
+        }
+
+        /** The colour of the water where it stands. */
+        public int color() {
+            return BathWaterColor.of(water, treatment.map(state -> BathHygiene.Quality.of(state.dirt(), state.bacteria())).orElse(BathHygiene.Quality.FRESH),
+                treatment.map(Treatment::cloud).orElse(Cloud.NONE));
+        }
+
+        private static final StreamCodec<ByteBuf, Optional<Treatment>> TREATMENT = ByteBufCodecs.optional(Treatment.STREAM_CODEC);
 
         static void write(RegistryFriendlyByteBuf buffer, Reach reach) {
             buffer.writeDouble(reach.kelvin());
             buffer.writeVarInt(reach.flow());
             SpringData.STREAM_CODEC.encode(buffer, reach.water());
+            TREATMENT.encode(buffer, reach.treatment());
         }
 
         static Reach read(RegistryFriendlyByteBuf buffer) {
-            return new Reach(buffer.readDouble(), buffer.readVarInt(), SpringData.STREAM_CODEC.decode(buffer));
+            return new Reach(buffer.readDouble(), buffer.readVarInt(), SpringData.STREAM_CODEC.decode(buffer), TREATMENT.decode(buffer));
         }
     }
 
@@ -153,7 +183,7 @@ public final class StreamChunk {
             .map(water -> reaches.get(water.reach()));
     }
 
-    /** What the water does to a bather. It is untreated spring water that keeps running. */
+    /** What the water does to a bather. That of a river is untreated spring water that keeps running. */
     private Bathing.Conditions conditions(int reach) {
         if (conditions[reach] == null) {
             conditions[reach] = conditions(reaches.get(reach));
@@ -163,8 +193,10 @@ public final class StreamChunk {
 
     static Bathing.Conditions conditions(Reach stretch) {
         var water = new BathWater();
-        water.add(new BathWater.Incoming(Optional.of(stretch.water()), stretch.kelvin(), 0, 0, false, 0, 0, 0, false, 0), 1000, 1000);
-        return Bathing.Conditions.of(water, true);
+        var state = stretch.treatment();
+        water.add(new BathWater.Incoming(Optional.of(stretch.water()), stretch.kelvin(), 0, 0, false, state.map(Treatment::dirt).orElse(0f),
+            state.map(Treatment::bacteria).orElse(0f), state.map(Treatment::chlorine).orElse(0f), false, 0), 1000, 1000);
+        return Bathing.Conditions.of(water, !stretch.poured());
     }
 
     public Optional<Bathing.Conditions> conditions(BlockPos pos) {

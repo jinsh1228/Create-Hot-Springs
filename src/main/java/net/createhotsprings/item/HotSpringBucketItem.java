@@ -10,13 +10,17 @@ import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.block.YuokeBlock;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEffects;
+import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.ColdSpring;
+import net.createhotsprings.flow.Landing;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.registry.HSItems;
 import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.HotStreams;
 import net.createhotsprings.river.RiverPool;
+import net.createhotsprings.river.StreamChunk;
+import net.createhotsprings.river.StreamSpill;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringSource;
@@ -43,6 +47,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -55,7 +60,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 
 /**
  * A bucket of hot spring water, with the analysis, the temperature and the treatment of the water it was filled with. It is poured into a bath
- * or a flume, and never becomes a block: a fluid block can hold neither a temperature nor an analysis.
+ * or a flume, or on the ground, where the chunk keeps what the water is ({@link StreamSpill}).
  */
 public class HotSpringBucketItem extends Item {
     public static final int VOLUME = 1000;
@@ -139,11 +144,28 @@ public class HotSpringBucketItem extends Item {
         }
     }
 
+    /** Fills the empty bucket in {@code hand} from a flume, on the server. */
+    public static void fillFromFlume(Level level, BlockPos pos, ChannelEntity flume, Player player, InteractionHand hand) {
+        if (!level.mayInteract(player, pos)) {
+            return;
+        }
+        var water = flume.covered() ? FluidStack.EMPTY : flume.scoop(VOLUME);
+        if (water.isEmpty()) {
+            player.displayClientMessage(Component.translatable(KEY + (flume.covered() ? "covered" : flume.owes() ? "wait" : "short")), true);
+            return;
+        }
+        fill(level, pos, player, hand, water);
+    }
+
     /** What the player looks at, water included. */
     private static BlockHitResult look(Level level, Player player) {
+        return look(level, player, ClipContext.Fluid.ANY);
+    }
+
+    private static BlockHitResult look(Level level, Player player, ClipContext.Fluid fluids) {
         var start = player.getEyePosition();
         var end = start.add(player.calculateViewVector(player.getXRot(), player.getYRot()).scale(player.blockInteractionRange()));
-        return level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, player));
+        return level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, fluids, player));
     }
 
     /** The bath whose water the player looks at. Bath water is no block, and that of a river pool is ordinary water. */
@@ -157,7 +179,7 @@ public class HotSpringBucketItem extends Item {
 
     /**
      * An empty bucket dipped into a bath, a river pool, a hot river or a falling cold spring. Sneaking takes the ordinary water of a river pool
-     * away, as without the mod. Water that has run out of a river is too shallow, like any that is not a source.
+     * away, as without the mod. Water that has run out of a river is too shallow, like any that is not a source; what a bucket poured is taken up.
      */
     public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         if (!event.getItemStack().is(Items.BUCKET)) {
@@ -188,7 +210,22 @@ public class HotSpringBucketItem extends Item {
             return;
         }
         var pos = hit.getBlockPos();
-        if (hit.getType() != HitResult.Type.BLOCK || !HotStreamBlock.river(level.getBlockState(pos)) || !level.mayInteract(player, pos)) {
+        if (hit.getType() != HitResult.Type.BLOCK || !level.mayInteract(player, pos)) {
+            return;
+        }
+        var state = level.getBlockState(pos);
+        if (HotStreamBlock.poured(state)) {
+            if (level instanceof ServerLevel server) {
+                StreamSpill.take(server, pos).ifPresent(poured -> {
+                    var water = water(poured.water(), poured.kelvin());
+                    water.set(HSComponents.TREATMENT.get(), poured.treatment().orElse(null));
+                    fill(level, pos, player, hand, water);
+                });
+            }
+            took(event);
+            return;
+        }
+        if (!HotStreamBlock.river(state)) {
             return;
         }
         HotStreams.reach(level, pos).ifPresent(reach -> {
@@ -211,7 +248,7 @@ public class HotSpringBucketItem extends Item {
         return block instanceof BathSpoutBlock || block instanceof ChannelBlock;
     }
 
-    /** Pours into the bath looked at. Elsewhere the water is thrown away, but only while sneaking. */
+    /** Pours into the bath looked at, or else on the ground. Sneaking throws the water away there. */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
@@ -228,10 +265,7 @@ public class HotSpringBucketItem extends Item {
             return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
         }
         if (!player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable(KEY + "where"), true);
-            }
-            return InteractionResultHolder.pass(stack);
+            return place(level, player, hand, stack, water);
         }
         if (level instanceof ServerLevel server) {
             var at = hit.getLocation();
@@ -240,6 +274,47 @@ public class HotSpringBucketItem extends Item {
                 server.sendParticles(ChannelEffects.STEAM.get(), at.x, at.y + .1, at.z, 8, .3, .05, .3, .01);
             }
             emptied(level, BlockPos.containing(at), player, hand);
+        }
+        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+    }
+
+    /** Puts the water down where a water bucket would. A place inside a bath gets it as bath water. */
+    private static InteractionResultHolder<ItemStack> place(Level level, Player player, InteractionHand hand, ItemStack stack, FluidStack water) {
+        var hit = look(level, player, ClipContext.Fluid.NONE);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            return InteractionResultHolder.pass(stack);
+        }
+        var clicked = hit.getBlockPos();
+        // Grass and snow give way, and the water does not come to stand over them.
+        var pos = level.getBlockState(clicked).canBeReplaced() ? clicked : clicked.relative(hit.getDirection());
+        if (!level.mayInteract(player, clicked) || !level.mayInteract(player, pos) || !player.mayUseItemAt(pos, hit.getDirection(), stack)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (level instanceof ServerLevel server) {
+            var bath = Landing.existing(server, pos);
+            if (bath != null) {
+                if (bath.pour(water, FluidAction.EXECUTE) == VOLUME) {
+                    emptied(level, pos, player, hand);
+                }
+                return InteractionResultHolder.consume(player.getItemInHand(hand));
+            }
+        }
+        if (!StreamSpill.takes(level, pos)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable(KEY + "where"), true);
+            }
+            return InteractionResultHolder.fail(stack);
+        }
+        if (level instanceof ServerLevel server) {
+            if (level.dimensionType().ultraWarm()) {
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .5f, 2.6f);
+                server.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 8, .3, .3, .3, 0);
+            } else {
+                StreamSpill.pour(server, pos, new StreamChunk.Reach(WaterTemperature.kelvin(water), 0, water.get(HSComponents.SPRING.get()),
+                    Optional.ofNullable(water.get(HSComponents.TREATMENT.get()))));
+                level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
+            }
+            emptied(level, pos, player, hand);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }

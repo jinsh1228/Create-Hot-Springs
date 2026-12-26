@@ -7,8 +7,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.createhotsprings.bath.BathHygiene;
-import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.bath.MineralDeposit;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEffects.WaterSound;
@@ -100,7 +98,7 @@ public final class HotStreamClient {
     }
 
     private static int[] colors(List<StreamChunk.Reach> reaches) {
-        return reaches.stream().mapToInt(reach -> running(BathWaterColor.of(reach.water(), BathHygiene.Quality.FRESH))).toArray();
+        return reaches.stream().mapToInt(reach -> running(reach.color())).toArray();
     }
 
     /** What water of a colour looks like in a river. */
@@ -110,7 +108,7 @@ public final class HotStreamClient {
     }
 
     private static int[] opacity(List<StreamChunk.Reach> reaches) {
-        return reaches.stream().mapToInt(reach -> FastColor.ARGB32.alpha(BathWaterColor.of(reach.water(), BathHygiene.Quality.FRESH))).toArray();
+        return reaches.stream().mapToInt(reach -> FastColor.ARGB32.alpha(reach.color())).toArray();
     }
 
     private interface Columns {
@@ -155,8 +153,9 @@ public final class HotStreamClient {
 
     /** @param late whether the blocks are there already. Otherwise the water is about to come, and the mesh is built then. */
     static void spilled(LevelChunk chunk, SpillChunk water, boolean late) {
+        var poured = water.pouredColumns();
         SPILLS.put(chunk.getPos().toLong(), new Spilled(water, colors(water.reaches()), opacity(water.reaches()),
-            rows((x, z) -> water.index(x, z) >= 0)));
+            rows((x, z) -> water.index(x, z) >= 0 || poured.get(x | z << 4))));
         if (late && chunk.getLevel() instanceof ClientLevel level) {
             var pos = chunk.getPos();
             Minecraft.getInstance().execute(() -> {
@@ -274,7 +273,7 @@ public final class HotStreamClient {
         var clouds = new Clouds(context);
         for (int x = origin.getX(); x < origin.getX() + 16; x++) {
             for (int z = origin.getZ(); z < origin.getZ() + 16; z++) {
-                if (spill.water().index(x, z) < 0) {
+                if ((spill.rows()[z & 15] & 1 << (x & 15)) == 0) {
                     continue;
                 }
                 for (int y = origin.getY(); y < origin.getY() + 16; y++) {
@@ -602,8 +601,13 @@ public final class HotStreamClient {
                     spill = SPILLS.get(key);
                 }
                 var column = chunk == null ? null : chunk.water().at(x, z);
-                int spilled = column != null || spill == null ? -1 : spill.water().index(x, z);
-                if (column == null && (spilled < 0 || spilled >= spill.colors().length)) {
+                int spilled = spill == null ? -1 : spill.water().poured(x, pos.getY(), z);
+                if (spilled < 0 && spill != null && (column == null || pos.getY() <= column.floor() || pos.getY() > column.top())) {
+                    spilled = spill.water().index(x, z);
+                }
+                if (spilled >= 0 && spilled < spill.colors().length) {
+                    column = null;
+                } else if (column == null) {
                     continue;
                 }
                 int color = pure ? (column != null ? chunk.opacity()[column.reach()] : spill.opacity()[spilled]) << 24
