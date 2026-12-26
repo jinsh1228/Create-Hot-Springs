@@ -79,6 +79,6 @@ Sound Physics Remasteredを入れず、内蔵音響も無効にした場合は�
 
 ## 音源
 
-OpenAI Sound で生成した音を編集し、44.1 kHz・モノラルの Ogg Vorbis で収録しています。大きな滝の轟き（`waterfall_roar.ogg`）は、落水音と急流の音を低くして高音を落としたもので、`tools/generate_roar_sound.py` で作り直せます。[50個の音源](../../src/main/resources/assets/japanese_hot_springs/sounds)と[42件のサウンドイベント](../../src/main/resources/assets/japanese_hot_springs/sounds.json)が本体に含まれます。
+OpenAI Sound で生成した音を編集し、44.1 kHz・モノラルの Ogg Vorbis で収録しています。連続する水音9種類と蛇口の流水音から、複数の録音に共通していた細い持続音を取り除いています。[音源の検査方法と録音結果](../archive/extras.md#water-tones)を参照してください。大きな滝の轟き（`waterfall_roar.ogg`）は、落水音と急流の音を低くして高音を落としたもので、`tools/generate_roar_sound.py` で作り直せます。[50個の音源](../../src/main/resources/assets/japanese_hot_springs/sounds)と[42件のサウンドイベント](../../src/main/resources/assets/japanese_hot_springs/sounds.json)が本体に含まれます。
 
 旧版の試聴ファイル（water、in-game、spills、spills-game、drips、drip-floor）の[原音・加工内容と利用条件](legacy-credits.txt)を残しています。旧版用の `tools/generate_*_sounds.py` の出力先は `build/legacy-audio/` です。
