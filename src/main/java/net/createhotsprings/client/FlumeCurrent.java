@@ -17,24 +17,25 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 
 final class FlumeCurrent {
+    static final float LIFT = .006f;
     private static final ResourceLocation BUBBLES = CreateHotSprings.id("block/flume_current");
     private static final int[] DRIFT = { 0, 2, 3, 1, -1, 1, 0, -2, -3, -1, 1, -1, -2, 0, 2, 1 };
     private static final Corner[][][] PATHS = paths();
     private final PoseStack.Pose pose;
     private final VertexConsumer out;
     private final int light;
-    private final int color;
+    private final int color, alpha;
     private final float left, span, middle, scale, du, dv;
     private final Function<ResourceLocation, TextureAtlasSprite> atlas;
     private int in, away;
 
-    FlumeCurrent(ChannelEntity channel, PoseStack.Pose pose, MultiBufferSource buffers, Function<ResourceLocation, TextureAtlasSprite> atlas, int light) {
+    FlumeCurrent(ChannelEntity channel, PoseStack.Pose pose, MultiBufferSource buffers, Function<ResourceLocation, TextureAtlasSprite> atlas, int light, int tint) {
         this.pose = pose;
         this.atlas = atlas;
         out = ShaderWater.current(channel.getLevel(), buffers);
         this.light = light;
-        int tint = FastColor.ARGB32.lerp(.3f, channel.waterColor(), 0xFFE2EFF2);
-        color = Math.min(192, 128 + 4 * channel.flow()) << 24 | tint & 0xFFFFFF;
+        alpha = Math.min(192, 128 + Math.round(4 * channel.currentFlow()));
+        color = moving(tint);
 
         var water = atlas.apply(ChannelRenderer.FLOW);
         var pos = channel.getBlockPos();
@@ -68,7 +69,22 @@ final class FlumeCurrent {
         return bit != 8 && FlumePorts.open(other.getBlockState(), bit) && other.fall(Integer.numberOfTrailingZeros(bit)) == 0;
     }
 
-    void arm(Direction side, boolean leaving, float start, float width, float y, float rim, float edgeY, int edgeLight, boolean foam) {
+    private int moving(int tint) {
+        return alpha << 24 | FastColor.ARGB32.lerp(.3f, tint, 0xFFE2EFF2) & 0xFFFFFF;
+    }
+
+    void slope(Direction side, float width, float from, float top, int tintAbove, float to, float bottom, int tintBelow) {
+        int dx = side.getStepX();
+        int dz = side.getStepZ();
+        int a = moving(tintAbove);
+        int b = moving(tintBelow);
+        vertex(from * dx + width * dz, top, from * dz - width * dx, 0, from, light, a);
+        vertex(from * dx - width * dz, top, from * dz + width * dx, 1, from, light, a);
+        vertex(to * dx - width * dz, bottom, to * dz + width * dx, 1, to, light, b);
+        vertex(to * dx + width * dz, bottom, to * dz - width * dx, 0, to, light, b);
+    }
+
+    void arm(Direction side, boolean leaving, float start, float width, float y, float rim, float edgeY, int edgeLight, int edgeTint, boolean foam) {
         if (leaving) {
             away |= 1 << side.get2DDataValue();
         } else {
@@ -78,10 +94,11 @@ final class FlumeCurrent {
         int dz = side.getStepZ();
         float near = leaving ? start : -start;
         float far = leaving ? .5f : -.5f;
+        int edge = moving(edgeTint);
         vertex(start * dx + width * dz, y, start * dz - width * dx, leaving ? 0 : 1, near, light, color);
         vertex(start * dx - width * dz, y, start * dz + width * dx, leaving ? 1 : 0, near, light, color);
-        vertex(.5f * dx - rim * dz, edgeY, .5f * dz + rim * dx, leaving ? 1 : 0, far, edgeLight, color);
-        vertex(.5f * dx + rim * dz, edgeY, .5f * dz - rim * dx, leaving ? 0 : 1, far, edgeLight, color);
+        vertex(.5f * dx - rim * dz, edgeY, .5f * dz + rim * dx, leaving ? 1 : 0, far, edgeLight, edge);
+        vertex(.5f * dx + rim * dz, edgeY, .5f * dz - rim * dx, leaving ? 0 : 1, far, edgeLight, edge);
         if (foam) {
             float middle = (start + .5f) * .5f;
             float h = leaving ? .14f : .085f;
@@ -112,7 +129,7 @@ final class FlumeCurrent {
 
     private void vertex(float x, float y, float z, float across, float along, int light, int tint) {
         float u = left + across * span + x * du + z * dv;
-        out.addVertex(pose, x, y + .006f, z).setColor(tint).setUv(u, middle + along * scale).setLight(light).setNormal(pose, 0, 1, 0);
+        out.addVertex(pose, x, y + LIFT, z).setColor(tint).setUv(u, middle + along * scale).setLight(light).setNormal(pose, 0, 1, 0);
     }
 
     private void bubbles(Direction side, float across, float along, float w, float h, float y, float rise) {

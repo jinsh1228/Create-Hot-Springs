@@ -38,6 +38,11 @@ public record FlumeFall(float lip, float bottom, float grade, float strength) {
         return new FlumeFall(lip, bottom, grade, strength(channel.fallFlow(index), lip - bottom, grade));
     }
 
+    /** Air in the running water before the lip. The grade here is the drop per horizontal block. */
+    public static float aeration(float flow, float grade) {
+        return Math.min(.9f, flow / (flow + 12) * (.3f + 1.04f * grade));
+    }
+
     public static float strength(float flow, float drop, float grade) {
         float full = Mth.clamp((flow - 2) / 18, 0, 1);
         float head = Mth.clamp((drop - 1) / 8 + .45f * grade, 0, 1);

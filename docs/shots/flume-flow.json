@@ -61,11 +61,24 @@
       "output": "docs/images/flume-flow.webp"
     },
     {
+      "name": "flume-under-lid",
+      "commands": [
+        "data merge block 11 -55 4 {Covered:1b}"
+      ],
+      "camera": [13.45, -55.93, 4.58, 92, 11],
+      "fov": 35,
+      "commandWait": 25,
+      "wait": 20,
+      "width": 960,
+      "output": "docs/images/flume-under-lid.png"
+    },
+    {
       "name": "sloped-fall",
       "commands": [
         "setblock 11 -55 6 minecraft:air",
         "setblock 11 -56 6 japanese_hot_springs:sloped_flume[facing=east]",
         "data merge block 11 -56 6 {ManualPorts:1}",
+        "data merge block 11 -55 4 {Covered:0b}",
         "setblock 11 -55 4 minecraft:air",
         "setblock 11 -56 4 japanese_hot_springs:sloped_flume[facing=east]",
         "data merge block 11 -56 4 {ManualPorts:1}",
@@ -79,6 +92,18 @@
       "wait": 30,
       "width": 960,
       "output": "docs/images/sloped-fall.png"
+    },
+    {
+      "name": "sloped-under-lid",
+      "commands": [
+        "data merge block 11 -56 4 {Covered:1b}"
+      ],
+      "camera": [12.85, -57.89, 4.54, 92, -39],
+      "fov": 38,
+      "commandWait": 25,
+      "wait": 20,
+      "width": 960,
+      "output": "docs/images/sloped-under-lid.png"
     }
   ]
 }

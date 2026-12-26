@@ -79,11 +79,7 @@
       "width": 850
     }
   ],
-  "handPump": [
-    [
-      3,
-      -55,
-      4
-    ]
+  "spills": [
+    {"spout": [4, -55, 4], "celsius": 37, "amount": 15}
   ]
 }

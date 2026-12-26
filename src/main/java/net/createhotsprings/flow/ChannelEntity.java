@@ -332,10 +332,17 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return spillDrops[i];
     }
 
-    /** Millibuckets per five ticks at this outlet, including the interval between batches. */
-    public float fallFlow(int index) {
-        int amount = fallAmounts[index] > 0 ? fallAmounts[index] : flow();
+    private float perInterval(int amount) {
         return amount * (float) INTERVAL / (period > 0 ? period : INTERVAL);
+    }
+
+    /** Millibuckets per five ticks, including the interval between batches. */
+    public float currentFlow() {
+        return perInterval(flow());
+    }
+
+    public float fallFlow(int index) {
+        return perInterval(fallAmounts[index] > 0 ? fallAmounts[index] : flow());
     }
 
     /** How far beyond its lip a fall lands: by the flow, the height, and the grade of the flume it leaves. */
@@ -664,6 +671,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         falls[1] = leftDrop;
         falls[2] = rightDrop;
         keepShown();
+    }
+
+    public void previewLid() {
+        covered = true;
     }
 
     public void previewRim() {

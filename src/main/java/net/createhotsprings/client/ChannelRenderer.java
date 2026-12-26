@@ -66,17 +66,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         var facing = channel.facing();
         float width = width(channel);
         float y = depth(channel);
-        int color = churned(channel.waterColor(), channel.flow(), channel.grade());
+        int color = churned(channel);
         pose.pushPose();
         pose.translate(.5, 0, .5);
         if (channel.slope()) {
-            if (!channel.covered()) {
-                run(channel, pose.last(), buffers, out, atlas, light, width, y);
-            }
+            run(channel, pose.last(), buffers, out, atlas, light, width, y, color);
             y += channel.outletOffset();
-        } else if (!channel.covered()) {
-            var current = channel.flow() > 0 ? new FlumeCurrent(channel, pose.last(), buffers, atlas, light) : null;
-            surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y, current);
+        } else {
+            var current = channel.flow() > 0 ? new FlumeCurrent(channel, pose.last(), buffers, atlas, light, color) : null;
+            surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y, color, current);
         }
         pose.pushPose();
         pose.translate(-.5, 0, -.5);
@@ -96,7 +94,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 var fall = FlumeFall.of(channel, i, side, y);
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
-                FlumeCascade.draw(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), fall, width,
+                FlumeCascade.draw(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), color, fall, width,
                     channel.getLevel().getGameTime());
                 pose.popPose();
                 pose.pushPose();
@@ -239,12 +237,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     /** The tint runs across all the open arms. Only the arms carrying water take part in the current. */
     private static void surface(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water,
-        int light, float width, float y, @Nullable FlumeCurrent current) {
+        int light, float width, float y, int tint, @Nullable FlumeCurrent current) {
         var state = channel.getBlockState();
         var front = channel.facing();
         var level = channel.getLevel();
         var pos = channel.getBlockPos();
-        int tint = channel.waterColor();
         var tile = new Tile(water, (pos.getX() & 1) == 0 ? 1 : -1, (pos.getZ() & 1) == 0 ? 1 : -1);
         if (!channel.gate()) {
             vertex(p, out, tile, light, tint, -width, y, width);
@@ -279,7 +276,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 // The same commutative calculation on both sides avoids a vertical lip or a narrow slit.
                 rim = (width + width(neighbor)) * .5f;
                 edgeY = (y + depth(neighbor)) * .5f;
-                edgeTint = average(tint, neighbor.waterColor());
+                edgeTint = average(tint, churned(neighbor));
                 int otherLight = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, next);
                 edgeLight = Math.max(light & 0xffff, otherLight & 0xffff) | Math.max(light >>> 16, otherLight >>> 16) << 16;
             }
@@ -296,7 +293,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 boolean leaving = index >= 0 && channel.fall(index) >= 0;
                 if (leaving || FlumeCurrent.feeds(neighbor, side.getOpposite())) {
                     boolean foam = channel.gate() || !leaving && neighbor != null && neighbor.slope();
-                    current.arm(side, leaving, start, inside, startY, rim, edgeY, edgeLight, foam);
+                    current.arm(side, leaving, start, inside, startY, rim, edgeY, edgeLight, edgeTint, foam);
                 }
             }
         }
@@ -346,30 +343,50 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         if (neighbor == null || neighbor.amount() == 0 && neighbor.flow() == 0) {
             return tint;
         }
-        return neighbor.slope() ? average(tint, neighbor.waterColor()) : neighbor.waterColor();
+        int other = churned(neighbor);
+        return neighbor.slope() ? average(tint, other) : other;
     }
 
     private static void run(ChannelEntity channel, PoseStack.Pose p, MultiBufferSource buffers, VertexConsumer out,
-            Function<ResourceLocation, TextureAtlasSprite> atlas, int light, float width, float y) {
+            Function<ResourceLocation, TextureAtlasSprite> atlas, int light, float width, float y, int tint) {
         var pos = channel.getBlockPos();
         var facing = channel.facing();
         var above = beyond(channel, true);
         var below = beyond(channel, false);
         float top = channel.inletOffset() + edgeDepth(above, y);
         float bottom = channel.outletOffset() + edgeDepth(below, y);
-        int tint = channel.waterColor();
         int tintAbove = edgeTint(above, tint);
         int tintBelow = edgeTint(below, tint);
         var tile = new Tile(atlas.apply(FOAM), (pos.getX() & 1) == 0 ? 1 : -1, (pos.getZ() & 1) == 0 ? 1 : -1);
+        var current = channel.flow() > 0 && channel.fall(0) >= 0 && FlumePorts.open(channel.getBlockState(), 1)
+            ? new FlumeCurrent(channel, p, buffers, atlas, light, tint) : null;
+        float from = -.5f;
+        float y0 = top;
+        if (tintAbove != tint) {
+            float y1 = Mth.lerp(.28f, top, bottom);
+            slopeStrip(p, out, tile, light, facing, width, from, y0, tintAbove, -.22f, y1, tint, current);
+            from = -.22f;
+            y0 = y1;
+        }
+        if (tintBelow != tint) {
+            float y1 = Mth.lerp(.78f, top, bottom);
+            slopeStrip(p, out, tile, light, facing, width, from, y0, tint, .28f, y1, tint, current);
+            slopeStrip(p, out, tile, light, facing, width, .28f, y1, tint, .5f, bottom, tintBelow, current);
+        } else {
+            slopeStrip(p, out, tile, light, facing, width, from, y0, tint, .5f, bottom, tint, current);
+        }
+    }
+
+    private static void slopeStrip(PoseStack.Pose p, VertexConsumer out, Tile tile, int light, Direction facing, float width,
+            float from, float top, int tintAbove, float to, float bottom, int tintBelow, @Nullable FlumeCurrent current) {
         int dx = facing.getStepX();
         int dz = facing.getStepZ();
-        vertex(p, out, tile, light, tintAbove, -.5f * dx + width * dz, top, -.5f * dz - width * dx);
-        vertex(p, out, tile, light, tintAbove, -.5f * dx - width * dz, top, -.5f * dz + width * dx);
-        vertex(p, out, tile, light, tintBelow, .5f * dx - width * dz, bottom, .5f * dz + width * dx);
-        vertex(p, out, tile, light, tintBelow, .5f * dx + width * dz, bottom, .5f * dz - width * dx);
-        if (channel.flow() > 0 && channel.fall(0) >= 0 && FlumePorts.open(channel.getBlockState(), 1)) {
-            var current = new FlumeCurrent(channel, p, buffers, atlas, light);
-            current.arm(facing, true, -.5f, width, top, width, bottom, light, false);
+        vertex(p, out, tile, light, tintAbove, from * dx + width * dz, top, from * dz - width * dx);
+        vertex(p, out, tile, light, tintAbove, from * dx - width * dz, top, from * dz + width * dx);
+        vertex(p, out, tile, light, tintBelow, to * dx - width * dz, bottom, to * dz + width * dx);
+        vertex(p, out, tile, light, tintBelow, to * dx + width * dz, bottom, to * dz - width * dx);
+        if (current != null) {
+            current.slope(facing, width, from, top, tintAbove, to, bottom, tintBelow);
         }
     }
 
@@ -525,16 +542,13 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     }
 
     /** Water running fast or down a slope takes in air and goes whitish; standing water keeps its own colour. */
-    private static int churned(int color, int flow, float grade) {
-        if (flow <= 0) {
+    private static int churned(ChannelEntity part) {
+        int color = part.waterColor();
+        if (part.flow() == 0) {
             return color;
         }
-        float milk = Mth.clamp(.08f + .05f * Mth.sqrt(flow) + .22f * Math.max(0, grade), 0, .6f);
-        int alpha = Math.min(255, (color >>> 24) + (int) (60 * milk));
-        int r = (int) Mth.lerp(milk, color >> 16 & 255, 244);
-        int g = (int) Mth.lerp(milk, color >> 8 & 255, 250);
-        int b = (int) Mth.lerp(milk, color & 255, 252);
-        return alpha << 24 | r << 16 | g << 8 | b;
+        float air = FlumeFall.aeration(part.currentFlow(), part.inletOffset() - part.outletOffset());
+        return FastColor.ARGB32.lerp(air, color, 0xFFF4FAFC);
     }
 
     /** The colour of falling water after it has dropped a distance: tinted and clearer at the lip, white and opaque further down. */

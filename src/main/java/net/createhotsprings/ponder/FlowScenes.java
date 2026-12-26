@@ -55,7 +55,7 @@ public final class FlowScenes {
                 .pointAt(util.vector().topOf(new BlockPos(2, 2, z))).placeNearTarget().attachKeyFrame();
             scene.idle(135);
         }
-        scene.overlay().showText(100).text("Follow the current down both slopes. It runs faster on the steeper one, then slows on the level.")
+        scene.overlay().showText(100).text("Compare the two slopes. A larger flow and a steeper slope turn the water whiter. It speeds up downhill and slows on the level.")
             .independent(20).attachKeyFrame();
         scene.idle(110);
         scene.markAsFinished();
@@ -66,11 +66,14 @@ public final class FlowScenes {
         scene.title("flume_fittings", "Flume supports and lids");
         scene.configureBasePlate(0, 0, 11);
         scene.showBasePlate();
+        scene.rotateCameraY(180);
         var row = util.select().fromTo(4, 4, 4, 6, 4, 4);
         scene.world().showSection(row, Direction.DOWN);
+        scene.world().modifyBlock(new BlockPos(6, 4, 4), state -> state.setValue(FlumePorts.FRONT, true), false);
         for (int x = 4; x <= 6; x++) {
             int grade = x - 4;
-            scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, 0, -1, -1, grade));
+            int drop = x == 6 ? 3 : 0;
+            scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, drop, -1, -1, grade));
         }
         scene.idle(20);
         var parts = new FlumeSupportBlock.Part[] {FlumeSupportBlock.Part.BASE, FlumeSupportBlock.Part.MIDDLE, FlumeSupportBlock.Part.TOP};
@@ -88,11 +91,11 @@ public final class FlowScenes {
             .withItem(new ItemStack(HSItems.FLUME_LID.get()));
         scene.idle(15);
         for (int x = 4; x <= 6; x++) {
-            scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, part -> part.setCovered(true));
+            scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, ChannelEntity::previewLid);
             scene.idle(8);
         }
-        scene.overlay().showText(130).text("Use a Flume Lid on a flume to cover that section. A covered section keeps its heat and stops its steam and the snow melt around it, so hot water travels farther. Sneak with an empty main hand and right-click to take the lid off. Water that falls in from above knocks the lid off, so leave the trough under a fall open.")
-            .pointAt(util.vector().topOf(new BlockPos(5, 4, 4))).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(130).text("Use a Flume Lid to keep heat in and stop steam and snow melt. You can see the current through an open end. Sneak and right-click with an empty main hand to remove the lid. Leave the trough under a fall open, as falling water knocks the lid off.")
+            .independent(65).attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
     }

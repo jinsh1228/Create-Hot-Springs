@@ -17,7 +17,7 @@ final class FlumeCascade {
     private static final int LIMIT = 64;
     private static final Object2ObjectLinkedOpenHashMap<Key, FlumeCascade> SHEETS = new Object2ObjectLinkedOpenHashMap<>();
 
-    private record Key(TextureAtlasSprite sprite, int color, FlumeFall fall, float width) { }
+    private record Key(TextureAtlasSprite sprite, int color, int lipColor, FlumeFall fall, float width) { }
 
     private final Mesh mesh = new Mesh();
     private final int[][] colors = new int[FRAMES][];
@@ -25,8 +25,8 @@ final class FlumeCascade {
     private final float[] air;
     private final float[] peak;
 
-    static void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int color, FlumeFall fall, float width, long tick) {
-        var key = new Key(sprite, color, fall, width);
+    static void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int color, int lipColor, FlumeFall fall, float width, long tick) {
+        var key = new Key(sprite, color, lipColor, fall, width);
         var sheet = SHEETS.getAndMoveToLast(key);
         if (sheet == null) {
             sheet = new FlumeCascade(key);
@@ -57,7 +57,8 @@ final class FlumeCascade {
             float d = 1 - (float) Math.exp(-3.2f * t);
             float radius = Mth.lerp(d, key.width(), fall.half());
             float dy = Mth.lerp(d, .069f, .041f + .026f * strength) / Mth.sqrt(1 + tangent * tangent);
-            rows[j] = new Section(0, fall.lip() - fall.grade() * reach * t - bend * t * t, -.5f - reach * t, radius, dy, -dy * tangent);
+            float y = j == 0 ? fall.lip() + FlumeCurrent.LIFT : fall.lip() - fall.grade() * reach * t - bend * t * t;
+            rows[j] = new Section(0, y, -.5f - reach * t, radius, dy, -dy * tangent);
             air[j] = 1 - (float) Math.exp(-t * t * fall.height() * (.54f + 1.2f * strength) - t * (.55f + 1.4f * strength));
             peak[j] = .21f * Mth.square(Mth.clamp((t - .73f) * 3.7f, 0, 1));
         }
@@ -103,7 +104,8 @@ final class FlumeCascade {
                 float white = Mth.clamp(peak[j] + air[j] * (.32f + .62f * strength + .315f * curl + .38f * line + .15f * x * x), 0, 1);
                 int color = FastColor.ARGB32.lerp(white, water, 0xFFF5FCFF);
                 int alpha = Math.round(Mth.clamp(95 + 35 * strength + 98 * white + air[j] * (51 * curl + 38 * line), 64, 245));
-                palette[lane * (steps + 1) + j] = alpha << 24 | color & 0xFFFFFF;
+                int sheet = alpha << 24 | color & 0xFFFFFF;
+                palette[lane * (steps + 1) + j] = air[j] < .5f ? FastColor.ARGB32.lerp(2 * air[j], key.lipColor(), sheet) : sheet;
             }
         }
         return palette;

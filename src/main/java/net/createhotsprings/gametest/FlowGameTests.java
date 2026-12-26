@@ -73,6 +73,21 @@ public class FlowGameTests {
     }
 
     @GameTest(template = "empty", batch = "steam_climate")
+    public static void flumeCurrentWhitensWithFlowAndSlope(GameTestHelper h) {
+        float flat = FlumeFall.aeration(10, 0);
+        float gentle = FlumeFall.aeration(10, .5f);
+        float steep = FlumeFall.aeration(10, 1);
+        h.assertTrue(0 < flat && flat < gentle && gentle < steep, "The same flow foams more on a steeper slope");
+        for (float grade : new float[]{0, .5f, 1}) {
+            h.assertTrue(FlumeFall.aeration(0, grade) == 0, "Standing water keeps its colour");
+            h.assertTrue(FlumeFall.aeration(2, grade) < FlumeFall.aeration(10, grade)
+                && FlumeFall.aeration(10, grade) < FlumeFall.aeration(20, grade)
+                && FlumeFall.aeration(80, grade) < 1, "Stronger flows whiten without losing all spring colour");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "steam_climate")
     public static void flumeFallFitsTheTrough(GameTestHelper h) {
         float middle = FlumeFall.strength(10, 3, 0);
         h.assertTrue(FlumeFall.strength(2, 1, 0) == 0 && FlumeFall.strength(80, 12, 0) == 1, "The fall stays within its two extremes");
@@ -140,7 +155,7 @@ public class FlowGameTests {
             h.runAfterDelay(10, () -> {
                 var tag = channel.getUpdateTag(registry);
                 client.loadWithComponents(tag, registry);
-                h.assertTrue(!tag.contains("FallAmounts") && client.fall(1) < 0 && client.fallFlow(0) == 10,
+                h.assertTrue(!tag.contains("FallAmounts") && client.fall(1) < 0 && client.fallFlow(0) == 10 && client.currentFlow() == 10,
                     "The single fall uses the whole batch over the two elapsed intervals");
                 h.succeed();
             });
