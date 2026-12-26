@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
 import org.joml.Vector3f;
 
@@ -140,9 +141,9 @@ final class ShaderPacks {
      * The same for water that is given to a chunk mesh vertex by vertex. Iris only marks what Sodium's own renderers write, and what is written like
      * this would be drawn as coloured glass beside the water of the game.
      */
-    static void asWater(VertexConsumer out, int emission, BlockPos pos) {
+    static void asWater(VertexConsumer out, BlockState block, BlockPos pos) {
         if (active()) {
-            IrisLink.mark(out, IrisLink.water(), (byte) 1, (byte) emission, pos);
+            IrisLink.mark(out, IrisLink.water(block), (byte) 1, (byte) block.getLightEmission(), pos);
         }
     }
 
@@ -152,12 +153,20 @@ final class ShaderPacks {
         }
     }
 
-    /** What is built next is marked as the water of the game, which the packs give waves, reflections and depth. */
-    static void asWater(BufferBuilder builder) {
+    static boolean springTint() {
         try {
-            IrisLink.asWater(builder);
+            return active() && IrisLink.springTint();
+        } catch (LinkageError e) {
+            return false;
+        }
+    }
+
+    /** Marks the surface as water and tells whether its opacity carries the strength of the mineral tint. */
+    static boolean asWater(BufferBuilder builder) {
+        try {
+            return IrisLink.asWater(builder);
         } catch (LinkageError | ClassCastException e) {
-            // Another version of Iris: the water is then drawn like coloured glass.
+            return false;
         }
     }
 }

@@ -1,0 +1,58 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "river": [
+      -5,
+      -6
+    ]
+  },
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p -1740 150 -2050"
+  ],
+  "setupWait": 200,
+  "shots": [
+    {
+      "name": "yukemuri-river-fall",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "commands": [
+        "time set 6000"
+      ],
+      "camera": [
+        -1853,
+        76,
+        -2106,
+        -55,
+        0
+      ],
+      "commandWait": 80,
+      "wait": 120,
+      "width": 960,
+      "output": "docs/images/yukemuri-river-fall.png"
+    },
+    {
+      "name": "yukemuri-river-bed",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "commands": [
+        "tp @p -2014 90 -2170",
+        "time set 4000"
+      ],
+      "camera": [
+        -2008,
+        78,
+        -2176,
+        45,
+        45
+      ],
+      "commandWait": 200,
+      "wait": 120,
+      "width": 960,
+      "output": "docs/images/yukemuri-river-bed.png"
+    }
+  ]
+}

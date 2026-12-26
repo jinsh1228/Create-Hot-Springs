@@ -133,6 +133,7 @@ public final class WaterMeeting {
         int own = river ? HotStreamClient.color(level, pos) : 0xFF000000 | BiomeColors.getAverageWaterColor(level, pos);
         int[] colors = { own, own, own, own };
         if (mix != null) {
+            boolean tint = ShaderPacks.springTint();
             var world = Minecraft.getInstance().level;
             for (int corner = 0; corner < 4; corner++) {
                 int before = corner == 0 ? 0 : corner - 1;
@@ -143,13 +144,17 @@ public final class WaterMeeting {
                 }
                 float share = mix.ordinary()[corner];
                 int hot = share >= 1 ? 0 : HotStreamClient.color(level, mix.hot()[corner]);
+                if (tint) {
+                    colors[corner] = FastColor.ARGB32.color(Math.round((1 - share) * (hot >>> 24)), share >= 1 ? own : hot);
+                    continue;
+                }
                 int cold = share <= 0 ? 0 : 0xFF000000 | BiomeColors.getAverageWaterColor(world, mix.cold()[corner]);
                 colors[corner] = share >= 1 ? cold : share <= 0 ? hot : FastColor.ARGB32.lerp(share, hot, cold);
             }
         }
         var block = level.getBlockState(pos);
         var joined = new Joined(level, river);
-        ShaderPacks.asWater(out, block.getLightEmission(), pos);
+        ShaderPacks.asWater(out, block, pos);
         try {
             Minecraft.getInstance().getBlockRenderer().renderLiquid(pos, joined, new Tinted(out, (pos.getX() & 15) + .5f, (pos.getZ() & 15) + .5f, colors),
                 river ? block : joined.getBlockState(pos), fluid);

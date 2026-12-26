@@ -45,6 +45,7 @@ public final class Vapour extends AbstractTexture {
     private static boolean made;
     private static boolean drawn;
     private static boolean thinned;
+    private static boolean overlay;
 
     private Vapour() { }
 
@@ -54,13 +55,27 @@ public final class Vapour extends AbstractTexture {
         if (LateVapour.ready() && ShaderPacks.spoilsVapour()) {
             return LateVapour.buffer();
         }
-        return ShaderPacks.solidParticles() ? ShaderWater.lit(buffers.getBuffer(GLASS), MARKS.getBuffer(DEPTH)) : buffers.getBuffer(PARTICLES);
+        if (!ShaderPacks.solidParticles()) {
+            return buffers.getBuffer(PARTICLES);
+        }
+        overlay = ShaderPacks.springTint();
+        return ShaderWater.lit(buffers.getBuffer(GLASS), overlay ? null : MARKS.getBuffer(DEPTH));
     }
 
     static void finish(MultiBufferSource.BufferSource buffers) {
         buffers.endBatch(PARTICLES);
-        buffers.endBatch(GLASS);
-        MARKS.endBatch(DEPTH);
+        if (overlay) {
+            ShaderWater.overlay(true);
+            try {
+                buffers.endBatch(GLASS);
+            } finally {
+                ShaderWater.overlay(false);
+                overlay = false;
+            }
+        } else {
+            buffers.endBatch(GLASS);
+            MARKS.endBatch(DEPTH);
+        }
     }
 
     private static RenderType layer(String name, VertexFormat format, VertexFormat.Mode mode, RenderStateShard.ShaderStateShard shader,
