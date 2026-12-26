@@ -120,7 +120,7 @@ final class PipeStreams {
                     pose.pushPose();
                     pose.mulPose(Axis.YP.rotationDegrees(45 + 90 * turn));
                     pose.translate(0, 0, .5 + .06);
-                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, Math.max(.05f, lip - bottom), .02f, 0, PipeStream.HALF_WIDTH, null, null);
+                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, Math.max(.05f, lip - bottom), .02f, 0, PipeStream.HALF_WIDTH, null, null, null);
                     pose.popPose();
                 }
             } else {
@@ -131,7 +131,7 @@ final class PipeStreams {
                     over = new FallLip(atlas.apply(FLOW), new FallLip.Skin(.25f, .5f, .25f / PipeStream.HALF_WIDTH, 0, 0, .5f), color, light);
                 }
                 ChannelRenderer.cascade(pose.last(), out, water, light, color, lip, bottom, 0, PipeStream.HALF_WIDTH,
-                    Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), over, flume);
+                    Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), over, flume, FallTear.out(level, buffers, flume));
             }
             pose.popPose();
         }
@@ -139,7 +139,7 @@ final class PipeStreams {
             stream.force(), pose, buffers);
         if (flume != null) {
             float reach = net.createhotsprings.flow.ChannelEntity.fallReach(Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), lip - bottom, 0);
-            ChannelRenderer.spills(level, stream.pipe(), key, 0, flume, stream.runs(), lip, bottom, reach, 0, PipeStream.HALF_WIDTH,
+            ChannelRenderer.spills(level, stream.pipe(), key, 0, flume, stream.runs(), lip, bottom, reach, PipeStream.HALF_WIDTH,
                 Math.min(PipeStream.BROADEST, stream.flow()), pose, buffers);
         }
     }

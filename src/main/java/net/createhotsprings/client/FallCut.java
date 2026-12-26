@@ -3,9 +3,11 @@ package net.createhotsprings.client;
 import java.util.Arrays;
 
 import net.createhotsprings.flow.FallCatch;
+import net.minecraft.util.Mth;
 
 /**
- * Cuts a finished fall where it comes down on a flume: what lies over the flume ends in it, and what lies beside it goes on to the ground there.
+ * Cuts a finished fall where it comes down on a flume: what lies over the flume ends in it, and what lies beside it strikes the edge, from where
+ * {@link FallTear} draws it on.
  */
 final class FallCut {
     /** Place, texture, normal and colour of a corner. */
@@ -13,6 +15,9 @@ final class FallCut {
     private static final int X = 0;
     private static final int Y = 1;
     private static final int Z = 2;
+    private static final int ALPHA = 8;
+    /** The strands are lost in the torn water within this distance below the edge. */
+    static final float LOST = .5f;
 
     private FallCut() { }
 
@@ -34,10 +39,17 @@ final class FallCut {
             for (var part : flume.parts()) {
                 var piece = clip(clip(below, X, 1, part.left()), X, -1, part.right());
                 piece = clip(clip(piece, Z, -1, -part.near()), Z, 1, -part.far());
-                cut.add(clip(piece, Y, 1, part.spills() ? part.bottom() : bottom));
+                cut.add(part.spills() ? lost(clip(piece, Y, 1, Math.max(part.bottom(), flume.rim() - LOST)), flume.rim()) : clip(piece, Y, 1, bottom));
             }
         }
         return cut;
+    }
+
+    private static float[] lost(float[] corners, float rim) {
+        for (int at = 0; at < corners.length; at += SIZE) {
+            corners[at + ALPHA] *= Mth.clamp(1 - (rim - corners[at + Y]) / LOST, 0, 1);
+        }
+        return corners;
     }
 
     /** The part of a convex polygon that lies beyond a limit on one axis, or before it where {@code way} is -1. */

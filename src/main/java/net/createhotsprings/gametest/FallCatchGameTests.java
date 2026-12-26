@@ -43,7 +43,7 @@ public class FallCatchGameTests {
 
     private static java.util.List<FallCatch.Spill> spills(FallCatch flume, int drop) {
         float bottom = .19f - drop;
-        return flume.spills(LIP, bottom, ChannelEntity.fallReach(20, LIP - bottom, 0), 0, WIDTH);
+        return flume.spills(LIP, bottom, ChannelEntity.fallReach(20, LIP - bottom, 0), WIDTH);
     }
 
     private static boolean near(double a, double b) {
@@ -63,6 +63,12 @@ public class FallCatchGameTests {
         h.assertTrue(share > .2 && share < .8, "The share beside the flume is " + share);
         for (var spill : spills) {
             h.assertTrue(spill.away() > 1.5 || Math.abs(spill.across()) > .5, "A spill lands in the flume: " + spill);
+            var edge = spill.edge();
+            h.assertTrue(near(Math.hypot(edge.outAcross(), edge.outAway()), 1), "The way off the edge has no length of 1: " + edge);
+            h.assertTrue(near(Math.max(Math.abs(edge.fromAcross()) - .5, edge.fromAway() - 1.5), 0)
+                && near(Math.max(Math.abs(edge.toAcross()) - .5, edge.toAway() - 1.5), 0), "The water is not torn at the edge of the flume: " + edge);
+            h.assertTrue((spill.across() - edge.fromAcross()) * edge.outAcross() >= 0 && (spill.away() - edge.fromAway()) * edge.outAway() >= 0,
+                "The water is thrown into the flume: " + spill);
         }
         h.assertTrue(caught.strike(1.38f) < 1.3f, "The caught water strikes the wall of the flume");
         h.succeed();

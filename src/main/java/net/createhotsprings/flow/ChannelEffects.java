@@ -229,6 +229,24 @@ public final class ChannelEffects {
         }
     }
 
+    /** The drops thrown up where a part of a fall strikes the edge of the flume below it. */
+    private static void torn(Level level, BlockPos outlet, net.minecraft.core.Direction side, double rim, FallCatch.Spill spill, float energy) {
+        var rng = level.random;
+        var edge = spill.edge();
+        var right = side.getClockWise();
+        for (float left = (1 + 8 * spill.share()) * (.4f + .6f * energy); left > rng.nextFloat(); left--) {
+            double place = rng.nextDouble();
+            double across = Mth.lerp(place, edge.fromAcross(), edge.toAcross());
+            double away = Mth.lerp(place, edge.fromAway(), edge.toAway());
+            double off = (.02 + .08 * rng.nextDouble()) * (.5 + energy);
+            double alongAcross = edge.outAcross() * off + (rng.nextDouble() - .5) * .07;
+            double alongAway = edge.outAway() * off + (rng.nextDouble() - .5) * .07;
+            level.addParticle(SPRAY.get(), outlet.getX() + .5 + side.getStepX() * away + right.getStepX() * across, rim + .03,
+                outlet.getZ() + .5 + side.getStepZ() * away + right.getStepZ() * across, side.getStepX() * alongAway + right.getStepX() * alongAcross,
+                .06 + .16 * rng.nextDouble() * (.5 + energy), side.getStepZ() * alongAway + right.getStepZ() * alongAcross);
+        }
+    }
+
     /** The spray and the mist where a stream of {@code flow} millibuckets an interval lands. */
     private static void splash(Level level, long now, Vec3 at, double ax, double az, double half, float force, int flow, double kelvin) {
         var rng = level.random;
@@ -414,7 +432,7 @@ public final class ChannelEffects {
                         new Vec3(pos.getX() + .5 + dir.getStepX() * .5, lip, pos.getZ() + .5 + dir.getStepZ() * .5));
                 }
                 var spills = flume == null ? java.util.List.<FallCatch.Spill>of()
-                    : flume.spills((float) (lip - pos.getY()), (float) (surface - pos.getY()), reach, grade, .3125f);
+                    : flume.spills((float) (lip - pos.getY()), (float) (surface - pos.getY()), reach, .3125f);
                 if (now % 4 == 0 && !spills.isEmpty()) {
                     // Of the water that misses the flume, only where most of it lands is heard.
                     var most = java.util.Collections.max(spills, java.util.Comparator.comparingDouble(FallCatch.Spill::share));
@@ -437,6 +455,7 @@ public final class ChannelEffects {
                         strike.z + dz * radius, dx * speed, lift, dz * speed);
                 }
                 for (var beside : spills) {
+                    torn(level, pos, dir, pos.getY() + flume.rim(), beside, (float) energy);
                     int part = Math.max(1, Math.round(channel.flow() * beside.share()));
                     splash(level, now, beside.at(pos, dir), dir.getStepX(), dir.getStepZ(), beside.half(),
                         jetForce((float) (lip - pos.getY() - beside.bottom()), part, beside.half()), part, channel.covered() ? 0 : channel.kelvin());

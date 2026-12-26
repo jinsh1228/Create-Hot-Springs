@@ -157,7 +157,7 @@ public final class FlowScenes {
             scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(335, 10, grade == 0 ? 0 : -1, -1, -1, grade));
         }
         scene.world().modifyBlockEntity(new BlockPos(6, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, 2, -1, -1, 4));
-        scene.overlay().showText(120).text("A flume below catches a fall too. From a height, the water that misses it goes on falling past it. The flume still receives the full flow.")
+        scene.overlay().showText(120).text("A flume below catches a fall too. From a height, some of the water strikes its edge, breaks up and falls past it. The flume still receives the full flow.")
             .independent(20).attachKeyFrame();
         scene.idle(130);
         scene.markAsFinished();

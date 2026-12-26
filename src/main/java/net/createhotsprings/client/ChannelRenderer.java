@@ -107,7 +107,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
                 cascade(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), y, bottom,
-                    grade, width, channel.flow(), lip(channel, side, light, color, atlas), flume);
+                    grade, width, channel.flow(), lip(channel, side, light, color, atlas), flume,
+                    FallTear.out(channel.getLevel(), buffers, flume));
                 pose.popPose();
                 float reach = ChannelEntity.fallReach(channel.flow(), y - bottom, grade);
                 float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
@@ -118,7 +119,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                     at.getZ() + .5 + side.getStepZ() * away), side.getStepX(), side.getStepZ(), width,
                     ChannelEffects.jetForce(y - bottom, channel.flow(), width), pose, buffers);
                 if (flume != null) {
-                    spills(channel.getLevel(), at, channel, i, flume, side, y, bottom, reach, grade, width, channel.flow(), pose, buffers);
+                    spills(channel.getLevel(), at, channel, i, flume, side, y, bottom, reach, width, channel.flow(), pose, buffers);
                 }
                 pose.popPose();
             }
@@ -128,8 +129,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     /** The feet of the water that misses the flume it falls on. The pose stands at the block the water leaves. */
     static void spills(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos outlet, Object source, int branch, FallCatch flume, Direction side,
-            float y, float bottom, float reach, float grade, float width, int flow, PoseStack pose, MultiBufferSource buffers) {
-        var spills = flume.spills(y, bottom, reach, grade, width);
+            float y, float bottom, float reach, float width, int flow, PoseStack pose, MultiBufferSource buffers) {
+        var spills = flume.spills(y, bottom, reach, width);
         for (int n = 0; n < spills.size(); n++) {
             var spill = spills.get(n);
             JetFoot.land(level, outlet, source, branch + 3 * (n + 1), spill.at(outlet, side), side.getStepX(), side.getStepZ(), spill.half(),
@@ -457,9 +458,12 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     /** The falling water itself; what it does where it lands is drawn by {@link JetFoot}. */
     static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water,
         int light, int color, float y, float bottom, float grade, float width, int flow, @Nullable FallLip lip,
-        @Nullable FallCatch flume) {
+        @Nullable FallCatch flume, @Nullable VertexConsumer torn) {
         float height = Math.max(.05f, y - bottom);
-        ribbon(p, out, water, light, color, y, height, ChannelEntity.fallReach(flow, height, grade), grade, width, lip, flume);
+        if (flume != null && !flume.held()) {
+            StreamFall.keepMoving();
+        }
+        ribbon(p, out, water, light, color, y, height, ChannelEntity.fallReach(flow, height, grade), grade, width, lip, flume, torn);
     }
 
     /**
@@ -467,22 +471,29 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
      * over the lip; water out of a pipe or from under a lid has none.
      */
     static void ribbon(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height, float reach,
-        float grade, float width, @Nullable FallLip lip, @Nullable FallCatch flume) {
+        float grade, float width, @Nullable FallLip lip, @Nullable FallCatch flume, @Nullable VertexConsumer torn) {
         // Only its texture moves.
         var key = new Ribbon(water, color, y, height, reach, grade, width, lip == null ? null : lip.lit(0), flume);
-        var mesh = RIBBONS.getAndMoveToLast(key);
-        if (mesh == null) {
-            mesh = new Mesh();
+        var woven = RIBBONS.getAndMoveToLast(key);
+        if (woven == null) {
+            var mesh = new Mesh();
+            Mesh beside = null;
             weave(new PoseStack().last(), mesh, water, 0, color, y, height, reach, grade, width, lip, flume);
             if (flume != null && !flume.held()) {
                 mesh = FallCut.cut(mesh, flume, y - height);
+                beside = new Mesh();
+                FallTear.draw(beside, flume, flume.spills(y, y - height, reach, width), color);
             }
-            RIBBONS.putAndMoveToLast(key, mesh);
+            woven = new Woven(mesh, beside);
+            RIBBONS.putAndMoveToLast(key, woven);
             if (RIBBONS.size() > MOST_RIBBONS) {
                 RIBBONS.removeFirst();
             }
         }
-        mesh.draw(p, out, light);
+        woven.fall().draw(p, out, light);
+        if (woven.torn() != null && torn != null) {
+            woven.torn().draw(p, torn, light);
+        }
     }
 
     /** How many blocks of falling water the sprite {@link #CASCADE} shows. */
@@ -499,8 +510,11 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     private record Ribbon(TextureAtlasSprite water, int color, float y, float height, float reach, float grade, float width,
             @Nullable FallLip lip, @Nullable FallCatch flume) { }
 
+    /** A fall, and apart from it what the edge of a flume has torn off. */
+    private record Woven(Mesh fall, @Nullable Mesh torn) { }
+
     private static final int MOST_RIBBONS = 256;
-    private static final Object2ObjectLinkedOpenHashMap<Ribbon, Mesh> RIBBONS = new Object2ObjectLinkedOpenHashMap<>();
+    private static final Object2ObjectLinkedOpenHashMap<Ribbon, Woven> RIBBONS = new Object2ObjectLinkedOpenHashMap<>();
 
     private static void weave(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height,
         float reach, float grade, float width, @Nullable FallLip lip, @Nullable FallCatch flume) {
@@ -515,9 +529,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         // A thin jet is churned faster than a broad sheet and goes white sooner.
         float rate = width < .2f ? 2.2f : 1;
         int lanes = Mth.clamp(Math.round(width * 2 * 12), 4, 12);
-        // A low fall on a flume keeps between its walls; from high up some of it goes on past them.
+        // A low fall on a flume keeps between its walls; from high up some of it strikes their edge.
         float drawn = flume != null && flume.held() ? .14f : 0;
-        int last = flume == null || flume.held() ? steps : Mth.ceil(steps * Math.max(1, FallCatch.time(y - flume.lowest(), height, reach, grade)));
+        int last = flume == null || flume.held() ? steps : Mth.ceil(steps * Math.max(1, FallCatch.time(y - flume.rim() + FallCut.LOST, height, reach, grade)));
         for (int lane = 0; lane < lanes; lane++) {
             float h = Mth.frac(Mth.sin(lane * 12.9898f + 3.7f) * 43758.55f);
             float centre = ((lane + .5f) / lanes * 2 - 1) * .9f;

@@ -84,6 +84,7 @@ public final class ShaderWater {
     static void finishFalling() {
         if (ShaderPacks.active()) {
             FALLING.draw();
+            SKIN.draw();
         } else {
             WorldWater.draw();
         }

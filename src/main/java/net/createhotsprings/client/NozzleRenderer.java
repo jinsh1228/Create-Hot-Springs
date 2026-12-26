@@ -79,7 +79,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         // Of a stream that runs between two sides the little that misses a flume is not worth a cut.
         var flume = kind.diagonal() ? null : nozzle.caught(y);
         ChannelRenderer.cascade(pose.last(), ShaderWater.falling(nozzle.getLevel(), buffers), atlas.apply(CASCADE), light,
-            color, y, bottom, 0, kind.streamHalf(), flowing, lip, flume);
+            color, y, bottom, 0, kind.streamHalf(), flowing, lip, flume, FallTear.out(nozzle.getLevel(), buffers, flume));
         pose.popPose();
         float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
         var turned = front.getClockWise();
@@ -89,7 +89,7 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         JetFoot.land(nozzle, 0, new Vec3(at.getX() + .5 + dx * away, nozzle.bottom(), at.getZ() + .5 + dz * away), dx, dz, kind.streamHalf(),
             ChannelEffects.jetForce(y - bottom, nozzle.flow(), kind.streamHalf()), pose, buffers);
         if (flume != null) {
-            ChannelRenderer.spills(nozzle.getLevel(), at, nozzle, 0, flume, front, y, bottom, reach, 0, kind.streamHalf(), nozzle.flow(), pose, buffers);
+            ChannelRenderer.spills(nozzle.getLevel(), at, nozzle, 0, flume, front, y, bottom, reach, kind.streamHalf(), nozzle.flow(), pose, buffers);
         }
     }
 

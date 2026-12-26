@@ -13,8 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What becomes of a fall that comes down on a flume. A tall fall leaps far and opens wide, so a part of it comes down beside the flume: that goes on
- * falling to whatever lies below. Only for drawing and sound; the flume still takes all of the water. Heights are above the bottom of the block the
+ * What becomes of a fall that comes down on a flume. A tall fall leaps far and opens wide, so a part of it comes down beside the flume: that strikes
+ * the edge, is torn there and falls on to whatever lies below. Only for drawing and sound; the flume still takes all of the water. Heights are above the bottom of the block the
  * water leaves; {@code away} counts from the middle of that block the way the water goes, {@code across} to the right of it.
  *
  * @param rim  where the water passes the flume
@@ -50,14 +50,18 @@ public record FallCatch(float rim, boolean held, List<Part> parts) {
      *
      * @param half  half its width across the fall
      * @param share how much of the fall it is
+     * @param edge  the edge of the flume that tears it
      */
-    public record Spill(float across, float away, float bottom, float half, float share) {
+    public record Spill(float across, float away, float bottom, float half, float share, Edge edge) {
         public Vec3 at(BlockPos outlet, Direction side) {
             var right = side.getClockWise();
             return new Vec3(outlet.getX() + .5 + side.getStepX() * away + right.getStepX() * across, outlet.getY() + bottom,
                 outlet.getZ() + .5 + side.getStepZ() * away + right.getStepZ() * across);
         }
     }
+
+    /** The stretch of the flume's edge that water strikes, and the level way off from the flume, of length 1. */
+    public record Edge(float fromAcross, float fromAway, float toAcross, float toAway, float outAcross, float outAway) { }
 
     /** The surface of a bath a client draws over a floor. */
     @FunctionalInterface
@@ -80,6 +84,8 @@ public record FallCatch(float rim, boolean held, List<Part> parts) {
     private static final float BREADTH = 1.75f;
     private static final float DEPTH = .2f;
     private static final float LEAST = .03f;
+    /** How far the edge throws the water off the flume on the whole, and how much broader that comes down. */
+    private static final float THROWN = .3f;
     /** How far the leap and the spreading of the water that has missed the flume still go on, against those up to there. */
     private static final float ON = .5f;
 
@@ -195,8 +201,7 @@ public record FallCatch(float rim, boolean held, List<Part> parts) {
     }
 
     /** Where the water lands that misses the flume, for a fall from {@code lip} to {@code bottom} in the flume. */
-    public List<Spill> spills(float lip, float bottom, float reach, float grade, float width) {
-        float height = Math.max(.05f, lip - bottom);
+    public List<Spill> spills(float lip, float bottom, float reach, float width) {
         float half = BREADTH * width;
         float middle = .5f + reach;
         var spills = new ArrayList<Spill>();
@@ -215,9 +220,16 @@ public record FallCatch(float rim, boolean held, List<Part> parts) {
             if (share < LEAST) {
                 continue;
             }
-            float on = carried(Math.max(1, time(lip - part.bottom(), height, reach, grade))) - 1;
-            float fan = 1 + .3f * on;
-            spills.add(new Spill((left + right) / 2 * fan, (near + far) / 2 + reach * on, part.bottom(), (right - left) / 2 * fan, share));
+            // Where another flume runs on ahead, water beside it has struck its side.
+            boolean ahead = part.away() == LAST && parts.stream().anyMatch(other -> other.across() == 0 && other.away() == LAST && other.spills());
+            boolean corner = ahead && part.across() != 0;
+            float outAcross = corner ? part.across() * Mth.SQRT_OF_TWO / 2 : part.across();
+            float outAway = corner ? Mth.SQRT_OF_TWO / 2 : ahead ? 1 : 0;
+            float side = part.across() * .5f;
+            var edge = new Edge(part.across() == 0 ? left : side, ahead ? LAST - .5f : near, part.across() == 0 ? right : side, ahead ? LAST - .5f : far,
+                outAcross, outAway);
+            spills.add(new Spill((left + right) / 2 + outAcross * THROWN, (near + far) / 2 + outAway * THROWN, part.bottom(),
+                (right - left) / 2 + THROWN / 2, share, edge));
         }
         return spills;
     }
