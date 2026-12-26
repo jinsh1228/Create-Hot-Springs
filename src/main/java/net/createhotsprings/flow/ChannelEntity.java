@@ -57,6 +57,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private int lastFlow;
     private double lastKelvin;
     private SpringData lastSpring;
+    private final int[] fallAmounts = new int[3];
     private final int[] falls = {-1, -1, -1};
     /** Where each branch's stream lands, in sixteenths of a block above the world's origin, or NO_SURFACE; the last landing seen, for drawing. */
     private final int[] surfaces = {NO_SURFACE, NO_SURFACE, NO_SURFACE};
@@ -331,21 +332,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return spillDrops[i];
     }
 
-    private final FallCatch.Look[] looks = { new FallCatch.Look(), new FallCatch.Look(), new FallCatch.Look() };
-
-    /** For drawing and sound: the flume the fall of a branch comes down on, where it matters to how it falls. */
-    @javax.annotation.Nullable
-    public FallCatch caught(int index, Direction side, float lip) {
-        return looks[index].look(level, worldPosition, side, worldPosition.relative(side).below(fall(index)), lip);
-    }
-
-    /** How far below this block water falls that misses a flume. */
-    public float beside() {
-        float lowest = 0;
-        for (var look : looks) {
-            lowest = Math.min(lowest, look.lowest());
-        }
-        return -lowest;
+    /** Millibuckets per five ticks at this outlet, including the interval between batches. */
+    public float fallFlow(int index) {
+        int amount = fallAmounts[index] > 0 ? fallAmounts[index] : flow();
+        return amount * (float) INTERVAL / (period > 0 ? period : INTERVAL);
     }
 
     /** How far beyond its lip a fall lands: by the flow, the height, and the grade of the flume it leaves. */
@@ -539,6 +529,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (sent > 0) {
             settle(settled, sent / 1000.0);
             falls[index] = landing.drop();
+            fallAmounts[index] = sent;
             float height = landing.drop() > 0 ? landing.surface(server) : Float.NaN;
             surfaces[index] = Float.isNaN(height) ? NO_SURFACE : Math.round(height * 16);
             lastFlow += sent;
@@ -668,6 +659,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         spillTicks = 0;
         lastKelvin = kelvin;
         lastFlow = millibucketsPerFiveTicks;
+        Arrays.fill(fallAmounts, 0);
         falls[0] = frontDrop;
         falls[1] = leftDrop;
         falls[2] = rightDrop;
@@ -875,12 +867,19 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             shownFlow = 0;
             period = 0;
             if (wasShown) {
+                Arrays.fill(fallAmounts, 0);
                 dirty = true;
             }
         }
     }
 
     private void keepShown() {
+        // Only a split fall needs an amount of its own on the wire.
+        for (int i = 0; i < falls.length; i++) {
+            if (falls[i] <= 0 || fallAmounts[i] == lastFlow) {
+                fallAmounts[i] = 0;
+            }
+        }
         shownFlow = lastFlow;
         shownKelvin = lastKelvin;
         shownWater = held.isEmpty() ? FluidStack.EMPTY : held.copy();
@@ -921,6 +920,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     private float sentMineralStrength;
     private double sentTemperature;
     private final double[] sentDeposits = new double[MINERALS.length];
+    private final int[] sentFallAmounts = new int[3];
     private final int[] sentDrops = new int[3];
     private final int[] sentSurfaces = new int[3];
 
@@ -929,7 +929,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         if (sentWater != null && spillRate() == 0 && sentFlow == seenFlow() && sentPeriod == period && sentGrade == grade
                 && sentTint == outgoingColor && sentPorts == manualPorts && sentDisconnect == disconnectedPorts
                 && sentCover == covered && !temperatureShows() && !depositShows() && Arrays.equals(sentDrops, seenFalls())
-                && Arrays.equals(sentSurfaces, surfaces)
+                && Arrays.equals(sentSurfaces, surfaces) && Arrays.equals(sentFallAmounts, fallAmounts)
                 && sentMineralStage == minerals.stage() && sentMineralColor == minerals.color()
                 && (minerals.stage() == 0 || sentMineralStrength == minerals.strength())
                 && water.getAmount() == sentWater.getAmount()
@@ -950,6 +950,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         sentMineralColor = minerals.color();
         sentMineralStrength = minerals.strength();
         System.arraycopy(seenFalls(), 0, sentDrops, 0, falls.length);
+        System.arraycopy(fallAmounts, 0, sentFallAmounts, 0, fallAmounts.length);
         System.arraycopy(surfaces, 0, sentSurfaces, 0, surfaces.length);
         return true;
     }
@@ -1041,6 +1042,12 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         spillTicks = spillRate > 0 ? INTERVAL * 3 : 0;
         lastFlow = tag.getInt("Flow");
         period = tag.getInt("Period");
+        int[] amounts = tag.getIntArray("FallAmounts");
+        if (amounts.length == fallAmounts.length) {
+            System.arraycopy(amounts, 0, fallAmounts, 0, amounts.length);
+        } else {
+            Arrays.fill(fallAmounts, 0);
+        }
         lastKelvin = tag.getDouble("Temperature");
         if (tag.contains("FlowColor")) {
             outgoingColor = tag.getInt("FlowColor");
@@ -1076,6 +1083,9 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         tag.putInt("FlowColor", outgoingColor);
         tag.putDouble("Temperature", seenKelvin());
         tag.putIntArray("Falls", seenFalls());
+        if (running() && (fallAmounts[0] | fallAmounts[1] | fallAmounts[2]) != 0) {
+            tag.putIntArray("FallAmounts", fallAmounts);
+        }
         tag.putIntArray("Surfaces", surfaces);
         return tag;
     }

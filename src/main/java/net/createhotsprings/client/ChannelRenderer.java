@@ -7,12 +7,12 @@ import java.util.function.Function;
 import javax.annotation.Nullable;
 
 import net.createhotsprings.flow.FallCatch;
+import net.createhotsprings.flow.FlumeFall;
 import net.createhotsprings.flow.FlumePorts;
 import net.createhotsprings.flow.FlumeWood;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEffects;
@@ -93,34 +93,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 default -> facing;
             };
             if (drop > 0) {
-                var impact = channel.getBlockPos().relative(side).below(drop);
-                float bottom = .19f - drop;
-                float landed = channel.surface(i);
-                if (!Float.isNaN(landed)) {
-                    // The water of the bath or the ground the stream lands on, as the server found it: the stream stops there and splashes.
-                    bottom = landed - channel.getBlockPos().getY() - .03f;
-                } else if (channel.getLevel().getBlockEntity(impact) instanceof BathSpoutBlockEntity bath && bath.shape().whole()) {
-                    bottom = (float) (bath.shape().surface(bath.water().amount()) - channel.getBlockPos().getY()) - .035f;
-                }
-                float grade = channel.inletOffset() - channel.outletOffset();
-                var flume = channel.caught(i, side, y);
+                var fall = FlumeFall.of(channel, i, side, y);
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
-                cascade(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), y, bottom,
-                    grade, width, channel.flow(), lip(channel, side, light, atlas), flume,
-                    FallTear.out(channel.getLevel(), buffers, flume));
+                FlumeCascade.draw(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), fall, width,
+                    channel.getLevel().getGameTime());
                 pose.popPose();
-                float reach = ChannelEntity.fallReach(channel.flow(), y - bottom, grade);
-                float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
-                var at = channel.getBlockPos();
                 pose.pushPose();
                 pose.translate(-.5, 0, -.5);
-                JetFoot.land(channel, i, new Vec3(at.getX() + .5 + side.getStepX() * away, at.getY() + bottom + .03,
-                    at.getZ() + .5 + side.getStepZ() * away), side.getStepX(), side.getStepZ(), width,
-                    ChannelEffects.jetForce(y - bottom, channel.flow(), width), pose, buffers);
-                if (flume != null) {
-                    spills(channel.getLevel(), at, channel, i, flume, side, y, bottom, reach, width, channel.flow(), pose, buffers);
-                }
+                JetFoot.land(channel, i, fall.strike(channel.getBlockPos(), side), side.getStepX(), side.getStepZ(), fall, pose, buffers);
                 pose.popPose();
             }
         }
@@ -253,14 +234,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     }
 
     static float depth(ChannelEntity part) {
-        if (part.spillRate() > 0) {
-            return .56f;
-        }
-        if (part.gate()) {
-            return Math.min(.39f, .11f + part.settingIndex() * .125f);
-        }
-        float running = .34f - .018f * part.grade() + Math.min(.10f, part.flow() * .002f);
-        return Math.max(running, .55f * part.amount() / ChannelEntity.CAPACITY);
+        return FlumeFall.depth(part);
     }
 
     /** The tint runs across all the open arms. Only the arms carrying water take part in the current. */
@@ -334,18 +308,6 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     /** Component-wise, symmetric average in ARGB without carry between colour channels. */
     private static int average(int a, int b) {
         return (a & b) + (((a ^ b) & 0xfefefefe) >>> 1);
-    }
-
-    /** The surface of the water in a flume, running on over one of its ends. */
-    @Nullable
-    private static FallLip lip(ChannelEntity channel, Direction side, int light, Function<ResourceLocation, TextureAtlasSprite> atlas) {
-        if (channel.covered()) {
-            return null;
-        }
-        var pos = channel.getBlockPos();
-        int u = (pos.getX() & 1) == 0 ? 1 : -1;
-        int v = (pos.getZ() & 1) == 0 ? 1 : -1;
-        return new FallLip(atlas.apply(FOAM), FallLip.Skin.block(side, u, 0, 0, v), channel.waterColor(), light);
     }
 
     // Mirror alternate tiles. Neighbours sample exactly the same atlas edge in either axis.
@@ -632,7 +594,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         int drop = Math.max(0, Math.max(channel.fall(0), Math.max(channel.fall(1), channel.fall(2))));
         var pos = channel.getBlockPos();
         int pad = channel.spillRate() > 0 ? 3 : drop > 0 ? 2 : 0;
-        return new AABB(pos.getX() - pad, pos.getY() - Math.max(channel.spillRate() > 0 ? 24 : Math.max(drop, pad), channel.beside()), pos.getZ() - pad,
+        return new AABB(pos.getX() - pad, pos.getY() - Math.max(drop, channel.spillRate() > 0 ? 24 : pad), pos.getZ() - pad,
             pos.getX() + 1 + pad, pos.getY() + 1 + channel.inletOffset(), pos.getZ() + 1 + pad);
     }
 }

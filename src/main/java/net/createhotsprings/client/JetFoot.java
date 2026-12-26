@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.FlumeFall;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -59,9 +60,18 @@ final class JetFoot {
         land(source.getLevel(), source.getBlockPos(), source, branch, strike, dx, dz, half, force, pose, buffers);
     }
 
+    static void land(ChannelEntity source, int branch, Vec3 strike, float dx, float dz, FlumeFall fall, PoseStack pose, MultiBufferSource buffers) {
+        land(source.getLevel(), source.getBlockPos(), source, branch, strike, dx, dz, fall.half(), fall.force(), pose, buffers, fall);
+    }
+
     /** Water from a source that need not be a block entity of this mod; the pose stands at the block {@code from}. */
     static void land(Level level, BlockPos from, Object source, int branch, Vec3 strike, float dx, float dz, float half, float force, PoseStack pose,
             MultiBufferSource buffers) {
+        land(level, from, source, branch, strike, dx, dz, half, force, pose, buffers, null);
+    }
+
+    private static void land(Level level, BlockPos from, Object source, int branch, Vec3 strike, float dx, float dz, float half, float force,
+            PoseStack pose, MultiBufferSource buffers, FlumeFall fall) {
         long now = Util.getMillis();
         sweep(now);
         var key = new Key(source, branch);
@@ -69,7 +79,10 @@ final class JetFoot {
         if (known == null || now - known.found() > LOOK_AGAIN || Math.abs(known.landing().force() - force) > .02f
                 || known.landing().strike().distanceToSqr(strike.x, known.landing().strike().y, strike.z) > 1e-3
                 || known.bath() == null && Math.abs(known.landing().strike().y - strike.y) > .6) {
-            known = look(level, StreamFoot.Landing.jet(strike, dx, dz, half, force), now);
+            var landing = fall == null ? StreamFoot.Landing.jet(strike, dx, dz, half, force)
+                : new StreamFoot.Landing(strike, dx, dz, half, force, .065f + .085f * fall.strength(), .164f + .097f * fall.strength(),
+                    .7f + .45f * fall.strength(), true, true, true);
+            known = look(level, landing, now);
             KNOWN.put(key, known);
         }
         SEEN.put(key, now);

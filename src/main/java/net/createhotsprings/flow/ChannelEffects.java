@@ -184,10 +184,6 @@ public final class ChannelEffects {
             at.z + dx * along + dz * .3 * (half + .5), dx * push - dz * sway, .008 + .03 * random.nextDouble() * (.4 + force), dz * push + dx * sway);
     }
 
-    public static int sprayCount(int flow, int drop) {
-        return flow <= 0 || drop <= 0 ? 0 : Math.min(38, 7 + (int) (Math.sqrt(drop) * (3 + Math.sqrt(flow))));
-    }
-
     public static void mist(Level level, BlockPos pos, double y, double kelvin, double area, RandomSource random) {
         mist(level, pos, y, kelvin, area, random, false);
     }
@@ -226,24 +222,6 @@ public final class ChannelEffects {
                 pos.getZ() + .1 + random.nextDouble() * .8,
                 drift * Math.cos(wind) + random.nextGaussian() * .017, lift,
                 drift * Math.sin(wind) + random.nextGaussian() * .017);
-        }
-    }
-
-    /** The drops thrown up where a part of a fall strikes the edge of the flume below it. */
-    private static void torn(Level level, BlockPos outlet, net.minecraft.core.Direction side, double rim, FallCatch.Spill spill, float energy) {
-        var rng = level.random;
-        var edge = spill.edge();
-        var right = side.getClockWise();
-        for (float left = (1 + 8 * spill.share()) * (.4f + .6f * energy); left > rng.nextFloat(); left--) {
-            double place = rng.nextDouble();
-            double across = Mth.lerp(place, edge.fromAcross(), edge.toAcross());
-            double away = Mth.lerp(place, edge.fromAway(), edge.toAway());
-            double off = (.02 + .08 * rng.nextDouble()) * (.5 + energy);
-            double alongAcross = edge.outAcross() * off + (rng.nextDouble() - .5) * .07;
-            double alongAway = edge.outAway() * off + (rng.nextDouble() - .5) * .07;
-            level.addParticle(SPRAY.get(), outlet.getX() + .5 + side.getStepX() * away + right.getStepX() * across, rim + .03,
-                outlet.getZ() + .5 + side.getStepZ() * away + right.getStepZ() * across, side.getStepX() * alongAway + right.getStepX() * alongAcross,
-                .06 + .16 * rng.nextDouble() * (.5 + energy), side.getStepZ() * alongAway + right.getStepZ() * alongAcross);
         }
     }
 
@@ -390,16 +368,14 @@ public final class ChannelEffects {
             return;
         }
         float rate = channel.flow() / (float) ChannelEntity.INTERVAL;
-        int outlets = 0;
-        for (int i = 0; i < 3; i++) {
-            if (FlumePorts.open(channel.getBlockState(), 1 << i) && channel.fall(i) >= 0) outlets++;
-        }
         if (now % 4 == 0 && distance <= 20 * 20) {
             audio.emit(level, Vec3.atBottomCenterOf(pos).add(0, .48 + (channel.inletOffset() + channel.outletOffset()) / 2, 0), WaterSound.STREAM, rate * (channel.covered() ? .18f : 1),
                 Math.abs(channel.inletOffset() - channel.outletOffset()), pos.asLong());
         }
         for (int i = 0; i < 3; i++) {
-            if (!FlumePorts.open(channel.getBlockState(), 1 << i)) continue;
+            if (!FlumePorts.open(channel.getBlockState(), 1 << i)) {
+                continue;
+            }
             if (channel.fall(i) > 0 && now % 2 == 0) {
                 var dir = i == 0 ? channel.facing() : i == 1 ? channel.facing().getCounterClockWise() : channel.facing().getClockWise();
                 var hit = pos.relative(dir).below(channel.fall(i));
@@ -407,66 +383,30 @@ public final class ChannelEffects {
                 if (range > HEARD * HEARD) {
                     continue;
                 }
-                double surface = hit.getY() + .32;
-                if (level.getBlockState(hit).isAir()) {
-                    // An open drop splashes on the ground itself.
-                    var shape = level.getBlockState(hit.below()).getCollisionShape(level, hit.below());
-                    surface = hit.getY() - 1 + (shape.isEmpty() ? 1 : shape.max(net.minecraft.core.Direction.Axis.Y)) + .04;
+                float lip = FlumeFall.depth(channel) + channel.outletOffset();
+                var fall = FlumeFall.of(channel, i, dir, lip);
+                var strike = fall.strike(pos, dir);
+                if (now % 4 == 0) {
+                    audio.emit(level, strike.add(0, .04, 0), WaterSound.FALL, channel.fallFlow(i) / ChannelEntity.INTERVAL, channel.fall(i),
+                        BlockPos.asLong(hit.getX(), pos.getY(), hit.getZ()),
+                        new Vec3(pos.getX() + .5 + dir.getStepX() * .5, pos.getY() + lip, pos.getZ() + .5 + dir.getStepZ() * .5));
                 }
-                if (level.getBlockEntity(hit) instanceof net.createhotsprings.bath.BathSpoutBlockEntity bath && bath.shape().whole()) {
-                    surface = bath.shape().surface(bath.water().amount());
-                }
-                if (!Float.isNaN(channel.surface(i))) {
-                    surface = channel.surface(i);
-                }
-                double lip = pos.getY() + .4 + channel.outletOffset();
-                float grade = channel.inletOffset() - channel.outletOffset();
-                float reach = ChannelEntity.fallReach(channel.flow(), (float) (lip - surface), grade);
-                var flume = channel.caught(i, dir, (float) (lip - pos.getY()));
-                float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
-                var strike = new Vec3(pos.getX() + .5 + dir.getStepX() * away, surface, pos.getZ() + .5 + dir.getStepZ() * away);
-                var rng = level.random;
-                if (now % 4 == 0 && range <= HEARD * HEARD) {
-                    audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
-                        rate / Math.max(1, outlets), channel.fall(i), BlockPos.asLong(hit.getX(), pos.getY(), hit.getZ()),
-                        new Vec3(pos.getX() + .5 + dir.getStepX() * .5, lip, pos.getZ() + .5 + dir.getStepZ() * .5));
-                }
-                var spills = flume == null ? java.util.List.<FallCatch.Spill>of()
-                    : flume.spills((float) (lip - pos.getY()), (float) (surface - pos.getY()), reach, .3125f);
-                if (now % 4 == 0 && !spills.isEmpty()) {
-                    // Of the water that misses the flume, only where most of it lands is heard.
-                    var most = java.util.Collections.max(spills, java.util.Comparator.comparingDouble(FallCatch.Spill::share));
-                    audio.emit(level, most.at(pos, dir).add(0, .04, 0), WaterSound.SPILL_IMPACT, rate / Math.max(1, outlets) * most.share(),
-                        (float) lip - pos.getY() - most.bottom(), pos.asLong());
-                }
-                // Further off the fall is only heard.
                 if (range > 34 * 34) {
                     continue;
                 }
-                int spray = sprayCount(channel.flow(), channel.fall(i));
-                double energy = Math.min(1, Math.sqrt(channel.fall(i) / 7.0));
-                for (int n = 0; n < spray; n++) {
-                    double angle = rng.nextDouble() * Math.PI * 2;
-                    double dx = Mth.cos((float) angle), dz = Mth.sin((float) angle);
-                    double radius = .05 + rng.nextDouble() * .23;
-                    double speed = (.06 + .16 * rng.nextDouble()) * (.55 + .55 * energy);
-                    double lift = .055 + (.16 + .26 * energy) * Math.pow(rng.nextDouble(), 1.6);
-                    level.addParticle(SPRAY.get(), strike.x + dx * radius, surface + .04,
-                        strike.z + dz * radius, dx * speed, lift, dz * speed);
-                }
-                for (var beside : spills) {
-                    torn(level, pos, dir, pos.getY() + flume.rim(), beside, (float) energy);
-                    int part = Math.max(1, Math.round(channel.flow() * beside.share()));
-                    splash(level, now, beside.at(pos, dir), dir.getStepX(), dir.getStepZ(), beside.half(),
-                        jetForce((float) (lip - pos.getY() - beside.bottom()), part, beside.half()), part, channel.covered() ? 0 : channel.kelvin());
+                var rng = level.random;
+                float strength = fall.strength();
+                if (rng.nextFloat() < .09f + .5f * strength) {
+                    float angle = rng.nextFloat() * Mth.TWO_PI;
+                    double dx = Mth.cos(angle);
+                    double dz = Mth.sin(angle);
+                    double radius = .035 + rng.nextDouble() * .075;
+                    double speed = (.01 + .03 * rng.nextDouble()) * (.65 + .35 * strength);
+                    double lift = (.055 + .34 * Math.pow(rng.nextDouble(), 1.6)) * (.25 + .16 * strength);
+                    level.addParticle(SPRAY.get(), strike.x + dx * radius, strike.y + .04, strike.z + dz * radius, dx * speed, lift, dz * speed);
                 }
                 if (!channel.covered()) {
-                    mist(level, hit, surface, channel.kelvin(), .23, level.random);
-                    // Atomised water drifts away even when the falling water is cold.
-                    float force = jetForce((float) (lip - surface), channel.flow(), .3125f);
-                    for (int n = 0; n < 2; n++) {
-                        billow(level, strike, dir.getStepX(), dir.getStepZ(), .3, force, rng);
-                    }
+                    mist(level, hit, strike.y, channel.kelvin(), .23, rng);
                 }
             }
         }

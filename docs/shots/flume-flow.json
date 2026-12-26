@@ -1,0 +1,84 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "clouds": false,
+  "springs": [
+    {"block": [8, 4], "archetype": "chloride", "celsius": 32, "seed": 3, "yield": 5}
+  ],
+  "setup": [
+    "time set 3400",
+    "gamerule doDaylightCycle false",
+    "weather clear",
+    "gamerule doWeatherCycle false",
+    "gamerule randomTickSpeed 0",
+    "fill 3 -61 -4 21 -61 13 minecraft:grass_block",
+    "fill 4 -60 -3 20 -59 12 minecraft:tuff",
+    "fill 5 -58 -2 8 -54 10 minecraft:stone_bricks",
+    "fill 8 -57 -1 10 -55 9 minecraft:mossy_stone_bricks",
+    "fill 7 -54 -1 10 -53 9 minecraft:azalea_leaves[persistent=true]",
+    "fill 8 -55 0 9 -55 8 minecraft:air",
+    "fill 9 -57 0 10 -56 8 minecraft:tuff",
+    "fill 10 -55 0 10 -55 8 minecraft:flowering_azalea_leaves[persistent=true]",
+    "fill 10 -58 0 10 -54 0 minecraft:dark_oak_log",
+    "fill 10 -58 8 10 -54 8 minecraft:dark_oak_log",
+    "fill 10 -54 0 10 -54 8 minecraft:dark_oak_log[axis=z]",
+    "fill 9 -53 0 11 -53 8 minecraft:deepslate_tile_slab[type=top]",
+    "fill 11 -58 0 16 -58 8 minecraft:polished_andesite",
+    "fill 12 -59 1 15 -59 7 minecraft:andesite",
+    "fill 12 -58 1 15 -58 7 minecraft:air",
+    "setblock 15 -58 8 japanese_hot_springs:bath_spout[facing=north]",
+    "fill 11 -57 0 11 -55 0 minecraft:mossy_cobblestone",
+    "fill 11 -57 8 11 -55 8 minecraft:mossy_cobblestone",
+    "setblock 11 -54 0 minecraft:lantern",
+    "setblock 11 -54 8 minecraft:lantern",
+    "fill 8 -56 2 11 -56 2 minecraft:stripped_spruce_log[axis=x]",
+    "fill 8 -56 4 11 -56 4 minecraft:stripped_spruce_log[axis=x]",
+    "fill 8 -56 6 11 -56 6 minecraft:stripped_spruce_log[axis=x]",
+    "fill 8 -55 2 11 -55 2 japanese_hot_springs:flume[facing=east]",
+    "fill 8 -55 4 11 -55 4 japanese_hot_springs:flume[facing=east]",
+    "fill 8 -55 6 11 -55 6 japanese_hot_springs:flume[facing=east]",
+    "data merge block 11 -55 2 {ManualPorts:1}",
+    "data merge block 11 -55 4 {ManualPorts:1}",
+    "data merge block 11 -55 6 {ManualPorts:1}"
+  ],
+  "setupWait": 125,
+  "baths": [
+    {"spout": [15, -58, 8], "celsius": 26, "amount": 25000}
+  ],
+  "spills": [
+    {"spout": [8, -55, 6], "celsius": 26, "amount": 2},
+    {"spout": [8, -55, 4], "celsius": 26, "amount": 10},
+    {"spout": [8, -55, 2], "celsius": 26, "amount": 20}
+  ],
+  "shots": [
+    {
+      "name": "flume-flow",
+      "camera": [18.4, -54.85, 5.55, 100, 18],
+      "fov": 39,
+      "wait": 35,
+      "frames": 32,
+      "width": 864,
+      "output": "docs/images/flume-flow.webp"
+    },
+    {
+      "name": "sloped-fall",
+      "commands": [
+        "setblock 11 -55 6 minecraft:air",
+        "setblock 11 -56 6 japanese_hot_springs:sloped_flume[facing=east]",
+        "data merge block 11 -56 6 {ManualPorts:1}",
+        "setblock 11 -55 4 minecraft:air",
+        "setblock 11 -56 4 japanese_hot_springs:sloped_flume[facing=east]",
+        "data merge block 11 -56 4 {ManualPorts:1}",
+        "setblock 11 -55 2 minecraft:air",
+        "setblock 11 -56 2 japanese_hot_springs:sloped_flume[facing=east]",
+        "data merge block 11 -56 2 {ManualPorts:1}"
+      ],
+      "camera": [16.6, -54.8, 9.15, 135, 21],
+      "fov": 46,
+      "commandWait": 95,
+      "wait": 30,
+      "width": 960,
+      "output": "docs/images/sloped-fall.png"
+    }
+  ]
+}

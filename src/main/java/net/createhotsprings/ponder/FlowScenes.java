@@ -147,7 +147,7 @@ public final class FlowScenes {
             scene.world().modifyBlockEntity(end, ChannelEntity.class, part -> part.preview(340, 10, 3, -1, -1, 4));
             scene.idle(12);
         }
-        scene.overlay().showText(130).text("Open the end with a Flume Paddle. Water cools as it falls. A larger drop or a stronger flow throws up more spray.")
+        scene.overlay().showText(130).text("Open the end with a Flume Paddle. Water cools as it falls. A stronger flow makes a wider sheet, and a longer drop turns more of it white.")
             .pointAt(util.vector().topOf(pool)).placeNearTarget().attachKeyFrame();
         for (int i = 0; i < 9; i++) {
             fill(scene, pool, 1000, 318);
@@ -157,12 +157,13 @@ public final class FlowScenes {
         var below = new BlockPos(7, 2, 4);
         for (var pos : new BlockPos[] {below, below.east()}) {
             int grade = pos.getX() - below.getX();
-            scene.world().setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST), false);
+            scene.world().setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST)
+                .setValue(FlumePorts.FRONT, true).setValue(FlumePorts.BACK, grade > 0), false);
             scene.world().showSection(util.select().position(pos), Direction.DOWN);
-            scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(335, 10, grade == 0 ? 0 : -1, -1, -1, grade));
+            scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(335, 10, grade, -1, -1, grade));
         }
         scene.world().modifyBlockEntity(new BlockPos(6, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, 2, -1, -1, 4));
-        scene.overlay().showText(120).text("A flume below catches a fall too. From a height, some of the water strikes its edge, breaks up and falls past it. The flume still receives the full flow.")
+        scene.overlay().showText(120).text("A flume below catches the whole stream between its walls, even when it runs across the fall. Leave the receiving flume uncovered.")
             .independent(20).attachKeyFrame();
         scene.idle(130);
         scene.markAsFinished();

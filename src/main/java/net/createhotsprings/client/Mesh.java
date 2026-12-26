@@ -115,6 +115,10 @@ final class Mesh implements VertexConsumer {
     }
 
     void draw(PoseStack.Pose pose, VertexConsumer out, int light) {
+        draw(pose, out, light, null);
+    }
+
+    void draw(PoseStack.Pose pose, VertexConsumer out, int light, int[] palette) {
         var matrix = pose.pose();
         float nx = Float.NaN;
         float ny = 0;
@@ -126,7 +130,8 @@ final class Mesh implements VertexConsumer {
                 nz = values[at + 7];
                 pose.transformNormal(nx, ny, nz, NORMAL);
             }
-            vertex(matrix, out, values[at], values[at + 1], values[at + 2], colors[i], values[at + 3], values[at + 4], light, NORMAL);
+            int color = palette == null ? colors[i] : palette[colors[i] & 0xFFFFFF];
+            vertex(matrix, out, values[at], values[at + 1], values[at + 2], color, values[at + 3], values[at + 4], light, NORMAL);
         }
     }
 

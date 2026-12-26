@@ -8,6 +8,7 @@ import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.FlumeFall;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
@@ -72,12 +73,25 @@ public class FlowGameTests {
     }
 
     @GameTest(template = "empty", batch = "steam_climate")
+    public static void flumeFallFitsTheTrough(GameTestHelper h) {
+        float middle = FlumeFall.strength(10, 3, 0);
+        h.assertTrue(FlumeFall.strength(2, 1, 0) == 0 && FlumeFall.strength(80, 12, 0) == 1, "The fall stays within its two extremes");
+        h.assertTrue(FlumeFall.strength(10, 1, 0) < middle && middle < FlumeFall.strength(10, 6, 0)
+            && middle < FlumeFall.strength(10, 3, .5f), "Drop and slope brighten the water");
+        float previous = 0;
+        for (int flow = 1; flow <= 80; flow++) {
+            var fall = new FlumeFall(.4f, -2.6f, 0, FlumeFall.strength(flow, 3, 0));
+            h.assertTrue(flow == 1 || fall.half() >= previous && fall.half() - previous < .012f, "The sheet widens gradually");
+            h.assertTrue(fall.half() < .3125f && Math.abs(fall.reach() - .5f) + .14f < .3125f, "Even a crosswise flume catches the fall");
+            previous = fall.half();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "steam_climate")
     public static void coldBiomesCondenseMoreSteam(GameTestHelper h) {
         h.assertTrue(ChannelEffects.cloudDensity(345, -.5f) == 1 && ChannelEffects.cloudDensity(345, .8f) < .4
             && ChannelEffects.cloudDensity(300, -.5f) == 0, "Only hot pools in cold air form dense clouds");
-        h.assertTrue(ChannelEffects.sprayCount(10, 5) > ChannelEffects.sprayCount(10, 1)
-            && ChannelEffects.sprayCount(10, 5) > ChannelEffects.sprayCount(2, 5)
-            && ChannelEffects.sprayCount(0, 5) == 0 && ChannelEffects.sprayCount(1000, 80) == 38, "Bounded impact spray");
         double plain = ChannelEffects.condensation(.8f);
         double snow = ChannelEffects.condensation(0f);
         double peaks = ChannelEffects.condensation(-.7f);
@@ -103,6 +117,31 @@ public class FlowGameTests {
             int held = ch.amount();
             h.runAfterDelay(10, () -> {
                 h.assertTrue(held > 0 && ch.amount() == held, "Reclosed end holds again");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flume_colour")
+    public static void splitFallsShowTheirOwnFlow(GameTestHelper h) {
+        var pos = new BlockPos(3, 4, 2);
+        var channel = flume(h, pos, Direction.EAST, 0);
+        channel.togglePort(Direction.EAST);
+        channel.togglePort(Direction.NORTH);
+        channel.fill(BathGameTests.water(20, 330), 0, false);
+        h.runAfterDelay(10, () -> {
+            var registry = h.getLevel().registryAccess();
+            var client = new ChannelEntity(channel.getBlockPos(), channel.getBlockState());
+            client.loadWithComponents(channel.getUpdateTag(registry), registry);
+            h.assertTrue(client.fall(0) > 0 && client.fall(1) > 0 && client.fallFlow(0) == 10 && client.fallFlow(1) == 10,
+                "The two falls each carry half the batch between transfers");
+            channel.togglePort(Direction.NORTH);
+            channel.fill(BathGameTests.water(20, 330), 0, false);
+            h.runAfterDelay(10, () -> {
+                var tag = channel.getUpdateTag(registry);
+                client.loadWithComponents(tag, registry);
+                h.assertTrue(!tag.contains("FallAmounts") && client.fall(1) < 0 && client.fallFlow(0) == 10,
+                    "The single fall uses the whole batch over the two elapsed intervals");
                 h.succeed();
             });
         });

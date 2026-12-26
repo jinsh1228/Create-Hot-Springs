@@ -96,15 +96,20 @@
       "output": "docs/images/ponder-spring-lake.png"
     },
     {
+      "name": "waterfall-wait",
+      "camera": [11.4, -55.2, 6.6, 126, 17],
+      "wait": 52
+    },
+    {
       "name": "waterfall-close",
       "camera": [
-        10.4,
-        -58.6,
-        5.6,
-        122,
-        6
+        11.4,
+        -55.2,
+        6.6,
+        126,
+        17
       ],
-      "wait": 52,
+      "wait": 8,
       "width": 960,
       "output": "docs/images/waterfall-close.png"
     }
