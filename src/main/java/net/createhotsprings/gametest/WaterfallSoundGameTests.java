@@ -6,8 +6,12 @@ import java.util.List;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.FallAcoustics;
 import net.createhotsprings.flow.FallAcoustics.Column;
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotStreamBlock;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -27,6 +31,17 @@ public class WaterfallSoundGameTests {
         var heard = FallAcoustics.heard(fall, fall.getFirst().x() + .5, 66, distance + .5);
         return FallAcoustics.volume(heard.size())
             * FallAcoustics.carry(heard.distance(), FallAcoustics.reference(heard.size()), FallAcoustics.range(heard.size()));
+    }
+
+    @GameTest(template = "empty")
+    public static void ordinaryWaterIsHeardOnlyWithItsNaturalLook(GameTestHelper h) {
+        var ordinary = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8);
+        h.assertTrue(!FallAcoustics.sounds(ordinary, false), "Falling ordinary water is heard without its look");
+        h.assertTrue(FallAcoustics.sounds(ordinary, true), "Falling ordinary water is not heard with its look");
+        h.assertTrue(!FallAcoustics.sounds(Blocks.WATER.defaultBlockState(), true), "Water that does not fall is heard");
+        var hot = HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(HotStreamBlock.FALLING, true);
+        h.assertTrue(FallAcoustics.sounds(hot, false) && FallAcoustics.sounds(hot, true), "A hot fall is not heard");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

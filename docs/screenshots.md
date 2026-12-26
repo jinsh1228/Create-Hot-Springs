@@ -78,7 +78,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | --- | --- |
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
 | `docs/shots/spring-audio.json` | 内蔵音響の実機検査。左右の滝の遮蔽と開口、屋外・檜・タイル・石室での鹿威しを比較（内蔵音響オン、Sound Physics Remasteredなし） |
-| `docs/shots/water-audio.json` | 並んだ滝の再生位置・再生開始回数・再生速度をゲーム内で検査（音声出力が必要。Sound Physics Remasteredを入れると鳴らし直しで回数が変わる） |
+| `docs/shots/water-audio.json` | 並んだ滝の再生位置・再生開始回数・再生速度と、`/hotsprings water` で滝音が切り替わることをゲーム内で検査（音声出力が必要。Sound Physics Remasteredを入れると鳴らし直しで回数が変わる） |
 | `docs/shots/ponders.json` | Ponder：へらの落とし口、支持台と保温ぶた、ハーブ湯とペースト、井戸のハンドル |
 | `docs/shots/well-handle.json` | 井戸頭の上に乗せた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |

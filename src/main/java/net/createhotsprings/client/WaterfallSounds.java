@@ -14,8 +14,6 @@ import net.createhotsprings.flow.ChannelEffects.WaterSound;
 import net.createhotsprings.flow.FallAcoustics;
 import net.createhotsprings.flow.FallAcoustics.Column;
 import net.createhotsprings.flow.FallAcoustics.Heard;
-import net.createhotsprings.registry.HSBlocks;
-import net.createhotsprings.river.HotStreamBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.sounds.SoundManager;
@@ -24,19 +22,18 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /**
- * The waterfalls of the world, of ordinary water and of hot rivers alike. They are found by their blocks in all chunks that the client has, so that
- * they are heard whatever they look like and whether or not they have been seen, and each is heard by its size: see {@link FallAcoustics}.
+ * The waterfalls of the world, of hot rivers and, where the setting of {@link WaterLook} gives them their look, of ordinary water. They are found by
+ * their blocks in all chunks that the client has, so that they are heard whether or not they have been seen, and each is heard by its size: see
+ * {@link FallAcoustics}.
  */
 final class WaterfallSounds {
     /** Chunks around the player that are looked through: as far as the greatest fall is heard. */
@@ -62,12 +59,9 @@ final class WaterfallSounds {
 
     private WaterfallSounds() { }
 
-    /** Whether a block is water on its way down. */
+    /** Whether a block is falling water that is heard: see {@link FallAcoustics#sounds}. */
     private static boolean falls(BlockState state) {
-        if (state.is(Blocks.WATER)) {
-            return state.getFluidState().getValue(FlowingFluid.FALLING);
-        }
-        return state.is(HSBlocks.HOT_STREAM.get()) && state.getValue(HotStreamBlock.FALLING);
+        return FallAcoustics.sounds(state, WaterLook.natural());
     }
 
     /** A chunk has come, or blocks of it may have changed: it is looked through before the others. */
@@ -85,6 +79,11 @@ final class WaterfallSounds {
         CHANGED.remove(chunk);
         QUEUE.remove(chunk);
         regroup |= CHUNKS.remove(chunk) != null;
+    }
+
+    /** Looks through all chunks again at the next tick, as the setting changes which water is heard. */
+    static void lookAgain() {
+        ticks = 0;
     }
 
     /** The falls that are only seen have changed. */

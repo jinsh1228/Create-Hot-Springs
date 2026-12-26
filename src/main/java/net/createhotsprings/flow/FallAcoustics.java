@@ -3,8 +3,13 @@ package net.createhotsprings.flow;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.createhotsprings.registry.HSBlocks;
+import net.createhotsprings.river.HotStreamBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
 
 /**
  * How a waterfall sounds by its size and by the distance to it. Falling water that touches is one waterfall: its height and breadth make it louder,
@@ -61,6 +66,17 @@ public final class FallAcoustics {
     public record Heard(Column column, double x, double y, double z, double distance, float size, boolean open) { }
 
     private FallAcoustics() { }
+
+    /**
+     * Whether a block is water on its way down that this mod lets be heard. Ordinary water is, only where it has been given the look of a fall:
+     * without that it sounds as in the game without this mod. The water of hot springs always is.
+     */
+    public static boolean sounds(BlockState state, boolean naturalWater) {
+        if (state.is(Blocks.WATER)) {
+            return naturalWater && state.getFluidState().getValue(FlowingFluid.FALLING);
+        }
+        return state.is(HSBlocks.HOT_STREAM.get()) && state.getValue(HotStreamBlock.FALLING);
+    }
 
     /** Sorts columns into the falls they belong to. */
     public static List<List<Column>> falls(List<Column> columns) {

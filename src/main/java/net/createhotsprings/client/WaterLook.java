@@ -46,6 +46,7 @@ final class WaterLook {
         var mc = Minecraft.getInstance();
         if (mc.level != null) {
             OrdinaryFalls.lookAgain();
+            WaterfallSounds.lookAgain();
             // The falls are found as the meshes are built, and the blocks of water are left out of them.
             mc.levelRenderer.allChanged();
         }

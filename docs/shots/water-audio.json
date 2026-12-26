@@ -176,6 +176,45 @@
       ],
       "wait": 140,
       "waterfallX": [148, 152]
+    },
+    {
+      "name": "water-command-off",
+      "camera": [
+        150.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "clientCommand": "hotsprings water off",
+      "wait": 100,
+      "waterfallX": []
+    },
+    {
+      "name": "water-command-on",
+      "camera": [
+        150.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "clientCommand": "hotsprings water on",
+      "wait": 140,
+      "waterfallX": [148, 152]
+    },
+    {
+      "name": "water-command-default",
+      "camera": [
+        150.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "clientCommand": "hotsprings water off",
+      "wait": 100,
+      "waterfallX": []
     }
   ]
 }
