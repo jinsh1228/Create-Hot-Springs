@@ -242,6 +242,7 @@ public final class HSItems {
     public static void register(IEventBus bus) {
         // As the block: the heads of the artesian wells of worlds saved before 0.6.182.
         ITEMS.addAlias(CreateHotSprings.id("artesian_well"), ResourceLocation.withDefaultNamespace("mossy_cobblestone"));
+        ITEMS.addAlias(CreateHotSprings.id("yumori_basket"), CreateHotSprings.id("dressing_basket"));
         ITEMS.register(bus);
     }
 }

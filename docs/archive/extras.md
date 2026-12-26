@@ -749,3 +749,11 @@ P3のコミット `4fdce2f` と、計画を直したコミット `b514417` の�
 - 確認：GameTestは通常構成425件、`-Pstandalone` 406件がすべて合格。実機で手に持った姿とPonderの最初の場面を見た。
 - 撮り直した画像：`creative-tab-top`・`creative-tab-scrolled`・`ponder-cold-spring`・`ponder-kawayu`。
 - 未確認：Createの注液口とタンクの実機での操作（バケツの流体の出し入れはGameTestで確かめた）。スニーク時に川湯の水ブロックを汲む動作は、本MODが処理を横取りしないことだけを確かめた。
+
+## 湯守の廃止（0.6.204、2026-12-26）
+
+湯どいの湯の花のしくみが変わり湯守の必要がなくなったという指定で、職業 `yumori` と職業ブロック `yumori_basket` を削除した。町の建物 `keeper_hut` は村人と採取籠を外して残した（`tools/generate_town.py`）。保存済みの採取籠は `addAlias` で `dressing_basket` に読み替える（収納の型 `dressing_basket` を共有しているので中身が残る）。湯守だった村人は職業を読めず無職になる。
+
+- 確認：`oldCollectionBasketsBecomeChangingBaskets`（古いIDのブロックの状態とアイテムが脱衣籠として読めること）を含む通常構成と `-Pstandalone` のGameTest。
+- 撮り直した画像：`furnishings`・`ponder-furnishings`・`zombie-professions`。
+- 未確認：旧版で保存した実際のワールドは読み込んでいない。

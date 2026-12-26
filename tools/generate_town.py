@@ -3510,15 +3510,13 @@ def tea_house():
 
 
 def keeper_hut():
-    """The bath keeper's workshop, where the yunohana raked from the town's troughs is dried."""
+    """A workshop where the yunohana raked from the town's troughs is dried."""
     b = Build("keeper_hut", 11, 12, 12, 41)
     x0, x1, z0, z1 = 2, 8, 3, 9
     b.box(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, "cobblestone")
     b.box(x0, 1, z0, x1, 1, z1, "spruce_planks")
     b.storey(x0, z0, x1, z1, 1, {"north": ([0, 2, 6], ["wood", "open"]), "south": ([0, 3, 6], ["wood", "wood"]), "east": ([0, 3, 6], ["wood", "koshi"]),
                                 "west": ([0, 3, 6], ["koshi", "wood"])}, panel="spruce_planks", post="stripped_spruce_log")
-    b.put(x0 + 3, 2, z0 + 3, MOD + "yumori_basket", facing="north")
-    b.person(x0 + 4, 2, z0 + 3, MOD + "yumori")
     b.box(x0 + 1, 2, z1 - 1, x0 + 2, 3, z1 - 1, "barrel", facing="north")
     b.put(x1 - 1, 2, z1 - 1, MOD + "yunohana_block")
     b.put(x1 - 1, 2, z1 - 2, MOD + "wooden_tub")

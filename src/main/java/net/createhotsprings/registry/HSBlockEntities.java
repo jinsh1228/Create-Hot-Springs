@@ -21,8 +21,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class HSBlockEntities {
     private static final DeferredRegister<BlockEntityType<?>> TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CreateHotSprings.MOD_ID);
     public static final Supplier<BlockEntityType<net.createhotsprings.town.BasketEntity>> BASKET = TYPES.register("dressing_basket",
-        () -> BlockEntityType.Builder.of(net.createhotsprings.town.BasketEntity::new, HSBlocks.FURNISHINGS.get(net.createhotsprings.town.BathFurniture.Kind.DRESSING_BASKET).get(),
-            HSBlocks.FURNISHINGS.get(net.createhotsprings.town.BathFurniture.Kind.YUMORI_BASKET).get()).build(null));
+        () -> BlockEntityType.Builder.of(net.createhotsprings.town.BasketEntity::new, HSBlocks.FURNISHINGS.get(net.createhotsprings.town.BathFurniture.Kind.DRESSING_BASKET).get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<net.createhotsprings.decor.LockerEntity>> LOCKER = TYPES.register("locker",

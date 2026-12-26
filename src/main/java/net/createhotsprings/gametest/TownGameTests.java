@@ -33,7 +33,6 @@ import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.SpringSources;
-import net.createhotsprings.town.BasketEntity;
 import net.createhotsprings.town.BathFurniture;
 import net.createhotsprings.town.LongNorenBlock;
 import net.createhotsprings.town.TownBuilding;
@@ -45,7 +44,6 @@ import net.createhotsprings.town.TownSurvey;
 import net.createhotsprings.town.TownStream;
 import net.createhotsprings.town.TownTerrain;
 import net.createhotsprings.town.TownWatch;
-import net.createhotsprings.town.Yumori;
 import net.createhotsprings.worldgen.TerrainDensity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -893,24 +891,23 @@ public class TownGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", batch = "yumori")
-    public static void yumoriHarvest(GameTestHelper h) {
-        var station = new BlockPos(2, 1, 2);
-        var channel = station.east(2);
-        h.setBlock(station, HSBlocks.FURNISHINGS.get(BathFurniture.Kind.YUMORI_BASKET).get());
-        h.setBlock(channel, HSBlocks.FLUMES.get(FlumeWood.SPRUCE).get());
-        var flume = (ChannelEntity) h.getBlockEntity(channel);
-        var basket = (BasketEntity) h.getBlockEntity(station);
-        flume.previewDeposit(Settling.MAX_YUNOHANA * Settling.SULFUR_PER_YUNOHANA);
-        h.assertTrue(Yumori.harvest(h.getLevel(), h.absolutePos(station)), "Worker harvests full flume");
-        h.assertTrue(basket.getItem(0).is(HSItems.YUNOHANA.get()) && basket.getItem(0).getCount() == 16
-            && flume.yunohana() == 0, "Move the deposit into storage without duplication");
-        for (int i = 0; i < basket.getContainerSize(); i++) {
-            basket.setItem(i, new net.minecraft.world.item.ItemStack(HSItems.YUNOHANA.get(), 64));
-        }
-        flume.previewDeposit(Settling.SULFUR_PER_YUNOHANA);
-        h.assertTrue(!Yumori.harvest(h.getLevel(), h.absolutePos(station)) && flume.yunohana() == 1,
-            "A full basket leaves minerals in the flume");
+    /** The collection baskets of worlds saved before 0.6.204 load as changing baskets, block and item. */
+    @GameTest(template = "empty")
+    public static void oldCollectionBasketsBecomeChangingBaskets(GameTestHelper h) {
+        var basket = HSBlocks.FURNISHINGS.get(BathFurniture.Kind.DRESSING_BASKET).get();
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putString("Name", "japanese_hot_springs:yumori_basket");
+        var properties = new net.minecraft.nbt.CompoundTag();
+        properties.putString("facing", "east");
+        state.put("Properties", properties);
+        var loaded = net.minecraft.world.level.block.state.BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, state).getOrThrow();
+        h.assertTrue(loaded.is(basket) && loaded.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
+            == net.minecraft.core.Direction.EAST, "The saved block turns into a changing basket facing the same way: " + loaded);
+        var item = new net.minecraft.nbt.CompoundTag();
+        item.putString("id", "japanese_hot_springs:yumori_basket");
+        item.putInt("count", 2);
+        var stack = net.minecraft.world.item.ItemStack.parse(h.getLevel().registryAccess(), item).orElse(net.minecraft.world.item.ItemStack.EMPTY);
+        h.assertTrue(stack.is(basket.asItem()) && stack.getCount() == 2, "And so does the item: " + stack);
         h.succeed();
     }
 

@@ -191,7 +191,7 @@ public class ShopGameTests {
             }
             jobs++;
         }
-        h.assertTrue(jobs == 3, "Jobs of the mod: " + jobs);
+        h.assertTrue(jobs == 2, "Jobs of the mod: " + jobs);
         h.succeed();
     }
 }
