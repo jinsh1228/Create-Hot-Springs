@@ -50,6 +50,8 @@
 
 ## Sound Physics Remastered
 
+将来の[内蔵音響の設計案](design.md)は未実装です。以下は現在の任意連携についての説明です。
+
 [Sound Physics Remastered](https://modrinth.com/mod/sound-physics-remastered) をクライアントに入れると、水滴や打たせ湯は着水点、バイブラは湯面、湯どいは勾配に合わせた位置から鳴ります。各設備の音はそれぞれの発生場所から鳴り、設備同士を隔てる壁の中へ音源が移動することはありません。反響や壁越しの減衰は同MODの設定に従います。導入は任意です。
 
 Sound Physics Remasteredは、初期設定では音が鳴り始めたときにだけ壁や反響を計算します。そのため連続する水音は、鳴り始めた場所から聞き手が大きく動いたとき（8ブロックか、音源までの距離の4分の1）に、音量を保ったまま10 tickで鳴らし直して計算し直します。同MODの設定は変えなくて構いません。動いている間も細かく（5 tickごとに）再計算したい場合は、`config/sound_physics_remastered/soundphysics.properties` で `update_moving_sounds=true` を指定します。
