@@ -434,6 +434,50 @@ public class FlowGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "gravity_slopes")
+    public static void fallingWaterLeavesFoamInTheReceivingFlume(GameTestHelper h) {
+        int[] drops = {1, 2, 2};
+        int[] amounts = {20, 20, 5};
+        var runs = new ChannelEntity[3][4];
+        for (int i = 0; i < runs.length; i++) {
+            var pos = new BlockPos(2, 2 + drops[i], 2 * i);
+            var source = flume(h, pos, Direction.EAST, 0);
+            source.togglePort(Direction.EAST);
+            int amount = amounts[i];
+            for (int t = 0; t < 85; t += ChannelEntity.INTERVAL) {
+                h.runAfterDelay(t, () -> source.fill(BathGameTests.water(amount, 330), 0, false));
+            }
+            for (int j = 0; j < runs[i].length; j++) {
+                runs[i][j] = flume(h, pos.east(j + 1).below(drops[i]), Direction.EAST, 0);
+            }
+            runs[i][runs[i].length - 1].togglePort(Direction.EAST);
+        }
+        h.runAfterDelay(85, () -> {
+            var registry = h.getLevel().registryAccess();
+            float[] first = new float[runs.length];
+            for (int i = 0; i < runs.length; i++) {
+                float previous = 0;
+                for (int j = 0; j < runs[i].length; j++) {
+                    var part = runs[i][j];
+                    var client = new ChannelEntity(part.getBlockPos(), part.getBlockState());
+                    client.loadWithComponents(part.getUpdateTag(registry), registry);
+                    float foam = client.residualFoam();
+                    h.assertTrue(client.flow() > 0, "No flow at run " + i + ", section " + j + ", stored " + part.amount());
+                    if (j == 0) {
+                        first[i] = foam;
+                    } else {
+                        h.assertTrue(previous > 0 ? foam < previous : foam == 0,
+                            "Foam at run " + i + ", section " + j + " went from " + previous + " to " + foam);
+                    }
+                    previous = foam;
+                }
+                h.assertTrue(previous == 0, "The current returns to its own colour");
+            }
+            h.assertTrue(first[0] > 0 && first[0] < first[1] && first[2] > 0 && first[2] < first[1], "Both flow and drop increase the foam");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = "gravity_slopes_blocked")
     public static void slopesRejectUphillAndBackwardFlow(GameTestHelper h) {
         var pos = new BlockPos(3, 2, 2);

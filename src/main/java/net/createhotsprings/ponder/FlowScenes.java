@@ -170,10 +170,13 @@ public final class FlowScenes {
             scene.world().setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST)
                 .setValue(FlumePorts.FRONT, true).setValue(FlumePorts.BACK, grade > 0), false);
             scene.world().showSection(util.select().position(pos), Direction.DOWN);
-            scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(335, 10, grade, -1, -1, grade));
+            scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> {
+                part.preview(335, 10, grade, -1, -1, grade);
+                part.previewImpact(2);
+            });
         }
         scene.world().modifyBlockEntity(new BlockPos(6, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, 2, -1, -1, 4));
-        scene.overlay().showText(120).text("A flume below catches the whole stream between its walls, even when it runs across the fall. Leave the receiving flume uncovered.")
+        scene.overlay().showText(120).text("Leave the receiving flume uncovered. It catches the stream even across the fall. More water and a longer drop leave a longer trail of foam downstream.")
             .independent(20).attachKeyFrame();
         scene.idle(130);
         scene.markAsFinished();

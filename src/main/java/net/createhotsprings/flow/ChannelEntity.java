@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import javax.annotation.Nullable;
+
 import net.createhotsprings.Inspectable;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathWater;
@@ -48,6 +50,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     public static final int CAPACITY = 2000;
     public static final int MAX_GRADE = 7;
     private static final int FULL_FOAM = 6;
+    private static final int MAX_FOAM = 10;
     private static final String KEY = "japanese_hot_springs.flow.";
     private final IFluidHandler inlet = new Inlet();
     private FluidStack held = FluidStack.EMPTY;
@@ -119,9 +122,16 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return grade;
     }
 
-    /** Each level section halves the foam from the last slope: 6, 3, 1, then none. */
-    private int outgoingFoam() {
-        return slope() ? Math.round(FULL_FOAM * (inletOffset() - outletOffset())) : foam / 2;
+    /** Each section halves the foam it receives. A slope or a fall can replenish it. */
+    private int outgoingFoam(int accepted, int drop) {
+        if (drop > 0) {
+            return impactFoam(perInterval(accepted, transferPeriod(level.getGameTime())), drop);
+        }
+        return slope() ? Math.max(foam / 2, Math.round(FULL_FOAM * (inletOffset() - outletOffset()))) : foam / 2;
+    }
+
+    private static int impactFoam(float flow, int drop) {
+        return Math.min(MAX_FOAM, Math.round(16 * (flow / (flow + 12)) * (drop / (drop + 3f))));
     }
 
     /** Midpoint between the inlet and outlet, relative to a full slope. */
@@ -345,17 +355,17 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return spillDrops[i];
     }
 
-    private float perInterval(int amount) {
+    private static float perInterval(int amount, int period) {
         return amount * (float) INTERVAL / (period > 0 ? period : INTERVAL);
     }
 
     /** Millibuckets per five ticks, including the interval between batches. */
     public float currentFlow() {
-        return perInterval(flow());
+        return perInterval(flow(), period);
     }
 
     public float fallFlow(int index) {
-        return perInterval(fallAmounts[index] > 0 ? fallAmounts[index] : flow());
+        return perInterval(fallAmounts[index] > 0 ? fallAmounts[index] : flow(), period);
     }
 
     /** How far beyond its lip a fall lands: by the flow, the height, and the grade of the flume it leaves. */
@@ -481,13 +491,14 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return time >= flowedAt && time - flowedAt < MISSED_TICKS;
     }
 
-    int fillFrom(FluidStack stack, int incomingGrade, Direction side, boolean levelTransfer, int incomingFoam) {
-        int accepted = fill(stack, incomingGrade, false);
+    int fillFrom(FluidStack stack, int upstreamGrade, Direction side, @Nullable ChannelEntity source, Landing landing) {
+        boolean levelTransfer = landing.drop() == 0 && !landing.resetsGrade();
+        int accepted = fill(stack, levelTransfer ? upstreamGrade + 1 : 0, false);
         if (accepted > 0 && levelTransfer) {
             incomingPorts |= FlumePorts.bit(facing(), side);
         }
-        if (accepted > 0 && incomingFoam > 0 && !slope()) {
-            foam = Math.max(foam, incomingFoam);
+        if (accepted > 0 && source != null && (landing.drop() > 0 || !slope())) {
+            foam = Math.max(foam, source.outgoingFoam(accepted, landing.drop()));
         }
         return accepted;
     }
@@ -552,7 +563,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
             landing.drop(), !gate() && !covered);
         var outgoing = WaterTemperature.with(stack, temp);
         var settled = gate() || slope() ? Map.<CloudyMineral, Double>of() : settling.pass(outgoing);
-        int sent = landing.receive(server, direction, outgoing, grade, outgoingFoam());
+        int sent = landing.receive(server, direction, outgoing, grade, this);
         if (sent > 0) {
             settle(settled, sent / 1000.0);
             falls[index] = landing.drop();
@@ -695,6 +706,10 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
 
     public void previewRunoff(float slope) {
         foam = Math.round(FULL_FOAM * slope) >> grade;
+    }
+
+    public void previewImpact(int drop) {
+        foam = impactFoam(currentFlow(), drop) >> grade;
     }
 
     public void previewLid() {
@@ -886,12 +901,16 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     /** Ticks between the last two batches that left, or 0 when there was only one. */
     private int period;
 
+    private int transferPeriod(long time) {
+        long since = time - flowedAt;
+        return since > 0 && since <= MISSED_TICKS ? (int) since : 0;
+    }
+
     /** Called when this tick's batch, if there was one, has left. */
     private void settleShown(long time) {
         if (lastFlow > 0) {
             freshBatch = true;
-            long since = time - flowedAt;
-            period = since > 0 && since <= MISSED_TICKS ? (int) since : 0;
+            period = transferPeriod(time);
             flowedAt = time;
             between = false;
             keepShown();
@@ -1066,7 +1085,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         minerals.load(tag);
         held = FluidStack.parseOptional(registries, tag.getCompound("Water"));
         grade = tag.getInt("Grade");
-        foam = Math.clamp(tag.getByte("SlopeFoam"), 0, FULL_FOAM);
+        foam = Math.clamp(tag.getByte("SlopeFoam"), 0, MAX_FOAM);
         incomingPorts = tag.getInt("IncomingPorts") & 15;
         cursor = tag.getInt("Cursor");
         manualPorts = tag.getInt("ManualPorts") & 15;

@@ -157,6 +157,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/flume-current.json` | 曲がり角と、急坂・ハーフの先で白い筋が徐々に薄れる様子。各32コマを毎秒20コマのWebPにします |
 | `docs/shots/slopes.json` | 急坂・ハーフの接続、ふた、切断と再接続、Ponder「勾配をつけて湯を引く」「湯どいの支持台と保温ぶた」 |
 | `docs/shots/flume-flow.json` | 毎秒8・40・80 mBの落水を並べて32コマ撮影したWebP、同じ湯量での急坂の比較、平らな湯どいと急坂のふたの下をのぞいた様子 |
+| `docs/shots/flume-landing.json` | ふた付きの落ち口を見上げた様子と、落差2・6ブロック、毎秒20・80 mBで比べた着水後の白い筋（`-Pstandalone`） |
 | `docs/shots/flume-overshoot.json` | 10ブロック下の湯どいで受ける滝と、下段の湯どいから湯船へ注ぐPonder |
 | `docs/shots/flumes.json` | へらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`）。寒冷地の湯気（`hot-spring-cold`）を撮るときだけ源泉を83 ℃、浴槽を48 ℃に設定 |
 | `docs/shots/kawayu.json` | 平坦ワールドに川を作り、熱い地面を置いた[川湯](kawayu.md)。せき止める前と後、ゴーグル、Ponder。`kawayu` に中心・半径・湧く温度・模様の番号（`salt`）・泉質を指定する |

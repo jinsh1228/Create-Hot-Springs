@@ -17,7 +17,7 @@ final class FlumeCascade {
     private static final int LIMIT = 64;
     private static final Object2ObjectLinkedOpenHashMap<Key, FlumeCascade> SHEETS = new Object2ObjectLinkedOpenHashMap<>();
 
-    private record Key(TextureAtlasSprite sprite, int color, int lipColor, FlumeFall fall, float width) { }
+    private record Key(TextureAtlasSprite sprite, int color, int lipColor, FlumeFall fall, float floor, float width) { }
 
     private final Mesh mesh = new Mesh();
     private final int[][] colors = new int[FRAMES][];
@@ -25,8 +25,8 @@ final class FlumeCascade {
     private final float[] air;
     private final float[] peak;
 
-    static void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int color, int lipColor, FlumeFall fall, float width, long tick) {
-        var key = new Key(sprite, color, lipColor, fall, width);
+    static void draw(PoseStack.Pose pose, VertexConsumer out, TextureAtlasSprite sprite, int light, int color, int lipColor, FlumeFall fall, float floor, float width, long tick) {
+        var key = new Key(sprite, color, lipColor, fall, floor, width);
         var sheet = SHEETS.getAndMoveToLast(key);
         if (sheet == null) {
             sheet = new FlumeCascade(key);
@@ -51,14 +51,21 @@ final class FlumeCascade {
         float reach = fall.reach();
         float bend = fall.height() - fall.grade() * reach;
         float strength = fall.strength();
+        float lip = fall.lip() + FlumeCurrent.LIFT;
+        float depth = (lip - key.floor()) * .5f;
+        float steepness = fall.grade() + 2 * bend / reach;
+        float thickness = Math.min(reach / 6, .041f + .026f * strength);
+        float endY = thickness / Mth.sqrt(1 + steepness * steepness);
+        float endZ = endY * steepness;
         for (int j = 0; j <= steps; j++) {
             float t = j / (float) steps;
-            float tangent = fall.grade() + 2 * bend * t / reach;
             float d = 1 - (float) Math.exp(-3.2f * t);
             float radius = Mth.lerp(d, key.width(), fall.half());
-            float dy = Mth.lerp(d, .069f, .041f + .026f * strength) / Mth.sqrt(1 + tangent * tangent);
-            float y = j == 0 ? fall.lip() + FlumeCurrent.LIFT : fall.lip() - fall.grade() * reach * t - bend * t * t;
-            rows[j] = new Section(0, y, -.5f - reach * t, radius, dy, -dy * tangent);
+            // The underside starts at the edge of the board and bends out without doubling back into the trough.
+            float dy = Mth.lerp(t * t, depth, endY);
+            float dz = -endZ * (1 - Mth.square(1 - t) * (1 - t));
+            float y = lip - fall.grade() * reach * t - (bend + FlumeCurrent.LIFT) * t * t;
+            rows[j] = new Section(0, y, -.5f - reach * t, radius, dy, dz);
             air[j] = 1 - (float) Math.exp(-t * t * fall.height() * (.54f + 1.2f * strength) - t * (.55f + 1.4f * strength));
             peak[j] = .21f * Mth.square(Mth.clamp((t - .73f) * 3.7f, 0, 1));
         }

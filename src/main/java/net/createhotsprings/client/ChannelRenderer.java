@@ -94,8 +94,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 var fall = FlumeFall.of(channel, i, side, y);
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
-                FlumeCascade.draw(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), color, fall, width,
-                    channel.getLevel().getGameTime());
+                FlumeCascade.draw(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), color, fall,
+                    channel.outletOffset() + 2 / 16f, width, channel.getLevel().getGameTime());
                 pose.popPose();
                 pose.pushPose();
                 pose.translate(-.5, 0, -.5);
@@ -552,7 +552,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         if (part.flow() == 0) {
             return color;
         }
-        float slope = part.slope() ? part.inletOffset() - part.outletOffset() : part.residualFoam();
+        float slope = Math.max(part.inletOffset() - part.outletOffset(), part.residualFoam());
         float air = FlumeFall.aeration(part.currentFlow(), slope);
         return FastColor.ARGB32.lerp(air, color, 0xFFF4FAFC);
     }

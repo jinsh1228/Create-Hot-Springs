@@ -1,0 +1,117 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "clouds": false,
+  "springs": [
+    {
+      "block": [
+        8,
+        4
+      ],
+      "archetype": "chloride",
+      "celsius": 32,
+      "seed": 3,
+      "yield": 5
+    }
+  ],
+  "setup": [
+    "time set 3900",
+    "gamerule doDaylightCycle false",
+    "weather clear",
+    "gamerule doWeatherCycle false",
+    "gamerule randomTickSpeed 0",
+    "fill 1 -61 -4 26 -61 15 minecraft:grass_block",
+    "fill 4 -60 0 9 -56 10 minecraft:tuff",
+    "fill 5 -55 0 9 -55 10 minecraft:moss_block",
+    "fill 7 -54 0 9 -54 10 minecraft:azalea_leaves[persistent=true]",
+    "fill 5 -55 1 9 -52 3 minecraft:tuff",
+    "fill 5 -51 1 9 -51 3 minecraft:moss_block",
+    "fill 6 -50 1 9 -50 3 minecraft:flowering_azalea_leaves[persistent=true]",
+    "fill 11 -61 -1 18 -61 11 minecraft:gravel",
+    "fill 11 -60 -1 18 -58 0 minecraft:mossy_stone_bricks",
+    "fill 11 -57 -1 18 -57 0 minecraft:azalea_leaves[persistent=true]",
+    "setblock 12 -56 0 minecraft:lantern",
+    "setblock 17 -56 0 minecraft:lantern",
+    "fill 10 -60 8 10 -56 8 japanese_hot_springs:flume_support",
+    "fill 8 -55 8 11 -55 8 japanese_hot_springs:flume[facing=east]",
+    "data merge block 11 -55 8 {ManualPorts:1,Covered:1b}",
+    "fill 12 -60 8 12 -58 8 japanese_hot_springs:flume_support",
+    "fill 16 -60 8 16 -58 8 japanese_hot_springs:flume_support",
+    "fill 12 -57 8 17 -57 8 japanese_hot_springs:flume[facing=east]",
+    "data merge block 17 -57 8 {ManualPorts:1}",
+    "fill 10 -60 5 10 -56 5 japanese_hot_springs:flume_support",
+    "fill 8 -55 5 11 -55 5 japanese_hot_springs:flume[facing=east]",
+    "data merge block 11 -55 5 {ManualPorts:1,Covered:1b}",
+    "fill 12 -60 5 12 -58 5 japanese_hot_springs:flume_support",
+    "fill 16 -60 5 16 -58 5 japanese_hot_springs:flume_support",
+    "fill 12 -57 5 17 -57 5 japanese_hot_springs:flume[facing=east]",
+    "data merge block 17 -57 5 {ManualPorts:1}",
+    "fill 10 -60 2 10 -52 2 japanese_hot_springs:flume_support",
+    "fill 8 -51 2 11 -51 2 japanese_hot_springs:flume[facing=east]",
+    "data merge block 11 -51 2 {ManualPorts:1,Covered:1b}",
+    "fill 12 -60 2 12 -58 2 japanese_hot_springs:flume_support",
+    "fill 16 -60 2 16 -58 2 japanese_hot_springs:flume_support",
+    "fill 12 -57 2 17 -57 2 japanese_hot_springs:flume[facing=east]",
+    "data merge block 17 -57 2 {ManualPorts:1}"
+  ],
+  "setupWait": 180,
+  "spills": [
+    {
+      "spout": [
+        8,
+        -55,
+        8
+      ],
+      "celsius": 26,
+      "amount": 5
+    },
+    {
+      "spout": [
+        8,
+        -55,
+        5
+      ],
+      "celsius": 26,
+      "amount": 20
+    },
+    {
+      "spout": [
+        8,
+        -51,
+        2
+      ],
+      "celsius": 26,
+      "amount": 20
+    }
+  ],
+  "shots": [
+    {
+      "name": "flume-lip",
+      "camera": [
+        13.27,
+        -56.78,
+        9.06,
+        113,
+        -11
+      ],
+      "fov": 36,
+      "wait": 15,
+      "width": 960,
+      "output": "docs/images/flume-lip.png"
+    },
+    {
+      "name": "flume-landing",
+      "camera": [
+        14.5,
+        -48.2,
+        7.0,
+        176,
+        79
+      ],
+      "fov": 47,
+      "wait": 15,
+      "width": 960,
+      "output": "docs/images/flume-landing.png"
+    }
+  ]
+}
