@@ -1,0 +1,117 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        4,
+        7
+      ],
+      "archetype": "simple",
+      "celsius": 62,
+      "seed": 2,
+      "yield": 6
+    }
+  ],
+  "setup": [
+    "time set 16500",
+    "fill -12 -61 -12 19 -61 20 minecraft:grass_block",
+    "place template japanese_hot_springs:town/shop_sweets -17 -61 -3",
+    "fill -4 -61 -3 -2 -60 15 minecraft:tuff",
+    "fill -4 -59 -3 -2 -59 15 minecraft:moss_block",
+    "fill -4 -58 2 -3 -58 5 minecraft:azalea_leaves[persistent=true]",
+    "setblock -2 -58 7 minecraft:lantern",
+    "setblock -2 -58 1 minecraft:lantern",
+    "place template japanese_hot_springs:town/spring_tower 0 -61 0",
+    "setblock 4 -59 7 japanese_hot_springs:spring_vent[facing=north]",
+    "setblock 4 -59 3 japanese_hot_springs:sluice_gate[facing=north,opening=4]",
+    "setblock 4 -60 7 minecraft:stone_bricks"
+  ],
+  "setupWait": 180,
+  "baths": [
+    {
+      "spout": [
+        4,
+        -59,
+        7
+      ],
+      "celsius": 58,
+      "amount": 6000
+    }
+  ],
+  "shots": [
+    {
+      "name": "ray-vent",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        7.25,
+        -57.8,
+        5.5,
+        90,
+        40.5
+      ],
+      "wait": 145,
+      "width": 960,
+      "output": "docs/images/ray-vent.png"
+    },
+    {
+      "name": "ray-vent-side",
+      "camera": [
+        6.9,
+        -58.7,
+        5.5,
+        74,
+        22
+      ],
+      "wait": 60,
+      "width": 960
+    },
+    {
+      "name": "ray-vent-day",
+      "commands": [
+        "time set 3400"
+      ],
+      "camera": [
+        7.25,
+        -57.8,
+        5.5,
+        90,
+        40.5
+      ],
+      "wait": 115,
+      "width": 960
+    },
+    {
+      "name": "yukemuri-vent",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "commands": [
+        "time set 16500"
+      ],
+      "camera": [
+        7.25,
+        -57.8,
+        5.5,
+        90,
+        40.5
+      ],
+      "wait": 145,
+      "width": 960,
+      "output": "docs/images/yukemuri-vent.png"
+    },
+    {
+      "name": "yukemuri-vent-day",
+      "commands": [
+        "time set 3400"
+      ],
+      "camera": [
+        7.25,
+        -57.8,
+        5.5,
+        90,
+        40.5
+      ],
+      "wait": 115,
+      "width": 960
+    }
+  ]
+}

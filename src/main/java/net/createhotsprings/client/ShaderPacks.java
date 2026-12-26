@@ -47,9 +47,9 @@ final class ShaderPacks {
         }
     }
 
-    static boolean vapourOverlay() {
+    static boolean rayOverlay() {
         try {
-            return active() && IrisLink.vapourOverlay();
+            return active() && IrisLink.rayOverlay();
         } catch (LinkageError e) {
             return false;
         }

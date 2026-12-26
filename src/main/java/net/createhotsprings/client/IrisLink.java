@@ -40,7 +40,7 @@ public final class IrisLink {
         return IrisApi.getInstance().isRenderingShadowPass();
     }
 
-    private record WaterIds(Object2IntMap<BlockState> table, int surface, boolean tinted, boolean vapourOverlay) { }
+    private record WaterIds(Object2IntMap<BlockState> table, int surface, boolean tinted, boolean rayOverlay) { }
 
     /** Iris replaces the table on reload. The render thread and the chunk builders share one immutable snapshot. */
     private static WaterIds waterIds() {
@@ -50,7 +50,7 @@ public final class IrisLink {
             int water = table == null ? -1 : table.getInt(Blocks.WATER.defaultBlockState());
             boolean tinted = water == RAY_WATER && table.getInt(HSBlocks.HOT_STREAM.get().defaultBlockState()) == RAY_SPRING
                 && table.getInt(HSBlocks.SPRING_COLUMN.get().defaultBlockState()) == RAY_SPRING;
-            // Ordinary Ray has no spring IDs, but its depth of field also focuses on the vapour in front of the eye.
+            // Ordinary Ray has no spring IDs, but needs the same colour-only pass for vapour and foam.
             boolean ray = water == RAY_WATER && table.getInt(Blocks.ICE.defaultBlockState()) == RAY_ICE
                 && table.getInt(Blocks.GLASS.defaultBlockState()) == RAY_GLASS
                 && table.getInt(Blocks.TINTED_GLASS.defaultBlockState()) == RAY_TINTED_GLASS;
@@ -60,8 +60,8 @@ public final class IrisLink {
         return known;
     }
 
-    static boolean vapourOverlay() {
-        return waterIds().vapourOverlay();
+    static boolean rayOverlay() {
+        return waterIds().rayOverlay();
     }
 
     static boolean springTint() {

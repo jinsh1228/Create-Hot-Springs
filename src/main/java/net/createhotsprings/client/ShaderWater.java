@@ -423,6 +423,7 @@ public final class ShaderWater {
         private final RenderType type;
         private final boolean water;
         private boolean tinted;
+        private boolean colorOnly;
         private BufferBuilder builder;
         private Vector3f facing = UP;
 
@@ -449,7 +450,7 @@ public final class ShaderWater {
             var mesh = builder.build();
             builder = null;
             if (mesh != null) {
-                if ((this == FOAM || this == SKIN) && ShaderPacks.springTint()) {
+                if (colorOnly) {
                     overlay(true);
                     try {
                         type.draw(mesh);
@@ -464,7 +465,11 @@ public final class ShaderWater {
 
         @Override
         void quad() {
-            if (water ? !visible() : !fade()) {
+            if (builder == null) {
+                colorOnly = (this == FOAM || this == SKIN) && ShaderPacks.rayOverlay();
+            }
+            // Ray reads vertex opacity directly, so the edges of foam can fade across each quad.
+            if (water || colorOnly ? !visible() : !fade()) {
                 return;
             }
             if (builder == null) {
