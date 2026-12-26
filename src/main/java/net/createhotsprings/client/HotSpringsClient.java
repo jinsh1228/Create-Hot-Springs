@@ -47,6 +47,7 @@ public class HotSpringsClient {
         modEventBus.addListener(WellHandleRenderer::register);
         modEventBus.addListener(SaunaHud::register);
         modEventBus.addListener(SteamLayer::onReload);
+        net.createhotsprings.flow.FallCatch.baths = JetFoot::surface;
         net.createhotsprings.flow.ChannelEffects.distanceSquared = pos -> {
             var eye = SpringAudio.ear();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);

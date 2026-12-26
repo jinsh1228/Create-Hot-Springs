@@ -331,6 +331,23 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
         return spillDrops[i];
     }
 
+    private final FallCatch.Look[] looks = { new FallCatch.Look(), new FallCatch.Look(), new FallCatch.Look() };
+
+    /** For drawing and sound: the flume the fall of a branch comes down on, where it matters to how it falls. */
+    @javax.annotation.Nullable
+    public FallCatch caught(int index, Direction side, float lip) {
+        return looks[index].look(level, worldPosition, side, worldPosition.relative(side).below(fall(index)), lip);
+    }
+
+    /** How far below this block water falls that misses a flume. */
+    public float beside() {
+        float lowest = 0;
+        for (var look : looks) {
+            lowest = Math.min(lowest, look.lowest());
+        }
+        return -lowest;
+    }
+
     /** How far beyond its lip a fall lands: by the flow, the height, and the grade of the flume it leaves. */
     public static float fallReach(int flow, float height, float grade) {
         float fallen = Math.max(.05f, height);

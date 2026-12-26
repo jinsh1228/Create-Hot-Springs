@@ -151,6 +151,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/shader-cloudy.json` | BSLで見た4種のにごり湯（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/shader-spill.json` | Blissで見た湯船から溢れる湯（[準備](#影modでの撮影)） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
+| `docs/shots/flume-overshoot.json` | 高い滝を受けた湯どいからはみ出して落ちる湯と、そのPonder |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |
 | `docs/shots/kawayu.json` | 平坦ワールドに川を作り、熱い地面を置いた[川湯](kawayu.md)。せき止める前と後、ゴーグル、Ponder。`kawayu` に中心・半径・湧く温度・模様の番号（`salt`）・泉質を指定する |
 | `docs/shots/kawayu-wild.json` | 通常のワールド（シード1）に自然に生成された川湯。`findKawayu` で原点から区画を順に調べ、見つけた場所をログに出す。`ring` が true なら古い石組みのある場所だけを選ぶ。カメラは `kawayuCamera`（見つけた場所からの東・上・南への距離） |

@@ -73,17 +73,24 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, -half, y, -.5f).setColor(color).setUv(flow.getU(0), flow.getV(brink)).setLight(light).setNormal(p, 0, 1, 0);
             lip = new FallLip(flow, new FallLip.Skin(.25f, brink, .25f / half, 0, 0, .5f), color, light);
         }
-        ChannelRenderer.cascade(pose.last(), ShaderWater.falling(nozzle.getLevel(), buffers), atlas.apply(CASCADE), light,
-            color, y, bottom, 0, kind.streamHalf(), Math.max(2, nozzle.flow() / 3), lip);
-        pose.popPose();
-        float away = .5f + ChannelEntity.fallReach(Math.max(2, nozzle.flow() / 3), y - bottom, 0);
+        int flowing = Math.max(2, nozzle.flow() / 3);
+        float reach = ChannelEntity.fallReach(flowing, y - bottom, 0);
         var front = nozzle.facing();
+        // Of a stream that runs between two sides the little that misses a flume is not worth a cut.
+        var flume = kind.diagonal() ? null : nozzle.caught(y);
+        ChannelRenderer.cascade(pose.last(), ShaderWater.falling(nozzle.getLevel(), buffers), atlas.apply(CASCADE), light,
+            color, y, bottom, 0, kind.streamHalf(), flowing, lip, flume);
+        pose.popPose();
+        float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
         var turned = front.getClockWise();
         float dx = kind.diagonal() ? (front.getStepX() + turned.getStepX()) * Mth.SQRT_OF_TWO / 2 : front.getStepX();
         float dz = kind.diagonal() ? (front.getStepZ() + turned.getStepZ()) * Mth.SQRT_OF_TWO / 2 : front.getStepZ();
         var at = nozzle.getBlockPos();
         JetFoot.land(nozzle, 0, new Vec3(at.getX() + .5 + dx * away, nozzle.bottom(), at.getZ() + .5 + dz * away), dx, dz, kind.streamHalf(),
             ChannelEffects.jetForce(y - bottom, nozzle.flow(), kind.streamHalf()), pose, buffers);
+        if (flume != null) {
+            ChannelRenderer.spills(nozzle.getLevel(), at, nozzle, 0, flume, front, y, bottom, reach, 0, kind.streamHalf(), nozzle.flow(), pose, buffers);
+        }
     }
 
     @Override
@@ -95,6 +102,6 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
     public AABB getRenderBoundingBox(NozzleEntity nozzle) {
         var pos = nozzle.getBlockPos();
         int drop = Math.max(0, nozzle.fall());
-        return new AABB(pos.getX() - 2, pos.getY() - drop - 1, pos.getZ() - 2, pos.getX() + 3, pos.getY() + 1, pos.getZ() + 3);
+        return new AABB(pos.getX() - 2, pos.getY() - Math.max(drop + 1, nozzle.beside()), pos.getZ() - 2, pos.getX() + 3, pos.getY() + 1, pos.getZ() + 3);
     }
 }

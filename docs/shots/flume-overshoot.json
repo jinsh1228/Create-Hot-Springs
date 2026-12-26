@@ -1,0 +1,82 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        0,
+        4
+      ],
+      "archetype": "sulfur",
+      "celsius": 83,
+      "seed": 7,
+      "yield": 8
+    }
+  ],
+  "setup": [
+    "time set 1900",
+    "fill -4 -61 -6 24 -61 14 minecraft:grass_block",
+    "fill -1 -60 0 6 -47 8 minecraft:tuff",
+    "fill 0 -46 1 6 -46 7 minecraft:calcite",
+    "fill 1 -46 2 5 -46 6 minecraft:air",
+    "setblock 0 -46 4 japanese_hot_springs:spring_vent[facing=east]",
+    "setblock 6 -46 4 japanese_hot_springs:sluice_gate[facing=east,opening=4]",
+    "fill 7 -47 2 7 -47 6 minecraft:stripped_spruce_log",
+    "setblock 7 -46 4 japanese_hot_springs:flume[facing=east]",
+    "fill 7 -46 2 11 -46 2 japanese_hot_springs:flume[facing=east]",
+    "fill 7 -46 6 11 -46 6 japanese_hot_springs:flume[facing=east]",
+    "fill 8 -47 4 8 -46 4 minecraft:stripped_spruce_log",
+    "setblock 7 -46 3 japanese_hot_springs:flume[facing=north]",
+    "setblock 7 -46 5 japanese_hot_springs:flume[facing=south]",
+    "fill 10 -60 2 10 -47 2 japanese_hot_springs:flume_support",
+    "fill 10 -60 6 10 -47 6 japanese_hot_springs:flume_support",
+    "fill 12 -60 -2 12 -57 -2 japanese_hot_springs:flume_support",
+    "fill 12 -60 2 12 -57 2 japanese_hot_springs:flume_support",
+    "fill 12 -60 6 12 -57 6 japanese_hot_springs:flume_support",
+    "fill 16 -60 6 16 -57 6 japanese_hot_springs:flume_support",
+    "fill 12 -56 -2 12 -56 2 japanese_hot_springs:flume[facing=north]",
+    "fill 12 -56 6 16 -56 6 japanese_hot_springs:flume[facing=east]",
+    "data merge block 11 -46 2 {ManualPorts:1}",
+    "data merge block 11 -46 6 {ManualPorts:1}",
+    "data merge block 12 -56 -2 {ManualPorts:1}",
+    "data merge block 16 -56 6 {ManualPorts:1}"
+  ],
+  "setupWait": 260,
+  "baths": [
+    {
+      "spout": [
+        0,
+        -46,
+        4
+      ],
+      "celsius": 79,
+      "amount": 25000
+    }
+  ],
+  "shots": [
+    {
+      "name": "flume-overshoot",
+      "camera": [
+        19.6,
+        -53.8,
+        9.6,
+        126,
+        16
+      ],
+      "wait": 45,
+      "width": 960,
+      "output": "docs/images/flume-overshoot.png"
+    },
+    {
+      "name": "ponder-flume-overshoot",
+      "ponder": {
+        "id": "japanese_hot_springs:sluice_gate",
+        "time": 590
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-flume-overshoot.png",
+      "width": 850
+    }
+  ]
+}

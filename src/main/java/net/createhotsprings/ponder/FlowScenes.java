@@ -149,6 +149,17 @@ public final class FlowScenes {
             scene.idle(9);
         }
         scene.idle(55);
+        var below = new BlockPos(7, 2, 4);
+        for (var pos : new BlockPos[] {below, below.east()}) {
+            int grade = pos.getX() - below.getX();
+            scene.world().setBlock(pos, HSBlocks.FLUME.get().defaultBlockState().setValue(ChannelBlock.FACING, Direction.EAST), false);
+            scene.world().showSection(util.select().position(pos), Direction.DOWN);
+            scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(335, 10, grade == 0 ? 0 : -1, -1, -1, grade));
+        }
+        scene.world().modifyBlockEntity(new BlockPos(6, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, 2, -1, -1, 4));
+        scene.overlay().showText(120).text("A flume below catches a fall too. From a height, the water that misses it goes on falling past it. The flume still receives the full flow.")
+            .independent(20).attachKeyFrame();
+        scene.idle(130);
         scene.markAsFinished();
     }
 }

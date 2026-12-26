@@ -575,6 +575,7 @@
   "japanese_hot_springs.ponder.flumes.text_2": "Right-click with an empty hand to raise the board. Sneak to lower it. A slower stream cools more.",
   "japanese_hot_springs.ponder.flumes.text_3": "Follow the white ripples at the fork. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.",
   "japanese_hot_springs.ponder.flumes.text_4": "Open the end with a Flume Paddle. Water cools as it falls. A larger drop or a stronger flow throws up more spray.",
+  "japanese_hot_springs.ponder.flumes.text_5": "A flume below catches a fall too. From a height, the water that misses it goes on falling past it. The flume still receives the full flow.",
   "japanese_hot_springs.ponder.slopes.header": "Descending flumes",
   "japanese_hot_springs.ponder.slopes.text_1": "Stand downstream, face upstream, and place a sloped flume one block lower.",
   "japanese_hot_springs.ponder.slopes.text_2": "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.",

@@ -402,13 +402,24 @@ public final class ChannelEffects {
                     surface = channel.surface(i);
                 }
                 double lip = pos.getY() + .4 + channel.outletOffset();
-                double reach = ChannelEntity.fallReach(channel.flow(), (float) (lip - surface), channel.inletOffset() - channel.outletOffset());
-                var strike = new Vec3(pos.getX() + .5 + dir.getStepX() * (.5 + reach), surface, pos.getZ() + .5 + dir.getStepZ() * (.5 + reach));
+                float grade = channel.inletOffset() - channel.outletOffset();
+                float reach = ChannelEntity.fallReach(channel.flow(), (float) (lip - surface), grade);
+                var flume = channel.caught(i, dir, (float) (lip - pos.getY()));
+                float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
+                var strike = new Vec3(pos.getX() + .5 + dir.getStepX() * away, surface, pos.getZ() + .5 + dir.getStepZ() * away);
                 var rng = level.random;
                 if (now % 4 == 0 && range <= HEARD * HEARD) {
                     audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
                         rate / Math.max(1, outlets), channel.fall(i), BlockPos.asLong(hit.getX(), pos.getY(), hit.getZ()),
                         new Vec3(pos.getX() + .5 + dir.getStepX() * .5, lip, pos.getZ() + .5 + dir.getStepZ() * .5));
+                }
+                var spills = flume == null ? java.util.List.<FallCatch.Spill>of()
+                    : flume.spills((float) (lip - pos.getY()), (float) (surface - pos.getY()), reach, grade, .3125f);
+                if (now % 4 == 0 && !spills.isEmpty()) {
+                    // Of the water that misses the flume, only where most of it lands is heard.
+                    var most = java.util.Collections.max(spills, java.util.Comparator.comparingDouble(FallCatch.Spill::share));
+                    audio.emit(level, most.at(pos, dir).add(0, .04, 0), WaterSound.SPILL_IMPACT, rate / Math.max(1, outlets) * most.share(),
+                        (float) lip - pos.getY() - most.bottom(), pos.asLong());
                 }
                 // Further off the fall is only heard.
                 if (range > 34 * 34) {
@@ -424,6 +435,11 @@ public final class ChannelEffects {
                     double lift = .055 + (.16 + .26 * energy) * Math.pow(rng.nextDouble(), 1.6);
                     level.addParticle(SPRAY.get(), strike.x + dx * radius, surface + .04,
                         strike.z + dz * radius, dx * speed, lift, dz * speed);
+                }
+                for (var beside : spills) {
+                    int part = Math.max(1, Math.round(channel.flow() * beside.share()));
+                    splash(level, now, beside.at(pos, dir), dir.getStepX(), dir.getStepZ(), beside.half(),
+                        jetForce((float) (lip - pos.getY() - beside.bottom()), part, beside.half()), part, channel.covered() ? 0 : channel.kelvin());
                 }
                 if (!channel.covered()) {
                     mist(level, hit, surface, channel.kelvin(), .23, level.random);

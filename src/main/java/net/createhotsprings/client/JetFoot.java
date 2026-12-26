@@ -160,6 +160,19 @@ final class JetFoot {
         return asked == null ? 0 : Haze.murk(BathWaterColor.of(asked.water()) >>> 24);
     }
 
+    /** The surface of a bath drawn lately that lies over a floor and below {@code from}, or NaN. */
+    static double surface(Level level, double x, double z, double floor, double from) {
+        for (var bath : BATHS.keySet()) {
+            if (bath.getLevel() == level && !bath.isRemoved() && bath.shape().whole() && bath.shape().contains(Mth.floor(x), Mth.floor(z))) {
+                double surface = surface(bath);
+                if (surface > floor && surface < from && surface - floor < 3) {
+                    return surface;
+                }
+            }
+        }
+        return Double.NaN;
+    }
+
     private static BathSpoutBlockEntity asked;
 
     private static boolean holds(BathSpoutBlockEntity bath, Level level, double x, double z, double surface) {

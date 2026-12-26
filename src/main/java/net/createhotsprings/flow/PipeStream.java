@@ -132,6 +132,20 @@ public final class PipeStream {
         return new Vec3(pipe.getX() + .5 + runs.getStepX() * span, bottom, pipe.getZ() + .5 + runs.getStepZ() * span);
     }
 
+    private final FallCatch.Look look = new FallCatch.Look();
+
+    /** For drawing: the flume the stream comes down on, where it matters to how it falls. */
+    @javax.annotation.Nullable
+    public FallCatch caught(Level level) {
+        var flume = pipe.relative(runs);
+        return look.look(level, pipe, runs, new BlockPos(flume.getX(), net.minecraft.util.Mth.floor(bottom), flume.getZ()), lip() - pipe.getY());
+    }
+
+    /** How far below the pipe water falls that misses a flume. */
+    public float beside() {
+        return -look.lowest();
+    }
+
     /** How hard the water lands, as for the falls of the flumes. */
     public float force() {
         return ChannelEffects.jetForce(drowned() ? .1f : lip() - bottom, Math.min(BROADEST, flow), HALF_WIDTH);

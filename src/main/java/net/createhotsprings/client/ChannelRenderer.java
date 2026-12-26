@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
+import net.createhotsprings.flow.FallCatch;
 import net.createhotsprings.flow.FlumePorts;
 import net.createhotsprings.flow.FlumeWood;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -101,22 +102,39 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 } else if (channel.getLevel().getBlockEntity(impact) instanceof BathSpoutBlockEntity bath && bath.shape().whole()) {
                     bottom = (float) (bath.shape().surface(bath.water().amount()) - channel.getBlockPos().getY()) - .035f;
                 }
+                float grade = channel.inletOffset() - channel.outletOffset();
+                var flume = channel.caught(i, side, y);
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(180 - side.toYRot()));
                 cascade(pose.last(), falling, atlas.apply(CASCADE), light, channel.outgoingColor(), y, bottom,
-                    channel.inletOffset() - channel.outletOffset(), width, channel.flow(), lip(channel, side, light, color, atlas));
+                    grade, width, channel.flow(), lip(channel, side, light, color, atlas), flume);
                 pose.popPose();
-                float away = .5f + ChannelEntity.fallReach(channel.flow(), y - bottom, channel.inletOffset() - channel.outletOffset());
+                float reach = ChannelEntity.fallReach(channel.flow(), y - bottom, grade);
+                float away = flume == null ? .5f + reach : flume.strike(.5f + reach);
                 var at = channel.getBlockPos();
                 pose.pushPose();
                 pose.translate(-.5, 0, -.5);
                 JetFoot.land(channel, i, new Vec3(at.getX() + .5 + side.getStepX() * away, at.getY() + bottom + .03,
                     at.getZ() + .5 + side.getStepZ() * away), side.getStepX(), side.getStepZ(), width,
                     ChannelEffects.jetForce(y - bottom, channel.flow(), width), pose, buffers);
+                if (flume != null) {
+                    spills(channel.getLevel(), at, channel, i, flume, side, y, bottom, reach, grade, width, channel.flow(), pose, buffers);
+                }
                 pose.popPose();
             }
         }
         pose.popPose();
+    }
+
+    /** The feet of the water that misses the flume it falls on. The pose stands at the block the water leaves. */
+    static void spills(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos outlet, Object source, int branch, FallCatch flume, Direction side,
+            float y, float bottom, float reach, float grade, float width, int flow, PoseStack pose, MultiBufferSource buffers) {
+        var spills = flume.spills(y, bottom, reach, grade, width);
+        for (int n = 0; n < spills.size(); n++) {
+            var spill = spills.get(n);
+            JetFoot.land(level, outlet, source, branch + 3 * (n + 1), spill.at(outlet, side), side.getStepX(), side.getStepZ(), spill.half(),
+                ChannelEffects.jetForce(y - spill.bottom(), Math.max(1, Math.round(flow * spill.share())), spill.half()), pose, buffers);
+        }
     }
 
     /**
@@ -427,16 +445,21 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     record Section(float x, float y, float z, float w, float dy, float dz) { }
 
     private static Section section(float t, float y, float reach, float grade, float bend, float width) {
+        float carried = FallCatch.carried(t);
         float tangent = grade + 2 * bend * t / reach;
-        float thickness = (.061f + width * .36f) * (1 - .15f * t) / Mth.sqrt(1 + tangent * tangent);
-        return new Section(0, y - grade * reach * t - bend * t * t, -.5f - reach * t, width * (1 + .04f * t), thickness, -tangent * thickness);
+        if (t > 1) {
+            tangent *= (float) Math.exp(2 * (t - 1));
+        }
+        float thickness = (.061f + width * .36f) * (1 - .15f * carried) / Mth.sqrt(1 + tangent * tangent);
+        return new Section(0, y - grade * reach * t - bend * t * t, -.5f - reach * carried, width * (1 + .04f * carried), thickness, -tangent * thickness);
     }
 
     /** The falling water itself; what it does where it lands is drawn by {@link JetFoot}. */
     static void cascade(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water,
-        int light, int color, float y, float bottom, float grade, float width, int flow, @Nullable FallLip lip) {
+        int light, int color, float y, float bottom, float grade, float width, int flow, @Nullable FallLip lip,
+        @Nullable FallCatch flume) {
         float height = Math.max(.05f, y - bottom);
-        ribbon(p, out, water, light, color, y, height, ChannelEntity.fallReach(flow, height, grade), grade, width, lip);
+        ribbon(p, out, water, light, color, y, height, ChannelEntity.fallReach(flow, height, grade), grade, width, lip, flume);
     }
 
     /**
@@ -444,13 +467,16 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
      * over the lip; water out of a pipe or from under a lid has none.
      */
     static void ribbon(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height, float reach,
-        float grade, float width, @Nullable FallLip lip) {
+        float grade, float width, @Nullable FallLip lip, @Nullable FallCatch flume) {
         // Only its texture moves.
-        var key = new Ribbon(water, color, y, height, reach, grade, width, lip == null ? null : lip.lit(0));
+        var key = new Ribbon(water, color, y, height, reach, grade, width, lip == null ? null : lip.lit(0), flume);
         var mesh = RIBBONS.getAndMoveToLast(key);
         if (mesh == null) {
             mesh = new Mesh();
-            weave(new PoseStack().last(), mesh, water, 0, color, y, height, reach, grade, width, lip);
+            weave(new PoseStack().last(), mesh, water, 0, color, y, height, reach, grade, width, lip, flume);
+            if (flume != null && !flume.held()) {
+                mesh = FallCut.cut(mesh, flume, y - height);
+            }
             RIBBONS.putAndMoveToLast(key, mesh);
             if (RIBBONS.size() > MOST_RIBBONS) {
                 RIBBONS.removeFirst();
@@ -471,13 +497,13 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     }
 
     private record Ribbon(TextureAtlasSprite water, int color, float y, float height, float reach, float grade, float width,
-            @Nullable FallLip lip) { }
+            @Nullable FallLip lip, @Nullable FallCatch flume) { }
 
     private static final int MOST_RIBBONS = 256;
     private static final Object2ObjectLinkedOpenHashMap<Ribbon, Mesh> RIBBONS = new Object2ObjectLinkedOpenHashMap<>();
 
     private static void weave(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water, int light, int color, float y, float height,
-        float reach, float grade, float width, @Nullable FallLip lip) {
+        float reach, float grade, float width, @Nullable FallLip lip, @Nullable FallCatch flume) {
         float bend = height - grade * reach;
         // The ribbon's texture is three blocks of falling water that repeat seamlessly top to bottom and scroll down fast.
         float arc = Mth.sqrt(Mth.square(reach) + Mth.square(height)) + .35f * reach;
@@ -489,6 +515,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         // A thin jet is churned faster than a broad sheet and goes white sooner.
         float rate = width < .2f ? 2.2f : 1;
         int lanes = Mth.clamp(Math.round(width * 2 * 12), 4, 12);
+        // A low fall on a flume keeps between its walls; from high up some of it goes on past them.
+        float drawn = flume != null && flume.held() ? .14f : 0;
+        int last = flume == null || flume.held() ? steps : Mth.ceil(steps * Math.max(1, FallCatch.time(y - flume.lowest(), height, reach, grade)));
         for (int lane = 0; lane < lanes; lane++) {
             float h = Mth.frac(Mth.sin(lane * 12.9898f + 3.7f) * 43758.55f);
             float centre = ((lane + .5f) / lanes * 2 - 1) * .9f;
@@ -502,12 +531,12 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             var a = laneSection(section(0, y, reach, grade, bend, width), 0, centre, fraction, thin, h, lip == null ? 0 : FallLip.inside(0, arc, h),
                 lip == null ? 1 : 0);
             int colorA = lip == null ? aerated(color, 0, arc) : FallLip.faded(aerated(color, 0, arc), 0);
-            for (int i = 1; i <= steps; i++) {
+            for (int i = 1; i <= last; i++) {
                 int j = (i - 1 + shift) % perTile;
                 int pieces = lip == null ? 1 : FallLip.pieces(way, arc / steps, arc);
                 for (int piece = 1; piece <= pieces; piece++) {
                     float next = (i - 1 + (float) piece / pieces) / steps;
-                    var plain = section(next, y, reach, grade, bend, width);
+                    var plain = section(next, y, reach, grade, bend, width * (1 - drawn * next));
                     int colorB = aerated(color, next * arc * rate, arc);
                     float after = way;
                     Section b;
@@ -541,6 +570,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
      */
     private static Section laneSection(Section s, float t, float centre, float fraction, float thin, float h, float inside,
             float loose) {
+        t = FallCatch.carried(t);
         float depth = (Mth.frac(h * 13.1f) - .5f) * (.1f + .26f * t) * loose;
         float lift = (Mth.frac(h * 5.7f) - .5f) * .05f * t * loose;
         float fan = 1 + .45f * t;
@@ -619,7 +649,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         int drop = Math.max(0, Math.max(channel.fall(0), Math.max(channel.fall(1), channel.fall(2))));
         var pos = channel.getBlockPos();
         int pad = channel.spillRate() > 0 ? 3 : drop > 0 ? 2 : 0;
-        return new AABB(pos.getX() - pad, pos.getY() - (channel.spillRate() > 0 ? 24 : Math.max(drop, pad)), pos.getZ() - pad,
+        return new AABB(pos.getX() - pad, pos.getY() - Math.max(channel.spillRate() > 0 ? 24 : Math.max(drop, pad), channel.beside()), pos.getZ() - pad,
             pos.getX() + 1 + pad, pos.getY() + 1 + channel.inletOffset(), pos.getZ() + 1 + pad);
     }
 }

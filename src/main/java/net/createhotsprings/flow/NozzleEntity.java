@@ -237,6 +237,20 @@ public class NozzleEntity extends BlockEntity {
         return mineralChanged;
     }
 
+    private final FallCatch.Look look = new FallCatch.Look();
+
+    /** For drawing: the flume the stream comes down on, where it matters to how it falls. */
+    @javax.annotation.Nullable
+    public FallCatch caught(float lip) {
+        var flume = worldPosition.relative(facing());
+        return look.look(level, worldPosition, facing(), new BlockPos(flume.getX(), net.minecraft.util.Mth.floor(bottom), flume.getZ()), lip);
+    }
+
+    /** How far below this block water falls that misses a flume. */
+    public float beside() {
+        return -look.lowest();
+    }
+
     /** How far beyond its front face the arc of a stream falling {@code height} blocks lands; a flume's stream of the same height lands as far. */
     public static double reach(int flow, double height) {
         return Math.min(.88, (.27 + .042 * Math.sqrt(Math.max(2, flow / 3))) * Math.sqrt(Math.max(.05, height)));

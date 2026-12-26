@@ -87,7 +87,7 @@ final class PipeStreams {
         for (var entry : ENDS.entrySet()) {
             var stream = entry.getValue().stream;
             var pos = stream.pipe();
-            var box = new AABB(pos.getX() - 1.5, Math.min(pos.getY(), stream.bottom()) - .5, pos.getZ() - 1.5,
+            var box = new AABB(pos.getX() - 1.5, Math.min(pos.getY() - stream.beside(), stream.bottom()) - .5, pos.getZ() - 1.5,
                 pos.getX() + 2.5, pos.getY() + 1.5, pos.getZ() + 2.5);
             if (box.distanceToSqr(eye) > FAR * FAR || !event.getFrustum().isVisible(box)) {
                 continue;
@@ -110,6 +110,7 @@ final class PipeStreams {
         int color = stream.waterColor();
         float lip = stream.lip() - stream.pipe().getY();
         float bottom = stream.bottom() - stream.pipe().getY();
+        var flume = stream.drowned() || stream.side() == Direction.DOWN ? null : stream.caught(level);
         if (!stream.drowned()) {
             pose.pushPose();
             pose.translate(.5, 0, .5);
@@ -119,7 +120,7 @@ final class PipeStreams {
                     pose.pushPose();
                     pose.mulPose(Axis.YP.rotationDegrees(45 + 90 * turn));
                     pose.translate(0, 0, .5 + .06);
-                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, Math.max(.05f, lip - bottom), .02f, 0, PipeStream.HALF_WIDTH, null);
+                    ChannelRenderer.ribbon(pose.last(), out, water, light, color, lip, Math.max(.05f, lip - bottom), .02f, 0, PipeStream.HALF_WIDTH, null, null);
                     pose.popPose();
                 }
             } else {
@@ -130,12 +131,17 @@ final class PipeStreams {
                     over = new FallLip(atlas.apply(FLOW), new FallLip.Skin(.25f, .5f, .25f / PipeStream.HALF_WIDTH, 0, 0, .5f), color, light);
                 }
                 ChannelRenderer.cascade(pose.last(), out, water, light, color, lip, bottom, 0, PipeStream.HALF_WIDTH,
-                    Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), over);
+                    Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), over, flume);
             }
             pose.popPose();
         }
         JetFoot.land(level, stream.pipe(), key, 0, stream.strike(), stream.runs().getStepX(), stream.runs().getStepZ(), PipeStream.HALF_WIDTH,
             stream.force(), pose, buffers);
+        if (flume != null) {
+            float reach = net.createhotsprings.flow.ChannelEntity.fallReach(Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), lip - bottom, 0);
+            ChannelRenderer.spills(level, stream.pipe(), key, 0, flume, stream.runs(), lip, bottom, reach, 0, PipeStream.HALF_WIDTH,
+                Math.min(PipeStream.BROADEST, stream.flow()), pose, buffers);
+        }
     }
 
     /** The water standing over the mouth of an upright pipe and running to the edge it spills over, toward local -Z. */

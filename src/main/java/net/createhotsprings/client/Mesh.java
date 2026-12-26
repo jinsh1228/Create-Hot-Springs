@@ -76,6 +76,44 @@ final class Mesh implements VertexConsumer {
         count = 0;
     }
 
+    int quads() {
+        return count / 4;
+    }
+
+    /** The corners of a quad one after the other, each as {@link FallCut} lays it out. */
+    float[] quad(int index) {
+        var corners = new float[4 * FallCut.SIZE];
+        for (int i = 0; i < 4; i++) {
+            int from = index * 4 + i;
+            int to = i * FallCut.SIZE;
+            System.arraycopy(values, from * STRIDE, corners, to, STRIDE);
+            for (int part = 0; part < 4; part++) {
+                corners[to + STRIDE + part] = colors[from] >>> 24 - 8 * part & 255;
+            }
+        }
+        return corners;
+    }
+
+    /** A convex polygon, as quads that share its first corner. */
+    void add(float[] corners) {
+        int last = corners.length / FallCut.SIZE - 1;
+        for (int i = 1; i < last; i += 2) {
+            corner(corners, 0);
+            corner(corners, i);
+            corner(corners, i + 1);
+            corner(corners, Math.min(i + 2, last));
+        }
+    }
+
+    private void corner(float[] corners, int index) {
+        int at = index * FallCut.SIZE;
+        addVertex(corners[at], corners[at + 1], corners[at + 2]);
+        System.arraycopy(corners, at + 3, values, (count - 1) * STRIDE + 3, STRIDE - 3);
+        for (int part = 0; part < 4; part++) {
+            colors[count - 1] = colors[count - 1] << 8 | Math.round(corners[at + STRIDE + part]);
+        }
+    }
+
     void draw(PoseStack.Pose pose, VertexConsumer out, int light) {
         var matrix = pose.pose();
         float nx = Float.NaN;
