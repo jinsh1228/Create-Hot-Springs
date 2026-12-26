@@ -107,7 +107,7 @@ final class SteamLayer {
         return false;
     }
 
-    private static boolean inPonder(Screen screen) {
+    static boolean inPonder(Screen screen) {
         if (screen == null) {
             return false;
         }

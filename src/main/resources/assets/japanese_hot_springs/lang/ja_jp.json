@@ -796,7 +796,7 @@
   "japanese_hot_springs.ponder.flume_fittings.text_2": "湯どいの保温ぶたを湯どいに使うと、その区間を覆う。覆った区間は熱を逃がさず、湯気と周囲の雪解けも止まるので、熱い湯を遠くへ運べる。外すときはメインハンドを空にしてしゃがみ、右クリックする。上から湯が落ちてくる湯どいのふたは外れるので、落水を受ける湯どいは開けておく。",
   "japanese_hot_springs.ponder.hot_river.header": "温泉の川と温泉滝",
   "japanese_hot_springs.ponder.hot_river.text_1": "新しく生成される地形では、温泉湖や一部の山の源泉から温泉の川が流れ出す。",
-  "japanese_hot_springs.ponder.hot_river.text_2": "地形に沿って下る川は、段差で滝になり、滝つぼを白く泡立てる。高い滝ほど下へ広がり、大きい滝ほど遠くまで轟く。滝と滝の間に立つと、左右から別々の水音が聞こえる。",
+  "japanese_hot_springs.ponder.hot_river.text_2": "地形に沿って下る川は、段差で滝になり、滝つぼを白く泡立てる。高い滝ほど下へ広がる。左右の滝は別々に聞こえ、内蔵音響が有効なら壁越しにこもり、洞窟では響く。",
   "japanese_hot_springs.ponder.hot_river.text_3": "湯は流れるうちに冷める。水量の多い川ほど冷めにくく、熱い湯が遠くまで続く。下流で適温の場所を探し、入る前に温度計で確かめよう。",
   "japanese_hot_springs.ponder.hot_river.text_4": "別の源泉の川が合流すると、流量に応じて熱と成分が混ざる。泉質や効能、湯の色と濁りが変わることもある。",
   "japanese_hot_springs.ponder.hot_river.text_5": "湯の熱で川岸の雪が融ける。湯が熱いほど、岸から離れた雪まで融ける。",

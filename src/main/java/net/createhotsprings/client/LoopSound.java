@@ -161,7 +161,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
         age++;
         float target = gain <= 0 ? 0 : gain * FallAcoustics.carry(ear().distanceTo(goal), reference, range);
         heard += .16f * (target - heard);
-        if (PHYSICS) {
+        if (PHYSICS || SpringAudio.enabled()) {
             x = goal.x;
             y = goal.y;
             z = goal.z;

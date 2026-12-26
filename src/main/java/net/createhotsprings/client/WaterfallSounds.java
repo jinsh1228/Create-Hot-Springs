@@ -271,7 +271,7 @@ final class WaterfallSounds {
     }
 
     /** One fall that reaches the player: where it is heard from, and how loud. */
-    private record Audible(Group group, Heard heard, float volume, float reference, float range, float score) { }
+    private record Audible(Group group, Heard heard, float volume, float reference, float range, float score, float priority) { }
 
     private static void play(SoundManager sounds, Vec3 eye) {
         float outside = FallAcoustics.open(level.getBrightness(LightLayer.SKY, BlockPos.containing(eye)));
@@ -286,20 +286,23 @@ final class WaterfallSounds {
             float reference = FallAcoustics.reference(heard.size());
             float score = volume * FallAcoustics.carry(heard.distance(), reference, range);
             if (score > 0) {
-                audible.add(new Audible(group, heard, volume, reference, range, score));
+                float priority = score * SpringAudio.waterfall(heard, group.columns());
+                audible.add(new Audible(group, heard, volume, reference, range, score, priority));
             }
         }
         // Those that play already stay where two are almost as loud.
-        audible.sort(Comparator.comparingDouble((Audible each) -> -each.score() * (playing(each.group()) == null ? 1 : 1.1f)));
+        audible.sort(Comparator.comparingDouble((Audible each) -> -each.priority() * (playing(each.group()) == null ? 1 : 1.1f)));
         if (audible.size() > VOICES) {
             audible.subList(VOICES, audible.size()).clear();
         }
         float power = 0;
+        float peak = 0;
         for (var each : audible) {
             power += each.score() * each.score();
+            peak = Math.max(peak, each.score());
         }
         // Many falls side by side are louder than one, but not by all of their sum.
-        float scale = audible.isEmpty() ? 1 : Math.min(1, 1.3f * audible.getFirst().score() / Mth.sqrt(power));
+        float scale = audible.isEmpty() ? 1 : Math.min(1, 1.3f * peak / Mth.sqrt(power));
 
         var kept = new ArrayList<Fall>();
         for (var each : audible) {

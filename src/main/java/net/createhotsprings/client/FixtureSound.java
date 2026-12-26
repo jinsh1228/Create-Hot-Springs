@@ -30,7 +30,7 @@ final class FixtureSound extends AbstractTickableSoundInstance {
         this.faucet = sound == HSSounds.TAP_RUN.get();
         this.volume = volume;
         x = pos.getX() + .5;
-        y = pos.getY() + .5;
+        y = pos.getY() + (SpringAudio.enabled() ? faucet ? .39 : 1.01 : .5);
         z = pos.getZ() + .5;
     }
 

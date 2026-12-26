@@ -9,6 +9,7 @@ import net.createhotsprings.worldgen.SpringPool;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -226,7 +227,8 @@ public final class RiverSpringFeature extends Feature<NoneFeatureConfiguration> 
 
     /** The top of the solid ground. The height map gives a start; what other features dug or piled up since is followed from there. */
     private static BlockPos bed(WorldGenLevel level, int x, int z) {
-        var bed = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, z);
+        var floor = level instanceof ServerLevel ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.OCEAN_FLOOR_WG;
+        var bed = new BlockPos.MutableBlockPos(x, level.getHeight(floor, x, z) - 1, z);
         for (int i = 0; i < RiverPool.MAX_DEPTH && !level.getBlockState(bed).blocksMotion(); i++) {
             bed.move(Direction.DOWN);
         }
