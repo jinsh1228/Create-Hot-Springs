@@ -25,6 +25,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Writes what a notice board shows on its paper, as a sign writes its text. */
 public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlockEntity> {
@@ -58,6 +59,10 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
             }
             boolean near = !here || camera.distanceToSqr(Vec3.atCenterOf(board.getBlockPos())) < READABLE * READABLE;
             report(board, near, board.report().get(), poseStack, buffers, light);
+            return;
+        }
+        if (board.reportBoard()) {
+            blank(board, poseStack, buffers, light);
             return;
         }
         var lines = new ArrayList<FormattedCharSequence>();
@@ -114,6 +119,42 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         out.addVertex(matrix, endX, y, z).setColor(color).setUv(1, 0).setLight(light);
     }
 
+    /** Moves to the sheet of a board of {@code part}'s size, {@code w} by {@code h} units from its top left corner. */
+    private static void onSheet(PoseStack pose, BlockState state, NoticeBoardBlock.Part part, int w, int h) {
+        pose.translate(.5, .5, .5);
+        pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(NoticeBoardBlock.FACING).toYRot()));
+        pose.translate(-.4375, part.height() - .5625, -.370);
+        pose.scale((part.width() - .125f) / w, -((part.height() - .125f) / h), .004f);
+    }
+
+    /** A report board with no sheet on it yet: one plain board of its whole size, asking for one. */
+    private void blank(NoticeBoardBlockEntity board, PoseStack pose, MultiBufferSource buffers, int light) {
+        var state = board.getBlockState();
+        var part = state.getValue(NoticeBoardBlock.PART);
+        int w = Math.round((part.width() - .125f) / SCALE);
+        int h = Math.round((part.height() - .125f) / SCALE);
+        pose.pushPose();
+        onSheet(pose, state, part, w, h);
+        var matrix = pose.last().pose();
+        var paper = buffers.getBuffer(PAPER);
+        rect(paper, matrix, light, 0, 0, w, h, 0, 0xff643e25);
+        rect(paper, matrix, light, 2, 2, w - 2, h - 2, .15f, 0xffd7aa65);
+        rect(paper, matrix, light, 3, 3, w - 3, h - 3, .5f, part.isPortrait() ? 0xfffaf6e9 : 0xfff7e9c6);
+        var lines = new ArrayList<FormattedCharSequence>();
+        for (var line : board.lines()) {
+            lines.addAll(font.split(line, w - 16));
+        }
+        float top = (h - lines.size() * (font.lineHeight + 1)) / 2f;
+        for (int index = 0; index < lines.size(); index++) {
+            var line = lines.get(index);
+            pose.pushPose();
+            pose.translate((w - font.width(line)) / 2f, top + index * (font.lineHeight + 1), 1);
+            font.drawInBatch(line, 0, 0, INK, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
     private void report(NoticeBoardBlockEntity board, boolean near, SpringWaterReading sample, PoseStack pose, MultiBufferSource buffers, int light) {
         var state = board.getBlockState();
         var part = state.getValue(NoticeBoardBlock.PART);
@@ -129,10 +170,7 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         int w = cached.page().width();
         int h = cached.page().height();
         pose.pushPose();
-        pose.translate(.5, .5, .5);
-        pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(NoticeBoardBlock.FACING).toYRot()));
-        pose.translate(-.4375, rows - .5625, -.370);
-        pose.scale((columns - .125f) / w, -((rows - .125f) / h), .004f);
+        onSheet(pose, state, part, w, h);
         var matrix = pose.last().pose();
         var base = buffers.getBuffer(PAPER);
         rect(base, matrix, light, 0, 0, w, h, 0, 0xff643e25);

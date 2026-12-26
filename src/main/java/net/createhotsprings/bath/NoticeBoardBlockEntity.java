@@ -34,7 +34,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What a notice board shows: the analysis sheet put on it, and the nearest bath's notices, temperature and state, looked at every
- * {@link #CHECK_INTERVAL} ticks.
+ * {@link #CHECK_INTERVAL} ticks. A report board keeps the reading of the sheet used on it instead.
  */
 public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     /** Blocks around the board in which it looks for a bath's spout. */
@@ -87,6 +87,11 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
 
     public Optional<SpringWaterReading> report() {
         return report;
+    }
+
+    /** Whether this is a report board, of more than one block: it shows a sheet's table and follows no bath. */
+    public boolean reportBoard() {
+        return getBlockState().getValue(NoticeBoardBlock.PART) != NoticeBoardBlock.Part.SINGLE;
     }
 
     public void setReport(SpringWaterReading reading) {
@@ -186,7 +191,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
     }
 
     void serverTick() {
-        if (report.isEmpty() && level != null && level.getGameTime() % CHECK_INTERVAL == Math.floorMod(worldPosition.asLong(), CHECK_INTERVAL)) {
+        if (report.isEmpty() && !reportBoard() && level != null && level.getGameTime() % CHECK_INTERVAL == Math.floorMod(worldPosition.asLong(), CHECK_INTERVAL)) {
             look();
             sync(false);
         }
@@ -194,7 +199,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
 
     /** Finds the nearest bath and reads its notices; Ponder scenes and tests call this too. */
     public void look() {
-        if (level == null || report.isPresent()) {
+        if (level == null || report.isPresent() || reportBoard()) {
             return;
         }
         BathSpoutBlockEntity nearest = null;
@@ -283,6 +288,10 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
             lines.add(Component.translatable(KEY + "report"));
             lines.add(SpringClassification.of(reading.spring()).name());
             lines.add(Component.translatable(CreateHotSprings.MOD_ID + ".meter.temperature", format(reading.kelvin() - 273.15)));
+            return lines;
+        }
+        if (reportBoard()) {
+            lines.add(Component.translatable(KEY + "no_sheet").withStyle(ChatFormatting.GRAY));
             return lines;
         }
         if (posted.isPresent()) {
@@ -378,7 +387,7 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         for (var line : lines()) {
             tooltip.add(Component.literal("    ").append(line));
         }
-        if (report.isEmpty() && bath.isEmpty()) {
+        if (report.isEmpty() && !reportBoard() && bath.isEmpty()) {
             tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "no_bath", RANGE).withStyle(ChatFormatting.GRAY)));
         }
         return true;

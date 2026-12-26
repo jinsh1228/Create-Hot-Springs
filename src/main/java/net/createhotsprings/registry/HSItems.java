@@ -101,7 +101,7 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> BATH_COVER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_COVER);
     public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.register("notice_board",
         () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties()));
-    /** Report boards (温泉成分掲示表): the size is fixed by the item, from the recipe. They can only be printed on, not hung blank. */
+    /** Report boards (温泉成分掲示表): the size is fixed by the item, from the recipe. They show the table of the analysis sheet used on them. */
     public static final DeferredItem<BlockItem> REPORT_BOARD = ITEMS.register("report_board",
         () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties(), true));
     public static final DeferredItem<BlockItem> LARGE_REPORT_BOARD = ITEMS.register("large_report_board",

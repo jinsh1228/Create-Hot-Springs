@@ -3,6 +3,7 @@ package net.createhotsprings.gametest;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
+import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.item.SpringMeterItem;
 import net.createhotsprings.item.SpringWaterReading;
 import net.createhotsprings.registry.HSBlocks;
@@ -32,35 +33,33 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class SpringReportGameTests {
     @GameTest(template = "empty")
-    public static void reportsPrintOneBoardAndKeepTheReading(GameTestHelper h) {
+    public static void theAnalyzerWritesASheetThatABoardShows(GameTestHelper h) {
         BathGameTests.buildBath(h);
         var bath = BathGameTests.spout(h);
         bath.refreshShape();
         var player = reader(h, GameType.SURVIVAL);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.NOTICE_BOARD.get(), 2));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.REPORT_BOARD.get()));
 
         read(h, player);
-        h.assertTrue(player.getOffhandItem().getCount() == 2, "Empty bath costs no board");
+        h.assertTrue(sheets(player) == 0, "An empty bath writes no sheet");
         ready(player);
         bath.pour(BathGameTests.hotSpringWater(BathGameTests.chloride(h, 70), 4500, 343.15), IFluidHandler.FluidAction.EXECUTE);
         bath.pour(BathGameTests.water(4500, 283.15), IFluidHandler.FluidAction.EXECUTE);
         var reading = SpringWaterReading.find(h.getLevel(), player).orElseThrow();
+        var sheet = AnalysisSheetItem.of(reading);
         var ledger = bath.ledger();
         read(h, player);
-        h.assertTrue(player.getOffhandItem().getCount() == 1 && !player.getOffhandItem().has(HSComponents.SPRING.get()),
-            "Exactly one of two blank boards was used");
-        var printed = reportStack(reading);
-        h.assertTrue(player.getInventory().contains(printed), "The measured composition and temperature are in the inventory");
-
+        h.assertTrue(sheets(player) == 1 && player.getInventory().contains(sheet),
+            "A sheet with the measured composition and temperature is in the inventory");
+        h.assertTrue(player.getOffhandItem().is(HSItems.REPORT_BOARD.get()) && !player.getOffhandItem().has(HSComponents.SPRING.get()),
+            "The board in the off hand is left alone");
         ready(player);
         read(h, player);
-        h.assertTrue(sameBoard(player.getOffhandItem(), printed), "The last board is converted in the off hand");
-        ready(player);
-        read(h, player);
-        h.assertTrue(sameBoard(player.getOffhandItem(), printed), "Filled boards cannot be printed again");
+        h.assertTrue(sheets(player) == 1, "The same reading is not written twice");
         h.assertTrue(player.getMainHandItem().is(HSItems.SPRING_ANALYZER.get()) && player.getMainHandItem().getDamageValue() == 0,
             "Analyzer is reusable");
-        h.assertTrue(bath.water().amount() == 9000 && bath.ledger().equals(ledger), "Printing consumes no water");
+        h.assertTrue(bath.water().amount() == 9000 && bath.ledger().equals(ledger), "Measuring consumes no water");
+        var printed = reportStack(reading);
 
         var wall = new BlockPos(7, 2, 2);
         var pos = wall.south();
@@ -68,14 +67,29 @@ public class SpringReportGameTests {
         h.setBlock(wall.east(), Blocks.STONE);
         h.setBlock(pos.east(), Blocks.GLASS);
         var hitWall = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(wall)), Direction.SOUTH, h.absolutePos(wall), false);
-        var blocked = new BlockPlaceContext(player, InteractionHand.OFF_HAND, printed.copy(), hitWall);
+        var blocked = new BlockPlaceContext(player, InteractionHand.OFF_HAND, new ItemStack(HSItems.REPORT_BOARD.get()), hitWall);
         h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(blocked) == null, "Occupied right half prevents placement");
         h.setBlock(pos.east(), Blocks.AIR);
-        place(h, player, printed.copy(), wall);
+        place(h, player, new ItemStack(HSItems.REPORT_BOARD.get()), wall);
         h.assertBlockPresent(HSBlocks.NOTICE_BOARD.get(), pos.east());
         var board = (NoticeBoardBlockEntity) h.getBlockEntity(pos);
-        h.assertTrue(board.report().orElseThrow().equals(reading), "Placed board has exactly the printed reading");
-        h.assertTrue(player.getOffhandItem().isEmpty(), "Placement consumes the printed item");
+        h.assertTrue(board.report().isEmpty() && board.reportBoard(), "A blank report board hangs with nothing on it");
+        board.look();
+        h.assertTrue(board.bath().isEmpty(), "A report board follows no bath");
+        var emptyDrops = Block.getDrops(board.getBlockState(), h.getLevel(), board.getBlockPos(), board);
+        h.assertTrue(emptyDrops.size() == 1 && ItemStack.isSameItemSameComponents(emptyDrops.getFirst(), new ItemStack(HSItems.REPORT_BOARD.get())),
+            "A blank board comes back blank");
+
+        var right = h.absolutePos(pos.east());
+        var hitRight = new BlockHitResult(Vec3.atCenterOf(right), Direction.SOUTH, right, false);
+        var other = AnalysisSheetItem.of(new SpringWaterReading(300, BathGameTests.chloride(h, 25)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, other);
+        h.getBlockState(pos.east()).useItemOn(other, h.getLevel(), player, InteractionHand.MAIN_HAND, hitRight);
+        h.assertTrue(board.report().orElseThrow().kelvin() == 300, "Either half takes a sheet");
+        player.setItemInHand(InteractionHand.MAIN_HAND, sheet);
+        h.getBlockState(pos.east()).useItemOn(sheet, h.getLevel(), player, InteractionHand.MAIN_HAND, hitRight);
+        h.assertTrue(board.report().orElseThrow().equals(reading) && sheet.getCount() == 1,
+            "The next sheet replaces the first and stays in the hand");
         bath.pour(BathGameTests.water(1000, 283.15), IFluidHandler.FluidAction.EXECUTE);
         h.assertTrue(bath.water().kelvin() != reading.kelvin(), "Bath temperature has changed");
         board.look();
@@ -84,8 +98,6 @@ public class SpringReportGameTests {
         h.assertTrue(board.report().orElseThrow().equals(reading) && board.posted().isEmpty() && board.bath().isEmpty(),
             "Report stays independent of bath updates and analysis sheets");
 
-        var right = h.absolutePos(pos.east());
-        var hitRight = new BlockHitResult(Vec3.atCenterOf(right), Direction.SOUTH, right, false);
         var material = new ItemStack(Blocks.BIRCH_PLANKS);
         player.setItemInHand(InteractionHand.MAIN_HAND, material);
         h.getBlockState(pos.east()).useItemOn(material, h.getLevel(), player, InteractionHand.MAIN_HAND, hitRight);
@@ -133,58 +145,33 @@ public class SpringReportGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void reportPrintingInCreativeUsesNormalAnalyzerRules(GameTestHelper h) {
+    public static void onlyTheAnalyzerWritesSheetsAndOnlyOfSpringWater(GameTestHelper h) {
         BathGameTests.buildBath(h);
         var bath = BathGameTests.spout(h);
         bath.refreshShape();
         bath.pour(BathGameTests.water(4500, 313.15), IFluidHandler.FluidAction.EXECUTE);
         var player = reader(h, GameType.CREATIVE);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.NOTICE_BOARD.get()));
         read(h, player);
-        h.assertTrue(!player.getOffhandItem().has(HSComponents.SPRING.get()), "Plain water cannot print a report");
+        h.assertTrue(sheets(player) == 0, "Plain water writes no sheet");
         bath.pour(BathGameTests.hotSpringWater(BathGameTests.chloride(h, 60), 4500, 333.15), IFluidHandler.FluidAction.EXECUTE);
         var reading = SpringWaterReading.find(h.getLevel(), player).orElseThrow();
         ready(player);
-        var thermometer = new ItemStack(HSItems.THERMOMETER.get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, thermometer);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HSItems.THERMOMETER.get()));
         HSItems.THERMOMETER.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
-        h.assertTrue(!player.getInventory().contains(reportStack(reading)), "Thermometer does not print");
+        h.assertTrue(sheets(player) == 0, "Thermometer writes no sheet");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HSItems.SPRING_ANALYZER.get()));
         var hitPos = h.absolutePos(new BlockPos(3, 2, 2));
         var hit = new BlockHitResult(Vec3.atCenterOf(hitPos), Direction.UP, hitPos, false);
         var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, hitPos, hit);
+        ready(player);
         SpringMeterItem.inspect(event);
-        h.assertTrue(event.isCanceled(), "Block clicks invoke the analyzer instead of placing a board");
-        h.assertTrue(player.getOffhandItem().getCount() == 1 && !player.getOffhandItem().has(HSComponents.SPRING.get()),
-            "Creative retains the blank board");
-        h.assertTrue(player.getInventory().contains(reportStack(reading)), "Creative receives a report");
-        ready(player);
-        read(h, player);
-        int count = 0;
-        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            var stack = player.getInventory().getItem(slot);
-            if (sameBoard(stack, reportStack(reading))) {
-                count += stack.getCount();
-            }
-        }
-        h.assertTrue(count == 1, "Creative repeat does not duplicate an identical report");
-        var large = reportStack(reading);
-        large.set(HSComponents.LARGE_REPORT.get(), true);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.LARGE_REPORT_BOARD.get()));
-        ready(player);
-        read(h, player);
-        h.assertTrue(player.getInventory().contains(sized(large)) && player.getInventory().contains(reportStack(reading)),
-            "Creative can print both sizes of the same reading");
-        ready(player);
-        read(h, player);
-        count = 0;
-        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            var stack = player.getInventory().getItem(slot);
-            if (sameBoard(stack, large)) {
-                count += stack.getCount();
-            }
-        }
-        h.assertTrue(count == 1, "Creative repeat does not duplicate a large report");
+        h.assertTrue(event.isCanceled(), "Block clicks invoke the analyzer");
+        h.assertTrue(sheets(player) == 1 && player.getInventory().contains(AnalysisSheetItem.of(reading)), "Creative receives a sheet");
+        var bottled = new ItemStack(HSItems.ANALYSIS_SHEET.get());
+        bottled.set(HSComponents.SPRING.get(), reading.spring());
+        h.assertTrue(AnalysisSheetItem.reading(bottled).orElseThrow().kelvin() == reading.spring().sourceKelvin(),
+            "A crafted sheet shows the source temperature");
+        h.assertTrue(AnalysisSheetItem.reading(new ItemStack(HSItems.ANALYSIS_SHEET.get())).isEmpty(), "A blank sheet shows nothing");
         h.succeed();
     }
 
@@ -204,8 +191,8 @@ public class SpringReportGameTests {
             HSItems.PORTRAIT_REPORT_BOARD.get(), NoticeBoardBlock.Part.PORTRAIT_0, HSItems.LARGE_PORTRAIT_REPORT_BOARD.get(), NoticeBoardBlock.Part.TALL_0);
         sizes.forEach((item, part) -> {
             var blank = new ItemStack(item);
-            h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(new BlockPlaceContext(player, InteractionHand.OFF_HAND, blank, hit)) == null,
-                "A blank report board cannot be hung: " + item);
+            var hung = HSBlocks.NOTICE_BOARD.get().getStateForPlacement(new BlockPlaceContext(player, InteractionHand.OFF_HAND, blank, hit));
+            h.assertTrue(hung != null && hung.getValue(NoticeBoardBlock.PART) == part, "A blank report board hangs at its size: " + item);
             var printed = blank.copy();
             printed.set(HSComponents.SPRING.get(), reading.spring());
             printed.set(HSComponents.TEMPERATURE_K.get(), reading.kelvin());
@@ -226,11 +213,6 @@ public class SpringReportGameTests {
         var reading = SpringWaterReading.find(h.getLevel(), player).orElseThrow();
         var printed = reportStack(reading);
         printed.set(HSComponents.LARGE_REPORT.get(), true);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(HSItems.LARGE_REPORT_BOARD.get()));
-        read(h, player);
-        h.assertTrue(sameBoard(player.getOffhandItem(), printed) && player.getOffhandItem().is(HSItems.LARGE_REPORT_BOARD.get()),
-            "A large report board prints a large report");
-
         var wall = new BlockPos(7, 2, 2);
         var pos = wall.south();
         for (int row = 0; row < 2; row++) {
@@ -248,7 +230,12 @@ public class SpringReportGameTests {
         h.setBlock(farWall, Blocks.AIR);
         h.assertTrue(HSBlocks.NOTICE_BOARD.get().getStateForPlacement(context) == null, "Every segment requires support");
         h.setBlock(farWall, Blocks.STONE);
-        place(h, player, printed.copy(), wall);
+        place(h, player, new ItemStack(HSItems.LARGE_REPORT_BOARD.get()), wall);
+        var sheet = AnalysisSheetItem.of(reading);
+        var corner = h.absolutePos(far);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sheet);
+        h.getBlockState(far).useItemOn(sheet, h.getLevel(), player, InteractionHand.MAIN_HAND,
+            new BlockHitResult(Vec3.atCenterOf(corner), Direction.SOUTH, corner, false));
         for (int row = 0; row < 2; row++) {
             for (int column = 0; column < 4; column++) {
                 var segment = pos.east(column).above(row);
@@ -493,6 +480,11 @@ public class SpringReportGameTests {
 
     private static void read(GameTestHelper h, Player player) {
         HSItems.SPRING_ANALYZER.get().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+    }
+
+    /** How many analysis sheets the player carries. */
+    private static int sheets(Player player) {
+        return player.getInventory().countItem(HSItems.ANALYSIS_SHEET.get());
     }
 
     private static void ready(Player player) {

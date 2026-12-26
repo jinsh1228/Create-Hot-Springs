@@ -4,8 +4,6 @@ import net.createhotsprings.worldgen.HydrothermalVentBlock;
 import java.util.ArrayList;
 
 import net.createhotsprings.CreateHotSprings;
-import net.createhotsprings.registry.HSItems;
-import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.spring.SpringClassification;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -16,7 +14,6 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -76,15 +73,6 @@ public final class SpringMeterItem extends Item {
             player.displayClientMessage(temperature, true);
             return;
         }
-        var board = player.getOffhandItem();
-        if ((board.is(HSItems.NOTICE_BOARD.get()) || board.getItem() instanceof NoticeBoardItem sized && sized.sized()) && !board.has(HSComponents.SPRING.get()) && !board.has(HSComponents.TEMPERATURE_K.get())) {
-            var report = board.copyWithCount(1);
-            report.set(HSComponents.SPRING.get(), water.spring());
-            report.set(HSComponents.TEMPERATURE_K.get(), water.kelvin());
-            player.setItemInHand(InteractionHand.OFF_HAND, ItemUtils.createFilledResult(board, player, report));
-            player.displayClientMessage(Component.translatable(KEY + "report_printed"), true);
-            return;
-        }
         var lines = new ArrayList<Component>();
         // Keep the summary visible even when the composition exceeds the chat height.
         SpringTooltips.components(water.spring(), lines);
@@ -95,6 +83,12 @@ public final class SpringMeterItem extends Item {
             SpringTooltips.format(source.sourceKelvin() - 273.15)).withStyle(ChatFormatting.AQUA)));
         for (var line : lines) {
             player.displayClientMessage(line, false);
+        }
+        var sheet = AnalysisSheetItem.of(water);
+        // A sheet that says the same is not written twice.
+        if (!player.getInventory().contains(sheet)) {
+            player.getInventory().placeItemBackInInventory(sheet);
+            player.displayClientMessage(Component.translatable(KEY + "sheet_written"), true);
         }
     }
 }

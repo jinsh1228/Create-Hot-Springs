@@ -22,8 +22,8 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 /**
- * A bottle of water taken at a wellhead or a bath. Crafted with paper it becomes the spring's analysis sheet, and the bottle comes back.
- * It can also be drunk (飲泉): see {@link Drinking}.
+ * A bottle of hot spring water (温泉入りの瓶) taken at a wellhead or a bath. It can be drunk (飲泉): see {@link Drinking}. Crafted with paper it
+ * also becomes the spring's analysis sheet, and the bottle comes back.
  */
 public class HotSpringSampleItem extends Item {
     public static final int DRINK_TICKS = 32;

@@ -331,7 +331,7 @@ public final class BathPonderScenes {
         scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 60).rightClick()
             .withItem(new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
         scene.overlay().showText(200)
-            .text("A Glass Bottle used on the spout takes a sample you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water poisons for longer.")
+            .text("A Glass Bottle used on the spout fills a Bottle of Hot Spring Water you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water poisons for longer.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(210);
         // Last, so the numbers of the texts above stay the same without Cold Sweat.
