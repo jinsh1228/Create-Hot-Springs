@@ -78,7 +78,7 @@ public final class HSTabSections {
         boolean create = CreateHotSprings.hasCreate();
         out.add(HSItems.BATH_SPOUT);
         HSItems.BATH_OUTLETS.forEach((name, item) -> {
-            if (create || name.equals("rock_bath_outlet")) {
+            if (create || !HSBlocks.OUTLET_BLOCKS.get(name).get().kind().needsCreate()) {
                 out.add(item);
             }
         });

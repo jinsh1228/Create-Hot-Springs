@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "W W",
+    "WCW"
+  ],
+  "key": {
+    "W": {
+      "item": "japanese_hot_springs:hinoki_planks"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "japanese_hot_springs:hinoki_masu",
+    "count": 1
+  }
+}

@@ -63,15 +63,17 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("japanese_room", MaterialsPonderScenes::yukata);
         helper.forComponents(woods("shower_spout").toArray(ResourceLocation[]::new))
             .addStoryBoard("shower_spout", ShowerPonderScenes::shower);
-        helper.forComponents(net.createhotsprings.registry.HSBlocks.OUTLET_BLOCKS.keySet().stream()
-                .filter(name -> !name.equals("rock_bath_outlet")).map(CreateHotSprings::id).toArray(ResourceLocation[]::new))
+        helper.forComponents(plus(woods("flume", "sloped_flume"), "hinoki_masu", "log_spout", "bath_spout"))
+            .addStoryBoard("town_outlets", PipePonderScenes::townOutlets);
+        helper.forComponents(net.createhotsprings.registry.HSBlocks.OUTLET_BLOCKS.entrySet().stream()
+                .filter(entry -> entry.getValue().get().kind().needsCreate()).map(entry -> CreateHotSprings.id(entry.getKey())).toArray(ResourceLocation[]::new))
             .addStoryBoard("bath_outlet", ShowerPonderScenes::outlet);
         helper.forComponents(CreateHotSprings.id("rock_bath_outlet"), CreateHotSprings.id("bath_boulder"))
             .addStoryBoard("rock_outlet", PipePonderScenes::rock);
         var pipe = ResourceLocation.fromNamespaceAndPath("create", "fluid_pipe");
         helper.forComponents(CreateHotSprings.id("pipe_frame"), CreateHotSprings.id("embedded_pipe"), pipe)
             .addStoryBoard("pipe_falls", PipePonderScenes::embedding);
-        helper.forComponents(plus(woods("shower_spout"), "pipe_frame", "embedded_pipe", "rock_bath_outlet"))
+        helper.forComponents(plus(woods("shower_spout"), "pipe_frame", "embedded_pipe", "rock_bath_outlet", "hinoki_masu", "log_spout"))
             .addStoryBoard("pipe_falls", PipePonderScenes::falls);
         helper.forComponents(pipe).addStoryBoard("pipe_falls", PipePonderScenes::falls);
         helper.forComponents(CreateHotSprings.id("ventilation_fan"), CreateHotSprings.id("bath_spout"))

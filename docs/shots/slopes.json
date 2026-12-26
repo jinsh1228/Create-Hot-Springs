@@ -209,6 +209,17 @@
       "width": 850
     },
     {
+      "name": "ponder-town-outlets",
+      "ponder": {
+        "id": "japanese_hot_springs:hinoki_masu",
+        "time": 182
+      },
+      "openWait": 40,
+      "wait": 40,
+      "output": "docs/images/ponder-town-outlets.png",
+      "width": 850
+    },
+    {
       "name": "ponder-flume-lid",
       "ponder": {
         "id": "japanese_hot_springs:flume_lid",

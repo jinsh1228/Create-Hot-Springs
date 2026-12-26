@@ -33,6 +33,9 @@ BASE = MOD + "mikage_stone"
 SHIKKUI = MOD + "shikkui"
 NAMAKO = MOD + "namako_wall"
 YAKISUGI = MOD + "yakisugi"
+MASU = MOD + "hinoki_masu"
+LOG_SPOUT = MOD + "log_spout"
+ROCK_OUTLET = MOD + "rock_bath_outlet"
 
 
 def tiled(glaze):
@@ -279,18 +282,23 @@ class Build:
             cuts = 0
             for side, (dx, dz) in SIDES.items():
                 beside = [self.name_at(x + dx, y + dy, z + dz) for dy in (-1, 0, 1)]
-                if side not in joints and (any(name.endswith("flume") for name in beside) or beside[1].endswith("bath_spout")):
+                if side not in joints and (any(name.endswith("flume") for name in beside)
+                                           or beside[1] in (MOD + "bath_spout", MASU, LOG_SPOUT, ROCK_OUTLET)):
                     cuts |= 1 if side == facing else 8 if side == OPPOSITE[facing] else 4 if side == RIGHT[facing] else 2
             if cuts:
                 self.tags[x, y, z] = compound(entries + [named(TAG_INT, "DisconnectedPorts", struct.pack(">i", cuts))])
                 print(f"{self.name}: trough {x, y, z} parted from its neighbours ({cuts})")
 
-    def water(self, paths, ends, lowest=None, posts=None, spring=0):
+    def water(self, paths, ends, lowest=None, posts=None, spring=0, mouths=None):
         """Lay the troughs from the inlet to every bath. Each path is a list of corner points; paths may share their beginning, and
         the branches then divide the water. ends gives the height of each last trough, which pours into its bath. Heights are worked out
         upstream from there: a slope or a short fall before more than eight level troughs, as the water needs. lowest maps cells to the least
-        height that leaves room to pass beneath. posts can specify the columns to support. The first cell is the inlet of the spring."""
+        height that leaves room to pass beneath. posts can specify the columns to support. The first cell is the inlet of the spring.
+        mouths replaces the last trough of each path with a back-fed outlet where specified."""
         lowest = lowest or {}
+        mouths = mouths or [None] * len(paths)
+        assert len(paths) == len(ends) == len(mouths)
+        tips = {path[-1]: mouth for path, mouth in zip(paths, mouths) if mouth}
         children, parent, last, lengths = {}, {}, {}, []
         for path, end in zip(paths, ends):
             cells = [path[0]]
@@ -386,6 +394,15 @@ class Build:
                     out = way(c, child)
                     falls |= 1 if out == facing else 4 if out == RIGHT[facing] else 2
             if c in last:
+                x, z = c
+                if c in tips:
+                    assert level[parent[c]] == level[c], (self.name, "outlet needs a level connection", c)
+                    dx, dz = SIDES[facing]
+                    assert all(self.name_at(x + dx, y, z + dz) == AIR for y in range(2, level[c] + 1)), (self.name, "blocked outlet", c)
+                    self.put(x, level[c], z, tips[c], facing=facing)
+                    continue
+                if self.name_at(x, 1, z) == MOD + "bath_spout":
+                    facing = self.cells[x, 1, z][1]["facing"]
                 falls = 1
             source = way(c, parent[c]) if c in parent else self.edge(c)
             self.flume(c[0], level[c], c[1], facing, falls, c in slopes, source, {way(c, child) for child in below})
@@ -393,6 +410,8 @@ class Build:
             posts = [c for i, c in enumerate(order) if i % 5 == 2 or len(children.get(c, [])) > 1]
         for x, z in posts:
             top = level[x, z]
+            if (x, z) in tips:
+                continue
             column = range(2, top)
             if column and all((x, y, z) not in self.cells for y in column):
                 flow = self.cells[x, top, z][1]["facing"]
@@ -849,7 +868,7 @@ class Build:
             return
         clear = ("air", "pane", "lattice_window", "sliding_door", "noren", "fence", "chain", "lantern", "chochin", "flume_support", "leaves", "carpet",
                  "zabuton", "sign", "futon", "andon", "chabudai", "water", "bag", "basket", "tub", "mirror", "faucet", "stool", "chair", "azalea", "fern", "grass",
-                 "boulder", "odoshi", "clock", "counter", "stove", "rack", "electrode", "steamer", "glass", "wall", "board")
+                 "boulder", "odoshi", "clock", "counter", "stove", "rack", "electrode", "steamer", "glass", "wall", "board", "masu", "log_spout", "outlet")
         # Half a block to a cell, so that the slabs and steps of the roofs hide what they hide in the game and no more.
         grid = np.zeros((2 * self.w, 2 * self.h, 2 * self.d), bool)
         for (x, y, z), (name, state) in self.cells.items():
@@ -1726,7 +1745,7 @@ def garden_baths(b, x0, x1, wall, house, plaster, tile):
         lowest[x, hall + 2] = 4
         for u, z in ((4, hall), (5, hall + 2)):
             ways.append([(mid - 1, back), (mid, back), (mid, hall + 2), (x, hall + 2), (x, hall + 1), (mid + side * u, hall + 1), (mid + side * u, z)])
-    b.water(ways, [2] * 4, lowest, posts=[])
+    b.water(ways, [2] * 4, lowest, posts=[], mouths=[MASU, ROCK_OUTLET] * 2)
     b.roof(x0 - 2, house + 1, x1 + 2, house + 11, HALL + 3, tile, "x", hip=3, gentle=10, plaster=plaster)
 
 
@@ -1793,12 +1812,12 @@ def inn_flumes(b, cx, back, near, far, approach):
             if end == near:
                 b.clear(x, 3, back)
             for post in (x - 1, x + 1):
-                b.box(post, 2, back + 1, post, height - 1, back + 1, POST, axis="y")
+                b.box(post, 2, back + 1, post, height - 1, back + 2, POST, axis="y")
             b.box(x - 1, height, back + 1, x + 1, height, back + 1, POST, axis="x")
             b.put(x, 1, row - 1, BASE)
             spans = math.ceil((end - start) / 4)
             posts.extend((cx + side * (start + round(i * (end - start) / spans)), row) for i in range(1, spans + 1))
-    level = b.water(paths, [2] * 4, lowest, posts)
+    level = b.water(paths, [2] * 4, lowest, posts, mouths=[MASU] * 4)
     for path in paths:
         x, z = path[-1]
         assert level[x, back] == level[x, z] == 2 and b.name_at(x, 3, z).endswith("mosaic_tile"), (b.name, "open bath wall", x, z)
@@ -1986,6 +2005,27 @@ def washing_place(b, x, z, back, inward, y=2):
     b.put(x + dx, y, z + dz, MOD + "bath_stool", facing=back)
 
 
+def public_flumes(b, cx, wall, start, end, single=None):
+    """The first spring divides in sight of the bathers. The second has a separate pair of hinoki boxes."""
+    back, row = b.d - 1, wall + 3
+    low = b.water([[(cx, back), (cx, wall + 1), (cx + side * 2, wall + 1), (cx + side * 2, wall - 1)] for side in (-1, 1)],
+                  [2, 2], spring=1, mouths=[MASU] * 2)
+    paths, mouths = [], []
+    for side in (-1, 1):
+        x = cx + side * ((start + end) // 2)
+        for u in range(start - 1, end + 2):
+            b.put(cx + side * u, 4, wall - 1, POST, axis="x")
+            if start <= u <= end:
+                b.clear(cx + side * u, 3, wall - 1)
+        for u in (start, end):
+            paths.append([(cx + 2, back), (cx + 2, row), (x, row), (x, wall - 1), (cx + side * u, wall - 1)])
+            mouths.append(None)
+        if single:
+            paths.append([(cx + 2, back), (cx + 2, row), (cx + side * single, row), (cx + side * single, wall - 1)])
+            mouths.append(ROCK_OUTLET)
+    b.water(paths, [2] * len(paths), {(cx, row): low[cx, row] + 2}, mouths=mouths)
+
+
 def public_bath(name, tile, plaster, seed):
     """A neighbourhood bathhouse (sotoyu) for two springs: under one great gable a hall to rest in with a milk stall, and for men on one side and
     women on the other a tub for each spring, one with an electric bath in its corner, a tub of bubbles and jets, a tub of herbs, a cold plunge
@@ -2130,11 +2170,7 @@ def public_bath(name, tile, plaster, seed):
                 b.put(x, y, 1, BEAM)
     b.lamp(cx - 2, 4, 1, "red")
     b.lamp(cx + 2, 4, 1, "red")
-    # Water comes in low at the back. The second spring goes straight to the two middle tubs, the first one passes over it to three tubs a side.
-    back = b.d - 1
-    low = b.water([[(cx, back), (cx, z1 + 1), (cx + side * 2, z1 + 1), (cx + side * 2, z1 - 1)] for side in (-1, 1)], [2, 2], spring=1)
-    b.water([[(cx + 2, back), (cx + 2, z1 + 3), (cx + side * u, z1 + 3), (cx + side * u, z1 - 1)] for side in (-1, 1) for u in (8, 12, 16)], [2] * 6,
-            {(cx, z1 + 3): low[cx, z1 + 3] + 2})
+    public_flumes(b, cx, z1, 8, 12, 16)
     b.garden(1, 3, 2, z1, 0.5)
     b.garden(x1 + 2, 3, b.w - 1, z1 + 2, 0.5)
     b.garden(1, 1, cx - 7, 2, 0.6)
@@ -2240,10 +2276,7 @@ def hillside_bath():
     for x in (cx - 3, cx + 3):
         b.lamp(x, 4, z0 - 1, "red")
         b.put(x, 5, z0 - 1, "dark_oak_fence")
-    back = b.d - 1
-    low = b.water([[(cx, back), (cx, z1 + 1), (cx + sgn * 2, z1 + 1), (cx + sgn * 2, z1 - 1)] for sgn in (-1, 1)], [2, 2], spring=1)
-    b.water([[(cx + 2, back), (cx + 2, z1 + 3), (cx + sgn * u, z1 + 3), (cx + sgn * u, z1 - 1)] for sgn in (-1, 1) for u in (7, 10)], [2] * 4,
-            {(cx, z1 + 3): low[cx, z1 + 3] + 2})
+    public_flumes(b, cx, z1, 7, 10)
     b.garden(0, 1, 0, z1, 0.5)
     b.garden(x1 + 2, 1, b.w - 1, z1, 0.5)
     b.door = cx
@@ -2549,9 +2582,11 @@ def grand_bath():
     # Water comes in low, close to the tubs: the first spring from both sides between the halls and the garden, the other two from the back.
     for side in (-1, 1):
         edge = cx + side * 25
-        b.water([[(edge, 37), (cx + side * u, 37), (cx + side * u, 35)] for u in (15, 11, 6)], [2] * 3)
-    low = b.water([[(cx, 54), (cx, 52), (cx + side * 2, 52), (cx + side * 2, 50)] for side in (-1, 1)], [2, 2], spring=1)
-    b.water([[(cx + 2, 54), (cx + 2, 53), (cx + side * 13, 53), (cx + side * 13, 50)] for side in (-1, 1)], [2, 2], {(cx, 53): low[cx, 53] + 2}, spring=2)
+        b.water([[(edge, 37), (cx + side * u, 37), (cx + side * u, z)] for u, z in ((15, 34), (11, 35), (6, 35))],
+                [3, 3, 2], mouths=[LOG_SPOUT, MASU, MASU])
+    low = b.water([[(cx, 54), (cx, 52), (cx + side * 2, 52), (cx + side * 2, 50)] for side in (-1, 1)], [2, 2], spring=1, mouths=[MASU] * 2)
+    b.water([[(cx + 2, 54), (cx + 2, 53), (cx + side * 13, 53), (cx + side * 13, 50)] for side in (-1, 1)], [2, 2],
+            {(cx, 53): low[cx, 53] + 2}, spring=2, mouths=[ROCK_OUTLET] * 2)
     for x, text in ((cx - 11, "三の湯"), (cx - 5, "二の湯"), (cx + 5, "二の湯"), (cx + 11, "三の湯")):
         b.sign(x, 3, 50, "north", text, "spruce", wall=True)
     warm_stones(b, x1, 5)
@@ -2596,7 +2631,7 @@ def foot_bath():
     b.box(8, 4, 3, 8, 4, 3, POST, axis="y")
     b.mark(2, 4, 2, "north")
     b.mark(8, 4, 2, "north")
-    b.water([[(0, 0), (0, 6), (2, 6)]], [2])
+    b.water([[(0, 0), (0, 6), (2, 6)]], [2], mouths=[ROCK_OUTLET])
     b.targets.append((5, 2, 3))
     b.garden(0, 1, 0, 9, 0.5)
     b.garden(10, 1, 10, 9, 0.8)
@@ -2815,6 +2850,17 @@ def spa_inn(name, floors, plaster, tile, carpet, seed):
     b.save()
 
 
+def garden_outlets(b, cx, wall, hinoki, rock, spring):
+    """A log over the hinoki bath and a low cleft in the stone rim of the neighbouring bath."""
+    paths = []
+    for side in (-1, 1):
+        x = cx + side * hinoki
+        b.put(x, 2, wall - 1, POST, axis="y")
+        for u, z in ((hinoki, wall - 2), (rock, wall - 1)):
+            paths.append([(cx, b.d - 1), (cx, wall + 1), (cx + side * u, wall + 1), (cx + side * u, z)])
+    b.water(paths, [3, 2] * 2, spring=spring, mouths=[LOG_SPOUT, ROCK_OUTLET] * 2)
+
+
 def open_air_bath():
     """A bathhouse whose baths all lie in the open: a low house to undress, wash and rest in, and behind it for men and for women a walled garden with a
     great bath among rocks, a tub of hinoki under a roof on four posts, a sauna, a cold plunge and seats to cool down on."""
@@ -2941,7 +2987,7 @@ def open_air_bath():
     b.mark(cx - 6, 4, z0 - 1, "north")
     b.mark(cx + 6, 4, z0 - 1, "north")
     # One line comes in low behind the fence and divides to the four baths.
-    b.water([[(cx, b.d - 1), (cx, last + 1), (cx + way * u, last + 1), (cx + way * u, last - 1)] for way in (-1, 1) for u in (4, 13)], [2] * 4)
+    garden_outlets(b, cx, last, 4, 13, 0)
     for x, text in ((cx - 15, "大岩風呂"), (cx - 3, "檜の湯"), (cx + 3, "檜の湯"), (cx + 15, "大岩風呂")):
         b.sign(x, 3, last - 1, "north", text, "spruce", wall=True)
     b.garden(0, 2, 2, last + 1, 0.6)
@@ -3254,9 +3300,9 @@ def spa_palace():
     # Water comes in low, close to the tubs: the first spring from both sides between the halls and the garden, the second from the back.
     for side in (-1, 1):
         edge = cx + side * 37
-        b.clear(cx + side * 29, 4, outer)
-        b.water([[(edge, outer + 1), (cx + side * u, outer + 1), (cx + side * u, tubs)] for u in (29, 22, 15)], [3, 3, 2])
-    b.water([[(cx, b.d - 1), (cx, last + 1), (cx + side * u, last + 1), (cx + side * u, last - 1)] for side in (-1, 1) for u in (6, 16)], [2] * 4, spring=1)
+        b.water([[(edge, outer + 1), (cx + side * u, outer + 1), (cx + side * u, tubs)] for u in (29, 22, 15)],
+                [4, 3, 2], mouths=[LOG_SPOUT, MASU, MASU])
+    garden_outlets(b, cx, last, 6, 16, 1)
     for x, text in ((cx - 19, "大岩風呂"), (cx - 4, "檜の湯"), (cx + 4, "檜の湯"), (cx + 19, "大岩風呂")):
         b.sign(x, 3, last - 1, "north", text, "spruce", wall=True)
     b.garden(0, front + 16, hx0 - 2, last + 1, 0.6)
@@ -3315,7 +3361,7 @@ def private_bath():
     b.roof(x0 - 1, z0 - 1, x1 + 1, z1 + 2, 7, KAWARA, "x", hip=3, gentle=6)
     b.box(cx - 5, 1, 0, cx + 5, 1, z0 - 1, STONE)
     b.put(cx, 2, 1, MOD + "stone_lantern")
-    b.water([[(cx, b.d - 1), (cx, z1 + 2), (cx + sgn * 3, z1 + 2), (cx + sgn * 3, z1 - 1)] for sgn in (-1, 1)], [2, 2])
+    b.water([[(cx, b.d - 1), (cx, z1 + 2), (cx + sgn * 3, z1 + 2), (cx + sgn * 3, z1 - 1)] for sgn in (-1, 1)], [2, 2], mouths=[MASU] * 2)
     b.garden(0, 0, 2, 1, 0.8)
     b.garden(14, 0, 16, 1, 0.8)
     b.garden(0, z1 + 2, b.w - 1, b.d - 2, 0.6)
@@ -3397,7 +3443,7 @@ def steam_bath():
         b.put(x, 1, 1, STONE)
         b.put(x, 2, 1, MOD + "stone_lantern")
         b.mark(x, 4, z0 - 1, "north")
-    b.water([[(cx, b.d - 1), (cx, z1 + 2), (cx + sgn * 4, z1 + 2), (cx + sgn * 4, z1 - 1)] for sgn in (-1, 1)], [2, 2])
+    b.water([[(cx, b.d - 1), (cx, z1 + 2), (cx + sgn * 4, z1 + 2), (cx + sgn * 4, z1 - 1)] for sgn in (-1, 1)], [2, 2], mouths=[ROCK_OUTLET] * 2)
     b.garden(0, 1, cx - 4, 2, 0.6)
     b.garden(cx + 4, 1, b.w - 1, 2, 0.6)
     b.garden(0, 3, 0, z1 + 1, 0.5)
@@ -3455,7 +3501,7 @@ def foot_cafe():
     b.ceiling(x0, 10, x1, 14, 5)
     b.roof(1, 1, 19, 15, 6, tile, "x", hip=3, gentle=8)
     b.sign(9, 4, 3, "north", "足湯", "spruce")
-    b.water([[(0, b.d - 1), (0, 6), (4, 6)]], [2])
+    b.water([[(0, b.d - 1), (0, 6), (4, 6)]], [2], mouths=[MASU])
     for y in range(6, b.h):
         for z in range(b.d):
             b.clear(0, y, z)

@@ -1,4 +1,4 @@
-"""Rebuild the bath outlets (吐水口) and the rock outlet (岩の湯口): block model, blockstate, item model, recipe, drop and mining tag.
+"""Rebuild the stone, rock and wooden bath outlets: block model, blockstate, item model, recipe, drop and mining tag.
 
 The stone outlets use vanilla polished stones and need Create; the rock outlet uses the boulder textures of art/japanese_materials and does not.
 No PNG is made here.
@@ -140,3 +140,70 @@ if f'{MOD}:{name}' not in tags['values']:
 write(here / 'rock_bath_outlet.model.json', {'credit': 'Japanese Hot Springs', 'textures': textures, 'elements': ROCK_ELEMENTS})
 write(tag, tags)
 write(here / 'bath_outlet.model.json', {'credit': 'Japanese Hot Springs', 'elements': ELEMENTS})
+
+
+def timber(name, a, b, material, ends=None):
+    part = box(a, b, name)
+    for side, face in part['faces'].items():
+        face['texture'] = '#' + (ends if ends and side in ('north', 'south') else material)
+        if ends and side in ('east', 'west'):
+            face['rotation'] = 90
+    return part
+
+
+def board(parts, name, a, b, *textures):
+    parts.append(timber(name + '_left', a, b, *textures))
+    parts.append(timber(name + '_right', [16 - b[0], *a[1:]], [16 - a[0], *b[1:]], *textures))
+
+
+def wooden(name, elements, materials, ingredient, pattern):
+    textures = {key: f'{MOD}:block/{value}' for key, value in materials.items()}
+    textures['particle'] = textures['wood']
+    for texture in materials.values():
+        png = f'{texture}.png'
+        (here / png).write_bytes((assets / 'textures/block' / png).read_bytes())
+    block = {'credit': 'Japanese Hot Springs', 'textures': textures, 'elements': elements}
+    write(here / f'{name}.model.json', block)
+    write(assets / f'models/block/{name}.json', block)
+    write(assets / f'blockstates/{name}.json', {'variants': {
+        'facing=' + k: ({'model': f'{MOD}:block/{name}', 'y': y} if y else {'model': f'{MOD}:block/{name}'})
+        for k, y in {'north': 0, 'east': 90, 'south': 180, 'west': 270}.items()}})
+    write(assets / f'models/item/{name}.json', {'parent': f'{MOD}:block/{name}', 'display': {'gui': {'rotation': [30, 225, 0], 'translation': [0, 2, 0], 'scale': [.65, .65, .65]}}})
+    write(data / f'recipe/{name}.json', {
+        'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': pattern,
+        'key': {'W': {'item': f'{MOD}:{ingredient}'}, 'C': {'item': 'minecraft:copper_ingot'}},
+        'result': {'id': f'{MOD}:{name}', 'count': 1}})
+    (loot / f'{name}.json').write_text((loot / 'bath_drain.json').read_text(encoding='utf-8').replace('bath_drain', name), encoding='utf-8')
+    if f'{MOD}:{name}' not in tags['values']:
+        tags['values'].append(f'{MOD}:{name}')
+
+
+tag = root / 'data/minecraft/tags/block/mineable/axe.json'
+tags = json.loads(tag.read_text(encoding='utf-8'))
+masu = [
+    timber('bottom', [0, 0, 3], [16, 2, 16], 'wood'),
+    timber('lip', [4, 1, 0], [12, 3, 3], 'heart'),
+    timber('sill', [5, 2, 3], [11, 3, 5], 'heart'),
+]
+log = [
+    timber('foot', [4, 0, 0], [12, 1, 16], 'wood', 'end'),
+    timber('bed', [2, 1, 0], [14, 3, 16], 'wood', 'end'),
+]
+log[-1]['faces']['up']['texture'] = '#heart'
+board(masu, 'side', [0, 2, 3], [2, 10, 16], 'wood', 'end')
+board(masu, 'front', [2, 2, 3], [5, 10, 5], 'wood')
+board(masu, 'back', [2, 2, 14], [3, 10, 16], 'wood')
+board(masu, 'cheek', [4, 3, 0], [5, 6, 3], 'heart')
+for h in (2, 8):
+    board(masu, f'strap_{h}', [0, h, 2.75], [4, h + 1, 3], 'copper')
+board(log, 'side', [1, 3, 0], [3, 9, 16], 'wood', 'end')
+board(log, 'rim', [2, 9, 0], [4, 10, 16], 'heart', 'end')
+board(log, 'hollow', [3, 3, 0], [4, 5, 16], 'heart', 'end')
+for z in (3, 12):
+    board(log, f'band_{z}', [.75, 3, z], [1, 9, z + 1], 'copper')
+    board(log, f'clip_{z}', [2, 10, z], [4, 10.25, z + 1], 'copper')
+wooden('hinoki_masu', masu, {'wood': 'hinoki_planks', 'heart': 'stripped_hinoki_log', 'end': 'stripped_hinoki_log_top', 'copper': 'copper_hoop'},
+       'hinoki_planks', ['W W', 'WCW'])
+wooden('log_spout', log, {'wood': 'sugi_log', 'heart': 'stripped_sugi_log', 'end': 'sugi_log_top', 'copper': 'copper_hoop'},
+       'sugi_log', ['CW', ' W'])
+write(tag, tags)

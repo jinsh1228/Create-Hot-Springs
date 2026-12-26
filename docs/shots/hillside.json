@@ -17,16 +17,17 @@
     {"name": "hill-flumes", "wait": 300, "output": "docs/images/hill-flumes.png", "width": 1152, "townCamera": ["SPRING_TOWER", 2, -9, 9, -13, -38, 18]},
     {"name": "hill-cascade", "wait": 60, "output": "docs/images/hill-cascade.png", "width": 1152, "townCamera": ["SPRING_TOWER", 4, -9, 8, -13, -38, 16]},
     {"name": "hill-bath", "townCamera": ["PUBLIC_BATH_A", 0, 30, 12, -14, 8, 12], "wait": 120, "output": "docs/images/hill-bath.png", "width": 1152},
-    {"name": "hill-tubs", "townCamera": ["PUBLIC_BATH_A", 0, 33, 3.6, 25, -12, 20], "wait": 120, "output": "docs/images/hill-tubs.png", "width": 1152},
+    {"name": "hill-tubs", "wait": 4, "output": "docs/images/hill-tubs.png", "width": 1152, "townCamera": ["PUBLIC_BATH_A", 0, 8, 3.9, 25, -34, 16], "openWait": 1, "commandWait": 1},
     {"name": "hill-plunge", "townCamera": ["PUBLIC_BATH_A", 0, 28, 2.6, 26, -135, 14], "wait": 60, "output": "docs/images/hill-plunge.png", "width": 1152},
     {"name": "hill-tower", "townCamera": ["PUBLIC_BATH_A", 0, 44, 10, 46, 150, 18], "wait": 60, "output": "docs/images/hill-tower.png", "width": 1152},
+    {"name": "shared-tubs", "wait": 4, "output": "docs/images/shared-tubs.png", "width": 1152, "townCamera": ["PUBLIC_BATH_A", 0, 17.3, 2.35, 29.3, 28, 13], "openWait": 1, "commandWait": 1},
     {"name": "hill-garden", "townCamera": ["INN_GARDEN_A", 0, 36, 24, 58, 130, 42], "wait": 400, "output": "docs/images/hill-garden.png", "width": 1152, "inspectTown": true},
     {"name": "town-garden-inn", "wait": 160, "output": "docs/images/town-garden-inn.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 16.5, 6.5, 0.2, 30, 20]},
     {"name": "town-garden-lobby", "wait": 100, "output": "docs/images/town-garden-lobby.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 26, 3.5, 4.5, -25, -2]},
     {"name": "town-garden-noren", "wait": 60, "output": "docs/images/town-garden-noren.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 19.4, 3.4, 18.5, 12, 0]},
-    {"name": "town-garden-hall", "wait": 60, "output": "docs/images/town-garden-hall.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 7, 4.4, 33.5, -60, 14]},
+    {"name": "town-garden-hall", "wait": 4, "output": "docs/images/town-garden-hall.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 7, 4.4, 33.5, -60, 14], "openWait": 1, "commandWait": 1},
     {"name": "town-garden-inlet", "wait": 65, "output": "docs/images/town-garden-inlet.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 13.4, 7.3, 43, -50, 22]},
-    {"name": "town-garden-yard", "wait": 65, "output": "docs/images/town-garden-yard.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 28.3, 5.2, 42.2, 70, 18]},
+    {"name": "town-garden-yard", "wait": 4, "output": "docs/images/town-garden-yard.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 28.3, 5.2, 42.2, 70, 18], "openWait": 1, "commandWait": 1},
     {"name": "town-garden-back", "wait": 60, "output": "docs/images/town-garden-back.png", "width": 1152, "townCamera": ["INN_GARDEN_A", 0, 0, 19, 58, -145, 32]}
   ]
 }

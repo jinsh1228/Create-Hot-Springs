@@ -190,8 +190,16 @@ public final class HSBlocks {
     public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> ROCK_OUTLET = BLOCKS.register("rock_bath_outlet",
         () -> new net.createhotsprings.flow.NozzleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE)
             .requiresCorrectToolForDrops().noOcclusion(), FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.ROCK));
+    public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> HINOKI_MASU = BLOCKS.register("hinoki_masu",
+        () -> new net.createhotsprings.flow.NozzleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD)
+            .noOcclusion().ignitedByLava(), FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.MASU));
+    public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> LOG_SPOUT = BLOCKS.register("log_spout",
+        () -> new net.createhotsprings.flow.NozzleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD)
+            .noOcclusion().ignitedByLava(), FlumeWood.SPRUCE, net.createhotsprings.flow.NozzleBlock.Kind.LOG));
     static {
         OUTLET_BLOCKS.put("rock_bath_outlet", ROCK_OUTLET);
+        OUTLET_BLOCKS.put("hinoki_masu", HINOKI_MASU);
+        OUTLET_BLOCKS.put("log_spout", LOG_SPOUT);
     }
     public static final DeferredBlock<net.createhotsprings.flow.NozzleBlock> BATH_OUTLET = BATH_OUTLETS.get("andesite");
 

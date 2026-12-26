@@ -173,9 +173,9 @@ public class PipeGameTests {
 
     @GameTest(templateNamespace = NS, template = "empty", batch = "pipes", timeoutTicks = 200)
     public static void theOutletsTakeAPipeFromBelow(GameTestHelper h) {
-        int x = 1;
+        int i = 0;
         for (var block : HSBlocks.OUTLET_BLOCKS.values()) {
-            var pos = new BlockPos(x, 3, 2);
+            var pos = new BlockPos(1 + i % 7 * 2, 3, 1 + i / 7 * 2);
             h.setBlock(pos.below(), pipe(Direction.DOWN, Direction.UP));
             h.setBlock(pos, block.get().defaultBlockState().setValue(NozzleBlock.FACING, Direction.SOUTH));
             var fluid = Capabilities.FluidHandler.BLOCK;
@@ -184,7 +184,7 @@ public class PipeGameTests {
             h.assertTrue(h.getLevel().getCapability(fluid, at, Direction.NORTH) != null, block.getId() + " takes water from behind");
             h.assertTrue(h.getLevel().getCapability(fluid, at, Direction.UP) == null && h.getLevel().getCapability(fluid, at, Direction.SOUTH) == null,
                 "but not from above or in front");
-            x += 2;
+            i++;
         }
         var spout = new BlockPos(15, 3, 2);
         h.setBlock(spout, HSBlocks.SHOWER_SPOUT.get());

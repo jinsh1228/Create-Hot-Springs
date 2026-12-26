@@ -12,8 +12,10 @@
   "setupWait": 500,
   "shots": [
     {"name": "open-air-front", "townCamera": ["OPEN_AIR_BATH", 0, 31, 9, -20, 12, 10], "wait": 1000, "output": "docs/images/open-air-front.png", "width": 1152},
-    {"name": "open-air-garden", "townCamera": ["OPEN_AIR_BATH", 0, 28.5, 5.2, 31, -38, 16], "wait": 150, "output": "docs/images/open-air-garden.png", "width": 1152},
-    {"name": "open-air-rocks", "townCamera": ["OPEN_AIR_BATH", 0, 46, 5.5, 40, 35, 24], "wait": 150, "output": "docs/images/open-air-rocks.png", "width": 1152},
+    {"name": "open-air-garden", "townCamera": ["OPEN_AIR_BATH", 0, 28.5, 5.2, 31, -38, 16], "wait": 4, "output": "docs/images/open-air-garden.png", "width": 1152, "openWait": 1, "commandWait": 1},
+    {"name": "open-log", "wait": 4, "output": "docs/images/open-log.png", "width": 1152, "townCamera": ["OPEN_AIR_BATH", 0, 23.3, 2, 48.8, 19, 8], "openWait": 1, "commandWait": 1},
+    {"name": "open-air-rocks", "townCamera": ["OPEN_AIR_BATH", 0, 46, 5.5, 40, 35, 24], "wait": 4, "output": "docs/images/open-air-rocks.png", "width": 1152, "openWait": 1, "commandWait": 1},
+    {"name": "open-rock", "wait": 4, "output": "docs/images/open-rock.png", "width": 1152, "townCamera": ["OPEN_AIR_BATH", 0, 14.25, 2.1, 50.25, 24, 9], "openWait": 1, "commandWait": 1},
     {"name": "open-air-back", "townCamera": ["OPEN_AIR_BATH", 0, 25, 24, 74, 180, 34], "wait": 150, "output": "docs/images/open-air-back.png", "width": 1152, "inspectTown": true}
   ]
 }

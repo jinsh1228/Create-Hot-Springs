@@ -355,6 +355,10 @@ final class MineralFilm {
         if (nozzle.kind().diagonal()) {
             pose.mulPose(Axis.YP.rotationDegrees(-45));
             film.band(pose.last(), 2.5f, -8.52f, 3, 3, 4, 3);
+        } else if (nozzle.kind() == NozzleBlock.Kind.MASU) {
+            film.band(pose.last(), 3, -8, 3, 3, 5, 2);
+        } else if (nozzle.kind() == NozzleBlock.Kind.LOG) {
+            film.band(pose.last(), 4, -8, 3, 3, 6, 3);
         } else {
             boolean shower = nozzle.kind() == NozzleBlock.Kind.SHOWER;
             boolean rock = nozzle.kind() == NozzleBlock.Kind.ROCK;

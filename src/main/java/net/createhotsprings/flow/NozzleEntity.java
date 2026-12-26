@@ -51,7 +51,8 @@ public class NozzleEntity extends BlockEntity {
     private float bottom;
     private int fall = -1;
     private int idle;
-    private int sentFlow = -1;
+    private int sentFlow;
+    private int sentColor = BathWaterColor.CLEAR;
     private float sentBottom;
     /** What a cold spring pours in an interval; worked out from the seed once, and never saved. */
     private FluidStack spring;
@@ -74,7 +75,7 @@ public class NozzleEntity extends BlockEntity {
 
     /**
      * Whether {@code side} is a face that takes water: the one behind the front, or for a corner outlet either of the two behind its diagonal.
-     * A pipe may also come up from below into a stone outlet, hidden in the rim of the bath.
+     * A pipe may also come up from below into a bath outlet, hidden in the rim of the bath.
      */
     public boolean isInlet(Direction side) {
         if (kind() == NozzleBlock.Kind.SPRING) {
@@ -183,7 +184,6 @@ public class NozzleEntity extends BlockEntity {
             }
             held = spring.copy();
         }
-        int before = flow;
         flow = 0;
         boolean mineralChanged = !held.isEmpty() && pour(server);
         if (rises) {
@@ -195,11 +195,24 @@ public class NozzleEntity extends BlockEntity {
             kelvin = 0;
             fall = -1;
         }
-        if (mineralChanged || flow != before || flow > 0 && sentBottom != bottom || flow == 0 && sentFlow != 0) {
-            sentFlow = flow;
+        int shown = shownFlow();
+        if (mineralChanged || shown != sentFlow || shown > 0 && (sentBottom != bottom || sentColor != color)) {
+            sentFlow = shown;
             sentBottom = bottom;
+            sentColor = color;
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
+    }
+
+    /** Like the flume upstream, keep the stream visible between batches without delivering the water twice. */
+    private int shownFlow() {
+        if (flow == 0 && sentFlow > 0 && idle < 3) {
+            var kind = kind();
+            if (kind == NozzleBlock.Kind.MASU || kind == NozzleBlock.Kind.LOG || kind == NozzleBlock.Kind.ROCK) {
+                return sentFlow;
+            }
+        }
+        return flow;
     }
 
     private boolean pour(ServerLevel server) {
@@ -339,7 +352,7 @@ public class NozzleEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = saveWithoutMetadata(registries);
-        tag.putInt("Flow", flow);
+        tag.putInt("Flow", shownFlow());
         tag.putDouble("Temperature", kelvin);
         tag.putInt("Color", color);
         tag.putFloat("Bottom", bottom);

@@ -128,6 +128,48 @@ public final class PipePonderScenes {
         scene.markAsFinished();
     }
 
+    public static void townOutlets(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        var box = new BlockPos(2, 3, 5);
+        var log = new BlockPos(6, 4, 5);
+        scene.title("town_outlets", "Two baths from one spring");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(.78f);
+        scene.showBasePlate();
+        scene.idle(5);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 7, 2, 5), Direction.DOWN);
+        scene.idle(10);
+        for (int x : new int[]{2, 6}) {
+            BathPonderScenes.pour(scene, new BlockPos(x, 2, 1), 6000);
+        }
+        scene.world().showSection(util.select().fromTo(2, 1, 7, 6, 4, 8), Direction.NORTH);
+        scene.idle(15);
+        scene.overlay().showText(100).text("Split the flume at the back to supply both baths from one spring. Keep different springs on separate lines.")
+            .pointAt(util.vector().topOf(4, 4, 7)).placeNearTarget().attachKeyFrame();
+        scene.idle(110);
+        scene.world().showSection(util.select().fromTo(2, 1, 6, 6, 4, 6), Direction.NORTH);
+        scene.world().showSection(util.select().fromTo(2, 3, 5, 6, 4, 5), Direction.DOWN);
+        scene.idle(15);
+        scene.world().modifyBlockEntity(new BlockPos(4, 4, 8), ChannelEntity.class, part -> part.preview(318, 80, 0, -1, -1, 0));
+        for (int x = 2; x <= 6; x++) {
+            boolean split = x == 4;
+            int grade = 1 + Math.abs(4 - x);
+            scene.world().modifyBlockEntity(new BlockPos(x, 4, 7), ChannelEntity.class,
+                part -> part.preview(318, split ? 80 : 40, split ? -1 : 0, split ? 0 : -1, split ? 0 : -1, grade));
+        }
+        for (var outlet : new BlockPos[]{box, log}) {
+            scene.world().modifyBlockEntity(outlet.south(), ChannelEntity.class, part -> part.preview(317, 40, 0, -1, -1, 4));
+            scene.world().modifyBlockEntity(outlet, NozzleEntity.class, part -> part.preview(316, 40, SURFACE));
+        }
+        scene.overlay().showText(110).text("Run a sloped flume into the back of a Hinoki Water Box. Water pools inside and pours through the notch into the bath.")
+            .pointAt(util.vector().centerOf(box)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.overlay().showText(110).text("Set a Hollow Log Spout higher for a longer fall. Leave the space in front clear. Both outlets hold 500 mB and pour up to 16 mB per tick.")
+            .pointAt(util.vector().centerOf(log)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.markAsFinished();
+    }
+
     public static void rock(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         var rock = new BlockPos(3, 3, 5);

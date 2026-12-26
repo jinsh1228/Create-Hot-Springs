@@ -168,6 +168,47 @@ public class ShowerSpoutGameTests {
     }
 
     @GameTest(template = "empty", batch = "shower_spout", timeoutTicks = 300)
+    public static void aFlumeFeedsBothWoodenOutlets(GameTestHelper h) {
+        var box = feedOutlet(h, HSBlocks.HINOKI_MASU.get(), 3);
+        var log = feedOutlet(h, HSBlocks.LOG_SPOUT.get(), 10);
+        h.succeedWhen(() -> {
+            h.assertTrue(box.amount() == 500, "All the water comes out of the box: " + box.amount());
+            h.assertTrue(log.amount() == 500, "All the water comes out of the log: " + log.amount());
+        });
+    }
+
+    private static ChannelEntity feedOutlet(GameTestHelper h, NozzleBlock block, int x) {
+        var feed = flume(h, new BlockPos(x - 1, 3, 2), Direction.EAST);
+        var pos = new BlockPos(x, 3, 2);
+        h.setBlock(pos, block.defaultBlockState().setValue(NozzleBlock.FACING, Direction.EAST));
+        var outlet = (NozzleEntity) h.getBlockEntity(pos);
+        h.assertTrue(outlet.fill(BathGameTests.water(600, 330), true) == 500 && outlet.amount() == 0, "The empty outlet holds 500 mB");
+        var trough = flume(h, new BlockPos(x + 1, 1, 2), Direction.EAST);
+        h.setBlock(new BlockPos(x + 2, 1, 2), Blocks.STONE);
+        h.runAfterDelay(5, () -> feed.fill(BathGameTests.water(500, 330), 0, false));
+        return trough;
+    }
+
+    @GameTest(template = "empty", batch = "shower_spout", timeoutTicks = 100)
+    public static void theBoxStaysWetBetweenBatches(GameTestHelper h) {
+        var pos = new BlockPos(3, 3, 2);
+        h.setBlock(pos, HSBlocks.HINOKI_MASU.get().defaultBlockState().setValue(NozzleBlock.FACING, Direction.EAST));
+        var box = (NozzleEntity) h.getBlockEntity(pos);
+        var trough = flume(h, new BlockPos(4, 1, 2), Direction.EAST);
+        h.setBlock(new BlockPos(5, 1, 2), Blocks.STONE);
+        box.fill(BathGameTests.water(30, 330), false);
+        h.runAfterDelay(11, () -> {
+            h.assertTrue(box.flow() == 0 && box.getUpdateTag(h.getLevel().registryAccess()).getInt("Flow") == 30, "The stream stays in view between batches");
+            box.fill(BathGameTests.water(30, 330), false);
+        });
+        h.runAfterDelay(35, () -> {
+            h.assertTrue(box.getUpdateTag(h.getLevel().registryAccess()).getInt("Flow") == 0, "The stream stops when no more water arrives");
+            h.assertTrue(trough.amount() == 60, "Only the two batches landed: " + trough.amount());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "shower_spout", timeoutTicks = 300)
     public static void aFlumeFeedsTheRockOutletWithoutCreate(GameTestHelper h) {
         var feed = flume(h, new BlockPos(2, 3, 2), Direction.EAST);
         var pos = new BlockPos(3, 3, 2);

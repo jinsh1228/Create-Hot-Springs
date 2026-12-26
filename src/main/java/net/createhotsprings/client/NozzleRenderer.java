@@ -49,7 +49,15 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
         int color = nozzle.waterColor();
         var p = pose.last();
         float back = .5f;
-        if (kind == NozzleBlock.Kind.SEAT) {
+        if (kind == NozzleBlock.Kind.MASU) {
+            // The pool spans the box. Only the middle six pixels run on through the notch.
+            back = -3 / 16f;
+            float edge = 6 / 16f;
+            out.addVertex(p, -edge, y, .5f).setColor(color).setUv(flow.getU(0), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, edge, y, .5f).setColor(color).setUv(flow.getU(.5f), flow.getV(0)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, edge, y, back).setColor(color).setUv(flow.getU(.5f), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
+            out.addVertex(p, -edge, y, back).setColor(color).setUv(flow.getU(0), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
+        } else if (kind == NozzleBlock.Kind.SEAT) {
             // Down the back of the seat in a thin film, out of the slot along its top.
             back = 3 / 16f;
             float z = back - .012f;
