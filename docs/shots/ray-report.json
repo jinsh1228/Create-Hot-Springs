@@ -1,0 +1,271 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "sulfur",
+      "celsius": 92,
+      "yield": 6,
+      "seed": 5
+    }
+  ],
+  "boards": [
+    {
+      "pos": [
+        8,
+        -60,
+        0
+      ],
+      "large": true,
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92
+    },
+    {
+      "pos": [
+        3,
+        -60,
+        0
+      ],
+      "large": true,
+      "background": "minecraft:dark_oak_planks",
+      "ink": "white",
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92
+    },
+    {
+      "pos": [
+        13,
+        -60,
+        0
+      ],
+      "portrait": true,
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92
+    },
+    {
+      "pos": [
+        16,
+        -60,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92
+    }
+  ],
+  "setup": [
+    "time set 16000",
+    "weather clear",
+    "fill 0 -62 -1 22 -55 10 japanese_hot_springs:hinoki_planks hollow",
+    "fill 1 -61 -1 21 -56 -1 minecraft:acacia_planks",
+    "fill 1 -55 0 21 -55 9 minecraft:dark_oak_planks",
+    "setblock 16 -60 0 japanese_hot_springs:notice_board[facing=south,part=left]",
+    "setblock 17 -60 0 japanese_hot_springs:notice_board[facing=south,part=right]",
+    "setblock 19 -60 0 japanese_hot_springs:notice_board[facing=south,part=left]",
+    "setblock 20 -60 0 japanese_hot_springs:notice_board[facing=south,part=right]",
+    "setblock 3 -56 2 minecraft:lantern[hanging=true]",
+    "setblock 8 -56 2 minecraft:lantern[hanging=true]",
+    "setblock 12 -56 2 minecraft:lantern[hanging=true]",
+    "setblock 16 -56 2 minecraft:lantern[hanging=true]",
+    "setblock 20 -56 2 minecraft:lantern[hanging=true]",
+    "item replace entity @p weapon.mainhand with minecraft:air"
+  ],
+  "setupWait": 115,
+  "shots": [
+    {
+      "name": "unshaded-report",
+      "camera": [
+        10,
+        -61,
+        3,
+        180,
+        -8
+      ],
+      "wait": 75
+    },
+    {
+      "name": "ray-report",
+      "camera": [
+        10,
+        -61,
+        3,
+        180,
+        -8
+      ],
+      "wait": 145,
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip"
+    },
+    {
+      "name": "ray-pattern",
+      "camera": [
+        5,
+        -61,
+        2.8,
+        180,
+        -8
+      ],
+      "wait": 45,
+      "fov": 48
+    },
+    {
+      "name": "ray-portrait",
+      "camera": [
+        14,
+        -61,
+        3.4,
+        180,
+        -15
+      ],
+      "wait": 45,
+      "fov": 60
+    },
+    {
+      "name": "ray-small",
+      "camera": [
+        17,
+        -61,
+        1.65,
+        180,
+        4
+      ],
+      "wait": 45
+    },
+    {
+      "name": "ray-blank",
+      "camera": [
+        20,
+        -61,
+        1.65,
+        180,
+        4
+      ],
+      "wait": 45
+    },
+    {
+      "name": "ray-report-close",
+      "camera": [
+        10,
+        -61,
+        3,
+        180,
+        -8
+      ],
+      "wait": 55,
+      "fov": 46,
+      "output": "docs/images/ray-report.png",
+      "width": 1152
+    },
+    {
+      "name": "yukemuri-report",
+      "camera": [
+        10,
+        -61,
+        3,
+        180,
+        -8
+      ],
+      "wait": 145,
+      "shaderPack": "Yukemuri-JHS.zip"
+    },
+    {
+      "name": "yukemuri-pattern",
+      "camera": [
+        5,
+        -61,
+        2.8,
+        180,
+        -8
+      ],
+      "wait": 45,
+      "fov": 48,
+      "output": "docs/images/yukemuri-report-pattern.png",
+      "width": 1152
+    },
+    {
+      "name": "yukemuri-portrait",
+      "camera": [
+        14,
+        -61,
+        3.4,
+        180,
+        -15
+      ],
+      "wait": 45,
+      "fov": 62
+    },
+    {
+      "name": "yukemuri-small",
+      "camera": [
+        17,
+        -61,
+        1.65,
+        180,
+        4
+      ],
+      "wait": 45
+    },
+    {
+      "name": "yukemuri-blank",
+      "camera": [
+        20,
+        -61,
+        1.65,
+        180,
+        4
+      ],
+      "wait": 45
+    },
+    {
+      "name": "yukemuri-day",
+      "camera": [
+        10,
+        -61,
+        3,
+        180,
+        -8
+      ],
+      "wait": 65,
+      "commands": [
+        "time set 6000",
+        "fill 1 -55 0 21 -55 9 minecraft:air",
+        "fill 1 -56 2 21 -56 2 minecraft:air"
+      ],
+      "commandWait": 70
+    },
+    {
+      "name": "yukemuri-report-far",
+      "wait": 65,
+      "camera": [
+        11,
+        -61,
+        18,
+        180,
+        -1
+      ],
+      "commands": [
+        "fill 1 -61 10 21 -56 10 minecraft:air",
+        "fill 0 -62 11 22 -62 21 minecraft:stone"
+      ],
+      "commandWait": 45
+    }
+  ]
+}

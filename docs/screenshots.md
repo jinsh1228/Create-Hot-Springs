@@ -151,6 +151,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/ray-vent.json` | [Rayの湧出口](flumes.md#ray)。上の2つのパックで源泉やぐらの槽を昼夜に撮り、泡の周りで木枠や底石の見え方を比べる（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/ray-bath.json` | [Rayでの入浴](flumes.md#ray)。上の2つのパックで、室内のバイブラ、鉄の湯の花で濁らせた湯面を撮る。入浴中と水面すれすれの視点で画面下の濁りと正面のピントを比べる（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/ray-minerals.json` | [Rayのにごり湯](flumes.md#ray)。上の2つのパックで、花崗岩の壁に囲まれた深さ2ブロックの湯船を正面・斜め上・水面すれすれから見て、水際の濁りと映り込みを比べる（`-Pstandalone`。[準備](#影modでの撮影)） |
+| `docs/shots/ray-report.json` | [Rayで見る温泉成分掲示表](extras.md#ray-report)。上の2つのパックで、ランタンの下の黒文字・木目に白文字・縦型・小型・未記入の紙面を撮る。屋根を外した昼の見え方も確かめる（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/yukemuri.json` | [Rayの温泉対応版](flumes.md#ray)で撮る湯どいの落水・湯気・濁りの違う浴槽・夜の照明・サウナストーブ。`run/shaderpacks/` に `Yukemuri-JHS.zip` を置く（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/yukemuri-river.json` | 同じパックで撮る、自然にできた温泉の川の滝と川底（`-Pstandalone`） |
 | `docs/shots/shader-river.json` | Complementary Reimaginedで見た温泉の川の滝と、にごり湯の川の底（`-Pstandalone`。[準備](#影modでの撮影)）。`findPool.cloudyRivers` に区画の数を指定すると、世界の中心からその範囲のにごり湯の川をログに出す |

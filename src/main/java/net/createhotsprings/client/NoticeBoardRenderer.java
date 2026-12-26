@@ -87,8 +87,8 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         }
         poseStack.popPose();
     }
-    private static final RenderType PAPER = RenderType.text(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
-    private static final RenderType PATTERN = RenderType.text(InventoryMenu.BLOCK_ATLAS);
+    private static final RenderType PAPER = BoardLighting.paper(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
+    private static final RenderType PATTERN = BoardLighting.paper(InventoryMenu.BLOCK_ATLAS);
     private record Cached(SpringWaterReading sample, Language language, SpringReportLayout page) { }
     private final WeakHashMap<NoticeBoardBlockEntity, Cached> pages = new WeakHashMap<>();
 
@@ -135,6 +135,7 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         int h = Math.round((part.height() - .125f) / SCALE);
         pose.pushPose();
         onSheet(pose, state, part, w, h);
+        buffers = BoardLighting.sheet(board, buffers, pose.last());
         var matrix = pose.last().pose();
         var paper = buffers.getBuffer(PAPER);
         rect(paper, matrix, light, 0, 0, w, h, 0, 0xff643e25);
@@ -171,6 +172,7 @@ public class NoticeBoardRenderer implements BlockEntityRenderer<NoticeBoardBlock
         int h = cached.page().height();
         pose.pushPose();
         onSheet(pose, state, part, w, h);
+        buffers = BoardLighting.sheet(board, buffers, pose.last());
         var matrix = pose.last().pose();
         var base = buffers.getBuffer(PAPER);
         rect(base, matrix, light, 0, 0, w, h, 0, 0xff643e25);
