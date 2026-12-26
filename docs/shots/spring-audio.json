@@ -1,0 +1,163 @@
+{
+  "naturalWater": true,
+  "setup": [
+    "fill 0 -61 -1 20 -61 15 minecraft:stone",
+    "fill 4 -55 2 16 -54 4 minecraft:stone",
+    "setblock 8 -54 4 minecraft:water",
+    "setblock 12 -54 4 minecraft:water"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "sound-clear",
+      "camera": [
+        10.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "commands": [],
+      "wait": 42,
+      "waterfallX": [
+        8,
+        12
+      ],
+      "waterfallStarts": 2,
+      "muffledX": []
+    },
+    {
+      "name": "sound-wall",
+      "camera": [
+        10.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "commands": [
+        "fill 11 -60 7 17 -53 7 stone"
+      ],
+      "wait": 42,
+      "waterfallX": [
+        8,
+        12
+      ],
+      "waterfallStarts": 2,
+      "muffledX": [
+        12
+      ]
+    },
+    {
+      "name": "sound-opening",
+      "camera": [
+        10.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "commands": [
+        "fill 11 -59 7 12 -56 7 air"
+      ],
+      "wait": 42,
+      "waterfallX": [
+        8,
+        12
+      ],
+      "waterfallStarts": 2,
+      "muffledX": []
+    },
+    {
+      "name": "sound-quiet",
+      "commands": [
+        "setblock 8 -54 4 stone",
+        "setblock 12 -54 4 stone",
+        "fill 8 -60 5 12 -54 5 air"
+      ],
+      "camera": [
+        46.5,
+        -53,
+        8.5,
+        180,
+        0
+      ],
+      "wait": 100
+    },
+    {
+      "name": "sound-outside",
+      "commands": [],
+      "wait": 46,
+      "decay": [
+        0.2,
+        0.3
+      ]
+    },
+    {
+      "name": "knock-outside",
+      "commands": [
+        "playsound japanese_hot_springs:shishi_knock block @p 46.5 -51.5 6.5 1 1"
+      ],
+      "wait": 55,
+      "openWait": 2
+    },
+    {
+      "name": "sound-wood",
+      "commands": [
+        "fill 42 -55 4 50 -48 12 japanese_hot_springs:hinoki_planks hollow"
+      ],
+      "wait": 46,
+      "decay": [
+        0.4,
+        0.9
+      ]
+    },
+    {
+      "name": "knock-wood",
+      "commands": [
+        "playsound japanese_hot_springs:shishi_knock block @p 46.5 -51.5 6.5 1 1"
+      ],
+      "wait": 55,
+      "openWait": 2
+    },
+    {
+      "name": "sound-tile",
+      "commands": [
+        "fill 42 -55 4 50 -48 12 japanese_hot_springs:mosaic_tile hollow"
+      ],
+      "wait": 46,
+      "decay": [
+        0.9,
+        1.8
+      ]
+    },
+    {
+      "name": "knock-tile",
+      "commands": [
+        "playsound japanese_hot_springs:shishi_knock block @p 46.5 -51.5 6.5 1 1"
+      ],
+      "wait": 55,
+      "openWait": 2
+    },
+    {
+      "name": "sound-cave",
+      "commands": [
+        "fill 42 -55 4 50 -48 12 air",
+        "fill 36 -61 -2 56 -43 18 stone hollow"
+      ],
+      "wait": 46,
+      "decay": [
+        1.8,
+        3
+      ]
+    },
+    {
+      "name": "knock-cave",
+      "commands": [
+        "playsound japanese_hot_springs:shishi_knock block @p 46.5 -51.5 6.5 1 1"
+      ],
+      "wait": 55,
+      "openWait": 2
+    }
+  ]
+}

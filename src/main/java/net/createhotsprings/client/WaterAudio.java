@@ -15,8 +15,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** Independent positional loops, with a bounded mix even on a wide river. */
 final class WaterAudio {
-    private static final float[] SPEED = {1, 1.009f, .991f, 1.018f};
-    private static final int LIMIT = SPEED.length;
+    private static final int LIMIT = 4;
     private static final EnumMap<WaterSound, Mix> mixes = new EnumMap<>(WaterSound.class);
     private static Level level;
     // SPR traces the normal positional sound sources. No second echo or low-pass filter.
@@ -29,7 +28,9 @@ final class WaterAudio {
         if (level != world) {
             reset(world);
         }
-        if (!PHYSICS) pos = Vec3.atCenterOf(BlockPos.containing(pos));
+        if (!PHYSICS && !SpringAudio.enabled()) {
+            pos = Vec3.atCenterOf(BlockPos.containing(pos));
+        }
         float flow = Mth.sqrt(Math.min(1, rate / 16));
         float energy = Mth.sqrt(Mth.clamp(drop / 12, 0, 1));
         // Falling water carries further the harder it strikes. The rest is only heard close by.
@@ -62,7 +63,7 @@ final class WaterAudio {
         if ((kind == WaterSound.FALL || kind == WaterSound.SHOWER || kind == WaterSound.SPILL_IMPACT) && rate <= 2 && ticks >= nextDrop
                 && world.random.nextFloat() < .24f) {
             nextDrop = ticks + 5 + world.random.nextInt(14);
-            world.playLocalSound(pos.x, PHYSICS ? pos.y : pos.y - .15, pos.z, ChannelEffects.DRIP.get(),
+            world.playLocalSound(pos.x, PHYSICS || SpringAudio.enabled() ? pos.y : pos.y - .15, pos.z, ChannelEffects.DRIP.get(),
                 SoundSource.BLOCKS, .22f, .94f + world.random.nextFloat() * .12f, false);
         }
     }
@@ -127,7 +128,7 @@ final class WaterAudio {
 
         void offer(Source source, float score, float gain, float pitch) {
             // Keep the existing loop when two sources at the edge of the mix are almost tied.
-            float priority = score;
+            float priority = score * SpringAudio.audibility(source.pos);
             for (var voice : voices) {
                 if (voice != null && voice.key == source.key) {
                     priority *= 1.08f;
@@ -186,8 +187,7 @@ final class WaterAudio {
                 if (voices[slot] != null) {
                     voices[slot].sound.retire();
                 }
-                // Loops of the same recording must not play in lockstep.
-                var voice = new Voice(best[i].source.key, new LoopSound(kind.event.get(), best[i].source.pos, SPEED[slot]));
+                var voice = new Voice(best[i].source.key, new LoopSound(kind.event.get(), best[i].source.pos));
                 voice.listen(best[i]);
                 voices[slot] = voice;
                 manager.play(voice.sound);

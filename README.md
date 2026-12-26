@@ -8,9 +8,9 @@
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
-Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.192.jar) ・ [SHA-256](dist/SHA256SUMS)
+Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.194.jar) ・ [SHA-256](dist/SHA256SUMS)
 
-> **開発中（0.6.192）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
+> **開発中（0.6.194）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
 
 **v1.0をCurseForgeで公開するまで、新機能の追加を休止します。** 既存機能の不具合修正や使い勝手の改善に集中し、公開後に新機能の開発を再開します。
 
@@ -34,7 +34,7 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-sp
 
 ## 依存MOD
 
-[Sound Physics Remasteredとの連携と設定](docs/audio/README.md#sound-physics-remastered)（任意・クライアント側）
+[温泉の空間音響・試聴と設定](docs/audio/README.md#spatial-audio)（クライアント側、Sound Physics Remasteredは任意）
 
 - **必須**　Minecraft 1.21.1、NeoForge 21.1.268以上。
 - **任意**　Create 6.0.10以上を入れると、配管・ポンプ・ゴーグル・ディスプレイリンク・Ponderが使えます。Kombinatは不要です。旧版から移行するときはタンク内の流体や他MODのブロックが失われる可能性があるため、先にワールドをバックアップしてください。

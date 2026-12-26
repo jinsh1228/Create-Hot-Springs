@@ -4,10 +4,14 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "BubbleParticleMixin",
+    "ChannelAccessor",
+    "ChannelGainMixin",
+    "ClientSoundBlocksMixin",
     "CreativeModeInventoryScreenMixin",
     "ItemPickerMenuMixin",
     "LocalPlayerMixin",
     "PlayerRendererMixin",
+    "SoundEngineMixin",
     "WaterFallMixin",
     "WaterOrderMixin"
   ],

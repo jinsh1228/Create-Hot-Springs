@@ -1326,11 +1326,36 @@ public final class DocShots {
                     for (var x : current.getAsJsonArray("waterfallX")) {
                         expected.add(x.getAsInt());
                     }
-                    var active = waterfalls.stream().filter(mc.getSoundManager()::isActive)
-                        .map(sound -> (int) Math.floor(sound.getX())).sorted().toList();
+                    var playing = waterfalls.stream().filter(mc.getSoundManager()::isActive).toList();
+                    if (playing.stream().map(SoundInstance::getPitch).distinct().count() > 1) {
+                        throw new IllegalStateException("Waterfall loops drift apart in " + name);
+                    }
+                    if (current.has("muffledX")) {
+                        var muffled = new ArrayList<Integer>();
+                        for (var x : current.getAsJsonArray("muffledX")) {
+                            muffled.add(x.getAsInt());
+                        }
+                        for (var sound : playing) {
+                            int x = (int) Math.floor(sound.getX());
+                            float gain = SpringAudio.audibility(new Vec3(sound.getX(), sound.getY(), sound.getZ()));
+                            LOG.info("DOC SHOTS: {} fall x {} gain {}", name, x, gain);
+                            if (muffled.contains(x) ? gain > .65f : gain < .86f) {
+                                throw new IllegalStateException("Unexpected obstruction in " + name);
+                            }
+                        }
+                    }
+                    var active = playing.stream().map(sound -> (int) Math.floor(sound.getX())).sorted().toList();
                     LOG.info("DOC SHOTS: {} has waterfalls at x {}, {} starts", name, active, waterfalls.size());
                     if (!active.equals(expected) || current.has("waterfallStarts") && waterfalls.size() != current.get("waterfallStarts").getAsInt()) {
                         throw new IllegalStateException("Unexpected waterfall sounds in " + name);
+                    }
+                }
+                if (current.has("decay")) {
+                    var expected = current.getAsJsonArray("decay");
+                    var room = SpringAudio.response();
+                    LOG.info("DOC SHOTS: {} acoustics {}", name, room);
+                    if (room.decay() < expected.get(0).getAsFloat() || room.decay() > expected.get(1).getAsFloat()) {
+                        throw new IllegalStateException("Unexpected room decay in " + name);
                     }
                 }
                 int frames = current.has("frames") ? current.get("frames").getAsInt() : 1;

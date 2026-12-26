@@ -157,6 +157,64 @@
       ],
       "wait": 100,
       "waterfallX": []
+    },
+    {
+      "name": "water-different-heights",
+      "camera": [
+        150.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "commands": [
+        "fill 142 -61 -1 158 -61 15 minecraft:stone",
+        "fill 144 -55 2 156 -54 4 minecraft:stone",
+        "fill 151 -53 3 153 -51 4 minecraft:stone",
+        "setblock 148 -54 4 minecraft:water",
+        "setblock 152 -51 4 minecraft:water"
+      ],
+      "wait": 140,
+      "waterfallX": [148, 152]
+    },
+    {
+      "name": "water-command-off",
+      "camera": [
+        150.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "clientCommand": "hotsprings water off",
+      "wait": 100,
+      "waterfallX": []
+    },
+    {
+      "name": "water-command-on",
+      "camera": [
+        150.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "clientCommand": "hotsprings water on",
+      "wait": 140,
+      "waterfallX": [148, 152]
+    },
+    {
+      "name": "water-command-default",
+      "camera": [
+        150.5,
+        -59,
+        9,
+        180,
+        -10
+      ],
+      "clientCommand": "hotsprings water off",
+      "wait": 100,
+      "waterfallX": []
     }
   ]
 }
