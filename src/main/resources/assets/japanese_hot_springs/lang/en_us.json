@@ -577,7 +577,7 @@
   "japanese_hot_springs.ponder.flumes.text_4": "Open the end with a Flume Paddle. Water cools as it falls. A stronger flow makes a wider sheet, and a longer drop turns more of it white.",
   "japanese_hot_springs.ponder.flumes.text_5": "Leave the receiving flume uncovered. It catches the stream even across the fall. More water and a longer drop leave a longer trail of foam downstream.",
   "japanese_hot_springs.ponder.slopes.header": "Descending flumes",
-  "japanese_hot_springs.ponder.slopes.text_1": "Stand downstream, face upstream, and place a sloped flume one block lower.",
+  "japanese_hot_springs.ponder.slopes.text_1": "Face upstream from below. Place each slope one block lower, then finish with a level flume at the bath.",
   "japanese_hot_springs.ponder.slopes.text_2": "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.",
   "japanese_hot_springs.ponder.slopes.text_3": "Water speeds up downhill. Steeper slopes and larger flows make it whiter. The foam fades gradually on the level.",
   "japanese_hot_springs.flow.slope": "Full descent",

@@ -41,12 +41,12 @@ public final class FlowScenes {
         scene.showBasePlate();
         scene.rotateCameraY(180);
         for (int z : new int[]{2, 4}) {
-            int firstFlat = z == 2 ? 3 : 4;
-            for (int x = 0; x <= 5; x++) {
-                scene.world().showSection(util.select().fromTo(x, 1, z, x, 3, z), Direction.DOWN);
-                var pos = new BlockPos(x, x <= 1 ? 3 : 2, z);
-                int grade = x <= 1 ? x : Math.max(0, x - firstFlat);
-                boolean downstream = x >= firstFlat;
+            int[] heights = z == 2 ? new int[]{4, 4, 3, 2, 2, 2} : new int[]{3, 3, 2, 2, 2, 2};
+            for (int x = 0; x < heights.length; x++) {
+                scene.world().showSection(util.select().fromTo(x, 1, z, x, heights[x], z), Direction.DOWN);
+                var pos = new BlockPos(x, heights[x], z);
+                int grade = x <= 1 ? x : Math.max(0, x - 4);
+                boolean downstream = x >= 4;
                 scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> {
                     part.preview(328, 15, 0, -1, -1, grade);
                     if (downstream) {
@@ -55,10 +55,10 @@ public final class FlowScenes {
                 });
                 scene.idle(8);
             }
-            String instruction = z == 2 ? "Stand downstream, face upstream, and place a sloped flume one block lower."
+            String instruction = z == 2 ? "Face upstream from below. Place each slope one block lower, then finish with a level flume at the bath."
                 : "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.";
             scene.overlay().showText(125).text(instruction)
-                .pointAt(util.vector().topOf(new BlockPos(2, 2, z))).placeNearTarget().attachKeyFrame();
+                .pointAt(util.vector().topOf(new BlockPos(2, heights[2], z))).placeNearTarget().attachKeyFrame();
             scene.idle(135);
         }
         scene.overlay().showText(100).text("Water speeds up downhill. Steeper slopes and larger flows make it whiter. The foam fades gradually on the level.")

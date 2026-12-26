@@ -577,7 +577,7 @@
   "japanese_hot_springs.ponder.flumes.text_4": "へらで端を開けて湯を落とすと冷める。湯量が多いほど幅が広がり、落差が大きいほど白い筋が増える。",
   "japanese_hot_springs.ponder.flumes.text_5": "下の湯どいはふたを外しておこう。横向きでも湯を受けられる。落ちる湯の量が多いほど、また落差が大きいほど、白い筋が下流まで長く残る。",
   "japanese_hot_springs.ponder.slopes.header": "勾配をつけて湯を引く",
-  "japanese_hot_springs.ponder.slopes.text_1": "上流から1段下げ、下流側に立って上流を向き、斜め湯どいを置く。1本で1ブロック下がる。",
+  "japanese_hot_springs.ponder.slopes.text_1": "下流側から上流を向き、斜め湯どいを1本ごとに1ブロック下げてつなぐ。湯船の縁には平らな湯どいを置く。",
   "japanese_hot_springs.ponder.slopes.text_2": "ハーフは1段下の同じ高さに上流から2本並べる。素手の右クリックで上半分と下半分を切り替えられる。",
   "japanese_hot_springs.ponder.slopes.text_3": "坂で流れが速くなり、湯量が多いほど、また坂が急なほど白く泡立つ。平らな湯どいに入ってもしばらく泡が残り、徐々に元の色に戻る。",
   "japanese_hot_springs.flow.slope": "1段下り",

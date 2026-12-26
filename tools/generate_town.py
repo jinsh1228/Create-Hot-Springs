@@ -382,6 +382,7 @@ class Build:
             for child in below:
                 if level[child] < level[c] and child not in slopes:
                     assert level[child] < level[c] - 1, (self.name, "a fall of one block", child)
+                    assert child not in last, (self.name, "a fall onto the last trough", child)
                     out = way(c, child)
                     falls |= 1 if out == facing else 4 if out == RIGHT[facing] else 2
             if c in last:
@@ -1775,20 +1776,32 @@ def view_garden(b, wx0, z0, tile):
     b.targets += [(12, 2, z0 - 3), (16, 2, 10)]
 
 
-def inn_flumes(b, cx, back, near, far):
-    row = back + 2
+def inn_flumes(b, cx, back, near, far, approach):
+    """Descend outside the hall, with a timber frame around each inlet to screen the bathers from the garden."""
+    row = back + 3
     paths, lowest = [], {}
     posts = [(cx, b.d - 1), (cx, row)]
     for side in (-1, 1):
-        for start, end in ((0, near), (near, far)):
+        offset, height = approach
+        lowest[cx + side * offset, row] = height
+        for start, end, height in ((0, near, 5), (near, far, 4)):
             x = cx + side * end
-            assert b.name_at(x, 4, back) != POST, (b.name, "trough cuts a pillar", x, back)
-            b.clear_box(x, 3, back - 1, x, 4, back - 1)
+            assert b.name_at(x, 2, back) != POST, (b.name, "trough cuts a pillar", x, back)
             paths.append([(cx, b.d - 1), (cx, row), (x, row), (x, back - 1)])
-            lowest[x, back] = 4
+            for i in range(height - 2):
+                lowest[x, row - i] = height - i
+            if end == near:
+                b.clear(x, 3, back)
+            for post in (x - 1, x + 1):
+                b.box(post, 2, back + 1, post, height - 1, back + 1, POST, axis="y")
+            b.box(x - 1, height, back + 1, x + 1, height, back + 1, POST, axis="x")
+            b.put(x, 1, row - 1, BASE)
             spans = math.ceil((end - start) / 4)
             posts.extend((cx + side * (start + round(i * (end - start) / spans)), row) for i in range(1, spans + 1))
     level = b.water(paths, [2] * 4, lowest, posts)
+    for path in paths:
+        x, z = path[-1]
+        assert level[x, back] == level[x, z] == 2 and b.name_at(x, 3, z).endswith("mosaic_tile"), (b.name, "open bath wall", x, z)
     for x, z in posts:
         assert b.name_at(x, level[x, z] - 1, z) == MOD + "flume_support", (b.name, "unsupported trough", x, z)
 
@@ -1929,7 +1942,7 @@ def palace_inn():
     b.box(cx - 3, 6, front - 2, cx + 3, 6, front - 1, tile[0])
     for x in (cx - 10, cx + 10):
         steam_vent(b, x - 3, front + 8, x + 3, front + 12, tile, plaster)
-    inn_flumes(b, cx, back, 4, 9)
+    inn_flumes(b, cx, back, 4, 9, (5, 5))
     # Gardens: the court on both sides of the passage and a strip round the house.
     b.garden(a - 1, z1 + 2, cx - 4, front - 2, 0.9)
     b.garden(cx + 4, z1 + 2, c + 1, front - 2, 0.9)
@@ -2790,7 +2803,7 @@ def spa_inn(name, floors, plaster, tile, carpet, seed):
     b.cells.update({k: v for k, v in before.items() if k[2] <= z1})
     for x in (cx - 10, cx + 10):
         steam_vent(b, x - 3, front + 11, x + 3, front + 15, tile, plaster)
-    inn_flumes(b, cx, back, 5, 12)
+    inn_flumes(b, cx, back, 5, 12, (1, 6))
     b.garden(0, z0 - 2, cx - 7, z0 - 2, 0.9)
     b.garden(cx + 7, z0 - 2, b.w - 1, z0 - 2, 0.9)
     b.garden(0, z0 - 1, 1, back + 2, 0.5)
@@ -3241,7 +3254,8 @@ def spa_palace():
     # Water comes in low, close to the tubs: the first spring from both sides between the halls and the garden, the second from the back.
     for side in (-1, 1):
         edge = cx + side * 37
-        b.water([[(edge, outer + 1), (cx + side * u, outer + 1), (cx + side * u, tubs)] for u in (29, 22, 15)], [2] * 3)
+        b.clear(cx + side * 29, 4, outer)
+        b.water([[(edge, outer + 1), (cx + side * u, outer + 1), (cx + side * u, tubs)] for u in (29, 22, 15)], [3, 3, 2])
     b.water([[(cx, b.d - 1), (cx, last + 1), (cx + side * u, last + 1), (cx + side * u, last - 1)] for side in (-1, 1) for u in (6, 16)], [2] * 4, spring=1)
     for x, text in ((cx - 19, "大岩風呂"), (cx - 4, "檜の湯"), (cx + 4, "檜の湯"), (cx + 19, "大岩風呂")):
         b.sign(x, 3, last - 1, "north", text, "spruce", wall=True)
