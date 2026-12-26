@@ -33,7 +33,7 @@ final class FaintSprites implements SpriteSource {
 
     private static List<ResourceLocation> fading() {
         var names = new ArrayList<ResourceLocation>();
-        for (var name : new String[] { "thermal_cascade", "fall_mass", "fall_drops", "fall_mist", "stream_foam", "overflow_ripple", "overflow_run",
+        for (var name : new String[] { "thermal_cascade", "flume_current", "fall_mass", "fall_drops", "fall_mist", "stream_foam", "overflow_ripple", "overflow_run",
             "mineral_stain", "mineral_film_1", "mineral_film_2", "mineral_film_3", "window_fog", "window_drop" }) {
             names.add(CreateHotSprings.id("block/" + name));
         }

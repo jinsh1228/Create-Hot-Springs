@@ -27,6 +27,9 @@
     "fill 4 -55 4 8 -55 4 japanese_hot_springs:flume[facing=east]",
     "fill 6 -55 2 6 -55 3 japanese_hot_springs:flume[facing=north]",
     "fill 6 -55 5 6 -55 6 japanese_hot_springs:flume[facing=south]",
+    "data merge block 8 -55 4 {ManualPorts:1}",
+    "data merge block 6 -55 2 {ManualPorts:1}",
+    "data merge block 6 -55 6 {ManualPorts:1}",
     "item replace entity @p hotbar.0 with japanese_hot_springs:flume_wrench"
   ],
   "shots": [

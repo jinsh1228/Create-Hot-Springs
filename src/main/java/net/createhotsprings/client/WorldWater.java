@@ -30,6 +30,7 @@ final class WorldWater {
     private static final RenderType SURFACE = standing("hot_spring_surface");
     /** What hangs in the water, drawn before the surface: sorted together, the small pieces of a surface could end up below it. */
     private static final RenderType CLOUDS = standing("hot_spring_clouds");
+    private static final RenderType CURRENT = standing("hot_spring_current");
     /** Like the translucent blocks of the game. Those have a target of their own with "Fabulous!" graphics, which is emptied after this is drawn. */
     private static final RenderType RUNNING = RenderType.create("hot_spring_running", DefaultVertexFormat.BLOCK,
         VertexFormat.Mode.QUADS, 262144, false, true, RenderType.CompositeState.builder()
@@ -69,6 +70,7 @@ final class WorldWater {
         fixed.put(CLOUDS, new ByteBufferBuilder(CLOUDS.bufferSize()));
         fixed.put(SURFACE, new ByteBufferBuilder(SURFACE.bufferSize()));
         fixed.put(RUNNING, new ByteBufferBuilder(RUNNING.bufferSize()));
+        fixed.put(CURRENT, new ByteBufferBuilder(CURRENT.bufferSize()));
         return MultiBufferSource.immediateWithBuffers(fixed, new ByteBufferBuilder(256));
     }
 
@@ -85,6 +87,11 @@ final class WorldWater {
     static VertexConsumer running() {
         waiting = true;
         return BUFFERS.getBuffer(RUNNING);
+    }
+
+    static VertexConsumer current() {
+        waiting = true;
+        return BUFFERS.getBuffer(CURRENT);
     }
 
     /** Another number in every frame. */
@@ -146,6 +153,7 @@ final class WorldWater {
         // It hides what is drawn behind it later: the farthest first, and before the falls, which stand in front of the walls it runs down.
         draw(RUNNING, KEPT_RUNNING);
         BUFFERS.endBatch(RUNNING);
+        BUFFERS.endBatch(CURRENT);
     }
 
     private static void draw(RenderType type, List<WaterBuffer.Seen> all) {

@@ -337,7 +337,8 @@ public final class ExtrasPonderScenes {
 
         for (int x = 0; x <= 5; x++) {
             double kelvin = 368.15 - x * 4.5;
-            scene.world().modifyBlockEntity(new BlockPos(x, 1, 2), ChannelEntity.class, flume -> flume.preview(kelvin, 12, -1, -1, -1));
+            int grade = x;
+            scene.world().modifyBlockEntity(new BlockPos(x, 1, 2), ChannelEntity.class, flume -> flume.preview(kelvin, 12, grade == 5 ? -1 : 0, -1, -1, grade));
             scene.idle(8);
         }
         scene.overlay().showText(130)

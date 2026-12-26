@@ -60,11 +60,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         if (channel.amount() == 0 && channel.flow() == 0) {
             return;
         }
-        var water = atlas.apply(FLOW);
         var out = ShaderWater.surface(channel.getLevel(), buffers);
         var falling = ShaderWater.falling(channel.getLevel(), buffers);
         var facing = channel.facing();
-        float time = (channel.getLevel().getGameTime() % 2000 + partial) / 20f;
         float width = width(channel);
         float y = depth(channel);
         int color = churned(channel.waterColor(), channel.flow(), channel.grade());
@@ -76,7 +74,8 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             }
             y += channel.outletOffset();
         } else if (!channel.covered()) {
-            surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y);
+            var current = channel.flow() > 0 ? new FlumeCurrent(channel, partial, pose.last(), buffers, atlas.apply(FlumeCurrent.SPRITE), light) : null;
+            surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y, current);
         }
         pose.pushPose();
         pose.translate(-.5, 0, -.5);
@@ -245,10 +244,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         return Math.max(running, .55f * part.amount() / ChannelEntity.CAPACITY);
     }
 
-    /** One central patch and non-overlapping arms. Each end is shared by the two adjacent channels.
-     * Use a single world-aligned, repeating water tile, even at right-angle bends and forks. */
+    /** The tint runs across all the open arms. Only the arms carrying water take part in the current. */
     private static void surface(ChannelEntity channel, PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite water,
-        int light, float width, float y) {
+        int light, float width, float y, @Nullable FlumeCurrent current) {
         var state = channel.getBlockState();
         var front = channel.facing();
         var level = channel.getLevel();
@@ -266,7 +264,9 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                 continue;
             }
             int index = side == front ? 0 : side == front.getCounterClockWise() ? 1 : side == front.getClockWise() ? 2 : -1;
-            if (!FlumePorts.open(state, index < 0 ? 8 : 1 << index)) continue;
+            if (!FlumePorts.open(state, index < 0 ? 8 : 1 << index)) {
+                continue;
+            }
             boolean incoming = index < 0 || state.hasProperty(ChannelBlock.INCOMING_LEFT)
                 && (index == 1 && state.getValue(ChannelBlock.INCOMING_LEFT)
                     || index == 2 && state.getValue(ChannelBlock.INCOMING_RIGHT));
@@ -299,6 +299,15 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             vertex(p, out, tile, light, tint, start * dx - inside * dz, startY, start * dz + inside * dx);
             vertex(p, out, tile, edgeLight, edgeTint, .5f * dx - rim * dz, edgeY, .5f * dz + rim * dx);
             vertex(p, out, tile, edgeLight, edgeTint, .5f * dx + rim * dz, edgeY, .5f * dz - rim * dx);
+            if (current != null) {
+                boolean leaving = index >= 0 && channel.fall(index) >= 0;
+                if (leaving || FlumeCurrent.feeds(neighbor, side.getOpposite())) {
+                    current.arm(side, leaving, start, inside, startY, rim, edgeY, edgeLight);
+                }
+            }
+        }
+        if (current != null && !channel.gate()) {
+            current.centre(width, y);
         }
     }
 

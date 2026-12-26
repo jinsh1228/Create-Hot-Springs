@@ -190,7 +190,8 @@ public final class SpaPonderScenes {
         scene.world().showSection(util.select().fromTo(3, 1, 4, 3, 3, 6), Direction.NORTH);
         scene.idle(10);
         for (int z = 6; z >= 4; z--) {
-            scene.world().modifyBlockEntity(new BlockPos(3, 3, z), ChannelEntity.class, flume -> flume.preview(314, 75, 0, -1, -1));
+            int grade = 6 - z;
+            scene.world().modifyBlockEntity(new BlockPos(3, 3, z), ChannelEntity.class, flume -> flume.preview(314, 75, 0, -1, -1, grade));
             scene.idle(4);
         }
         say(scene, 110, new Vec3(3.5, 3.6, 4.5), "Bring the water in a flume from straight behind. Seats side by side share it, so one flume serves the row.");
@@ -213,7 +214,8 @@ public final class SpaPonderScenes {
         var scene = open(builder, "stone_bath", "A stone bath", .85f);
         var foot = new BlockPos(2, 2, 2);
         for (int x = 0; x < 7; x++) {
-            scene.world().modifyBlockEntity(new BlockPos(x, 0, 2), ChannelEntity.class, flume -> flume.preview(323, 75, 0, -1, -1));
+            int grade = x;
+            scene.world().modifyBlockEntity(new BlockPos(x, 0, 2), ChannelEntity.class, flume -> flume.preview(323, 75, 0, -1, -1, grade));
         }
         var under = new Vec3(3.5, .8, 2.5);
         ParticleEmitter hot = (level, px, py, pz) -> level.addParticle(ChannelEffects.STEAM.get(), px + level.random.nextDouble() * 7, py, pz, 0, .02, 0);

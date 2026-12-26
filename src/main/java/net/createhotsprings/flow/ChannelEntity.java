@@ -642,6 +642,11 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     /** Display only, for scenes without a ticking server. */
+    public void preview(double kelvin, int millibucketsPerFiveTicks, int frontDrop, int leftDrop, int rightDrop, int grade) {
+        this.grade = grade;
+        preview(kelvin, millibucketsPerFiveTicks, frontDrop, leftDrop, rightDrop);
+    }
+
     public void preview(double kelvin, int millibucketsPerFiveTicks, int frontDrop, int leftDrop, int rightDrop) {
         spillTicks = 0;
         lastKelvin = kelvin;

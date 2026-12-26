@@ -632,8 +632,8 @@ def flumes():
                 s.block(x, 4, z, "minecraft:calcite")
     s.block(4, 4, 5, "japanese_hot_springs:flume", open_front="false", open_back="true", facing="east", branch="6", incoming_left="true", incoming_right="true")
     for z in (4, 6):
-        for x in (5, 6):
-            s.block(x, 4, z, "japanese_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
+        s.block(5, 4, z, "japanese_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
+        s.block(6, 4, z, "japanese_hot_springs:flume", open_front="false", open_back="true", facing="east", branch="0")
         s.block(4, 4, z, "japanese_hot_springs:flume", open_front="true", open_back="false", facing="east", branch="1",
                 incoming_left=str(z == 6).lower(), incoming_right=str(z == 4).lower())
     for x in range(6, 11):

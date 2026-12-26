@@ -148,7 +148,8 @@ public final class PipePonderScenes {
         scene.world().showSection(util.select().fromTo(3, 1, 6, 3, 3, 7), Direction.NORTH);
         scene.idle(15);
         for (int z = 6; z <= 7; z++) {
-            scene.world().modifyBlockEntity(new BlockPos(3, 3, z), ChannelEntity.class, part -> part.preview(328, 60, 0, -1, -1));
+            int grade = 7 - z;
+            scene.world().modifyBlockEntity(new BlockPos(3, 3, z), ChannelEntity.class, part -> part.preview(328, 60, 0, -1, -1, grade));
         }
         scene.world().modifyBlockEntity(rock, NozzleEntity.class, spout -> spout.preview(326, 80, SURFACE));
         scene.overlay().showText(120).text("A flume fits its back, so it needs no other mod. It pours up to 16 mB a tick, and holds 500 mB.")

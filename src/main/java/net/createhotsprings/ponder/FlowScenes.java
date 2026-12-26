@@ -4,6 +4,7 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelBlock;
 import net.createhotsprings.flow.ChannelEntity;
+import net.createhotsprings.flow.FlumePorts;
 import net.createhotsprings.registry.HSBlocks;
 import net.minecraft.world.item.ItemStack;
 import net.createmod.catnip.math.Pointing;
@@ -42,7 +43,8 @@ public final class FlowScenes {
             for (int x = 1; x <= 5; x++) {
                 scene.world().showSection(util.select().fromTo(x, 1, z, x, 3, z), Direction.DOWN);
                 var pos = new BlockPos(x, x == 1 ? 3 : 2, z);
-                scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(328, 15, 0, -1, -1));
+                int grade = Math.max(0, x - (z == 2 ? 3 : 4));
+                scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(328, 15, 0, -1, -1, grade));
                 scene.idle(8);
             }
             String instruction = z == 2 ? "Stand downstream, face upstream, and place a sloped flume one block lower."
@@ -62,7 +64,8 @@ public final class FlowScenes {
         var row = util.select().fromTo(4, 4, 4, 6, 4, 4);
         scene.world().showSection(row, Direction.DOWN);
         for (int x = 4; x <= 6; x++) {
-            scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, 0, -1, -1));
+            int grade = x - 4;
+            scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, part -> part.preview(340, 10, 0, -1, -1, grade));
         }
         scene.idle(20);
         var parts = new FlumeSupportBlock.Part[] {FlumeSupportBlock.Part.BASE, FlumeSupportBlock.Part.MIDDLE, FlumeSupportBlock.Part.TOP};
@@ -95,6 +98,7 @@ public final class FlowScenes {
         scene.title("flumes", "Gravity-fed hot springs");
         scene.configureBasePlate(0, 0, 11);
         scene.showBasePlate();
+        scene.rotateCameraY(180);
         scene.world().modifyBlockEntity(new BlockPos(0, 4, 5), BathSpoutBlockEntity.class, vent -> {
             vent.refreshShape();
             vent.deposit().settle(NATURAL);
@@ -116,20 +120,28 @@ public final class FlowScenes {
             scene.world().modifyBlockEntity(gate, ChannelEntity.class, part -> part.preview(345, opening * 5, 0, -1, -1));
             scene.idle(14);
         }
-        scene.world().modifyBlockEntity(gate.east(), ChannelEntity.class, part -> part.preview(344, 20, -1, 0, 0));
+        scene.world().modifyBlockEntity(gate.east(), ChannelEntity.class, part -> part.preview(344, 20, -1, 0, 0, 1));
         for (int x = 4; x <= 6; x++) {
-            int drop = x == 6 ? 3 : 0;
+            int grade = x - 2;
+            int drop = x == 6 ? -1 : 0;
             for (int z : new int[]{4, 6}) {
-                scene.world().modifyBlockEntity(new BlockPos(x, 4, z), ChannelEntity.class, part -> part.preview(340, 10, drop, -1, -1));
+                scene.world().modifyBlockEntity(new BlockPos(x, 4, z), ChannelEntity.class, part -> part.preview(340, 10, drop, -1, -1, grade));
             }
             scene.idle(10);
         }
         scene.idle(35);
-        scene.overlay().showText(125).text("Level flumes connect on all four sides regardless of facing. Cut a link you do not want with the Flume Wrench. Drop one block after seven level connections.")
-            .pointAt(util.vector().topOf(gate.east())).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(125).text("Follow the white ripples at the fork. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
+            .independent(20).attachKeyFrame();
         scene.idle(135);
         var pool = new BlockPos(7, 1, 4);
         scene.world().setBlock(pool, HSBlocks.POOL_INLET.get().defaultBlockState(), false);
+        for (int z : new int[]{4, 6}) {
+            var end = new BlockPos(6, 4, z);
+            scene.overlay().showControls(util.vector().topOf(end), Pointing.DOWN, 25).rightClick().withItem(new ItemStack(HSItems.FLUME_PADDLE.get()));
+            scene.world().modifyBlock(end, state -> state.setValue(FlumePorts.FRONT, true), false);
+            scene.world().modifyBlockEntity(end, ChannelEntity.class, part -> part.preview(340, 10, 3, -1, -1, 4));
+            scene.idle(12);
+        }
         scene.overlay().showText(130).text("Open the end with a Flume Paddle. Water cools as it falls. A larger drop or a stronger flow throws up more spray.")
             .pointAt(util.vector().topOf(pool)).placeNearTarget().attachKeyFrame();
         for (int i = 0; i < 9; i++) {

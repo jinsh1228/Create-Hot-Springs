@@ -58,6 +58,13 @@ public final class ShaderWater {
         return out(level, buffers, FALLING);
     }
 
+    static VertexConsumer current(Level level, MultiBufferSource buffers) {
+        if (level == Minecraft.getInstance().level && !ShaderPacks.active()) {
+            return WorldWater.current();
+        }
+        return out(level, buffers, SKIN);
+    }
+
     static VertexConsumer crust(Level level, MultiBufferSource buffers) {
         return level != Minecraft.getInstance().level || !ShaderPacks.active() ? BathSpoutRenderer.translucent(buffers)
             : ShaderPacks.shadows() ? NOTHING : CRUST;

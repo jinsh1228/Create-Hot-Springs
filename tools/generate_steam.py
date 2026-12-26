@@ -55,6 +55,29 @@ path = root / 'textures/block/thermal_cascade.png'
 strip.save(path)
 path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"width":16,"height":48}}\n')
 
+# Four metres of glints and broken wakes in a ten-pixel trough. Leave a margin for the moving window in FlumeCurrent.
+rng = random.Random(1933)
+tile = Image.new('RGBA', (16, 64))
+for x in range(3, 13):
+    for y in range(64):
+        ripple = math.sin(2 * math.pi * (3 * y / 64 + x * .21)) + math.cos(2 * math.pi * (5 * y / 64 - x * .17))
+        tile.putpixel((x, y), (153, 219, 235, round(34 + 11 * ripple)))
+for x, y, length in [(3, 6, 8), (7, 4, 4), (10, 11, 7), (5, 16, 6), (12, 21, 9), (8, 24, 9), (4, 30, 8),
+                     (10, 35, 5), (6, 39, 6), (12, 46, 7), (3, 48, 5), (8, 51, 8), (5, 57, 6), (11, 63, 9)]:
+    side = 1 if x < 8 else -1
+    for i in range(length):
+        tail = i / length
+        alpha = round((1 - tail) * rng.uniform(110, 164) + 20)
+        tile.putpixel((x, (y - i) % 64), (236, 251, 255, alpha))
+        if i < length // 2:
+            tile.putpixel((x + side, (y - i - 1) % 64), (201, 239, 250, alpha // 2))
+    if rng.random() < .7:
+        tile.putpixel((x + side, (y + 2) % 64), (247, 255, 255, rng.randint(105, 185)))
+strip = Image.new('RGBA', (16, 96))
+for offset in (-56, 8, 72):
+    strip.paste(tile, (0, offset))
+strip.save(root / 'textures/block/flume_current.png')
+
 # The churned surface under a fall of a hot river: a web of white foam, closed in some places and torn open in others. The bubbles drift on
 # closed paths, so the sixteen frames loop. One tile covers two blocks each way and repeats in both directions.
 rng = random.Random(977)

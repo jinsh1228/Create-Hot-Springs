@@ -4,7 +4,7 @@
 For every shot in the spec that has "output" (a repository path such as docs/images/x.png), reads
 run/screenshots/<name>.png (or --shots DIR), crops it to "crop": [x, y, width, height] if given, scales it to
 "width" if given, and writes it in the output's format (.png, or .jpg at quality 90). A shot with "frames": n reads <name>-00.png to
-<name>-(n-1).png and writes them as one animation (.gif, 20 frames a second).
+<name>-(n-1).png and writes them as one animation (.gif or .webp, 20 frames a second).
 Usage: python3 tools/doc_shots.py docs/shots/control-computer.json [--shots run/screenshots]
 """
 import argparse, json, pathlib, sys
