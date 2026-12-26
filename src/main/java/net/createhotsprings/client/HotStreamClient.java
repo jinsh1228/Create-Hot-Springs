@@ -627,7 +627,8 @@ public final class HotStreamClient {
             return;
         }
         long now = mc.level.getGameTime();
-        if (now % 2 == 0 && OrdinaryFalls.tick(mc.level, mc.gameRenderer.getMainCamera().getBlockPosition().getY())) {
+        var ear = SpringAudio.ear();
+        if (now % 2 == 0 && OrdinaryFalls.tick(mc.level, Mth.floor(ear.y))) {
             changed = true;
             WaterfallSounds.regroup();
         }
@@ -655,13 +656,13 @@ public final class HotStreamClient {
             for (int z = centre.z - 2; z <= centre.z + 2; z++) {
                 var chunk = CHUNKS.get(ChunkPos.asLong(x, z));
                 if (chunk != null) {
-                    effects(mc.level, new ChunkPos(x, z), chunk.water(), eye, now);
+                    effects(mc.level, new ChunkPos(x, z), chunk.water(), eye, ear, now);
                 }
             }
         }
     }
 
-    private static void effects(ClientLevel level, ChunkPos chunk, StreamChunk water, Vec3 eye, long now) {
+    private static void effects(ClientLevel level, ChunkPos chunk, StreamChunk water, Vec3 eye, Vec3 ear, long now) {
         var random = level.random;
         for (var column : water.columns()) {
             double distance = eye.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, column.surface() + .5, chunk.getMinBlockZ() + column.z() + .5);
@@ -672,7 +673,7 @@ public final class HotStreamClient {
             boolean steams = random.nextInt(24) == 0;
             // The falls are heard by WaterfallSounds. Here it is only the river that runs on.
             boolean sounds = now % 4 == 0 && drop == 0
-                && eye.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, column.surface() + .5, chunk.getMinBlockZ() + column.z() + .5) < 400;
+                && ear.distanceToSqr(chunk.getMinBlockX() + column.x() + .5, column.surface() + .5, chunk.getMinBlockZ() + column.z() + .5) < 400;
             if (!steams && !sounds) {
                 continue;
             }

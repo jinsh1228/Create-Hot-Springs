@@ -3,6 +3,7 @@ package net.createhotsprings.mixin;
 import java.util.Map;
 
 import net.createhotsprings.client.SpringAudio;
+import net.minecraft.client.Camera;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.ChannelAccess;
 import net.minecraft.client.sounds.SoundEngine;
@@ -23,6 +24,11 @@ abstract class SoundEngineMixin {
         target = "Lnet/minecraft/client/sounds/ChannelAccess$ChannelHandle;execute(Ljava/util/function/Consumer;)V"))
     private void hotSprings$prepare(SoundInstance sound, CallbackInfo ci) {
         SpringAudio.prepare(sound, instanceToChannel, channelAccess);
+    }
+
+    @Inject(method = "updateSource", at = @At("TAIL"))
+    private void hotSprings$align(Camera camera, CallbackInfo ci) {
+        SpringAudio.align(camera);
     }
 
     @Inject(method = "stopAll", at = @At("TAIL"))

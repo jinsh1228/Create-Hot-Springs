@@ -18,7 +18,7 @@ final class FixtureSound extends AbstractTickableSoundInstance {
 
     static void play(Level level, BlockPos pos, SoundEvent sound, float volume) {
         var mc = Minecraft.getInstance();
-        if (mc.level == level && pos.closerToCenterThan(mc.gameRenderer.getMainCamera().getPosition(), 16)) {
+        if (mc.level == level && pos.closerToCenterThan(SpringAudio.ear(), 16)) {
             mc.getSoundManager().play(new FixtureSound(level, pos, sound, volume));
         }
     }

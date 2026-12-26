@@ -85,7 +85,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
         attenuation = Attenuation.NONE;
         volume = 0;
         rising = CROSS;
-        begun = ear();
+        begun = SpringAudio.ear();
     }
 
     /**
@@ -117,7 +117,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
         if (!PHYSICS || leaving >= 0 || age < 40 || heard <= 0) {
             return false;
         }
-        var ear = ear();
+        var ear = SpringAudio.ear();
         double far = Math.max(8, .25 * ear.distanceTo(goal));
         return ear.distanceToSqr(begun) > far * far;
     }
@@ -139,10 +139,6 @@ final class LoopSound extends AbstractTickableSoundInstance {
         }
     }
 
-    private static Vec3 ear() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-    }
-
     @Override
     public boolean canStartSilent() {
         return true;
@@ -159,7 +155,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
             return;
         }
         age++;
-        float target = gain <= 0 ? 0 : gain * FallAcoustics.carry(ear().distanceTo(goal), reference, range);
+        float target = gain <= 0 ? 0 : gain * FallAcoustics.carry(SpringAudio.ear().distanceTo(goal), reference, range);
         heard += .16f * (target - heard);
         if (PHYSICS || SpringAudio.enabled()) {
             x = goal.x;

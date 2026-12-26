@@ -14,8 +14,8 @@ final class SpringRoom {
     private Vec3 centre;
     private Response response = Response.OPEN;
 
-    record Response(float send, float decay, float brightness, float delay) {
-        static final Response OPEN = new Response(0, .25f, .5f, .006f);
+    record Response(float send, float decay, float brightness, float delay, float enclosure) {
+        static final Response OPEN = new Response(0, .25f, .5f, .006f, 0);
     }
 
     private static final class Probe {
@@ -25,10 +25,10 @@ final class SpringRoom {
         boolean dirty = true;
 
         Probe(int i) {
-            int band = i / 8;
-            double angle = (i % 8 + band * .33) * Math.PI / 4;
-            double slope = band == 0 ? 0 : (band == 1 ? 1 : -1) * (i % 2 == 0 ? .6 : 1.9);
-            offset = new Vec3(Math.cos(angle), slope, Math.sin(angle)).normalize().scale(32);
+            int axis = i / 2;
+            double angle = (axis < 4 ? axis : axis - 3.5) * Math.PI / 4;
+            double slope = axis < 4 ? 0 : axis % 2 == 0 ? .6 : 1.9;
+            offset = new Vec3(Math.cos(angle), slope, Math.sin(angle)).normalize().scale(i % 2 == 0 ? 32 : -32);
         }
     }
 
@@ -89,18 +89,33 @@ final class SpringRoom {
         int walls = 0;
         int sides = 0;
         float distance = 0;
-        float nearest = 32;
+        float span = 0;
+        float width = 0;
+        int pairs = 0;
+        int across = 0;
         float reflection = 0;
         for (int i = 0; i < COUNT; i++) {
             var hit = probes[i].hit;
-            if (hit != null && hit.reflection() > 0) {
-                walls++;
-                if (i < 8) {
-                    sides++;
+            if (hit == null || hit.reflection() == 0) {
+                continue;
+            }
+            walls++;
+            if (i < 8) {
+                sides++;
+            }
+            distance += (float) hit.middle();
+            reflection += hit.reflection();
+            if (i % 2 == 1) {
+                var opposite = probes[i - 1].hit;
+                if (opposite != null && opposite.reflection() > 0) {
+                    float length = (float) (hit.middle() + opposite.middle());
+                    pairs++;
+                    span += length;
+                    if (i < 8) {
+                        across++;
+                        width += length;
+                    }
                 }
-                distance += (float) hit.middle();
-                nearest = Math.min(nearest, (float) hit.middle());
-                reflection += hit.reflection();
             }
         }
         float closed = Mth.clamp((walls / (float) COUNT - .38f) / .62f, 0, 1) * (.25f + .75f * sides / 8);
@@ -108,9 +123,10 @@ final class SpringRoom {
             return Response.OPEN;
         }
         float hard = reflection / walls;
-        float size = distance / walls;
-        float decay = .22f + closed * hard * hard * (.42f + .24f * size);
-        return new Response(closed * (.3f + .7f * hard), Math.min(3, decay), .28f + .64f * hard,
-            Mth.clamp(nearest * .0058f, .004f, .06f));
+        float size = pairs == 0 ? distance / walls : span / (2 * pairs);
+        float delay = (across == 0 ? size * 2 : width / across) / 343;
+        float decay = .2f + closed * hard * hard * (.42f + .24f * size);
+        return new Response(closed * (.3f + .7f * hard), Math.min(3, decay), .22f + .67f * hard,
+            Mth.clamp(delay, .006f, .06f), closed);
     }
 }

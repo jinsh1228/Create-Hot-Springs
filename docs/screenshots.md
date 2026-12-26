@@ -79,6 +79,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | --- | --- |
 | `docs/shots/standalone.json` | Createなしの井戸・浴槽と探査計の表示（`-Pstandalone`） |
 | `docs/shots/water-tones.json` | せせらぎ・湯どい・着水・落水を1種類ずつ鳴らす録音用の場面。落水は速度1.1倍、ほかは等速。[測定手順](archive/extras.md#water-tones) |
+| `docs/shots/spring-motion.json` | 三人称での方向転換、ジャンプとダッシュ、遠くの滝が聞こえ続けるかの検査（内蔵音響オン、Sound Physics Remasteredなし） |
 | `docs/shots/spring-audio.json` | 内蔵音響の実機検査。左右の滝の遮蔽と開口、屋外・檜・タイル・石室での鹿威しを比較（内蔵音響オン、Sound Physics Remasteredなし） |
 | `docs/shots/water-audio.json` | 並んだ滝の再生位置・再生開始回数・再生速度と、`/hotsprings water` で滝音が切り替わることをゲーム内で検査（音声出力が必要。Sound Physics Remasteredを入れると鳴らし直しで回数が変わる） |
 | `docs/shots/ponders.json` | Ponder：へらの落とし口、支持台と保温ぶた、ハーブ湯とペースト、井戸のハンドル |
@@ -193,6 +194,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -Pstandalone -PdocShots=docs/shots/town.json` と `python3 tools/doc_shots.py docs/shots/town.json` を実行します。シード12345で構造物を有効にした通常ワールドを作り、観戦モードで `naturalTown` の座標の町へ移動します。構造や源泉の手動設置はありません。
 
+- `spring-motion.json` の `probeGain` では `probe` で操作している間、再生中の滝ごとに遮蔽後の振幅倍率が上下限の範囲にあることを毎tick確かめます。走行の有無、落水音の高さと音量もログに出します。
 - `spring-audio.json` の `muffledX` には遮蔽される滝のX座標を列挙します。該当する音の計算上の振幅倍率が0.65以下、ほかの滝は0.86以上かを判定します。`decay` は残響時間の設定値の下限と上限（秒）です。録音波形の判定は別途行います。
 - `water-audio.json` は音声出力を有効にして実行します。`waterfallX` は再生中の滝のブロックX座標を昇順で指定します。`waterfallStarts` は検査開始からその場面までの滝の再生開始回数です。1ブロックおきまでに並んだ落水は1つの滝として、聞き手に最も近い所から鳴ります。再生位置や回数が指定と違う場合や、高さの違う滝などで同じ落水音が別々の速度で鳴った場合は、検査が失敗します。
 - `residents.json` は時刻を6000から15000に変えて観察します。`checkResidents` は撮影地点から各軸160ブロック以内の読み込み済みの村人と住民、眠っている住民を数えます。`sleepCamera` は近くで眠っている村人の布団を足元側から撮ります。村人の位置は固定していません。

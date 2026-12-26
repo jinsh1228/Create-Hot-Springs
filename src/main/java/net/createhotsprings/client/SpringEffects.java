@@ -10,6 +10,7 @@ import org.lwjgl.openal.AL;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
 import org.lwjgl.openal.ALC10;
+import org.lwjgl.openal.EXTSourceRadius;
 
 /** Owned by the sound executor until SoundEngine has flushed it and released its channels. */
 final class SpringEffects {
@@ -61,14 +62,18 @@ final class SpringEffects {
     }
 
     private void tune(int index, Response response) {
-        alEffectf(reverb, AL_REVERB_GAIN, .46f);
+        float enclosed = response.enclosure();
+        float size = response.delay() / .06f;
+        alEffectf(reverb, AL_REVERB_DENSITY, .68f + .32f * size);
+        alEffectf(reverb, AL_REVERB_DIFFUSION, .65f + .35f * enclosed);
+        alEffectf(reverb, AL_REVERB_GAIN, .44f);
         alEffectf(reverb, AL_REVERB_GAINHF, response.brightness());
         alEffectf(reverb, AL_REVERB_DECAY_TIME, response.decay());
-        alEffectf(reverb, AL_REVERB_DECAY_HFRATIO, response.brightness());
-        alEffectf(reverb, AL_REVERB_REFLECTIONS_GAIN, .42f);
+        alEffectf(reverb, AL_REVERB_DECAY_HFRATIO, .22f + .7f * response.brightness() - .08f * size);
+        alEffectf(reverb, AL_REVERB_REFLECTIONS_GAIN, .62f - .34f * size);
         alEffectf(reverb, AL_REVERB_REFLECTIONS_DELAY, response.delay());
-        alEffectf(reverb, AL_REVERB_LATE_REVERB_GAIN, 1.24f);
-        alEffectf(reverb, AL_REVERB_LATE_REVERB_DELAY, response.delay() * .6f);
+        alEffectf(reverb, AL_REVERB_LATE_REVERB_GAIN, .6f + enclosed * (.45f + .42f * size));
+        alEffectf(reverb, AL_REVERB_LATE_REVERB_DELAY, .006f + response.delay() * .42f);
         alAuxiliaryEffectSloti(slots[index], AL_EFFECTSLOT_EFFECT, reverb);
     }
 
@@ -109,12 +114,18 @@ final class SpringEffects {
         }
     }
 
+    void radius(Channel channel, float radius) {
+        if (AL.getCapabilities().AL_EXT_SOURCE_RADIUS) {
+            AL10.alSourcef(((ChannelAccessor) channel).hotSprings$source(), EXTSourceRadius.AL_SOURCE_RADIUS, radius);
+        }
+    }
+
     void apply(Channel channel, Response initial, float gain, float high, float send) {
         if (!ready) {
             open(initial);
         }
         if (filter == 0) {
-            ((SpringAudio.Gain) channel).hotSprings$scale(gain);
+            ((SpringAudio.ChannelControl) channel).hotSprings$scale(gain);
             return;
         }
         int source = ((ChannelAccessor) channel).hotSprings$source();
@@ -131,8 +142,9 @@ final class SpringEffects {
     }
 
     void detach(Channel channel) {
+        radius(channel, 0);
         if (filter == 0) {
-            ((SpringAudio.Gain) channel).hotSprings$scale(1);
+            ((SpringAudio.ChannelControl) channel).hotSprings$scale(1);
             return;
         }
         int source = ((ChannelAccessor) channel).hotSprings$source();

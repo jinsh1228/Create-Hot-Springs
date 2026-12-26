@@ -112,7 +112,7 @@ final class WaterfallSounds {
         if (level == null || mc.isPaused()) {
             return;
         }
-        var eye = mc.gameRenderer.getMainCamera().getPosition();
+        var eye = SpringAudio.ear();
         var centre = new ChunkPos(BlockPos.containing(eye));
         if (ticks % ROUND == 0) {
             look(centre);

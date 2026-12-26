@@ -48,7 +48,7 @@ public class HotSpringsClient {
         modEventBus.addListener(SaunaHud::register);
         modEventBus.addListener(SteamLayer::onReload);
         net.createhotsprings.flow.ChannelEffects.distanceSquared = pos -> {
-            var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            var eye = SpringAudio.ear();
             return eye.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
         };
         if (CreateHotSprings.hasCreate()) {

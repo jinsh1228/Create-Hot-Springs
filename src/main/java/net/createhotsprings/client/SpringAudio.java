@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -13,6 +14,7 @@ import net.createhotsprings.flow.AcousticTrace;
 import net.createhotsprings.flow.AcousticTrace.Path;
 import net.createhotsprings.flow.FallAcoustics.Column;
 import net.createhotsprings.flow.FallAcoustics.Heard;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -22,11 +24,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 public final class SpringAudio {
+    private static final int JUMP_TICKS = 12;
     private static final List<Voice> voices = new ArrayList<>();
     private static final Map<Vec3, Route> routes = new LinkedHashMap<>();
     private static final LongOpenHashSet changed = new LongOpenHashSet();
@@ -36,14 +41,19 @@ public final class SpringAudio {
     private static AcousticTrace trace;
     private static SpringRoom room;
     private static SpringRoom.Response last;
-    private static Vec3 ear;
+    private static Entity listener;
+    private static Vec3 ear = Vec3.ZERO;
+    private static Vec3 offset = Vec3.ZERO;
+    private static double ground;
+    private static int airborne;
     private static int tick;
     private static int fade;
     private static int cursor;
     private static boolean enabled;
 
-    public interface Gain {
+    public interface ChannelControl {
         void hotSprings$scale(float scale);
+        void hotSprings$offset(Vec3 offset, Vec3 position);
     }
 
     private SpringAudio() { }
@@ -88,10 +98,61 @@ public final class SpringAudio {
         return false;
     }
 
+    static Vec3 ear() {
+        return enabled ? ear : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    }
+
+    private static boolean jumping(Entity entity) {
+        return airborne <= JUMP_TICKS && !entity.onGround() && entity.getY() >= ground && entity.getY() - ground <= 1.35
+            && !entity.isInWaterOrBubble() && !entity.isPassenger() && !entity.isSpectator()
+            && !(entity instanceof Player player && player.getAbilities().flying);
+    }
+
+    private static Vec3 listen(Minecraft mc, boolean use) {
+        var entity = mc.getCameraEntity();
+        if (!use || entity == null) {
+            listener = null;
+            return Vec3.ZERO;
+        }
+        if (listener != entity || level != mc.level || entity.position().distanceToSqr(ear) > 32 * 32) {
+            listener = entity;
+            airborne = JUMP_TICKS + 1;
+        }
+        if (entity.onGround()) {
+            ground = entity.getY();
+            airborne = 0;
+        } else if (airborne <= JUMP_TICKS && !mc.isPaused()) {
+            airborne++;
+            if (!jumping(entity)) {
+                airborne = JUMP_TICKS + 1;
+            }
+        }
+        return jumping(entity) ? new Vec3(entity.getX(), ground + entity.getEyeHeight(), entity.getZ()) : entity.getEyePosition();
+    }
+
+    // Minecraft moves the OpenAL listener with the camera. Translate only our channels by the same offset.
+    public static void align(Camera camera) {
+        if (!enabled || listener == null || !camera.isInitialized() || camera.getEntity() != listener) {
+            return;
+        }
+        Vec3 shift = Vec3.ZERO;
+        boolean hold = jumping(listener);
+        if (camera.isDetached() || hold) {
+            var eye = listener.getEyePosition(camera.getPartialTickTime());
+            shift = camera.getPosition().subtract(eye.x, hold ? ground + listener.getEyeHeight() : eye.y, eye.z);
+        }
+        if (!offset.equals(shift)) {
+            offset = shift;
+            for (var voice : voices) {
+                voice.align(shift);
+            }
+        }
+    }
+
     static void begin(ClientTickEvent.Pre event) {
         var mc = Minecraft.getInstance();
         boolean use = mc.level != null && !LoopSound.PHYSICS && HSClientConfig.ACOUSTICS.get();
-        Vec3 now = mc.level == null ? Vec3.ZERO : mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 now = listen(mc, use);
         if (level != mc.level || enabled != use || enabled && ear.distanceToSqr(now) > 32 * 32) {
             if (LoopSound.PHYSICS && level == null && mc.level != null) {
                 LogUtils.getLogger().info("Deferring hot spring acoustics to Sound Physics Remastered");
@@ -107,6 +168,7 @@ public final class SpringAudio {
                 access = null;
             }
             level = mc.level;
+            offset = Vec3.ZERO;
             ear = now;
             enabled = use;
             routes.clear();
@@ -180,22 +242,16 @@ public final class SpringAudio {
         }
         Vec3 at = new Vec3(heard.x(), heard.y(), heard.z());
         var route = route(at);
-        route.update(false);
-        if (columns.size() > 1 && route.direct.middle() > 0 && !route.sampled && trace.raysLeft() > 5) {
-            Column other = columns.getFirst();
-            if (other == heard.column()) {
-                other = columns.getLast();
-            }
-            var edge = new Vec3(other.x() + .5, Mth.clamp(ear.y, other.bottom(), other.top() + 1), other.z() + .5);
-            trace.watch(route.sections);
-            var sample = trace.trace(edge, ear, false);
-            if (sample != null) {
-                route.sampled = true;
-                float weight = (float) (.3 / (1 + at.distanceTo(edge) / 8));
-                route.path = new Path(Math.max(route.path.gain(), blend(route.direct.gain(), sample.gain(), weight)),
-                    Math.max(route.path.high(), blend(route.direct.high(), sample.high(), weight)), route.direct.middle(), 0);
-            }
+        Column edge = null;
+        if (columns.size() > 1) {
+            edge = columns.getFirst() == heard.column() ? columns.getLast() : columns.getFirst();
         }
+        if (!Objects.equals(edge, route.edge)) {
+            route.edge = edge;
+            route.dirty |= route.sampled;
+        }
+        route.update(false);
+        route.sampleEdge();
         return route.path.gain();
     }
 
@@ -253,12 +309,16 @@ public final class SpringAudio {
         final Vec3 source;
         final LongOpenHashSet sections = new LongOpenHashSet();
         Vec3 listener;
+        double distance;
         Path direct = Path.CLEAR;
         Path path = Path.CLEAR;
         int used;
         int measured;
         int tried = -1;
         int attempt;
+        int remaining;
+        int bend = -1;
+        Column edge;
         boolean dirty = true;
         boolean sampled;
 
@@ -279,9 +339,20 @@ public final class SpringAudio {
                     direct = path = result;
                     measured = tick;
                     listener = ear;
+                    distance = source.distanceTo(listener);
                     dirty = false;
                     sampled = false;
-                    attempt = 0;
+                    if (result.middle() == 0 || distance > 32) {
+                        bend = -1;
+                        remaining = 0;
+                    } else {
+                        remaining = AcousticTrace.BENDS;
+                        if (bend >= 0) {
+                            attempt = bend;
+                            detour();
+                        }
+                    }
+                    sampleEdge();
                     return;
                 }
             }
@@ -290,17 +361,38 @@ public final class SpringAudio {
             }
         }
 
+        void sampleEdge() {
+            if (dirty || edge == null || direct.middle() == 0 || sampled || trace.raysLeft() <= 5) {
+                return;
+            }
+            var at = new Vec3(edge.x() + .5, Mth.clamp(listener.y, edge.bottom(), edge.top() + 1), edge.z() + .5);
+            trace.watch(sections);
+            var sample = trace.trace(at, listener, false);
+            if (sample != null) {
+                sampled = true;
+                float weight = (float) (.3 / (1 + source.distanceTo(at) / 8));
+                path = new Path(Math.max(path.gain(), blend(direct.gain(), sample.gain(), weight)),
+                    Math.max(path.high(), blend(direct.high(), sample.high(), weight)), direct.middle(), 0);
+            }
+        }
+
         void detour() {
-            if (dirty || direct.middle() == 0 || attempt >= AcousticTrace.BENDS || source.distanceToSqr(listener) > 32 * 32) {
+            if (dirty || remaining == 0 || trace.raysLeft() < 2) {
                 return;
             }
             trace.watch(sections);
             var result = trace.around(source, listener, direct, attempt);
             if (result != null) {
-                attempt++;
-                if (result.gain() > path.gain()) {
-                    path = result;
-                    attempt = AcousticTrace.BENDS;
+                if (result.gain() > direct.gain()) {
+                    bend = attempt;
+                    remaining = 0;
+                    if (result.gain() > path.gain()) {
+                        path = result;
+                    }
+                } else {
+                    bend = -1;
+                    remaining--;
+                    attempt = (attempt + 1) % AcousticTrace.BENDS;
                 }
             }
         }
@@ -315,6 +407,7 @@ public final class SpringAudio {
         Vec3 position;
         float gain = -1;
         float high;
+        float wet;
 
         Voice(SoundInstance sound, ChannelAccess.ChannelHandle handle) {
             this.sound = sound;
@@ -357,6 +450,15 @@ public final class SpringAudio {
                 position = new Vec3(sound.getX(), sound.getY(), sound.getZ());
                 at = emission(position);
             }
+            if (gain < 0) {
+                if (offset != Vec3.ZERO) {
+                    align(offset);
+                }
+                if (sound instanceof LoopSound) {
+                    float radius = roar || sound.getLocation().getPath().equals("falling_water") ? 1.6f : .65f;
+                    handle.execute(channel -> effects.radius(channel, radius));
+                }
+            }
             var route = route(at);
             route.update(start && !(sound instanceof LoopSound));
             float target = route.path.gain();
@@ -364,19 +466,30 @@ public final class SpringAudio {
             if (roar) {
                 treble = Mth.sqrt(treble);
             }
-            if (gain >= 0 && Math.abs(gain - target) < .001f && Math.abs(high - treble) < .001f) {
+            float roomGain = send * (.68f + .42f * Mth.clamp((float) (route.distance / 10), 0, 1));
+            if (gain >= 0 && Math.abs(gain - target) < .001f && Math.abs(high - treble) < .001f && Math.abs(wet - roomGain) < .003f) {
                 return;
             }
             float g = gain < 0 ? target : Mth.lerp(.42f, gain, target);
             float h = gain < 0 ? treble : Mth.lerp(.42f, high, treble);
+            float w = gain < 0 ? roomGain : Mth.lerp(.25f, wet, roomGain);
+            wet = w;
             gain = g;
             high = h;
             var response = room.response();
-            handle.execute(channel -> effects.apply(channel, response, g, h, send));
+            handle.execute(channel -> effects.apply(channel, response, g, h, w));
+        }
+
+        void align(Vec3 shift) {
+            var at = position;
+            if (at != null) {
+                handle.execute(channel -> ((ChannelControl) channel).hotSprings$offset(shift, at));
+            }
         }
 
         void detach() {
             if (gain >= 0) {
+                align(Vec3.ZERO);
                 handle.execute(effects::detach);
                 gain = -1;
             }

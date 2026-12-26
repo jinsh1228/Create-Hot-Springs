@@ -37,7 +37,7 @@ final class WaterAudio {
         boolean falls = kind == WaterSound.FALL || kind == WaterSound.SPILL_IMPACT;
         float range = falls ? 20 + (ChannelEffects.HEARD - 20) * flow * energy : 20;
         float reference = falls ? 3 + 4 * flow * energy : 3;
-        float near = FallAcoustics.carry(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(pos), reference, range);
+        float near = FallAcoustics.carry(SpringAudio.ear().distanceTo(pos), reference, range);
         if (near <= 0) return;
         var heard = new Source(key, pos, near, reference, range);
         switch (kind) {

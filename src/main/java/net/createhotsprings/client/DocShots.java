@@ -130,6 +130,19 @@ public final class DocShots {
             return;
         }
         var p = mc.player;
+        if (shots.get(shot).has("probeGain")) {
+            var range = shots.get(shot).getAsJsonArray("probeGain");
+            for (var sound : waterfalls) {
+                if (mc.getSoundManager().isActive(sound)) {
+                    var at = new Vec3(sound.getX(), sound.getY(), sound.getZ());
+                    float gain = SpringAudio.audibility(at);
+                    LOG.info("PROBE fall={} y={} gain={} volume={} sprint={}", at.x, at.y, gain, sound.getVolume(), p.isSprinting());
+                    if (gain < range.get(0).getAsFloat() || gain > range.get(1).getAsFloat()) {
+                        throw new IllegalStateException("Unexpected waterfall gain during motion at " + at);
+                    }
+                }
+            }
+        }
         var effects = new StringBuilder();
         p.getActiveEffects().forEach(e -> effects.append(e.getEffect().getRegisteredName()).append(' '));
         LOG.info("PROBE t={} pos=({}, {}, {}) vy={} ground={} fall={} pose={} air={} effects=[{}]", probeTick - 1, String.format("%.2f", p.getX()),

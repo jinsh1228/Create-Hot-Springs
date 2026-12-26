@@ -31,6 +31,11 @@ public class AcousticGameTests {
         var stone = trace.trace(a, b, false);
         h.assertTrue(glass.high() < 1 && glass.gain() < 1 && wood.gain() > stone.gain(), "Glass, wood and stone");
         h.assertTrue(stone.high() < stone.gain() && trace.trace(b, a, false).gain() == stone.gain(), "Reciprocal low pass");
+        h.setBlock(WALL.south(), Blocks.STONE);
+        var across = trace.trace(a, b.add(0, 0, 1), false);
+        var within = trace.trace(a.add(0, 0, -.5), b.add(0, 0, .5), false);
+        h.assertTrue(across.gain() == within.gain() && across.high() == within.high(), "One continuous wall across a block seam");
+        h.setBlock(WALL.south(), Blocks.AIR);
         h.setBlock(WALL.east(), Blocks.STONE);
         h.setBlock(WALL.west(), Blocks.STONE);
         var thick = trace.trace(a, b, false);

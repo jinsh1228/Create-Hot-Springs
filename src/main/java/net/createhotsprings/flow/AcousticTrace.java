@@ -123,6 +123,7 @@ public final class AcousticTrace {
         double treble = 0;
         double first = 1;
         double last = 0;
+        Material previous = null;
         LevelChunk chunk = null;
         long section = Long.MIN_VALUE;
         for (double start = 0; start < 1; ) {
@@ -138,11 +139,7 @@ public final class AcousticTrace {
                 }
                 if (chunk == null || chunk.getPos().x != x >> 4 || chunk.getPos().z != z >> 4) {
                     chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
-                    if (sections != null && section != SectionPos.asLong(x >> 4, y >> 4, z >> 4)) {
-                    section = SectionPos.asLong(x >> 4, y >> 4, z >> 4);
-                    sections.add(section);
-                }
-                if (chunk == null) {
+                    if (chunk == null) {
                         return null;
                     }
                 }
@@ -152,9 +149,11 @@ public final class AcousticTrace {
                     VoxelShape shape = state.getBlock() instanceof NorenBlock ? state.getShape(level, pos) : state.getCollisionShape(level, pos);
                     double inside = 0;
                     double enter = end;
+                    double exit = start;
                     if (shape == Shapes.block()) {
                         inside = end - start;
                         enter = start;
+                        exit = end;
                     } else if (!shape.isEmpty()) {
                         if (boxes.size() >= 512) {
                             boxes.clear();
@@ -167,6 +166,7 @@ public final class AcousticTrace {
                             if (hi > lo) {
                                 inside += hi - lo;
                                 enter = Math.min(enter, lo);
+                                exit = Math.max(exit, hi);
                             }
                         }
                     }
@@ -183,13 +183,15 @@ public final class AcousticTrace {
                         if (probe) {
                             return new Path(1, 1, enter * length, medium.reflection);
                         }
+                        boolean surface = medium != Material.WATER && (medium != previous || enter > last + 1e-9);
                         if (medium != Material.WATER) {
                             first = Math.min(first, enter);
-                            last = end;
+                            last = exit;
                         }
+                        previous = medium;
                         double thickness = inside * length;
-                        loss += medium.surface + medium.loss * thickness;
-                        treble += medium.treble * (medium == Material.WATER ? thickness : .35 + thickness);
+                        loss += (surface ? medium.surface : 0) + medium.loss * thickness;
+                        treble += medium.treble * (surface ? .35 + thickness : thickness);
                     }
                 }
             }
