@@ -135,7 +135,7 @@ public final class DocShots {
             for (var sound : waterfalls) {
                 if (mc.getSoundManager().isActive(sound)) {
                     var at = new Vec3(sound.getX(), sound.getY(), sound.getZ());
-                    float gain = SpringAudio.audibility(at);
+                    float gain = SpringAudio.audibility(at, sound instanceof LoopSound loop ? loop.surface() : null);
                     LOG.info("PROBE fall={} y={} gain={} volume={} sprint={}", at.x, at.y, gain, sound.getVolume(), p.isSprinting());
                     if (gain < range.get(0).getAsFloat() || gain > range.get(1).getAsFloat()) {
                         throw new IllegalStateException("Unexpected waterfall gain during motion at " + at);
@@ -1350,7 +1350,8 @@ public final class DocShots {
                         }
                         for (var sound : playing) {
                             int x = (int) Math.floor(sound.getX());
-                            float gain = SpringAudio.audibility(new Vec3(sound.getX(), sound.getY(), sound.getZ()));
+                            float gain = SpringAudio.audibility(new Vec3(sound.getX(), sound.getY(), sound.getZ()),
+                                sound instanceof LoopSound loop ? loop.surface() : null);
                             LOG.info("DOC SHOTS: {} fall x {} gain {}", name, x, gain);
                             if (muffled.contains(x) ? gain > .65f : gain < .86f) {
                                 throw new IllegalStateException("Unexpected obstruction in " + name);
@@ -1367,6 +1368,12 @@ public final class DocShots {
                     var expected = current.getAsJsonArray("decay");
                     var room = SpringAudio.response();
                     LOG.info("DOC SHOTS: {} acoustics {}", name, room);
+                    if (current.has("send")) {
+                        var send = current.getAsJsonArray("send");
+                        if (room.send() < send.get(0).getAsFloat() || room.send() > send.get(1).getAsFloat()) {
+                            throw new IllegalStateException("Unexpected room send in " + name);
+                        }
+                    }
                     if (room.decay() < expected.get(0).getAsFloat() || room.decay() > expected.get(1).getAsFloat()) {
                         throw new IllegalStateException("Unexpected room decay in " + name);
                     }

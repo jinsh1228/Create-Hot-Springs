@@ -50,7 +50,11 @@ public final class AcousticTrace {
         }
     }
 
-    public record Path(float gain, float high, double middle, float reflection) {
+    public record Path(float gain, float high, double middle, float reflection, Vec3 turn) {
+        public Path(float gain, float high, double middle, float reflection) {
+            this(gain, high, middle, reflection, null);
+        }
+
         public static final Path CLEAR = new Path(1, 1, 0, 0);
     }
 
@@ -164,6 +168,7 @@ public final class AcousticTrace {
         double tz = boundary(from.z - z, sz, dz);
         double loss = 0;
         double treble = 0;
+        double surfaceLeft = 0;
         double first = 1;
         double last = 0;
         Material previous = null;
@@ -229,15 +234,21 @@ public final class AcousticTrace {
                         if (probe) {
                             return new Path(1, 1, enter * length, medium.reflection);
                         }
-                        boolean surface = medium != Material.WATER && (medium != previous || enter > last + 1e-9);
+                        double thickness = inside * length;
+                        double surface = 0;
                         if (medium != Material.WATER) {
+                            if (medium != previous || enter > last + 1e-9) {
+                                surfaceLeft = 1;
+                            }
+                            // A grazing ray enters the surface gradually, even across a block seam.
+                            surface = Math.min(surfaceLeft, thickness / .35);
+                            surfaceLeft -= surface;
                             first = Math.min(first, enter);
                             last = exit;
                         }
                         previous = medium;
-                        double thickness = inside * length;
-                        loss += (surface ? medium.surface : 0) + medium.loss * thickness;
-                        treble += medium.treble * (surface ? .35 + thickness : thickness);
+                        loss += surface * medium.surface + medium.loss * thickness;
+                        treble += medium.treble * (.35 * surface + thickness);
                     }
                 }
             }
@@ -302,13 +313,13 @@ public final class AcousticTrace {
         Vec3 line = to.subtract(from);
         Vec3 direction = line.normalize();
         double distance = line.length();
-        double extra = from.distanceTo(first) + first.distanceTo(last) + last.distanceTo(to) - distance;
+        double extra = Math.max(0, from.distanceTo(first) + first.distanceTo(last) + last.distanceTo(to) - distance);
         double bend = 2 - first.subtract(from).normalize().dot(direction) - to.subtract(last).normalize().dot(direction);
         double height = Math.max(0, ridge.lift - 6);
-        double loss = 6 + 4 / (1 + distance * .1) + 1.4 * extra + 3 * bend + 2 * height * height;
+        double loss = 1.5 + 4.5 * extra / (1 + extra) + 1.2 * extra + 2.5 * bend + 2 * height * height;
         float gain = amplitude(loss) * a.gain * crest.gain * b.gain;
-        float high = amplitude(loss + 2 * extra + 5 * bend) * a.high * crest.high * b.high;
-        return new Path(Math.max(direct.gain, gain), Math.max(direct.high, high), direct.middle, 0);
+        float high = amplitude(.75 * loss + 1.5 * extra + 4 * bend) * a.high * crest.high * b.high;
+        return gain > direct.gain ? new Path(gain, Math.max(direct.high, high), direct.middle, 0, last) : direct;
     }
 
     /** Try a single opening. Both legs must pass through it without crossing any solid shape. */
@@ -338,9 +349,10 @@ public final class AcousticTrace {
         }
         double distance = from.distanceTo(turn) + turn.distanceTo(to);
         double bend = 1 - turn.subtract(from).normalize().dot(to.subtract(turn).normalize());
-        double cost = 4 + 1.3 * (distance - line.length()) + 3 * bend;
+        double extra = Math.max(0, distance - line.length());
+        double cost = 1.5 + 2.5 * extra / (1 + extra) + 1.3 * extra + 3 * bend;
         float gain = amplitude(cost) * a.gain * b.gain;
         float high = amplitude(cost + 4 * bend) * a.high * b.high;
-        return new Path(Math.max(direct.gain, gain), Math.max(direct.high, high), direct.middle, 0);
+        return gain > direct.gain ? new Path(gain, Math.max(direct.high, high), direct.middle, 0, turn) : direct;
     }
 }

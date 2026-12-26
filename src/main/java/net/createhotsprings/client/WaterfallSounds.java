@@ -14,6 +14,7 @@ import net.createhotsprings.flow.ChannelEffects.WaterSound;
 import net.createhotsprings.flow.FallAcoustics;
 import net.createhotsprings.flow.FallAcoustics.Column;
 import net.createhotsprings.flow.FallAcoustics.Heard;
+import net.createhotsprings.flow.WaterSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.sounds.SoundManager;
@@ -55,7 +56,31 @@ final class WaterfallSounds {
     private static int ticks;
 
     /** The columns of one fall and the space that they fill. */
-    private record Group(List<Column> columns, Set<Long> keys, AABB box) { }
+    private static final class Group {
+        final List<Column> columns;
+        final Set<Long> keys;
+        final AABB box;
+        Column anchor;
+        WaterSurface surface;
+
+        Group(List<Column> columns, Set<Long> keys, AABB box) {
+            this.columns = columns;
+            this.keys = keys;
+            this.box = box;
+        }
+
+        float audibility(Column nearest) {
+            if (!SpringAudio.enabled()) {
+                surface = null;
+                return 1;
+            }
+            if (anchor != nearest || surface == null) {
+                anchor = nearest;
+                surface = WaterSurface.fall(nearest, columns);
+            }
+            return SpringAudio.audibility(surface);
+        }
+    }
 
     private WaterfallSounds() { }
 
@@ -276,16 +301,16 @@ final class WaterfallSounds {
         float outside = FallAcoustics.open(level.getBrightness(LightLayer.SKY, BlockPos.containing(eye)));
         var audible = new ArrayList<Audible>();
         for (var group : GROUPS) {
-            if (group.box().distanceToSqr(eye) >= FallAcoustics.FARTHEST * FallAcoustics.FARTHEST) {
+            if (group.box.distanceToSqr(eye) >= FallAcoustics.FARTHEST * FallAcoustics.FARTHEST) {
                 continue;
             }
-            var heard = FallAcoustics.heard(group.columns(), eye.x, eye.y, eye.z);
+            var heard = FallAcoustics.heard(group.columns, eye.x, eye.y, eye.z);
             float range = FallAcoustics.range(heard.size(), heard.open() ? outside : 0);
             float volume = FallAcoustics.volume(heard.size());
             float reference = FallAcoustics.reference(heard.size());
             float score = volume * FallAcoustics.carry(heard.distance(), reference, range);
             if (score > 0) {
-                float priority = score * SpringAudio.waterfall(heard, group.columns());
+                float priority = score * group.audibility(heard.column());
                 audible.add(new Audible(group, heard, volume, reference, range, score, priority));
             }
         }
@@ -323,7 +348,7 @@ final class WaterfallSounds {
 
     private static Fall playing(Group group) {
         for (var fall : PLAYING) {
-            if (group.keys().contains(fall.anchor)) {
+            if (group.keys.contains(fall.anchor)) {
                 return fall;
             }
         }
@@ -368,11 +393,11 @@ final class WaterfallSounds {
             }
             if (loop == null) {
                 loop = loops[layer] = new LoopSound(LAYERS[layer].event.get(), at);
-                loop.aim(at, gain, each.reference(), each.range(), pitch);
+                loop.aim(at, gain, each.reference(), each.range(), pitch, each.group().surface);
                 sounds.play(loop);
                 return;
             }
-            loop.aim(at, gain, each.reference(), each.range(), pitch);
+            loop.aim(at, gain, each.reference(), each.range(), pitch, each.group().surface);
             if (loop.stale()) {
                 loop = loops[layer] = loop.renew(LAYERS[layer].event.get());
                 sounds.play(loop);

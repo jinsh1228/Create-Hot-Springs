@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.ChannelEffects.WaterSound;
 import net.createhotsprings.flow.FallAcoustics;
+import net.createhotsprings.flow.WaterSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,7 @@ final class WaterAudio {
     private static int ticks;
     private static int nextDrop;
 
-    static void emit(Level world, Vec3 pos, WaterSound kind, float rate, float drop, long key) {
+    static void emit(Level world, Vec3 pos, WaterSound kind, float rate, float drop, long key, Vec3 end) {
         if (world != Minecraft.getInstance().level || rate <= 0) return;
         if (level != world) {
             reset(world);
@@ -39,7 +40,8 @@ final class WaterAudio {
         float reference = falls ? 3 + 4 * flow * energy : 3;
         float near = FallAcoustics.carry(SpringAudio.ear().distanceTo(pos), reference, range);
         if (near <= 0) return;
-        var heard = new Source(key, pos, near, reference, range);
+        var surface = end != null && SpringAudio.enabled() ? jet(kind, key, pos, end) : null;
+        var heard = new Source(key, pos, near, reference, range, end, surface);
         switch (kind) {
             case STREAM -> {
                 // Equal-power crossfades: quiet rivulets, open channel, then turbulent rush.
@@ -68,8 +70,21 @@ final class WaterAudio {
         }
     }
 
+    private static WaterSurface jet(WaterSound kind, long key, Vec3 pos, Vec3 end) {
+        var mix = mixes.get(kind);
+        if (mix != null) {
+            for (var voice : mix.voices) {
+                if (voice != null && voice.key == key && voice.source.surface != null
+                        && pos.equals(voice.source.pos) && end.equals(voice.source.end)) {
+                    return voice.source.surface;
+                }
+            }
+        }
+        return WaterSurface.jet(pos, end);
+    }
+
     /** A place that water is heard from. */
-    private record Source(long key, Vec3 pos, float near, float reference, float range) { }
+    private record Source(long key, Vec3 pos, float near, float reference, float range, Vec3 end, WaterSurface surface) { }
 
     private static void layer(Source source, WaterSound kind, float gain, float pitch) {
         // Louder than the game can play is as loud as it can.
@@ -128,7 +143,7 @@ final class WaterAudio {
 
         void offer(Source source, float score, float gain, float pitch) {
             // Keep the existing loop when two sources at the edge of the mix are almost tied.
-            float priority = score * SpringAudio.audibility(source.pos);
+            float priority = score * SpringAudio.audibility(source.pos, source.surface);
             for (var voice : voices) {
                 if (voice != null && voice.key == source.key) {
                     priority *= 1.08f;
@@ -251,7 +266,7 @@ final class WaterAudio {
 
         void aim(float scale) {
             if (score > 0) {
-                sound.aim(source.pos, gain * scale, source.reference, source.range, pitch);
+                sound.aim(source.pos, gain * scale, source.reference, source.range, pitch, source.surface);
             }
         }
     }

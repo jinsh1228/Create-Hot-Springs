@@ -124,13 +124,14 @@ public final class ShowerBlock extends Block {
         }
         if (level.isClientSide) {
             var head = Vec3.atBottomCenterOf(pos).add(0, .55, 0);
-            ChannelEffects.audio.emit(level, head, ChannelEffects.WaterSound.SHOWER, 5, depth + .55f, pos.asLong());
             // Down to the top of whatever it lands on: a slab or a carpet reaches less high than a full block.
             var below = pos.below(depth + 1);
             var floor = level.getBlockState(below);
             var shape = floor.getCollisionShape(level, below);
             boolean lands = !floor.isAir() && !shape.isEmpty();
             double landing = lands ? below.getY() + shape.max(Direction.Axis.Y) : pos.getY() - depth;
+            ChannelEffects.audio.emit(level, head, ChannelEffects.WaterSound.SHOWER, 5, depth + .55f, pos.asLong(),
+                new Vec3(head.x, landing + .04, head.z));
             level.addParticle(ChannelEffects.SHOWER_STREAM.get(), pos.getX() + .5, pos.getY(), pos.getZ() + .5,
                     0, pos.getY() + 9.5 / 16 - landing, lands ? 1 : 0);
         }

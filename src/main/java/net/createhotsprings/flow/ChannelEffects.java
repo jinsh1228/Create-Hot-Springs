@@ -43,7 +43,11 @@ public final class ChannelEffects {
     @FunctionalInterface
     public interface Audio {
         // The audible position can move with the listener or the water level. The source block stays put.
-        void emit(Level level, Vec3 pos, WaterSound kind, float rate, float drop, long key);
+        default void emit(Level level, Vec3 pos, WaterSound kind, float rate, float drop, long key) {
+            emit(level, pos, kind, rate, drop, key, null);
+        }
+
+        void emit(Level level, Vec3 pos, WaterSound kind, float rate, float drop, long key, Vec3 end);
     }
 
     @FunctionalInterface
@@ -51,7 +55,7 @@ public final class ChannelEffects {
         void play(Level level, BlockPos pos, SoundEvent sound, float volume);
     }
 
-    public static Audio audio = (level, pos, kind, rate, drop, key) -> { };
+    public static Audio audio = (level, pos, kind, rate, drop, key, end) -> { };
     public static FixtureAudio fixtureAudio = (level, pos, sound, volume) -> { };
 
     public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, CreateHotSprings.MOD_ID);
@@ -316,7 +320,8 @@ public final class ChannelEffects {
             float drop = (float) (lipY - surface);
             var landing = new Vec3(cx, surface + .04, cz);
             if (nozzle.kind() == NozzleBlock.Kind.SHOWER) {
-                audio.emit(level, landing, WaterSound.SHOWER, rate, drop, pos.asLong());
+                audio.emit(level, landing, WaterSound.SHOWER, rate, drop, pos.asLong(),
+                    new Vec3(cx - ax * reach, lipY, cz - az * reach));
             } else {
                 audio.emit(level, new Vec3(cx - ax * reach, lipY, cz - az * reach), WaterSound.OUTLET, rate, 0, pos.asLong());
                 if (drop > .09f) {
@@ -402,7 +407,8 @@ public final class ChannelEffects {
                 var rng = level.random;
                 if (now % 4 == 0 && range <= HEARD * HEARD) {
                     audio.emit(level, new Vec3(hit.getX() + .5, surface + .04, hit.getZ() + .5), WaterSound.FALL,
-                        rate / Math.max(1, outlets), channel.fall(i), BlockPos.asLong(hit.getX(), pos.getY(), hit.getZ()));
+                        rate / Math.max(1, outlets), channel.fall(i), BlockPos.asLong(hit.getX(), pos.getY(), hit.getZ()),
+                        new Vec3(pos.getX() + .5 + dir.getStepX() * .5, lip, pos.getZ() + .5 + dir.getStepZ() * .5));
                 }
                 // Further off the fall is only heard.
                 if (range > 34 * 34) {

@@ -72,7 +72,8 @@ final class SpringEffects {
         alEffectf(reverb, AL_REVERB_DECAY_HFRATIO, .22f + .7f * response.brightness() - .08f * size);
         alEffectf(reverb, AL_REVERB_REFLECTIONS_GAIN, .62f - .34f * size);
         alEffectf(reverb, AL_REVERB_REFLECTIONS_DELAY, response.delay());
-        alEffectf(reverb, AL_REVERB_LATE_REVERB_GAIN, .6f + enclosed * (.45f + .42f * size));
+        float tail = .6f + enclosed * (.45f + .42f * size);
+        alEffectf(reverb, AL_REVERB_LATE_REVERB_GAIN, tail * Math.min(1, .25f + 4 * enclosed));
         alEffectf(reverb, AL_REVERB_LATE_REVERB_DELAY, .006f + response.delay() * .42f);
         alAuxiliaryEffectSloti(slots[index], AL_EFFECTSLOT_EFFECT, reverb);
     }
@@ -134,7 +135,7 @@ final class SpringEffects {
         alFilterf(filter, AL_LOWPASS_GAINHF, high);
         AL10.alSourcei(source, AL_DIRECT_FILTER, filter);
         if (slots[0] != 0) {
-            alFilterf(filter, AL_LOWPASS_GAIN, gain * send);
+            alFilterf(filter, AL_LOWPASS_GAIN, send);
             for (int i = 0; i < slots.length && slots[i] != 0; i++) {
                 AL11.alSource3i(source, AL_AUXILIARY_SEND_FILTER, slots[i], i, filter);
             }

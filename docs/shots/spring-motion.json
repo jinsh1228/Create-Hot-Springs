@@ -115,6 +115,7 @@
     {
       "name": "sound-jump",
       "commands": [
+        "fill 11 -60 7 17 -53 7 air",
         "fill 0 -58 7 20 -58 7 stone"
       ],
       "camera": [
@@ -142,13 +143,9 @@
         12
       ],
       "waterfallStarts": 2,
-      "muffledX": [
-        8,
-        12
-      ],
       "probeGain": [
-        0.35,
-        0.37
+        0.855,
+        0.88
       ],
       "commandWait": 22
     },
@@ -181,13 +178,9 @@
         12
       ],
       "waterfallStarts": 2,
-      "muffledX": [
-        8,
-        12
-      ],
       "probeGain": [
-        0.35,
-        0.43
+        0.79,
+        0.9
       ],
       "commandWait": 22
     },
@@ -246,7 +239,7 @@
       "thirdPerson": "first",
       "probe": [
         {
-          "ticks": 12
+          "ticks": 85
         }
       ],
       "probeGain": [
@@ -254,7 +247,7 @@
         0.55
       ],
       "commandWait": 35,
-      "wait": 32,
+      "wait": 95,
       "waterfallX": [
         8,
         12

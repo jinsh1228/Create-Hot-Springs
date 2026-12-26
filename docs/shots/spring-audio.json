@@ -91,6 +91,10 @@
       "decay": [
         0.2,
         0.3
+      ],
+      "send": [
+        0,
+        0.02
       ]
     },
     {
@@ -102,8 +106,32 @@
       "openWait": 2
     },
     {
+      "name": "sound-cliff",
+      "commands": [
+        "fill 52 -60 -3 52 -42 20 stone"
+      ],
+      "wait": 46,
+      "decay": [
+        0.2,
+        0.8
+      ],
+      "send": [
+        0.1,
+        0.3
+      ]
+    },
+    {
+      "name": "knock-cliff",
+      "commands": [
+        "playsound japanese_hot_springs:shishi_knock block @p 46.5 -51.5 6.5 1 1"
+      ],
+      "wait": 55,
+      "openWait": 2
+    },
+    {
       "name": "sound-wood",
       "commands": [
+        "fill 52 -60 -3 52 -42 20 air",
         "fill 42 -55 4 50 -48 12 japanese_hot_springs:hinoki_planks hollow"
       ],
       "wait": 46,

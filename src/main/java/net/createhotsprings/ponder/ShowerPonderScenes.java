@@ -103,7 +103,7 @@ public final class ShowerPonderScenes {
             .pointAt(util.vector().centerOf(PIPE_SPOUT)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
 
-        scene.overlay().showText(110).text("Put several spouts side by side for a row of streams. A spout takes water only by its back, and holds no more than 200 mB.")
+        scene.overlay().showText(110).text("Line up spouts for a row of streams. Each holds 200 mB and fills from the back. With spring acoustics on, you can hear the stream above a low wall.")
             .pointAt(util.vector().topOf(PIPE_SPOUT)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.markAsFinished();

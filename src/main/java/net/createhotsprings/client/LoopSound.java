@@ -4,6 +4,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 import net.createhotsprings.flow.FallAcoustics;
+import net.createhotsprings.flow.WaterSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.sounds.SoundEvent;
@@ -24,6 +25,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
     private static final int CROSS = 10;
 
     private Vec3 goal;
+    private WaterSurface surface;
     private float gain;
     private float reference;
     private float range;
@@ -88,15 +90,20 @@ final class LoopSound extends AbstractTickableSoundInstance {
         begun = SpringAudio.ear();
     }
 
+    WaterSurface surface() {
+        return surface;
+    }
+
     /**
      * @param gain      how loud it is close by
      * @param reference how close one has to be for that
      * @param range     how far it is heard at all
      */
-    void aim(Vec3 at, float gain, float reference, float range, float pitch) {
+    void aim(Vec3 at, float gain, float reference, float range, float pitch, WaterSurface surface) {
         boolean first = age == 0;
         goal = at;
         this.gain = gain;
+        this.surface = surface;
         this.reference = reference;
         this.range = range;
         tone = pitch;
@@ -125,7 +132,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
     /** A new loop that takes over from this one without a step. */
     LoopSound renew(SoundEvent event) {
         var next = new LoopSound(event, goal);
-        next.aim(goal, gain, reference, range, tone);
+        next.aim(goal, gain, reference, range, tone, surface);
         next.heard = heard;
         next.rising = 0;
         leaving = CROSS;

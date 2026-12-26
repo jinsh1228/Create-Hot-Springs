@@ -94,6 +94,8 @@ final class SpringRoom {
         int pairs = 0;
         int across = 0;
         float reflection = 0;
+        float sideReturn = 0;
+        float sideDistance = 0;
         for (int i = 0; i < COUNT; i++) {
             var hit = probes[i].hit;
             if (hit == null || hit.reflection() == 0) {
@@ -102,6 +104,9 @@ final class SpringRoom {
             walls++;
             if (i < 8) {
                 sides++;
+                float strength = hit.reflection() * hit.reflection() * (1 - (float) hit.middle() / 32);
+                sideReturn += strength;
+                sideDistance += strength * (float) hit.middle();
             }
             distance += (float) hit.middle();
             reflection += hit.reflection();
@@ -119,14 +124,21 @@ final class SpringRoom {
             }
         }
         float closed = Mth.clamp((walls / (float) COUNT - .38f) / .62f, 0, 1) * (.25f + .75f * sides / 8);
-        if (closed < .04f) {
+        if (closed < .04f && sideReturn < .35f) {
             return Response.OPEN;
         }
         float hard = reflection / walls;
         float size = pairs == 0 ? distance / walls : span / (2 * pairs);
         float delay = (across == 0 ? size * 2 : width / across) / 343;
         float decay = .2f + closed * hard * hard * (.42f + .24f * size);
-        return new Response(closed * (.3f + .7f * hard), Math.min(3, decay), .22f + .67f * hard,
+        float send = closed * (.3f + .7f * hard);
+        // A single rock face can reflect sound even when the sky and the opposite side are open.
+        float cliff = Math.min(.18f, .08f * sideReturn);
+        if (cliff > send) {
+            delay = Mth.lerp(1 - send / cliff, delay, 2 * sideDistance / (sideReturn * 343));
+            send = cliff;
+        }
+        return new Response(send, Math.min(3, decay), .22f + .67f * hard,
             Mth.clamp(delay, .006f, .06f), closed);
     }
 }
