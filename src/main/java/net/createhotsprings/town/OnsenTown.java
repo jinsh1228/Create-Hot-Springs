@@ -244,6 +244,8 @@ public final class OnsenTown extends Structure {
                 ground.openAir(level, clip, column);
             } else if (piece instanceof TownPieces.Flumes flumes) {
                 flumes.openAir(clip, column);
+                // Structures placed after the town, of this game or of other mods, may cut through them.
+                TownRepair.record(chunk, flumes.within(clip));
             }
         }
     }
@@ -253,10 +255,14 @@ public final class OnsenTown extends Structure {
     }
 
     public static void finishTerrain(ChunkEvent.Load event) {
-        if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
         var chunk = event.getChunk();
+        TownRepair.loaded(level, chunk);
+        if (!event.isNewChunk()) {
+            return;
+        }
         TownTrees.arrived(level, chunk.getPos());
         if (!chunk.hasData(HSAttachments.TOWN_AIR)) {
             return;

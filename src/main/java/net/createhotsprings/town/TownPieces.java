@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -526,33 +527,40 @@ public final class TownPieces {
             super(FLUMES.get(), tag);
             troughs = new ArrayList<>();
             for (var entry : tag.getList("troughs", Tag.TAG_COMPOUND)) {
-                var t = (CompoundTag) entry;
-                troughs.add(new TownPlanner.Trough(BlockPos.of(t.getLong("pos")), Direction.from2DDataValue(t.getByte("facing")),
-                    Direction.from2DDataValue(t.getByte("from")), t.getBoolean("slope"), t.getByte("ports"), t.getByte("outputs"),
-                    t.getBoolean("covered"), t.getBoolean("post"), t.getBoolean("beam"), t.getInt("line"),
-                    t.getByte("fall"), t.getFloat("rate"), t.getByte("cuts")));
+                troughs.add(read((CompoundTag) entry));
             }
+        }
+
+        static TownPlanner.Trough read(CompoundTag t) {
+            return new TownPlanner.Trough(BlockPos.of(t.getLong("pos")), Direction.from2DDataValue(t.getByte("facing")),
+                Direction.from2DDataValue(t.getByte("from")), t.getBoolean("slope"), t.getByte("ports"), t.getByte("outputs"),
+                t.getBoolean("covered"), t.getBoolean("post"), t.getBoolean("beam"), t.getInt("line"),
+                t.getByte("fall"), t.getFloat("rate"), t.getByte("cuts"));
+        }
+
+        static CompoundTag write(TownPlanner.Trough trough) {
+            var t = new CompoundTag();
+            t.putLong("pos", trough.pos().asLong());
+            t.putByte("facing", (byte) trough.facing().get2DDataValue());
+            t.putByte("from", (byte) trough.from().get2DDataValue());
+            t.putBoolean("slope", trough.slope());
+            t.putByte("ports", (byte) trough.ports());
+            t.putByte("outputs", (byte) trough.outputs());
+            t.putBoolean("covered", trough.covered());
+            t.putBoolean("post", trough.post());
+            t.putBoolean("beam", trough.beam());
+            t.putInt("line", trough.line());
+            t.putByte("fall", (byte) trough.fall());
+            t.putFloat("rate", trough.rate());
+            t.putByte("cuts", (byte) trough.cuts());
+            return t;
         }
 
         @Override
         protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
             var list = new ListTag();
             for (var trough : troughs) {
-                var t = new CompoundTag();
-                t.putLong("pos", trough.pos().asLong());
-                t.putByte("facing", (byte) trough.facing().get2DDataValue());
-                t.putByte("from", (byte) trough.from().get2DDataValue());
-                t.putBoolean("slope", trough.slope());
-                t.putByte("ports", (byte) trough.ports());
-                t.putByte("outputs", (byte) trough.outputs());
-                t.putBoolean("covered", trough.covered());
-                t.putBoolean("post", trough.post());
-                t.putBoolean("beam", trough.beam());
-                t.putInt("line", trough.line());
-                t.putByte("fall", (byte) trough.fall());
-                t.putFloat("rate", trough.rate());
-                t.putByte("cuts", (byte) trough.cuts());
-                list.add(t);
+                list.add(write(trough));
             }
             tag.put("troughs", list);
         }
@@ -569,37 +577,117 @@ public final class TownPieces {
 
         private static void place(WorldGenLevel level, TownPlanner.Trough trough) {
             var pos = trough.pos();
-            var state = trough.slope() ? HSBlocks.SLOPED_FLUMES.get(FlumeWood.SPRUCE).get().defaultBlockState() : HSBlocks.FLUMES.get(FlumeWood.SPRUCE).get().defaultBlockState();
-            join(level, pos, ChannelBlock.laid(state, trough.facing(), trough.from(), trough.outputs()));
-            var tag = new CompoundTag();
-            tag.putInt("ManualPorts", trough.ports());
-            tag.putInt("DisconnectedPorts", trough.cuts());
-            tag.putBoolean("Covered", trough.covered());
-            tag.putFloat("TownRate", trough.rate());
-            var entity = level.getBlockEntity(pos);
-            if (entity != null) {
-                entity.loadWithComponents(tag, level.registryAccess());
-            }
+            join(level, pos, laid(trough));
+            fill(level, trough);
             for (int i = 1; i <= trough.fall() + 1; i++) {
                 if (!level.getBlockState(pos.above(i)).isAir()) {
                     level.setBlock(pos.above(i), AIR, 2);
                 }
             }
             if (trough.beam() && !trough.post()) {
-                level.setBlock(pos.below(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()
-                    .setValue(RotatedPillarBlock.AXIS, trough.facing().getAxis()), 2);
+                level.setBlock(pos.below(), beam(trough), 2);
             } else if (trough.post()) {
                 int height = 0;
                 while (height < 40 && empty(level.getBlockState(pos.below(height + 1)))) {
                     height++;
                 }
                 for (int i = 1; i <= height; i++) {
-                    var part = height == 1 ? FlumeSupportBlock.Part.SINGLE : i == 1 ? FlumeSupportBlock.Part.TOP
-                        : i == height ? FlumeSupportBlock.Part.BASE : FlumeSupportBlock.Part.MIDDLE;
-                    level.setBlock(pos.below(i), HSBlocks.FLUME_SUPPORT.get().defaultBlockState().setValue(FlumeSupportBlock.PART, part)
-                        .setValue(FlumeSupportBlock.AXIS, trough.facing().getAxis()), 2);
+                    level.setBlock(pos.below(i), post(trough, i, height), 2);
                 }
             }
+        }
+
+        /**
+         * Lay again what of a trough was cut away after the town was built. Only for a world that stands, with the chunks round the trough
+         * loaded. A trough that is whole keeps its water.
+         *
+         * @return whether anything had to be done
+         */
+        static boolean mend(ServerLevel level, TownPlanner.Trough trough) {
+            var pos = trough.pos();
+            boolean mended = false;
+            var planned = laid(trough);
+            var now = level.getBlockState(pos);
+            if (!now.is(planned.getBlock()) || now.getValue(ChannelBlock.FACING) != trough.facing()) {
+                level.setBlock(pos, planned, 2 | 16);
+                fill(level, trough);
+                mended = true;
+            }
+            for (int i = 1; i <= trough.fall() + 1; i++) {
+                var above = level.getBlockState(pos.above(i));
+                // Snow and plants may lie there; walls and water may not.
+                if (!above.canBeReplaced() || !above.getFluidState().isEmpty()) {
+                    mended |= level.setBlock(pos.above(i), AIR, 2);
+                }
+            }
+            if (trough.beam() && !trough.post()) {
+                mended |= level.setBlock(pos.below(), beam(trough), 2);
+            } else if (trough.post()) {
+                int height = 0;
+                while (height < 40) {
+                    var below = level.getBlockState(pos.below(height + 1));
+                    if (!empty(below) && !below.is(HSBlocks.FLUME_SUPPORT.get())) {
+                        break;
+                    }
+                    height++;
+                }
+                for (int i = 1; i <= height; i++) {
+                    if (!level.getBlockState(pos.below(i)).is(HSBlocks.FLUME_SUPPORT.get())) {
+                        level.setBlock(pos.below(i), post(trough, i, height), 2 | 16);
+                        mended = true;
+                    }
+                }
+                // Each piece takes its part from its neighbours, now that they are all there.
+                for (int i = 1; mended && i <= height; i++) {
+                    level.setBlock(pos.below(i), post(trough, i, height), 2 | 16);
+                }
+            }
+            return mended;
+        }
+
+        /** Join a trough and its neighbours, once all that were cut away stand again. */
+        static void settle(ServerLevel level, TownPlanner.Trough trough) {
+            var pos = trough.pos();
+            var state = level.getBlockState(pos);
+            if (state.getBlock() instanceof ChannelBlock) {
+                var joined = Block.updateFromNeighbourShapes(state, level, pos);
+                level.setBlock(pos, joined, 2);
+                joined.updateNeighbourShapes(level, pos, 2);
+            }
+        }
+
+        private static BlockState laid(TownPlanner.Trough trough) {
+            var block = trough.slope() ? HSBlocks.SLOPED_FLUMES.get(FlumeWood.SPRUCE).get() : HSBlocks.FLUMES.get(FlumeWood.SPRUCE).get();
+            return ChannelBlock.laid(block.defaultBlockState(), trough.facing(), trough.from(), trough.outputs());
+        }
+
+        private static void fill(net.minecraft.world.level.LevelAccessor level, TownPlanner.Trough trough) {
+            var tag = new CompoundTag();
+            tag.putInt("ManualPorts", trough.ports());
+            tag.putInt("DisconnectedPorts", trough.cuts());
+            tag.putBoolean("Covered", trough.covered());
+            tag.putFloat("TownRate", trough.rate());
+            var entity = level.getBlockEntity(trough.pos());
+            if (entity != null) {
+                entity.loadWithComponents(tag, level.registryAccess());
+            }
+        }
+
+        private static BlockState beam(TownPlanner.Trough trough) {
+            return Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, trough.facing().getAxis());
+        }
+
+        /** The piece of a trestle i blocks under its trough, of so many. */
+        private static BlockState post(TownPlanner.Trough trough, int i, int height) {
+            var part = height == 1 ? FlumeSupportBlock.Part.SINGLE : i == 1 ? FlumeSupportBlock.Part.TOP
+                : i == height ? FlumeSupportBlock.Part.BASE : FlumeSupportBlock.Part.MIDDLE;
+            return HSBlocks.FLUME_SUPPORT.get().defaultBlockState().setValue(FlumeSupportBlock.PART, part)
+                .setValue(FlumeSupportBlock.AXIS, trough.facing().getAxis());
+        }
+
+        /** The troughs that stand in a box, to be looked at again once nothing more is generated there. */
+        List<TownPlanner.Trough> within(BoundingBox clip) {
+            return troughs.stream().filter(trough -> clip.isInside(trough.pos())).toList();
         }
 
         /** Tell a hot river where it has to pass under a trough. A post keeps its ground. */
