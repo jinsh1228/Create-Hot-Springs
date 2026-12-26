@@ -16,6 +16,7 @@ abstract class BathBubble extends BubbleParticle {
     private static final float FAINT = .03f;
     final double surface;
     private final float murk;
+    private final boolean ray = ShaderPacks.rayOverlay();
 
     BathBubble(ClientLevel level, double x, double y, double z, double lift, double surface) {
         super(level, x, y, z, 0, lift, 0);
@@ -38,6 +39,10 @@ abstract class BathBubble extends BubbleParticle {
     public void render(VertexConsumer out, Camera camera, float partial) {
         // Under water the fog does the same.
         alpha = murk == 0 || camera.getPosition().y < surface ? 1 : (float) Math.exp(-murk * Math.max(0, surface - y));
+        if (ray) {
+            double distanceSqr = camera.getPosition().distanceToSqr(x, y, z);
+            alpha *= .45f * (float) Math.min(1, distanceSqr * 4);
+        }
         if (alpha > FAINT) {
             super.render(out, camera, partial);
         }
@@ -45,6 +50,6 @@ abstract class BathBubble extends BubbleParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return murk == 0 ? super.getRenderType() : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return murk == 0 && !ray ? super.getRenderType() : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 }

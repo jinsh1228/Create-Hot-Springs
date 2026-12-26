@@ -60,8 +60,8 @@ public final class IrisLink {
         return known;
     }
 
-    static boolean rayOverlay() {
-        return waterIds().rayOverlay();
+    public static boolean rayOverlay() {
+        return ShaderPacks.active() && waterIds().rayOverlay();
     }
 
     static boolean springTint() {
@@ -141,9 +141,15 @@ public final class IrisLink {
         }
     }
 
-    static boolean asWater(BufferBuilder builder) {
+    static boolean markWater(BufferBuilder builder, boolean foam, boolean bath) {
         var ids = waterIds();
-        ((BlockSensitiveBufferBuilder) builder).beginBlock(ids.surface(), (byte) 1, (byte) 0, 0, 0, 0);
+        var out = (BlockSensitiveBufferBuilder) builder;
+        if (foam && !bath) {
+            out.endBlock();
+        } else {
+            byte layer = bath && ids.rayOverlay() ? (foam ? RayWater.FOAM : RayWater.SURFACE) : 1;
+            out.beginBlock(foam ? -1 : ids.surface(), layer, (byte) 0, 0, 0, 0);
+        }
         return ids.tinted();
     }
 

@@ -127,7 +127,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             || ShaderWater.veilAlpha(base >>> 24) == 0 ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(CLOUD);
         // Ponder draws its scene into a target of its own: use the plain translucent type there.
         boolean kept = !packs && spout.getLevel() == Minecraft.getInstance().level && WaterBuffer.fits(pose);
-        var consumer = kept ? null : packs ? ShaderWater.SURFACE
+        var consumer = kept ? null : packs ? ShaderWater.SURFACE.bath(true)
             : spout.getLevel() == Minecraft.getInstance().level ? WorldWater.surface() : translucent(buffers);
         // In clear and in blue water, nothing does.
         var haze = below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE ? Haze.NONE
@@ -355,7 +355,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 ShaderWater.body(matrix, body, paint.white, column, x0, y - clearness, z0, base, packed);
             }
             if (paint.foam != null && !kept && spout.foamCells.containsKey(column)) {
-                froth(spout, paint, pose, packs ? ShaderWater.FOAM : consumer, column, packed);
+                froth(spout, paint, pose, packs ? ShaderWater.FOAM.bath(true) : consumer, column, packed);
             }
             // What hangs in the water hides what stands in it, the more the deeper it is.
             if (murk != null && (body == null || clearness >= depth - .02)) {

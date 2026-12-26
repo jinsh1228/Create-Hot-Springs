@@ -53,7 +53,7 @@ public final class ShaderWater {
 
     /** Where to put a surface of water that belongs to a level. */
     static VertexConsumer surface(Level level, MultiBufferSource buffers) {
-        return out(level, buffers, SURFACE);
+        return out(level, buffers, SURFACE.bath(false));
     }
 
     /** Where to put falling water that belongs to a level. */
@@ -98,7 +98,7 @@ public final class ShaderWater {
     }
 
     static VertexConsumer foam(MultiBufferSource buffers) {
-        return ShaderPacks.active() ? FOAM : buffers.getBuffer(StreamFoot.LAYER);
+        return ShaderPacks.active() ? FOAM.bath(false) : buffers.getBuffer(StreamFoot.LAYER);
     }
 
     static void finishFoam(MultiBufferSource.BufferSource buffers) {
@@ -422,6 +422,7 @@ public final class ShaderWater {
         private final ByteBufferBuilder bytes = new ByteBufferBuilder(65536);
         private final RenderType type;
         private final boolean water;
+        private boolean bath;
         private boolean tinted;
         private boolean colorOnly;
         private BufferBuilder builder;
@@ -436,6 +437,22 @@ public final class ShaderWater {
                 .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                 .setWriteMaskState(writes)
                 .createCompositeState(false));
+        }
+
+        Batch bath(boolean value) {
+            if (bath != value) {
+                bath = value;
+                if (builder != null) {
+                    mark();
+                }
+            }
+            return this;
+        }
+
+        private void mark() {
+            if (water || this == FOAM && colorOnly) {
+                tinted = ShaderPacks.markWater(builder, this == FOAM, bath);
+            }
         }
 
         void draw() {
@@ -476,7 +493,7 @@ public final class ShaderWater {
                 builder = new BufferBuilder(bytes, type.mode(), type.format());
                 var mc = Minecraft.getInstance();
                 facing = ShaderPacks.facing(mc.level, mc.getTimer().getGameTimeDeltaPartialTick(false));
-                tinted = water && ShaderPacks.asWater(builder);
+                mark();
             }
             if (water && !tinted) {
                 solid();

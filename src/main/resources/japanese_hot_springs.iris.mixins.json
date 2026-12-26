@@ -4,7 +4,9 @@
   "plugin": "net.createhotsprings.compat.IrisMixins",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BathEffectMixin",
     "FaintVapourMixin",
+    "RayWaterMixin",
     "SodiumFluidMixin",
     "WaterBeforeGlassMixin"
   ],

@@ -49,7 +49,7 @@ final class ShaderPacks {
 
     static boolean rayOverlay() {
         try {
-            return active() && IrisLink.rayOverlay();
+            return IRIS && IrisLink.rayOverlay();
         } catch (LinkageError e) {
             return false;
         }
@@ -169,10 +169,10 @@ final class ShaderPacks {
         }
     }
 
-    /** Marks the surface as water and tells whether its opacity carries the strength of the mineral tint. */
-    static boolean asWater(BufferBuilder builder) {
+    /** Marks the layer and tells whether the surface opacity carries the strength of the mineral tint. */
+    static boolean markWater(BufferBuilder builder, boolean foam, boolean bath) {
         try {
-            return IrisLink.asWater(builder);
+            return IrisLink.markWater(builder, foam, bath);
         } catch (LinkageError | ClassCastException e) {
             return false;
         }

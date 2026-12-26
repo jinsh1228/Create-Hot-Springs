@@ -1,0 +1,227 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "simple",
+      "celsius": 42,
+      "seed": 3,
+      "yield": 5
+    },
+    {
+      "block": [
+        12,
+        18
+      ],
+      "archetype": "iron",
+      "celsius": 56,
+      "seed": 3,
+      "yield": 5
+    }
+  ],
+  "setup": [
+    "time set 3500",
+    "weather clear",
+    "fill -4 -61 -5 25 -61 26 minecraft:spruce_planks",
+    "fill 7 -60 -2 17 -55 7 minecraft:stripped_spruce_log hollow",
+    "fill 8 -60 -1 16 -60 6 minecraft:air",
+    "fill 8 -59 -2 16 -56 -2 minecraft:birch_planks",
+    "fill 9 -60 -2 15 -58 -2 japanese_hot_springs:mosaic_tile",
+    "fill 8 -55 -1 16 -55 6 minecraft:birch_planks",
+    "fill 9 -61 -1 15 -61 5 japanese_hot_springs:mosaic_tile",
+    "fill 10 -62 0 14 -62 4 japanese_hot_springs:aqua_hexagon_tile",
+    "fill 10 -61 0 14 -61 4 minecraft:air",
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
+    "setblock 12 -62 2 japanese_hot_springs:vibra[enabled=true]",
+    "setblock 9 -56 0 minecraft:lantern[hanging=true]",
+    "setblock 15 -56 5 minecraft:lantern[hanging=true]",
+    "fill 8 -61 13 16 -61 23 minecraft:calcite",
+    "fill 9 -62 14 15 -62 22 minecraft:polished_andesite",
+    "fill 9 -61 14 15 -61 22 minecraft:air",
+    "setblock 8 -61 18 japanese_hot_springs:bath_spout[facing=east]",
+    "fill 7 -60 12 17 -54 12 minecraft:spruce_planks",
+    "fill 7 -54 12 17 -54 12 minecraft:deepslate_bricks",
+    "fill 7 -60 12 7 -55 24 minecraft:stripped_spruce_log",
+    "fill 17 -60 12 17 -55 24 minecraft:stripped_spruce_log",
+    "fill 17 -59 14 17 -57 21 minecraft:glass",
+    "fill 7 -60 24 17 -55 24 minecraft:birch_planks",
+    "fill 12 -60 12 12 -55 12 minecraft:dark_oak_log",
+    "setblock 12 -57 13 minecraft:dark_oak_fence",
+    "setblock 12 -58 13 minecraft:lantern[hanging=true]",
+    "fill 10 -59 12 11 -57 12 minecraft:glass",
+    "setblock 9 -60 13 minecraft:mossy_cobblestone",
+    "setblock 9 -59 13 minecraft:mossy_cobblestone",
+    "setblock 10 -60 13 minecraft:mossy_cobblestone"
+  ],
+  "setupWait": 145,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "amount": 25000,
+      "celsius": 39,
+      "analyzed": true
+    },
+    {
+      "spout": [
+        8,
+        -61,
+        18
+      ],
+      "amount": 63000,
+      "celsius": 48,
+      "analyzed": true,
+      "cloud": {
+        "mineral": "iron",
+        "count": 28
+      }
+    }
+  ],
+  "shots": [
+    {
+      "name": "ray-bubbles",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        14.9,
+        -59.75,
+        5.85,
+        146,
+        27
+      ],
+      "wait": 160,
+      "output": "docs/images/ray-bubbles.png",
+      "width": 960
+    },
+    {
+      "name": "ray-bubbles-inside",
+      "camera": [
+        12.5,
+        -61,
+        4.1,
+        180,
+        8
+      ],
+      "wait": 70,
+      "hud": true
+    },
+    {
+      "name": "ray-bath",
+      "camera": [
+        12.5,
+        -61,
+        19,
+        180,
+        -12
+      ],
+      "wait": 90,
+      "hud": true,
+      "output": "docs/images/ray-bath.png",
+      "width": 960
+    },
+    {
+      "name": "ray-low",
+      "camera": [
+        12.5,
+        -61.38,
+        19,
+        180,
+        7
+      ],
+      "wait": 85,
+      "hud": true
+    },
+    {
+      "name": "ray-down",
+      "camera": [
+        12.5,
+        -61,
+        19,
+        180,
+        30
+      ],
+      "wait": 65,
+      "hud": true
+    },
+    {
+      "name": "ray-grazing",
+      "camera": [
+        12.5,
+        -61.32,
+        18.6,
+        165,
+        -12
+      ],
+      "wait": 80,
+      "hud": true
+    },
+    {
+      "name": "yukemuri-bubbles",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        14.9,
+        -59.75,
+        5.85,
+        146,
+        27
+      ],
+      "wait": 160
+    },
+    {
+      "name": "yukemuri-bubbles-inside",
+      "camera": [
+        12.5,
+        -61,
+        4.1,
+        180,
+        8
+      ],
+      "wait": 70,
+      "hud": true
+    },
+    {
+      "name": "yukemuri-bath",
+      "camera": [
+        12.5,
+        -61,
+        19,
+        180,
+        -12
+      ],
+      "wait": 90,
+      "hud": true
+    },
+    {
+      "name": "yukemuri-low",
+      "camera": [
+        12.5,
+        -61.38,
+        19,
+        180,
+        7
+      ],
+      "wait": 85,
+      "hud": true
+    },
+    {
+      "name": "yukemuri-grazing",
+      "camera": [
+        12.5,
+        -61.32,
+        18.6,
+        165,
+        -12
+      ],
+      "wait": 80,
+      "hud": true,
+      "output": "docs/images/yukemuri-low.png",
+      "width": 960
+    }
+  ]
+}
