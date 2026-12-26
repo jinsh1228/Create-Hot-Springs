@@ -64,8 +64,7 @@ def furnishings():
             s.block(x, y, 7, "japanese_hot_springs:sugi_planks" if x%4 else "minecraft:spruce_log")
     for name,x,y,z in [
         ("bamboo_blind",3,3,2), ("fuji_mural",5,3,2), ("bath_clock",6,3,2),
-        ("bath_counter",2,1,5), ("bath_stool",5,1,5), ("dressing_basket",4,1,4), ("yumori_basket",3,1,6),
-        ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
+        ("bath_counter",2,1,5), ("bath_stool",5,1,5), ("dressing_basket",4,1,4), ("wooden_tub",6,1,5), ("duckboard",4,1,6), ("stone_lantern",1,1,7),
         ("shishi_odoshi",7,1,7), ("bamboo_fence",7,1,3)]:
         s.block(x, y, 8-z, "japanese_hot_springs:"+name, facing="north", open="false")
     s.block(2, 3, 6, "japanese_hot_springs:noren", facing="north", part="whole", swing="none")
@@ -270,7 +269,7 @@ def vibra():
 
 def bath_extras():
     """The 3x3 bath of the bath storyboard moved two blocks east, with its water drawn from the drain under the floor by a pump, through a
-    Bath Filter west of the bath and back up to the spout by a second pump. The south rim leaves room outside for a notice board."""
+    Bath Filter west of the bath and back up to the spout by a second pump. The ground outside the north rim leaves room for a notice board."""
     s = Structure(8, 4, 7)
     line = {(5, 0, 3), (4, 0, 3), (3, 0, 3), (3, 0, 2), (2, 0, 3)}
     for x in range(8):
@@ -348,6 +347,15 @@ def natural_pool():
                 s.block(x, 1, z, "japanese_hot_springs:spring_vent", facing="east")
             else:
                 s.block(x, 1, z, rim[(x * 3 + z * 5) % 3])
+    return s
+
+
+def meters():
+    """The natural pool with a low wall behind it, on which a report board is hung. The wall also makes the scene high enough for the board."""
+    s = natural_pool()
+    for x in (3, 4):
+        for y in (1, 2):
+            s.block(x, y, 6, "minecraft:dark_oak_planks")
     return s
 
 
@@ -1080,7 +1088,7 @@ def stone_bath():
     return s
 
 
-STORYBOARDS = {"yuzu_bath": yuzu_bath, "yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "kakeyu": kakeyu, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": natural_pool, "ventilation": ventilation, "condensation": condensation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "cold_spring": cold_spring, "hot_river": hot_river, "spouting_pool": spouting_pool, "lake_vents": lake_vents, "hydrothermal_vent": hydrothermal_vent}
+STORYBOARDS = {"yuzu_bath": yuzu_bath, "yumomi": yumomi, "jet_bath": jet_bath, "electric_bath": electric_bath, "sitting_bath": sitting_bath, "stone_bath": stone_bath, "steaming": steaming, "hell_valley": hell_valley, "kawayu": kawayu, "noren": noren, "sliding_doors": sliding_doors, "tiled_roof": tiled_roof, "japanese_room": japanese_room, "washing_place": washing_place, "mineral_deposits": mineral_deposits, "mud_bath": mud_bath, "geyser": geyser, "furnishings": furnishings, "sauna": sauna, "kakeyu": kakeyu, "vibra": vibra, "shower_spout": shower_spout, "bath_outlet": bath_outlet, "pipe_falls": pipe_falls, "rock_outlet": rock_outlet, "timber": timber, "meters": meters, "ventilation": ventilation, "condensation": condensation, "slopes": slopes, "flumes": flumes, "bath_boiler": bath_boiler, "wellhead": wellhead, "bath": bath, "bath_extras": bath_extras, "yunohana": yunohana, "yunohana_cluster": yunohana_cluster, "natural_pool": natural_pool, "cave_spring": cave_spring, "cold_spring": cold_spring, "hot_river": hot_river, "spouting_pool": spouting_pool, "lake_vents": lake_vents, "hydrothermal_vent": hydrothermal_vent}
 
 
 def main():

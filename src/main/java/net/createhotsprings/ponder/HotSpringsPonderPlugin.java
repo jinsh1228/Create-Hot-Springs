@@ -114,7 +114,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(java.util.stream.Stream.concat(HSBlocks.YUNOHANA_BLOCKS.values().stream(), HSBlocks.YUNOHANA_CLUSTERS.values().stream())
                 .map(block -> block.getId()).toArray(ResourceLocation[]::new))
             .addStoryBoard("yunohana_cluster", ExtrasPonderScenes::yunohanaCluster);
-        helper.forComponents(CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"), CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))
+        helper.forComponents(CreateHotSprings.id("thermometer"), CreateHotSprings.id("spring_analyzer"), CreateHotSprings.id("analysis_sheet"), CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))
             .addStoryBoard("meters", MeterPonderScenes::meters);
         helper.forComponents(timber())
             .addStoryBoard("timber", TimberPonderScenes::timber);
@@ -173,6 +173,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .map(CreateHotSprings::id).forEach(mineralComponents::add);
         helper.forComponents(mineralComponents.toArray(ResourceLocation[]::new))
             .addStoryBoard("mineral_deposits", MineralDepositPonderScenes::minerals);
+        helper.forComponents(CreateHotSprings.id("hot_spring_water_bucket"), CreateHotSprings.id("bath_spout"))
+            .addStoryBoard("bath", BathPonderScenes::bucket);
     }
 
     private static ResourceLocation[] materials(HSDecor.Group... groups) {

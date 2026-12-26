@@ -9,7 +9,7 @@
 | 井戸頭（ブロック） | [wellhead](wellhead/README.md) | 実装済み |
 | 地獄谷の地面4種（ブロック） | [valley_ground](valley_ground/README.md) | 実装済み |
 | 地熱探査計 | [geothermal_meter](geothermal_meter/README.md) | 仮テクスチャ（組込み済み） |
-| 温泉の試料 | [hot_spring_sample](hot_spring_sample/README.md) | 仮テクスチャ（組込み済み） |
+| 温泉入りの瓶 | [hot_spring_sample](hot_spring_sample/README.md) | 仮テクスチャ（組込み済み） |
 | 温泉分析書 | [analysis_sheet](analysis_sheet/README.md) | 仮テクスチャ（組込み済み） |
 | 湯口（ブロック） | [bath_spout](bath_spout/README.md) | 仮モデル・仮テクスチャ（0.3.0でゲームに組込み済み） |
 | 湧出口（ブロック） | [spring_vent](spring_vent/README.md) | 周りの岩に合わせて描く（0.6.182）。単独のときと手持ちは仮テクスチャ |
@@ -44,6 +44,7 @@
 | タオル（アイテムと置いたブロック・頭に乗せた姿） | [towel](towel/README.md) | 実装済み |
 | 浴衣（4柄） | [yukata](yukata/README.md) | 実装済み |
 | 下駄 | [geta](geta/README.md) | 実装済み |
+| 温泉水入りバケツ | [hot_spring_water_bucket](hot_spring_water_bucket/README.md) | 実装済み（0.6.203） |
 | ミネラルウォーター | [mineral_water](mineral_water/README.md) | 実装済み |
 | 四ツ矢サイダーと爽快 | [yotsuya_cider](yotsuya_cider/README.md) | 実装済み |
 | Maiji フルーツとMaiji コーヒー | [maiji_drinks](maiji_drinks/README.md) | 実装済み |

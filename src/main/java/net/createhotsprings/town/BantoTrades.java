@@ -39,20 +39,6 @@ public final class BantoTrades {
             poi -> poi.is(BATH_COUNTER), poi -> poi.is(BATH_COUNTER),
             ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_BUTCHER));
 
-    public static final ResourceKey<PoiType> YUMORI_BASKET = ResourceKey.create(
-        Registries.POINT_OF_INTEREST_TYPE, ResourceLocation.fromNamespaceAndPath(CreateHotSprings.MOD_ID, "yumori_basket"));
-
-    static {
-        POIS.register("yumori_basket", () -> new PoiType(
-            ImmutableSet.copyOf(HSBlocks.FURNISHINGS.get(BathFurniture.Kind.YUMORI_BASKET).get()
-                .getStateDefinition().getPossibleStates()), 1, 1));
-    }
-
-    public static final DeferredHolder<VillagerProfession, VillagerProfession> YUMORI =
-        PROFESSIONS.register("yumori", () -> new VillagerProfession("yumori",
-            poi -> poi.is(YUMORI_BASKET), poi -> poi.is(YUMORI_BASKET),
-            ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_FISHERMAN));
-
     public static final ResourceKey<PoiType> SHOP_COUNTER = ResourceKey.create(
         Registries.POINT_OF_INTEREST_TYPE, ResourceLocation.fromNamespaceAndPath(CreateHotSprings.MOD_ID, "shop_counter"));
 
@@ -72,7 +58,6 @@ public final class BantoTrades {
 
     public static void register(IEventBus bus) {
         POIS.register(bus);
-        NeoForge.EVENT_BUS.addListener(Yumori::work);
         PROFESSIONS.register(bus);
         NeoForge.EVENT_BUS.addListener(BantoTrades::addTrades);
     }
@@ -118,17 +103,6 @@ public final class BantoTrades {
             offers.get(4).add(new BasicItemListing(1, new ItemStack(HSItems.TOWEL.get(), 2), 12, 15, .05f));
             offers.get(5).add(new BasicItemListing(4, new ItemStack(HSItems.FOOD_STEAMER.get()), 6, 30, .05f));
             offers.get(5).add(new BasicItemListing(5, new ItemStack(HSItems.HERB_BAG.get(), 2), 6, 30, .05f));
-            return;
-        }
-        if (event.getType() == YUMORI.get()) {
-            var offers = event.getTrades();
-            offers.get(1).add(new BasicItemListing(1, new ItemStack(HSItems.YUNOHANA_RAKE.get()), 8, 3, .05f));
-            offers.get(1).add(new BasicItemListing(new ItemStack(HSItems.YUNOHANA.get(), 4),
-                new ItemStack(Items.EMERALD), 12, 4, .05f));
-            offers.get(2).add(new BasicItemListing(2, new ItemStack(HSItems.YUNOHANA_PASTE.get()), 8, 8, .05f));
-            offers.get(3).add(new BasicItemListing(4, new ItemStack(HSItems.THERMOMETER.get()), 6, 15, .05f));
-            offers.get(4).add(new BasicItemListing(6, new ItemStack(HSItems.GEOTHERMAL_METER.get()), 4, 20, .05f));
-            offers.get(5).add(new BasicItemListing(10, new ItemStack(HSItems.SPRING_ANALYZER.get()), 3, 30, .05f));
             return;
         }
         if (event.getType() != BANTO.get()) {

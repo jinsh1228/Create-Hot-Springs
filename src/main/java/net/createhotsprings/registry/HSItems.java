@@ -9,6 +9,7 @@ import net.createhotsprings.flow.FlumeBlockItem;
 import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.item.NoticeBoardItem;
 import net.createhotsprings.item.GeothermalMeterItem;
+import net.createhotsprings.item.HotSpringBucketItem;
 import net.createhotsprings.item.HotSpringSampleItem;
 import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.item.CloudyMineralItem;
@@ -101,7 +102,7 @@ public final class HSItems {
     public static final DeferredItem<BlockItem> BATH_COVER = ITEMS.registerSimpleBlockItem(HSBlocks.BATH_COVER);
     public static final DeferredItem<BlockItem> NOTICE_BOARD = ITEMS.register("notice_board",
         () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties()));
-    /** Report boards (温泉成分掲示表): the size is fixed by the item, from the recipe. They can only be printed on, not hung blank. */
+    /** Report boards (温泉成分掲示表): the size is fixed by the item, from the recipe. They show the table of the analysis sheet used on them. */
     public static final DeferredItem<BlockItem> REPORT_BOARD = ITEMS.register("report_board",
         () -> new NoticeBoardItem(HSBlocks.NOTICE_BOARD.get(), new Item.Properties(), true));
     public static final DeferredItem<BlockItem> LARGE_REPORT_BOARD = ITEMS.register("large_report_board",
@@ -122,6 +123,8 @@ public final class HSItems {
         () -> new net.createhotsprings.item.SpringMeterItem(new Item.Properties().stacksTo(1), true));
     public static final DeferredItem<HotSpringSampleItem> HOT_SPRING_SAMPLE = ITEMS.registerItem("hot_spring_sample", HotSpringSampleItem::new,
         new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
+    public static final DeferredItem<HotSpringBucketItem> HOT_SPRING_WATER_BUCKET = ITEMS.registerItem("hot_spring_water_bucket", HotSpringBucketItem::new,
+        new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET));
     public static final DeferredItem<AnalysisSheetItem> ANALYSIS_SHEET = ITEMS.registerItem("analysis_sheet", AnalysisSheetItem::new,
         new Item.Properties().stacksTo(16));
 
@@ -239,6 +242,7 @@ public final class HSItems {
     public static void register(IEventBus bus) {
         // As the block: the heads of the artesian wells of worlds saved before 0.6.182.
         ITEMS.addAlias(CreateHotSprings.id("artesian_well"), ResourceLocation.withDefaultNamespace("mossy_cobblestone"));
+        ITEMS.addAlias(CreateHotSprings.id("yumori_basket"), CreateHotSprings.id("dressing_basket"));
         ITEMS.register(bus);
     }
 }

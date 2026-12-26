@@ -48,12 +48,34 @@
     "time set 1200",
     "weather clear",
     "fill 6 -61 -1 18 -55 -1 japanese_hot_springs:hinoki_planks",
+    "fill 30 -61 -1 34 -56 -1 japanese_hot_springs:hinoki_planks",
+    "setblock 31 -59 0 japanese_hot_springs:notice_board[facing=south,part=left]",
+    "setblock 32 -59 0 japanese_hot_springs:notice_board[facing=south,part=right]",
     "setblock 9 -59 0 japanese_hot_springs:notice_board[facing=south,part=left]",
     "setblock 10 -59 0 japanese_hot_springs:notice_board[facing=south,part=right]",
     "item replace entity @p weapon.mainhand with minecraft:air"
   ],
   "setupWait": 80,
   "shots": [
+    {
+      "name": "spring-report-blank",
+      "output": "docs/images/spring-report-blank.png",
+      "wait": 30,
+      "camera": [
+        32,
+        -60.12,
+        0.91,
+        180,
+        0
+      ],
+      "width": 1120,
+      "crop": [
+        55,
+        64,
+        1170,
+        592
+      ]
+    },
     {
       "name": "spring-report-wall",
       "output": "docs/images/spring-report-wall.png",

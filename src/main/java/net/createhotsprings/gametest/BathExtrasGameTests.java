@@ -375,7 +375,7 @@ public class BathExtrasGameTests {
             "flume", "shower", "yunohana", "beauty", "bath", "soak", "afterglow", "hinoki", "onsen_egg", "steamed_food", "vibra", "warmth", "refreshed",
             "overheated", "body_odor", "fragrance", "happiness", "all_effects", "all_bathed", "all_drunk", "sauna", "cold_plunge", "totonou", "aufguss", "three_sets", "towel", "chill", "bad_manners", "towel_on_head",
             "river_spring", "river_bath",
-            "onsen_town", "hillside_town", "river_town", "all_towns", "banto_trade", "shopkeeper_trade", "yumori_trade", "town_regular",
+            "onsen_town", "hillside_town", "river_town", "all_towns", "banto_trade", "shopkeeper_trade", "town_regular",
             "hell_valley", "ryokan", "steam_feast", "yunohana_block", "spring_analyzer", "notice_board", "geyser", "steam_vent",
             "hydrothermal_vent", "hinoki_bath", "source_flow", "strong_spring", "multi_spring", "snow_bath", "moon_bath", "animal_bath",
             "mud_bath", "scalding_bath", "rotten_bath", "toji", "totonou_master")) {

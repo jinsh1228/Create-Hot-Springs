@@ -82,13 +82,14 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/spring-motion.json` | 三人称での方向転換、ジャンプとダッシュ、遠くの滝の再生継続、石段の陰での密閉と開放の検査（内蔵音響オン、Sound Physics Remasteredなし） |
 | `docs/shots/spring-audio.json` | 内蔵音響の実機検査。左右の滝の遮蔽と開口、屋外・崖のそば・檜・タイル・石室での鹿威しを比較（内蔵音響オン、Sound Physics Remasteredなし） |
 | `docs/shots/water-audio.json` | 並んだ滝の再生位置・再生開始回数・再生速度と、`/hotsprings water` で滝音が切り替わることをゲーム内で検査（音声出力が必要。Sound Physics Remasteredを入れると鳴らし直しで回数が変わる） |
+| `docs/shots/hot-spring-bucket.json` | 湯船の前で手に持った温泉水入りバケツ、バケツのPonder（Createあり） |
 | `docs/shots/ponders.json` | Ponder：へらの落とし口、支持台と保温ぶた、ハーブ湯とペースト、井戸のハンドル |
 | `docs/shots/well-handle.json` | 井戸頭の上に乗せた井戸のハンドルと外向きの湯どい |
 | `docs/shots/wellhead.json` | 井戸頭とポンプ、ゴーグル、縦の配管の断面、地熱探査計（温泉と冷鉱泉）、Ponder |
 | `docs/shots/pool-goggles.json` | 湧出口の無制限表示 |
 | `docs/shots/town-walk.json` | 朝の石畳を散策する宿の住民（単体） |
 | `docs/shots/residents.json` | 宿の村人の入浴と就寝、客室の布団（単体） |
-| `docs/shots/zombie-professions.json` | 番頭・湯守・売店の店主の村人とゾンビ村人 |
+| `docs/shots/zombie-professions.json` | 番頭・売店の店主の村人とゾンビ村人 |
 | `docs/shots/town.json` | 自然生成した温泉街の全景、広場、門、大浴場、宿、足湯、湯どい |
 | `docs/shots/spa-town.json` | 自然生成した大湯御殿のある町。大湯御殿の内外、大浴場の宿、蒸し湯、貸切風呂、足湯茶屋、5階建ての大旅館 |
 | `docs/shots/open-air.json` | 自然生成した露天の湯 |
@@ -100,6 +101,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/noren.json` | 6種ののれんと長のれんを1〜3枚並べた様子、のれんのPonder（Createあり） |
 | `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種（Createあり） |
+| `docs/shots/spring-entry.json` | 歩行・ダッシュ・ジャンプ・高所からの着水と、湯の中での移動・普通の水・温泉の川で鳴った入水音を照合。入浴のPonderも撮影（Createあり） |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
 | `docs/shots/regeneration.json` | プレイヤーと動物・村人の再生能力の温度条件を説明するPonder（Createあり） |

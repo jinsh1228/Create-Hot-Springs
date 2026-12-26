@@ -14,7 +14,7 @@ public final class NoticeBoardItem extends BlockItem {
         this(block, properties, false);
     }
 
-    /** {@code sized}: a report board, whose size the item fixes; it cannot be hung before it has a reading. */
+    /** {@code sized}: a report board, whose size the item fixes. */
     public NoticeBoardItem(Block block, Properties properties, boolean sized) {
         super(block, properties);
         this.sized = sized;

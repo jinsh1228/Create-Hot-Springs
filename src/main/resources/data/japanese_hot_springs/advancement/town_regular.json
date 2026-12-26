@@ -42,20 +42,6 @@
           }
         ]
       }
-    },
-    "yumori": {
-      "trigger": "minecraft:villager_trade",
-      "conditions": {
-        "villager": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-              "nbt": "{VillagerData:{profession:\"japanese_hot_springs:yumori\"}}"
-            }
-          }
-        ]
-      }
     }
   },
   "requirements": [
@@ -64,9 +50,6 @@
     ],
     [
       "shopkeeper"
-    ],
-    [
-      "yumori"
     ]
   ],
   "parent": "japanese_hot_springs:shopkeeper_trade"

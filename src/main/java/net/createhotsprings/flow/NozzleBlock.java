@@ -220,6 +220,10 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
     @Override
     protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (kind == Kind.SPRING && stack.is(net.minecraft.world.item.Items.BUCKET)) {
+            net.createhotsprings.item.HotSpringBucketItem.fillFromColdSpring(level, pos, player, hand);
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (kind != Kind.SPRING || !stack.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }

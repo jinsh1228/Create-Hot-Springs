@@ -46,7 +46,8 @@ public final class ExtrasPonderScenes {
     private static final BlockPos DRAIN = new BlockPos(5, 1, 3);
     private static final BlockPos FILTER = new BlockPos(1, 1, 3);
     private static final BlockPos CENTRE = new BlockPos(5, 2, 3);
-    private static final BlockPos BOARD = new BlockPos(5, 2, 6);
+    /** On the outer face of the north rim, which the camera looks at. */
+    private static final BlockPos BOARD = new BlockPos(5, 2, 0);
     /** A sodium chloride spring at 42 °C, as in the bath scenes. */
     private static final SpringData SPRING = new SpringData(Level.OVERWORLD, 0, 0, 315.15f, 7.4f,
         Map.of(Constituent.SODIUM, 2400f, Constituent.CHLORIDE, 3600f));
@@ -238,14 +239,14 @@ public final class ExtrasPonderScenes {
         showBath(scene, util);
         pour(scene, 9000, 314.15);
         scene.idle(10);
-        scene.world().setBlock(BOARD, HSBlocks.NOTICE_BOARD.get().defaultBlockState().setValue(NoticeBoardBlock.FACING, Direction.SOUTH), false);
-        scene.world().showSection(util.select().position(BOARD), Direction.NORTH);
+        scene.world().setBlock(BOARD, HSBlocks.NOTICE_BOARD.get().defaultBlockState().setValue(NoticeBoardBlock.FACING, Direction.NORTH), false);
+        scene.world().showSection(util.select().position(BOARD), Direction.SOUTH);
         scene.idle(10);
         scene.overlay().showText(100)
             .text("Hang a Notice Board on a wall near the bath.")
-            .pointAt(util.vector().blockSurface(BOARD, Direction.SOUTH)).placeNearTarget().attachKeyFrame();
+            .pointAt(util.vector().blockSurface(BOARD, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showControls(util.vector().blockSurface(BOARD, Direction.SOUTH), Pointing.DOWN, 60).rightClick()
+        scene.overlay().showControls(util.vector().blockSurface(BOARD, Direction.NORTH), Pointing.DOWN, 60).rightClick()
             .withItem(new ItemStack(HSItems.ANALYSIS_SHEET.get()));
         scene.idle(10);
         scene.world().modifyBlockEntity(BOARD, NoticeBoardBlockEntity.class, board -> {
@@ -253,8 +254,8 @@ public final class ExtrasPonderScenes {
             board.look();
         });
         scene.overlay().showText(140)
-            .text("Use an analysis sheet on it to post it. The board shows the spring and, from the nearest bath within 8 blocks, its notices, temperature and state.")
-            .pointAt(util.vector().blockSurface(BOARD, Direction.SOUTH)).placeNearTarget().attachKeyFrame();
+            .text("Use an analysis sheet from the Spring Analyzer on it to post it. The board shows the spring and, from the nearest bath within 8 blocks, its notices, temperature and state.")
+            .pointAt(util.vector().blockSurface(BOARD, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showText(120)
             .text("If the sheet is the analysis of the bath's main spring, the bath counts as analysed, as when the sheet is used on the spout.")
@@ -262,7 +263,7 @@ public final class ExtrasPonderScenes {
         scene.idle(130);
         scene.overlay().showText(90)
             .text("Sneak and use an empty hand to take the sheet down.")
-            .pointAt(util.vector().blockSurface(BOARD, Direction.SOUTH)).placeNearTarget();
+            .pointAt(util.vector().blockSurface(BOARD, Direction.NORTH)).placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();
     }
@@ -457,10 +458,6 @@ public final class ExtrasPonderScenes {
         scene.overlay().showText(130)
             .text("The bathhouses of the towns have a sauna, a plunge pool and open-air baths behind the bath halls. The largest also has warm stones to lie on, wide changing rooms and halls to rest in.")
             .independent(20).attachKeyFrame();
-        scene.idle(140);
-        scene.overlay().showText(130)
-            .text("At work, a yumori clears deposits from nearby flumes and stores the yunohana in the collection basket. Leave room in it.")
-            .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
     }

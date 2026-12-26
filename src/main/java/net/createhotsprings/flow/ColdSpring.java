@@ -29,7 +29,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * The water of a cold mineral spring that runs out of a mountainside (docs/springs.md): a {@link NozzleBlock} of the kind SPRING, which pours
- * like a bath outlet without anything feeding it. A glass bottle held to the cleft or into the falling water comes back as mineral water.
+ * like a bath outlet without anything feeding it. A glass bottle held to the cleft or into the falling water comes back as mineral water;
+ * a bucket is filled by {@link net.createhotsprings.item.HotSpringBucketItem}.
  */
 public final class ColdSpring {
     private ColdSpring() { }

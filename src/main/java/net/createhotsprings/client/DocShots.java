@@ -76,6 +76,7 @@ public final class DocShots {
     private static JsonObject spec;
     private static List<JsonObject> shots;
     private static final List<SoundInstance> waterfalls = new ArrayList<>();
+    private static final List<String> entries = new ArrayList<>();
     private static int shot = -1;
     private static int step;
     private static int wait;
@@ -1049,6 +1050,15 @@ public final class DocShots {
                     }
                 });
             }
+            if (shots.stream().anyMatch(s -> s.has("entrySounds"))) {
+                mc.getSoundManager().addListener((sound, sounds, range) -> {
+                    var id = sound.getLocation();
+                    if (id.getNamespace().equals(CreateHotSprings.MOD_ID) && id.getPath().startsWith("spring_")) {
+                        LOG.info("DOC SHOTS: {} at {} volume={} pitch={}", id, sound.getY(), sound.getVolume(), sound.getPitch());
+                        entries.add(id.getPath());
+                    }
+                });
+            }
             // "naturalWater": ordinary water as this mod can draw it. The setting itself is left alone.
             if (spec.has("naturalWater")) {
                 WaterLook.set(spec.get("naturalWater").getAsBoolean());
@@ -1334,6 +1344,16 @@ public final class DocShots {
                     }
                 }
                 String name = current.get("name").getAsString();
+                if (current.has("entrySounds")) {
+                    var expected = new ArrayList<String>();
+                    for (var sound : current.getAsJsonArray("entrySounds")) {
+                        expected.add(sound.getAsString());
+                    }
+                    if (!entries.equals(expected)) {
+                        throw new IllegalStateException("Unexpected water entry sounds in " + name + ": " + entries);
+                    }
+                    entries.clear();
+                }
                 if (current.has("waterfallX")) {
                     var expected = new ArrayList<Integer>();
                     for (var x : current.getAsJsonArray("waterfallX")) {

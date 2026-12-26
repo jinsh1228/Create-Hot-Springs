@@ -234,7 +234,7 @@ public class ChannelEntity extends BlockEntity implements Inspectable {
     }
 
     /** What {@link #takeYunohana()} would take. */
-    public List<ItemStack> harvest() {
+    private List<ItemStack> harvest() {
         var stacks = new java.util.ArrayList<ItemStack>();
         for (var mineral : MINERALS) {
             if (yunohana(mineral) > 0) {

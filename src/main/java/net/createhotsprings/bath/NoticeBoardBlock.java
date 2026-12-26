@@ -4,6 +4,7 @@ import net.createhotsprings.StateShapes;
 import com.mojang.serialization.MapCodec;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.item.AnalysisSheetItem;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSItems;
@@ -46,7 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A notice board (掲示板) hung on a wall near a bath. An analysis sheet put on it shows the spring's name, temperature and pH; the board also
  * shows the notices (源泉かけ流し, 加水, …) and the water of the nearest bath within {@link NoticeBoardBlockEntity#RANGE} blocks, as an onsen
- * posts them by law (DESIGN.md 12).
+ * posts them by law (DESIGN.md 12). A report board, of more than one block, shows the whole table of the sheet used on it.
  */
 public class NoticeBoardBlock extends BaseEntityBlock {
     public static final MapCodec<NoticeBoardBlock> CODEC = simpleCodec(NoticeBoardBlock::new);
@@ -135,11 +136,9 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         var facing = face.getAxis().isHorizontal() ? face : context.getHorizontalDirection().getOpposite();
         var state = defaultBlockState().setValue(FACING, facing);
         var stack = context.getItemInHand();
+        // A report board takes its item's size whether or not it holds a reading yet.
         if (stack.getItem() instanceof net.createhotsprings.item.NoticeBoardItem board && board.sized()
-            && !(stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get()))) {
-            return null;
-        }
-        if (stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get())) {
+            || stack.has(HSComponents.SPRING.get()) && stack.has(HSComponents.TEMPERATURE_K.get())) {
             var level = context.getLevel();
             var pos = context.getClickedPos();
             boolean large = stack.getOrDefault(HSComponents.LARGE_REPORT.get(), false);
@@ -306,7 +305,7 @@ public class NoticeBoardBlock extends BaseEntityBlock {
         return level.isClientSide || !state.getValue(PART).isAnchor() ? null : createTickerHelper(type, HSBlockEntities.NOTICE_BOARD.get(), (tickLevel, pos, tickState, board) -> board.serverTick());
     }
 
-    /** An analysis sheet is put up; the bath it belongs to counts as analysed. */
+    /** An analysis sheet is put up. On a plain board the bath it belongs to counts as analysed; a report board shows the sheet's table. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
         BlockHitResult hit) {
@@ -334,15 +333,16 @@ public class NoticeBoardBlock extends BaseEntityBlock {
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
         }
-        if (board.report().isPresent() || !stack.is(HSItems.ANALYSIS_SHEET.get())) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        var spring = stack.get(HSComponents.SPRING.get());
-        if (spring == null) {
+        var reading = AnalysisSheetItem.reading(stack);
+        if (reading.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
-            board.post(spring);
+            if (state.getValue(PART) == Part.SINGLE) {
+                board.post(reading.get().spring());
+            } else {
+                board.setReport(reading.get());
+            }
             player.displayClientMessage(Component.translatable(KEY + "posted"), true);
             level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 1.0f);
         }

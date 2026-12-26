@@ -17,6 +17,8 @@ import net.createhotsprings.spring.WaterTemperature;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createhotsprings.item.HotSpringBucketItem;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -163,6 +165,43 @@ public final class BathPonderScenes {
         scene.markAsFinished();
     }
 
+    /** Water carried by hand: a bucketful out of a bath and into one. */
+    public static void bucket(SceneBuilder builder, SceneBuildingUtil util) {
+        var scene = new CreateSceneBuilder(builder);
+        scene.title("hot_spring_bucket", "Carrying hot spring water in a bucket");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 2, 5), Direction.DOWN);
+        scene.idle(10);
+        pour(scene, 6000);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(CENTRE.below()), Pointing.DOWN, 90).rightClick().withItem(new ItemStack(Items.BUCKET));
+        scene.idle(10);
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.drain(1000, IFluidHandler.FluidAction.EXECUTE));
+        scene.overlay().showText(120)
+            .text("Use an empty bucket on the water of a bath to take 1000 mB of it. The bucket keeps the temperature, the minerals and the state of the water.")
+            .pointAt(util.vector().topOf(CENTRE.below())).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showText(120)
+            .text("Natural pools, hot spring lakes, hot rivers and cold springs fill buckets too, and never run dry. Water that has run out of a river is too shallow.")
+            .independent(20).attachKeyFrame();
+        scene.idle(130);
+        var bucket = HotSpringBucketItem.of(hotSpringWater(1000));
+        scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 90).rightClick().withItem(bucket);
+        scene.idle(10);
+        pour(scene, 1000);
+        scene.overlay().showText(130)
+            .text("Use the full bucket on a bath spout, on the water of a bath or on a flume to pour it in. With Create, tanks fill and empty it too.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.overlay().showText(110)
+            .text("The water cannot be placed as a block. Sneak and use the bucket anywhere else to throw it away.")
+            .independent(20).attachKeyFrame();
+        scene.idle(120);
+        scene.markAsFinished();
+    }
+
     public static void care(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         scene.title("bath_care", "Keeping the bath water");
@@ -303,7 +342,7 @@ public final class BathPonderScenes {
         pour(scene, 9000);
         scene.idle(20);
         scene.overlay().showText(90)
-            .text("Stand in the water, with at least half a block of it over your feet, to soak. Getting in clears harmful effects, except a cold, overheating and the nausea and weakness it leaves. In deep water you sink and swim as in any other: sneak to dive, jump to rise.")
+            .text("Stand in at least half a block of water to soak. Step in for a gentle slosh or jump in for a big splash. Getting in clears harmful effects, except a cold, overheating and the nausea and weakness it leaves. In deep water you sink and swim as in any other: sneak to dive, jump to rise.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.overlay().showText(130)
@@ -331,7 +370,7 @@ public final class BathPonderScenes {
         scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 60).rightClick()
             .withItem(new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
         scene.overlay().showText(200)
-            .text("A Glass Bottle used on the spout takes a sample you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water poisons for longer.")
+            .text("A Glass Bottle used on the spout fills a Bottle of Hot Spring Water you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water poisons for longer.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(210);
         // Last, so the numbers of the texts above stay the same without Cold Sweat.
