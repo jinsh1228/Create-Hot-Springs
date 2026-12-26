@@ -1,5 +1,7 @@
 package net.createhotsprings.client;
 
+import java.util.function.Function;
+
 import javax.annotation.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,54 +10,54 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.flow.ChannelEntity;
 import net.createhotsprings.flow.FlumePorts;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 
-/** One frame per tick. A row of the sprite holds four combinations of the two end patterns. */
 final class FlumeCurrent {
-    static final ResourceLocation SPRITE = CreateHotSprings.id("block/flume_current");
+    private static final ResourceLocation BUBBLES = CreateHotSprings.id("block/flume_current");
+    private static final int[] DRIFT = { 0, 2, 3, 1, -1, 1, 0, -2, -3, -1, 1, -1, -2, 0, 2, 1 };
     private static final Section[][][] PATHS = paths();
     private final PoseStack.Pose pose;
     private final VertexConsumer out;
     private final int light;
     private final int color;
-    private final float left, right, middle, scale;
-    private final TextureAtlasSprite sprite;
-    private final int tick;
+    private final float left, right, middle, scale, du, dv;
+    private final Function<ResourceLocation, TextureAtlasSprite> atlas;
     private int in, away;
 
-    FlumeCurrent(ChannelEntity channel, @Nullable ChannelEntity above, PoseStack.Pose pose, MultiBufferSource buffers, TextureAtlasSprite sprite, int light) {
+    FlumeCurrent(ChannelEntity channel, PoseStack.Pose pose, MultiBufferSource buffers, Function<ResourceLocation, TextureAtlasSprite> atlas, int light) {
         this.pose = pose;
-        this.sprite = sprite;
-        var level = channel.getLevel();
-        out = ShaderWater.current(level, buffers);
+        this.atlas = atlas;
+        out = ShaderWater.current(channel.getLevel(), buffers);
         this.light = light;
-        int tint = FastColor.ARGB32.lerp(.42f, channel.waterColor(), 0xFFDDEEF2);
-        color = Math.min(255, 176 + 4 * channel.flow()) << 24 | tint & 0xFFFFFF;
-        tick = (level != Minecraft.getInstance().level && CreateHotSprings.hasCreate()
-            ? (int) CreatePonder.ticks(level) : (int) level.getGameTime()) & 31;
-        int height = 2 * channel.getBlockPos().getY();
-        int start = height + channel.grade();
-        int end = start + 1;
-        boolean slope = channel.slope();
-        if (slope) {
-            // Level connections count up from the last descent. A slope resets that count at its lower end.
-            start = height + (int) (2 * channel.inletOffset());
-            if (above != null && !above.slope()) {
-                start += above.grade() + 1;
-            }
-            end = height + (int) (2 * channel.outletOffset());
-        }
-        int variant = (start & 2) | (end >> 1 & 1);
-        left = sprite.getU((variant * 12 + 1) / 64f);
-        right = sprite.getU((variant * 12 + 11) / 64f);
-        // A tick advances one pixel. Fourteen pixels down a slope take less time than sixteen on the level.
-        scale = (sprite.getV1() - sprite.getV0()) * (slope ? 14 : 16) / 1024;
-        middle = sprite.getV((tick * 32 + (slope ? 23 : 8)) / 1024f);
+        int tint = FastColor.ARGB32.lerp(.3f, channel.waterColor(), 0xFFE2EFF2);
+        color = Math.min(192, 128 + 4 * channel.flow()) << 24 | tint & 0xFFFFFF;
+
+        var water = atlas.apply(ChannelRenderer.FLOW);
+        var pos = channel.getBlockPos();
+        int x = pos.getX();
+        int z = pos.getZ();
+        // Shift the sample across the stream, using the same offsets on both sides of each joint.
+        int west = DRIFT[x & 15];
+        int east = DRIFT[(x + 1) & 15];
+        int north = DRIFT[(z + 5) & 15];
+        int south = DRIFT[(z + 6) & 15];
+        float centre = 16 + (west + east + north + south) * .5f;
+        float pixel = (water.getU1() - water.getU0()) / 32;
+        du = (east - west) * pixel;
+        dv = (south - north) * pixel;
+        left = water.getU((centre - 5) / 32);
+        right = water.getU((centre + 5) / 32);
+
+        // The flow repeats every 16 texels. Crossing a block advances eight, less the drop in height.
+        float inlet = channel.inletOffset();
+        float start = 4 + ((8 * (x + z) + pos.getY()) & 15) + inlet;
+        float length = 8 + channel.outletOffset() - inlet;
+        scale = (water.getV1() - water.getV0()) * length / 32;
+        middle = water.getV((start + length * .5f) / 32);
     }
 
     static boolean feeds(@Nullable ChannelEntity other, Direction toward) {
@@ -115,17 +117,16 @@ final class FlumeCurrent {
     }
 
     private void vertex(float x, float y, float z, boolean onRight, float along, int light, int tint) {
-        out.addVertex(pose, x, y + .006f, z).setColor(tint).setUv(onRight ? right : left, middle + along * scale).setLight(light).setNormal(pose, 0, 1, 0);
+        float u = (onRight ? right : left) + x * du + z * dv;
+        out.addVertex(pose, x, y + .006f, z).setColor(tint).setUv(u, middle + along * scale).setLight(light).setNormal(pose, 0, 1, 0);
     }
 
     private void bubbles(Direction side, float across, float along, float w, float h, float y, float rise) {
-        float u = sprite.getU(.75f);
-        float v = sprite.getV((tick & 15) / 64f);
-        float end = sprite.getV(((tick & 15) + 1) / 64f);
-        bubble(side, across - w, along - h, y - rise, u, v);
-        bubble(side, across + w, along - h, y - rise, sprite.getU1(), v);
-        bubble(side, across + w, along + h, y + rise, sprite.getU1(), end);
-        bubble(side, across - w, along + h, y + rise, u, end);
+        var sprite = atlas.apply(BUBBLES);
+        bubble(side, across - w, along - h, y - rise, sprite.getU0(), sprite.getV0());
+        bubble(side, across + w, along - h, y - rise, sprite.getU1(), sprite.getV0());
+        bubble(side, across + w, along + h, y + rise, sprite.getU1(), sprite.getV1());
+        bubble(side, across - w, along + h, y + rise, sprite.getU0(), sprite.getV1());
     }
 
     private void bubble(Direction side, float across, float along, float y, float u, float v) {

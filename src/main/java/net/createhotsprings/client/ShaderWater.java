@@ -47,6 +47,8 @@ public final class ShaderWater {
     /** The sun shines on it as on white stone. */
     private static final int DULL = 0xFFB4B4B4;
 
+    private static boolean hasCurrent;
+
     private ShaderWater() { }
 
     /** Where to put a surface of water that belongs to a level. */
@@ -63,7 +65,11 @@ public final class ShaderWater {
         if (level == Minecraft.getInstance().level && !ShaderPacks.active()) {
             return WorldWater.current();
         }
-        return out(level, buffers, SKIN);
+        var current = out(level, buffers, SKIN);
+        if (current == SKIN) {
+            hasCurrent = true;
+        }
+        return current;
     }
 
     static VertexConsumer crust(Level level, MultiBufferSource buffers) {
@@ -433,6 +439,10 @@ public final class ShaderWater {
 
         void draw() {
             restart();
+            if (this == SKIN && hasCurrent) {
+                FaintSprites.keepMoving(ChannelRenderer.FLOW);
+                hasCurrent = false;
+            }
             if (builder == null) {
                 return;
             }

@@ -55,41 +55,18 @@ path = root / 'textures/block/thermal_cascade.png'
 strip.save(path)
 path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"width":16,"height":48}}\n')
 
-
-# Each end has two possible wave patterns. Neighbours use the same one at their shared edge.
-def ripples(x, y, tick, end):
-    phase = math.tau * tick / 32
-    edge = abs(x - 7.5) / 4.5
-    along = math.tau * (y - tick) / 32 + end * 2.4
-    bend = .9 * math.sin(x * .94 + phase + end) + .75 * edge
-    return (math.sin(4 * along + bend + .4 * x) + .7 * math.cos(7 * along - x * 1.25 - phase)
-            + .6 * math.sin(3 * along + x * 1.7 + phase) + .45 * math.cos(5 * along + 2 * phase + x * 2) * edge)
-
-
-strip = Image.new('RGBA', (64, 1024))
-for tick in range(32):
-    for variant in range(4):
-        for offset, length in [(0, 16), (16, 14)]:
-            for y in range(length):
-                t = (y + .5) / length
-                mix = t * t * (3 - 2 * t)
-                for x in range(3, 13):
-                    a = ripples(x, y, tick, variant >> 1)
-                    b = ripples(x, y - length, tick, variant & 1)
-                    wave = ((1 - mix) * a + mix * b) * (1 + mix * (1 - mix))
-                    value = max(42, min(255, 158 + 25 * round(2.6 * wave)))
-                    alpha = min(80, 27 + round(23 * abs(wave)))
-                    strip.putpixel((12 * variant + x - 2, tick * 32 + offset + y), (value, value, value, alpha))
-
 # Small bubbles at gates, outside bends and the foot of a slope.
+strip = Image.new('RGBA', (16, 256))
 rng = random.Random(1933)
 for i in range(13):
     x, y, age = rng.randrange(2, 14), rng.randrange(1, 9), rng.randrange(16)
     for tick in range(16):
         t = (age + tick) % 16
         alpha = round(60 * math.sin(math.pi * t / 16))
-        strip.putpixel((48 + x, 16 * tick + y + t // 3), (221, 238, 243, alpha))
-strip.save(root / 'textures/block/flume_current.png')
+        strip.putpixel((x, 16 * tick + y + t // 3), (221, 238, 243, alpha))
+path = root / 'textures/block/flume_current.png'
+strip.save(path)
+path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1}}\n')
 
 # The churned surface under a fall of a hot river: a web of white foam, closed in some places and torn open in others. The bubbles drift on
 # closed paths, so the sixteen frames loop. One tile covers two blocks each way and repeats in both directions.

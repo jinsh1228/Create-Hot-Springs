@@ -75,7 +75,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             }
             y += channel.outletOffset();
         } else if (!channel.covered()) {
-            var current = channel.flow() > 0 ? new FlumeCurrent(channel, null, pose.last(), buffers, atlas.apply(FlumeCurrent.SPRITE), light) : null;
+            var current = channel.flow() > 0 ? new FlumeCurrent(channel, pose.last(), buffers, atlas, light) : null;
             surface(channel, pose.last(), out, atlas.apply(FOAM), light, width, y, current);
         }
         pose.pushPose();
@@ -406,7 +406,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         vertex(p, out, tile, light, tintBelow, .5f * dx - width * dz, bottom, .5f * dz + width * dx);
         vertex(p, out, tile, light, tintBelow, .5f * dx + width * dz, bottom, .5f * dz - width * dx);
         if (channel.flow() > 0 && channel.fall(0) >= 0 && FlumePorts.open(channel.getBlockState(), 1)) {
-            var current = new FlumeCurrent(channel, above, p, buffers, atlas.apply(FlumeCurrent.SPRITE), light);
+            var current = new FlumeCurrent(channel, p, buffers, atlas, light);
             current.arm(facing, true, -.5f, width, top, width, bottom, light, false);
         }
     }

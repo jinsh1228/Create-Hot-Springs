@@ -999,7 +999,7 @@ public final class DocShots {
             }
             var water = new FluidStack(source.get().fluid().source().get(), entry.get("amount").getAsInt());
             water.set(HSComponents.SPRING.get(), source.get().data());
-            WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
+            water = WaterTemperature.with(water, entry.get("celsius").getAsDouble() + 273.15);
             if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) {
                 spout.pour(water, IFluidHandler.FluidAction.EXECUTE);
             } else if (level.getBlockEntity(pos) instanceof net.createhotsprings.flow.ChannelEntity flume) {

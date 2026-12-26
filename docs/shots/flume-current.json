@@ -77,17 +77,17 @@
   "spills": [
     {
       "spout": [4, -57, 3],
-      "celsius": 39,
+      "celsius": 20,
       "amount": 20
     },
     {
       "spout": [17, -55, 3],
-      "celsius": 37,
+      "celsius": 20,
       "amount": 20
     },
     {
       "spout": [17, -55, 5],
-      "celsius": 37,
+      "celsius": 20,
       "amount": 20
     }
   ],

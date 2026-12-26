@@ -55,7 +55,7 @@ public final class FlowScenes {
                 .pointAt(util.vector().topOf(new BlockPos(2, 2, z))).placeNearTarget().attachKeyFrame();
             scene.idle(135);
         }
-        scene.overlay().showText(100).text("Watch the ripples. They speed up on the slopes and slow down again on the level.")
+        scene.overlay().showText(100).text("Follow the current down both slopes. It runs faster on the steeper one, then slows on the level.")
             .independent(20).attachKeyFrame();
         scene.idle(110);
         scene.markAsFinished();
@@ -135,7 +135,7 @@ public final class FlowScenes {
             scene.idle(10);
         }
         scene.idle(35);
-        scene.overlay().showText(125).text("Follow the ripples as the water splits at the fork. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
+        scene.overlay().showText(125).text("Watch the current turn into each open branch. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
             .independent(20).attachKeyFrame();
         scene.idle(135);
         var pool = new BlockPos(7, 1, 4);
