@@ -19,7 +19,7 @@ import net.minecraft.util.FastColor;
 final class FlumeCurrent {
     private static final ResourceLocation BUBBLES = CreateHotSprings.id("block/flume_current");
     private static final int[] DRIFT = { 0, 2, 3, 1, -1, 1, 0, -2, -3, -1, 1, -1, -2, 0, 2, 1 };
-    private static final Section[][][] PATHS = paths();
+    private static final Corner[][][] PATHS = paths();
     private final PoseStack.Pose pose;
     private final VertexConsumer out;
     private final int light;
@@ -98,14 +98,8 @@ final class FlumeCurrent {
             int to = Integer.numberOfTrailingZeros(exits);
             for (int entries = in == 0 ? 1 << to : in; entries != 0; entries &= entries - 1) {
                 int from = Integer.numberOfTrailingZeros(entries);
-                var path = PATHS[from][to];
-                for (int i = 1; i < path.length; i++) {
-                    var a = path[i - 1];
-                    var b = path[i];
-                    vertex(a.x0 * width, y, a.z0 * width, false, a.along * width, light, tint);
-                    vertex(a.x1 * width, y, a.z1 * width, true, a.along * width, light, tint);
-                    vertex(b.x1 * width, y, b.z1 * width, true, b.along * width, light, tint);
-                    vertex(b.x0 * width, y, b.z0 * width, false, b.along * width, light, tint);
+                for (var corner : PATHS[from][to]) {
+                    vertex(corner.x * width, y, corner.z * width, corner.right, corner.along * width, light, tint);
                 }
                 if (routes == 1 && from != to) {
                     var exit = Direction.from2DDataValue(to);
@@ -135,22 +129,34 @@ final class FlumeCurrent {
         out.addVertex(pose, x, y + .012f, z).setColor(-1).setUv(u, v).setLight(light).setNormal(pose, 0, 1, 0);
     }
 
-    private record Section(float x0, float z0, float x1, float z1, float along) { }
+    private record Corner(int x, int z, boolean right, int along) { }
 
-    /** A straight strip or a quadratic bend between the two arms, in units of the half-width. */
-    private static Section[][][] paths() {
-        var paths = new Section[4][4][];
+    private static Corner corner(Direction flow, boolean right, int along) {
+        int dx = flow.getStepX();
+        int dz = flow.getStepZ();
+        return new Corner(along * dx + (right ? -dz : dz), along * dz + (right ? dx : -dx), right, along);
+    }
+
+    private static Corner[][][] paths() {
+        var paths = new Corner[4][4][];
         for (var from : Direction.Plane.HORIZONTAL) {
             for (var to : Direction.Plane.HORIZONTAL) {
-                int pieces = from == to ? 1 : 6;
-                var path = new Section[pieces + 1];
-                for (int i = 0; i <= pieces; i++) {
-                    float t = (float) i / pieces;
-                    float x = t * t * to.getStepX() - (1 - t) * (1 - t) * from.getStepX();
-                    float z = t * t * to.getStepZ() - (1 - t) * (1 - t) * from.getStepZ();
-                    float dx = (1 - t * t) * from.getStepX() + t * (2 - t) * to.getStepX();
-                    float dz = (1 - t * t) * from.getStepZ() + t * (2 - t) * to.getStepZ();
-                    path[i] = new Section(x + dz, z - dx, x - dz, z + dx, 2 * t - 1);
+                if (from.getOpposite() == to) {
+                    continue;
+                }
+                var a = corner(from, false, -1);
+                var b = corner(from, true, -1);
+                var c = corner(to, true, 1);
+                var d = corner(to, false, 1);
+                Corner[] path;
+                if (from == to) {
+                    path = new Corner[] { a, b, c, d };
+                } else {
+                    // Split the square on its diagonal. Each half carries its arm's texture up to the outer corner.
+                    boolean outerRight = from.getCounterClockWise() == to;
+                    var incoming = corner(from, outerRight, 1);
+                    var outgoing = corner(to, outerRight, -1);
+                    path = new Corner[] { a, b, incoming, incoming, c, d, outgoing, outgoing };
                 }
                 paths[from.get2DDataValue()][to.get2DDataValue()] = path;
             }

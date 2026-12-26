@@ -103,6 +103,22 @@
       "output": "docs/images/flume-current.webp"
     },
     {
+      "name": "turn-down",
+      "camera": [7.9, -54.65, 6.64, 160, 65],
+      "fov": 51,
+      "commands": [
+        "setblock 7 -57 7 air",
+        "setblock 7 -57 6 air",
+        "setblock 7 -58 7 japanese_hot_springs:flume[facing=south]",
+        "setblock 7 -58 6 japanese_hot_springs:sloped_flume[facing=south]",
+        "data merge block 7 -58 7 {ManualPorts:1}"
+      ],
+      "commandWait": 100,
+      "wait": 35,
+      "width": 960,
+      "output": "docs/images/turn-down.png"
+    },
+    {
       "name": "slope-current",
       "camera": [20.55, -51.55, 6.49, 171, 66],
       "fov": 52,
