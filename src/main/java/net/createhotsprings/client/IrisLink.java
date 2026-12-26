@@ -23,9 +23,12 @@ import net.minecraft.world.level.block.state.BlockState;
 /** The parts of Iris this mod needs. Loaded only where Iris is installed. */
 public final class IrisLink {
     private static final int RAY_WATER = 200;
+    private static final int RAY_ICE = 201;
+    private static final int RAY_GLASS = 202;
+    private static final int RAY_TINTED_GLASS = 206;
     private static final int RAY_SPRING = 208;
     private static final int RAY_SHALLOW = 209;
-    private static volatile WaterIds waterIds = new WaterIds(null, -1, false);
+    private static volatile WaterIds waterIds = new WaterIds(null, -1, false, false);
 
     private IrisLink() { }
 
@@ -37,7 +40,7 @@ public final class IrisLink {
         return IrisApi.getInstance().isRenderingShadowPass();
     }
 
-    private record WaterIds(Object2IntMap<BlockState> table, int surface, boolean tinted) { }
+    private record WaterIds(Object2IntMap<BlockState> table, int surface, boolean tinted, boolean vapourOverlay) { }
 
     /** Iris replaces the table on reload. The render thread and the chunk builders share one immutable snapshot. */
     private static WaterIds waterIds() {
@@ -47,10 +50,18 @@ public final class IrisLink {
             int water = table == null ? -1 : table.getInt(Blocks.WATER.defaultBlockState());
             boolean tinted = water == RAY_WATER && table.getInt(HSBlocks.HOT_STREAM.get().defaultBlockState()) == RAY_SPRING
                 && table.getInt(HSBlocks.SPRING_COLUMN.get().defaultBlockState()) == RAY_SPRING;
-            known = new WaterIds(table, tinted ? RAY_SPRING : water, tinted);
+            // Ordinary Ray has no spring IDs, but its depth of field also focuses on the vapour in front of the eye.
+            boolean ray = water == RAY_WATER && table.getInt(Blocks.ICE.defaultBlockState()) == RAY_ICE
+                && table.getInt(Blocks.GLASS.defaultBlockState()) == RAY_GLASS
+                && table.getInt(Blocks.TINTED_GLASS.defaultBlockState()) == RAY_TINTED_GLASS;
+            known = new WaterIds(table, tinted ? RAY_SPRING : water, tinted, tinted || ray);
             waterIds = known;
         }
         return known;
+    }
+
+    static boolean vapourOverlay() {
+        return waterIds().vapourOverlay();
     }
 
     static boolean springTint() {

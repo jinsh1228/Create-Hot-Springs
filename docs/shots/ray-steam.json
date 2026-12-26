@@ -1,0 +1,110 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "time set 16800",
+    "fillbiome 0 -64 -6 24 -48 22 minecraft:snowy_plains",
+    "fill 10 -62 7 14 -62 9 minecraft:birch_planks",
+    "fill 7 -61 3 17 -61 14 minecraft:spruce_planks",
+    "fill 9 -61 6 15 -61 10 minecraft:stripped_oak_log",
+    "fill 10 -61 7 14 -61 9 minecraft:air",
+    "setblock 12 -62 8 japanese_hot_springs:bath_drain",
+    "setblock 9 -61 8 japanese_hot_springs:bath_spout[facing=east]",
+    "fill 7 -60 3 17 -55 14 minecraft:stripped_spruce_log hollow",
+    "fill 8 -60 4 16 -60 13 minecraft:air",
+    "fill 8 -55 4 16 -55 13 minecraft:birch_planks",
+    "fill 9 -59 3 15 -58 3 minecraft:glass",
+    "fill 7 -56 3 17 -56 3 minecraft:dark_oak_planks",
+    "fill 12 -56 3 12 -56 3 minecraft:birch_planks",
+    "fill 7 -59 5 7 -58 12 minecraft:glass",
+    "fill 17 -59 5 17 -58 12 minecraft:glass",
+    "fill 8 -60 4 8 -60 11 minecraft:azalea_leaves[persistent=true]",
+    "fill 16 -60 4 16 -60 11 minecraft:azalea_leaves[persistent=true]",
+    "setblock 9 -60 6 minecraft:lantern",
+    "setblock 15 -60 6 minecraft:lantern",
+    "setblock 9 -56 5 minecraft:lantern[hanging=true]",
+    "setblock 15 -56 5 minecraft:lantern[hanging=true]",
+    "fill -4 -60 -22 28 -60 2 minecraft:snow",
+    "setblock 14 -59 13 japanese_hot_springs:sauna_thermometer[facing=north]"
+  ],
+  "setupWait": 180,
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        8
+      ],
+      "celsius": 64,
+      "amount": 15000
+    }
+  ],
+  "shots": [
+    {
+      "name": "ray-room",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960
+    },
+    {
+      "name": "ray-indoor-steam",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        12.5,
+        -60.65,
+        9.35,
+        180,
+        6
+      ],
+      "wait": 110,
+      "width": 960,
+      "output": "docs/images/ray-indoor-steam.png"
+    },
+    {
+      "name": "yukemuri-room",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960
+    },
+    {
+      "name": "yukemuri-indoor-steam",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        12.5,
+        -60.65,
+        9.35,
+        180,
+        6
+      ],
+      "wait": 110,
+      "width": 960,
+      "output": "docs/images/yukemuri-indoor-steam.png"
+    }
+  ]
+}

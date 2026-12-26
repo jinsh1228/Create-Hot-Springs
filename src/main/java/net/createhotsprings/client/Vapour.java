@@ -58,7 +58,7 @@ public final class Vapour extends AbstractTexture {
         if (!ShaderPacks.solidParticles()) {
             return buffers.getBuffer(PARTICLES);
         }
-        overlay = ShaderPacks.springTint();
+        overlay = ShaderPacks.vapourOverlay();
         return ShaderWater.lit(buffers.getBuffer(GLASS), overlay ? null : MARKS.getBuffer(DEPTH));
     }
 

@@ -47,6 +47,14 @@ final class ShaderPacks {
         }
     }
 
+    static boolean vapourOverlay() {
+        try {
+            return active() && IrisLink.vapourOverlay();
+        } catch (LinkageError e) {
+            return false;
+        }
+    }
+
     /** Whether the pack in use spoils vapour however it is drawn, so that it has to wait for {@link LateVapour}. */
     static boolean spoilsVapour() {
         return named("nostalgia") || named("seus") || named("noble");
