@@ -677,14 +677,40 @@ class Build:
                             self.soft(x, h, z, BEAM)
         # The upright gables: set one cell back under the verge, plastered between dark timbers.
         if hip < middle:
-            for end_cell in ((hip + 1), (x1 - x0 if along else z1 - z0) - hip - 1):
+            length = x1 - x0 if along else z1 - z0
+            # The hipped slopes run on under the verges up to the foot of the gables; without this course a slot would open into the roof.
+            if hip:
+                level, shape = self.rise(hip, gentle)
+                for end_cell, facing in ((hip, "east" if along else "south"), (length - hip, "west" if along else "north")):
+                    for a in range(hip + 1, span - hip):
+                        x, z = (x0 + end_cell, z0 + a) if along else (x0 + a, z0 + end_cell)
+                        name, state = self.cells.get((x, y + level, z), (AIR, {}))
+                        if name == AIR:
+                            if shape == "stairs":
+                                self.put(x, y + level, z, tile[1], facing=facing, half="bottom")
+                            else:
+                                self.put(x, y + level, z, tile[2], type=shape)
+                        elif shape == "bottom" and state.get("type") == "top":
+                            self.put(x, y + level, z, tile[2], type="double")
+            for end_cell in ((hip + 1), length - hip - 1):
                 for a in range(0, span + 1):
                     d = min(a, span - a)
                     x, z = (x0 + end_cell, z0 + a) if along else (x0 + a, z0 + end_cell)
-                    upper = y + self.rise(d, gentle)[0]
+                    height, shape = self.rise(d, gentle)
+                    upper = y + height
                     lower = y + (self.rise(hip, gentle)[0] if hip else 0)
+                    # So would a slab of a lower roof that runs through the gable: it becomes whole.
                     for h in range(lower, upper):
-                        if d == middle or h == lower:
+                        name, state = self.cells.get((x, h, z), (AIR, {}))
+                        if name.endswith("_slab") and state.get("type") != "double":
+                            self.cells[x, h, z] = (name, {**state, "type": "double"})
+                    # A tile in the upper half of its cell would leave half a block open over the gable.
+                    if d >= hip and shape == "top" and self.name_at(x, upper, z) == full(tile[2]):
+                        self.put(x, upper, z, tile[2], type="double")
+                    # In a low gable a lone dark post would look like a hole, so the whole of it is plaster.
+                    post = d == middle and upper - lower > 3
+                    for h in range(lower, upper):
+                        if post or h == lower:
                             self.soft(x, h, z, "stripped_dark_oak_log", axis="y" if d == middle and h != lower else ("z" if along else "x"))
                         else:
                             self.soft(x, h, z, plaster)
@@ -1292,12 +1318,24 @@ def crossing_roof(b, *args, keep=lambda x, z: True, **looks):
     for x in range(b.w):
         for z in range(b.d):
             old, new = top(before, x, z), top(b.cells, x, z)
+            lowest = next((h for h in range(y, b.h) if (x, h, z) in before), b.h)
+            added = max((h for h in range(y, b.h) if b.cells.get((x, h, z)) != before.get((x, h, z))), default=-1)
+            # A roof that only passes high overhead does not meet this one: both stay whole.
+            if keep(x, z) and lowest > added + 1:
+                continue
             if not keep(x, z) or old > -1 and old >= new:
                 for h in range(y, b.h):
                     if (x, h, z) in before:
                         b.cells[x, h, z] = before[x, h, z]
                     else:
                         b.clear(x, h, z)
+            elif old > -1 and (x, old + 1, z) in b.cells:
+                # Where the new roof leaves the old one, half a block would stay open between them.
+                name, state = b.cells.get((x, old, z), (AIR, {}))
+                if name.endswith("_slab") and state.get("type") == "bottom":
+                    b.cells[x, old, z] = (name, {**state, "type": "double"})
+                elif name.endswith("roof_tile_stairs") and state.get("half") == "bottom":
+                    b.cells[x, old, z] = (name.replace("_tile_stairs", "_tiles"), {})
 
 
 def dormer(b, cx, z0, z1, y, half, tile, plaster):
@@ -2244,15 +2282,15 @@ def drum_tower(b, cx, cz, eaves, base, plaster):
     b.box(cx - 3, eaves + 1, cz - 3, cx + 3, base, cz + 3, BEAM)
     b.clear_box(cx - 2, eaves + 1, cz - 2, cx + 2, base - 1, cz + 2)
     b.storey(cx - 3, cz - 3, cx + 3, cz + 3, base, {s: ([0, 2, 4, 6], ["window", "window", "window"]) for s in SIDES}, height=2, plaster=plaster)
-    for s in SIDES:
-        cells, (dx, dz) = b.face(cx - 3, cz - 3, cx + 3, cz + 3, s)
-        for i, (x, z) in enumerate(cells):
-            b.put(x + dx, base, z + dz, "dark_oak_slab", type="top")
-            b.put(x + dx, base + 1, z + dz, "dark_oak_fence")
-    for x in (cx - 4, cx + 4):
-        for z in (cz - 4, cz + 4):
+    # The gallery round the tower gives way where the roof it rises through runs higher, or a hole would be left in the tiles.
+    ring = [(x + dx, z + dz) for s in SIDES for cells, (dx, dz) in [b.face(cx - 3, cz - 3, cx + 3, cz + 3, s)] for x, z in cells]
+    for x, z in ring + [(x, z) for x in (cx - 4, cx + 4) for z in (cz - 4, cz + 4)]:
+        deck, state = b.cells.get((x, base, z), (AIR, {}))
+        if deck == AIR:
             b.put(x, base, z, "dark_oak_slab", type="top")
-            b.put(x, base + 1, z, "dark_oak_fence")
+        elif deck.endswith("_slab"):
+            b.cells[x, base, z] = (deck, {**state, "type": "double"})
+        b.soft(x, base + 1, z, "dark_oak_fence")
     b.lamp(cx, base + 2, cz)
     b.box(cx - 3, base + 3, cz - 3, cx + 3, base + 3, cz + 3, BEAM)
     lantern = b.roof(cx - 5, cz - 5, cx + 5, cz + 5, base + 4, GREEN, "x", hip=9, gentle=4, crest=False)
@@ -2481,8 +2519,8 @@ def grand_bath():
         mid = (a + c) // 2
         before = dict(b.cells)
         b.roof(a, 14, c, 36, high + 3, GREEN, "z", hip=0, gentle=10, plaster=plaster)
-        # The front roof is the higher one where they meet.
-        b.cells.update({k: v for k, v in before.items() if k[2] <= 15 and k[1] >= high + 3})
+        # The front roof is the higher one where they meet. The slabs it has inside the gables stay whole.
+        b.cells.update({k: v for k, v in before.items() if k[2] <= 15 and k[1] >= high + 3 and b.cells.get(k, v)[1].get("type") != "double"})
         steam_vent(b, mid - 1, 23, mid + 1, 31, GREEN, plaster)
     # Water comes in low, close to the tubs: the first spring from both sides between the halls and the garden, the other two from the back.
     for side in (-1, 1):
@@ -3134,10 +3172,28 @@ def spa_palace():
         b.roof(lo, wall, hi, outer, high + 3, GREEN, "z", hip=0, gentle=12, plaster=plaster)
     for x in (cx - 17, cx + 17):
         steam_vent(b, x - 2, bath + 4, x + 2, tubs - 4, GREEN, plaster)
-    # The front roof is the higher one where they meet.
-    b.cells = {k: v for k, v in b.cells.items() if k[2] > wall + 1 or k[1] < high + 3 or k in roofed}
+    # The front roof is the higher one where they meet. Under its eaves the gables of the halls stand as they are.
+    halls, b.cells = b.cells, {}
+    b.roof(fx0 - 2, front - 3, fx1 + 2, wall + 1, eaves + 1, KAWARA, "x", hip=5, gentle=6, plaster=plaster)
+    over, b.cells = b.cells, halls
+    under = {}
+    for x, y, z in over:
+        under[x, z] = min(under.get((x, z), y), y)
+    b.cells = {k: v for k, v in b.cells.items() if k[2] > wall + 1 or k[1] < high + 3 or k in roofed or k[1] < under.get((k[0], k[2]), 0 if fx0 - 2 <= k[0] <= fx1 + 2 else b.h)}
     b.cells.update({k: v for k, v in roofed.items() if k[2] <= wall + 1})
     crossing_roof(b, fx0 - 2, front - 3, fx1 + 2, wall + 1, eaves + 1, KAWARA, "x", hip=5, gentle=6, plaster=plaster)
+    # Where the roof of a hall stands higher than the eaves behind the front roof, its gable goes on down to them.
+    for x in range(fx0 - 2, fx1 + 3):
+        front_top = max((y for y in range(high + 3, b.h) if (x, y, wall + 1) in b.cells), default=None)
+        hall_top = max((y for y in range(high + 3, b.h) if (x, y, wall + 2) in b.cells), default=None)
+        if front_top is None or hall_top is None or hall_top <= front_top:
+            continue
+        name, state = b.cells[x, front_top, wall + 1]
+        if name.endswith("_slab") and state.get("type") == "bottom":
+            b.cells[x, front_top, wall + 1] = (name, {**state, "type": "double"})
+        # A tile in the upper half of its cell needs the gable behind it too.
+        for y in range(front_top + 1, hall_top + (b.cells[x, hall_top, wall + 2][1].get("type") == "top")):
+            b.soft(x, y, wall + 1, plaster)
     ridge = max(y for (x, y, z) in b.cells if x == cx + 12 and z == front + 7)
     drum_tower(b, cx, front + 7, eaves, ridge - 2, plaster)
     for x in (cx - 17, cx + 17):
