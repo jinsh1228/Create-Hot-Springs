@@ -30,6 +30,7 @@ abstract class RayWaterMixin {
                 var file = graph.getNodes().get(AbsolutePackPath.fromAbsolutePath(name));
                 return file == null ? null : file.getLines();
             });
+            RayWater.loaded(hotSprings$ray);
         }
         return hotSprings$ray && lines != null ? RayWater.adapt(path.getPathString(), lines) : lines;
     }

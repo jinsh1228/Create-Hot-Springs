@@ -53,7 +53,7 @@ public final class ShaderWater {
 
     /** Where to put a surface of water that belongs to a level. */
     static VertexConsumer surface(Level level, MultiBufferSource buffers) {
-        return out(level, buffers, SURFACE.bath(false));
+        return out(level, buffers, SURFACE.layer(RayWater.PLAIN));
     }
 
     /** Where to put falling water that belongs to a level. */
@@ -98,7 +98,7 @@ public final class ShaderWater {
     }
 
     static VertexConsumer foam(MultiBufferSource buffers) {
-        return ShaderPacks.active() ? FOAM.bath(false) : buffers.getBuffer(StreamFoot.LAYER);
+        return ShaderPacks.active() ? FOAM.layer(RayWater.PLAIN) : buffers.getBuffer(StreamFoot.LAYER);
     }
 
     static void finishFoam(MultiBufferSource.BufferSource buffers) {
@@ -422,7 +422,7 @@ public final class ShaderWater {
         private final ByteBufferBuilder bytes = new ByteBufferBuilder(65536);
         private final RenderType type;
         private final boolean water;
-        private boolean bath;
+        private byte layer;
         private boolean tinted;
         private boolean colorOnly;
         private BufferBuilder builder;
@@ -439,9 +439,9 @@ public final class ShaderWater {
                 .createCompositeState(false));
         }
 
-        Batch bath(boolean value) {
-            if (bath != value) {
-                bath = value;
+        Batch layer(byte value) {
+            if (layer != value) {
+                layer = value;
                 if (builder != null) {
                     mark();
                 }
@@ -451,7 +451,7 @@ public final class ShaderWater {
 
         private void mark() {
             if (water || this == FOAM && colorOnly) {
-                tinted = ShaderPacks.markWater(builder, this == FOAM, bath);
+                tinted = ShaderPacks.markWater(builder, this == FOAM, layer);
             }
         }
 

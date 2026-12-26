@@ -170,9 +170,9 @@ final class ShaderPacks {
     }
 
     /** Marks the layer and tells whether the surface opacity carries the strength of the mineral tint. */
-    static boolean markWater(BufferBuilder builder, boolean foam, boolean bath) {
+    static boolean markWater(BufferBuilder builder, boolean foam, byte layer) {
         try {
-            return IrisLink.markWater(builder, foam, bath);
+            return IrisLink.markWater(builder, foam, layer);
         } catch (LinkageError | ClassCastException e) {
             return false;
         }

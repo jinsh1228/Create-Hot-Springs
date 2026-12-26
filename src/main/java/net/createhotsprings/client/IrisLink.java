@@ -141,16 +141,15 @@ public final class IrisLink {
         }
     }
 
-    static boolean markWater(BufferBuilder builder, boolean foam, boolean bath) {
+    static boolean markWater(BufferBuilder builder, boolean foam, byte layer) {
         var ids = waterIds();
         var out = (BlockSensitiveBufferBuilder) builder;
-        if (foam && !bath) {
+        if (foam && layer == RayWater.PLAIN) {
             out.endBlock();
         } else {
-            byte layer = bath && ids.rayOverlay() ? (foam ? RayWater.FOAM : RayWater.SURFACE) : 1;
-            out.beginBlock(foam ? -1 : ids.surface(), layer, (byte) 0, 0, 0, 0);
+            out.beginBlock(foam ? -1 : ids.surface(), ids.rayOverlay() ? layer : RayWater.PLAIN, (byte) 0, 0, 0, 0);
         }
-        return ids.tinted();
+        return ids.tinted() || layer == RayWater.CLOUD;
     }
 
     /** The four vertices that Sodium's consumer for foreign renderers fills in turn. Its own types are not on the class path. */

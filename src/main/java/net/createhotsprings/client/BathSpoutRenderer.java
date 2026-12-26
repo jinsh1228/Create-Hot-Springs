@@ -120,17 +120,18 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         // The water of a blue grotto is clear, however deep its colour.
         float clearness = !packs || below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE ? Float.POSITIVE_INFINITY
             : ShaderWater.clearness(base);
-        var body = clearness == Float.POSITIVE_INFINITY ? null : buffers.getBuffer(RenderType.solid());
+        boolean volume = clearness != Float.POSITIVE_INFINITY && RayWater.loaded() && ShaderPacks.rayOverlay();
+        var body = volume || clearness == Float.POSITIVE_INFINITY ? null : buffers.getBuffer(RenderType.solid());
         var white = body == null ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(CLOUD);
         // Where a pack paints all water alike, the colour of cloudy water lies on it. That of a blue grotto is clear.
         var veil = !packs || below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE || !ShaderPacks.paintsWater()
             || ShaderWater.veilAlpha(base >>> 24) == 0 ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(CLOUD);
         // Ponder draws its scene into a target of its own: use the plain translucent type there.
         boolean kept = !packs && spout.getLevel() == Minecraft.getInstance().level && WaterBuffer.fits(pose);
-        var consumer = kept ? null : packs ? ShaderWater.SURFACE.bath(true)
+        var consumer = kept ? null : packs ? ShaderWater.SURFACE.layer(volume ? RayWater.CLOUD : RayWater.SURFACE)
             : spout.getLevel() == Minecraft.getInstance().level ? WorldWater.surface() : translucent(buffers);
         // In clear and in blue water, nothing does.
-        var haze = below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE ? Haze.NONE
+        var haze = volume || below || spout.origin() == net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE ? Haze.NONE
             : Haze.of(base >>> 24, shape.depth(), far ? 1 : large ? 2 : columnsLimit(shape.columns().size()));
         // A swimmer stands in the uppermost blocks of a lake, where two sheets for all of its depth would leave them in plain sight.
         var fine = large && !far && haze.layers() == 2 && haze.reach() > BODY ? Haze.of(base >>> 24, BODY, 6) : null;
@@ -142,7 +143,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         float calm = packs ? 1 : 1 - .6f * Haze.thickness(base >>> 24);
         boolean lake = !packs && spout.vent() && spout.origin() != net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE && shape.depth() > 1
             && shape.columns().size() >= LAKE_COLUMNS;
-        var paint = new Paint(eye, look, sprite, foam, white, cloud, veil, base, surface, y, clearness, far, large, packs, below, haze, fine, clock,
+        var paint = new Paint(eye, look, sprite, foam, white, cloud, veil, base, surface, y, clearness, volume, far, large, packs, below, haze, fine, clock,
             calm, lake);
         if (kept) {
             keep(spout, paint, above, pose);
@@ -167,7 +168,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
     private record Paint(Vec3 eye, org.joml.Vector3f look, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite,
         net.minecraft.client.renderer.texture.TextureAtlasSprite foam, net.minecraft.client.renderer.texture.TextureAtlasSprite white,
         net.minecraft.client.renderer.texture.TextureAtlasSprite cloud, net.minecraft.client.renderer.texture.TextureAtlasSprite veil, int base,
-        double surface, float y, float clearness, boolean far, boolean large, boolean packs, boolean below, Haze haze, Haze fine, double clock,
+        double surface, float y, float clearness, boolean volume, boolean far, boolean large, boolean packs, boolean below, Haze haze, Haze fine, double clock,
         float calm, boolean lake) { }
 
     /** The surface of a bath and the cloudiness below it, as they were last worked out for the world without a shader pack. */
@@ -288,7 +289,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             if (view.covered(i)) {
                 continue;
             }
-            int color = depth <= 1 || shape.uniform() ? base : deepColour(base, 1 + (depth - 1) * mouth.deep(i));
+            int color = paint.volume || depth <= 1 || shape.uniform() ? base : deepColour(base, 1 + (depth - 1) * mouth.deep(i));
             int ripples = calm == 1 ? color : Math.round((color >>> 24) * calm) << 24 | color & 0xFFFFFF;
             float x0 = column.getX() - origin.getX();
             float z0 = column.getZ() - origin.getZ();
@@ -313,7 +314,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             int l01 = packed;
             int l11 = packed;
             int l10 = packed;
-            if (paint.lake) {
+            if (paint.lake || paint.volume) {
                 l00 = view.cornerLight(column.getX(), column.getZ(), packed);
                 l01 = view.cornerLight(column.getX(), column.getZ() + 1, packed);
                 l11 = view.cornerLight(column.getX() + 1, column.getZ() + 1, packed);
@@ -355,7 +356,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 ShaderWater.body(matrix, body, paint.white, column, x0, y - clearness, z0, base, packed);
             }
             if (paint.foam != null && !kept && spout.foamCells.containsKey(column)) {
-                froth(spout, paint, pose, packs ? ShaderWater.FOAM.bath(true) : consumer, column, packed);
+                froth(spout, paint, pose, packs ? ShaderWater.FOAM.layer(RayWater.FOAM) : consumer, column, packed);
             }
             // What hangs in the water hides what stands in it, the more the deeper it is.
             if (murk != null && (body == null || clearness >= depth - .02)) {
