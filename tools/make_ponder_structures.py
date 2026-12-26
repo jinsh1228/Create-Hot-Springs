@@ -649,16 +649,16 @@ def slopes():
         for z in range(7):
             s.block(x, 0, z, "minecraft:stone")
     for z in (2, 4):
-        for x in range(1, 6):
+        for x in range(6):
             s.block(x, 1, z, "minecraft:stripped_spruce_log", axis="x")
-            if x == 1:
+            if x <= 1:
                 s.block(x, 2, z, "minecraft:stripped_spruce_log", axis="y")
             if z == 2 and x == 2:
                 s.block(x, 2, z, "japanese_hot_springs:sloped_flume", open_front="true", open_back="true", facing="east")
             elif z == 4 and x in (2, 3):
                 s.block(x, 2, z, "japanese_hot_springs:half_sloped_flume", open_front="true", open_back="true", facing="east", upper=str(x == 2).lower())
             else:
-                s.block(x, 3 if x == 1 else 2, z, "japanese_hot_springs:flume", open_front="true", open_back="true", facing="east", branch="1")
+                s.block(x, 3 if x <= 1 else 2, z, "japanese_hot_springs:flume", open_front="true", open_back=str(x > 0).lower(), facing="east", branch="1")
     return s
 
 

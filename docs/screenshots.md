@@ -153,6 +153,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/shader-cloudy.json` | BSLで見た4種のにごり湯（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/shader-spill.json` | Blissで見た湯船から溢れる湯（[準備](#影modでの撮影)） |
 | `docs/shots/flume-items.json` | ホットバーに並べた湯どい・斜め湯どい・ハーフ斜め湯どいなどのアイコン（`-Pstandalone`） |
+| `docs/shots/flume-current.json` | 曲がり角と、急坂・ハーフを並べた湯どいの流れ。各32コマを毎秒20コマのWebPにします |
+| `docs/shots/slopes.json` | 急坂・ハーフの接続、ふた、切断と再接続、Ponder「勾配をつけて湯を引く」 |
 | `docs/shots/flume-overshoot.json` | 高い滝を受けた湯どいからはみ出して落ちる湯と、そのPonder |
 | `docs/shots/flumes.json` | Createなしのへらでの開閉、水門、分岐、落水、飛沫、斜め湯どいの破壊（`-Pstandalone`） |
 | `docs/shots/kawayu.json` | 平坦ワールドに川を作り、熱い地面を置いた[川湯](kawayu.md)。せき止める前と後、ゴーグル、Ponder。`kawayu` に中心・半径・湧く温度・模様の番号（`salt`）・泉質を指定する |

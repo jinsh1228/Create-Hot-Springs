@@ -8,7 +8,7 @@
         4
       ],
       "archetype": "sulfur",
-      "celsius": 83,
+      "celsius": 37,
       "seed": 7,
       "yield": 8
     }
@@ -80,7 +80,7 @@
         -55,
         4
       ],
-      "celsius": 79,
+      "celsius": 37,
       "amount": 25000
     }
   ],
@@ -88,11 +88,11 @@
     {
       "name": "sloped-flumes",
       "camera": [
-        13,
-        -54,
-        11,
-        158,
-        26
+        12.4,
+        -53.2,
+        11.4,
+        161,
+        32
       ],
       "wait": 45,
       "width": 960,
@@ -114,11 +114,11 @@
     {
       "name": "slope-full",
       "camera": [
-        10.5,
-        -54.9,
-        -2,
-        10,
-        27
+        10.6,
+        -54.3,
+        -2.6,
+        8,
+        31
       ],
       "wait": 40,
       "width": 960,
@@ -127,11 +127,11 @@
     {
       "name": "slope-pair",
       "camera": [
-        10,
-        -54,
-        8,
-        165,
-        32
+        10.65,
+        -52.7,
+        7.7,
+        162,
+        46
       ],
       "wait": 45,
       "width": 960,
@@ -201,7 +201,7 @@
       "name": "ponder-slopes",
       "ponder": {
         "id": "japanese_hot_springs:half_sloped_flume",
-        "time": 270
+        "time": 382
       },
       "openWait": 40,
       "wait": 40,

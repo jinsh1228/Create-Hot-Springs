@@ -38,12 +38,14 @@ public final class FlowScenes {
         var scene = new CreateSceneBuilder(builder);
         scene.title("slopes", "Descending flumes");
         scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(1.12f);
         scene.showBasePlate();
+        scene.rotateCameraY(180);
         for (int z : new int[]{2, 4}) {
-            for (int x = 1; x <= 5; x++) {
+            for (int x = 0; x <= 5; x++) {
                 scene.world().showSection(util.select().fromTo(x, 1, z, x, 3, z), Direction.DOWN);
-                var pos = new BlockPos(x, x == 1 ? 3 : 2, z);
-                int grade = Math.max(0, x - (z == 2 ? 3 : 4));
+                var pos = new BlockPos(x, x <= 1 ? 3 : 2, z);
+                int grade = x <= 1 ? x : Math.max(0, x - (z == 2 ? 3 : 4));
                 scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.preview(328, 15, 0, -1, -1, grade));
                 scene.idle(8);
             }
@@ -53,6 +55,9 @@ public final class FlowScenes {
                 .pointAt(util.vector().topOf(new BlockPos(2, 2, z))).placeNearTarget().attachKeyFrame();
             scene.idle(135);
         }
+        scene.overlay().showText(100).text("Watch the ripples. They speed up on the slopes and slow down again on the level.")
+            .independent(20).attachKeyFrame();
+        scene.idle(110);
         scene.markAsFinished();
     }
 
@@ -130,7 +135,7 @@ public final class FlowScenes {
             scene.idle(10);
         }
         scene.idle(35);
-        scene.overlay().showText(125).text("Follow the white ripples at the fork. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
+        scene.overlay().showText(125).text("Follow the ripples as the water splits at the fork. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
             .independent(20).attachKeyFrame();
         scene.idle(135);
         var pool = new BlockPos(7, 1, 4);

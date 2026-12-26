@@ -8,6 +8,13 @@
       "celsius": 42,
       "seed": 3,
       "yield": 5
+    },
+    {
+      "block": [17, 3],
+      "archetype": "chloride",
+      "celsius": 38,
+      "seed": 4,
+      "yield": 5
     }
   ],
   "setup": [
@@ -29,12 +36,58 @@
     "fill 4 -57 3 4 -57 5 japanese_hot_springs:flume[facing=south]",
     "fill 5 -57 5 7 -57 5 japanese_hot_springs:flume[facing=east]",
     "fill 7 -57 6 7 -57 7 japanese_hot_springs:flume[facing=south]",
-    "data merge block 7 -57 7 {ManualPorts:1}"
+    "data merge block 7 -57 7 {ManualPorts:1}",
+    "fill 12 -61 -3 30 -61 12 minecraft:grass_block",
+    "fill 14 -60 -1 26 -56 2 minecraft:tuff",
+    "fill 14 -55 -1 26 -55 2 minecraft:moss_block",
+    "fill 14 -54 0 26 -54 1 minecraft:azalea_leaves[persistent=true]",
+    "fill 14 -60 3 17 -57 8 minecraft:tuff",
+    "fill 14 -56 3 17 -56 8 minecraft:moss_block",
+    "fill 15 -55 3 16 -55 8 minecraft:spruce_leaves[persistent=true]",
+    "fill 19 -60 4 21 -60 5 minecraft:gravel",
+    "setblock 17 -55 3 japanese_hot_springs:flume[facing=east]",
+    "fill 18 -60 3 18 -56 3 japanese_hot_springs:flume_support",
+    "setblock 18 -55 3 japanese_hot_springs:flume[facing=east]",
+    "fill 19 -60 3 19 -57 3 japanese_hot_springs:flume_support",
+    "setblock 19 -56 3 japanese_hot_springs:sloped_flume[facing=east]",
+    "fill 20 -60 3 20 -58 3 japanese_hot_springs:flume_support",
+    "setblock 20 -57 3 japanese_hot_springs:sloped_flume[facing=east]",
+    "fill 21 -60 3 21 -58 3 japanese_hot_springs:flume_support",
+    "setblock 21 -57 3 japanese_hot_springs:flume[facing=east]",
+    "fill 22 -60 3 22 -58 3 japanese_hot_springs:flume_support",
+    "setblock 22 -57 3 japanese_hot_springs:flume[facing=east]",
+    "fill 23 -60 3 23 -58 3 japanese_hot_springs:flume_support",
+    "setblock 23 -57 3 japanese_hot_springs:flume[facing=east]",
+    "data merge block 23 -57 3 {ManualPorts:1}",
+    "setblock 17 -55 5 japanese_hot_springs:flume[facing=east]",
+    "fill 18 -60 5 18 -56 5 japanese_hot_springs:flume_support",
+    "setblock 18 -55 5 japanese_hot_springs:flume[facing=east]",
+    "fill 19 -60 5 19 -57 5 japanese_hot_springs:flume_support",
+    "setblock 19 -56 5 japanese_hot_springs:half_sloped_flume[facing=east,upper=true]",
+    "fill 20 -60 5 20 -57 5 japanese_hot_springs:flume_support",
+    "setblock 20 -56 5 japanese_hot_springs:half_sloped_flume[facing=east,upper=false]",
+    "fill 21 -60 5 21 -58 5 japanese_hot_springs:flume_support",
+    "setblock 21 -57 5 japanese_hot_springs:half_sloped_flume[facing=east,upper=true]",
+    "fill 22 -60 5 22 -58 5 japanese_hot_springs:flume_support",
+    "setblock 22 -57 5 japanese_hot_springs:half_sloped_flume[facing=east,upper=false]",
+    "fill 23 -60 5 23 -58 5 japanese_hot_springs:flume_support",
+    "setblock 23 -57 5 japanese_hot_springs:flume[facing=east]",
+    "data merge block 23 -57 5 {ManualPorts:1}"
   ],
   "spills": [
     {
       "spout": [4, -57, 3],
       "celsius": 39,
+      "amount": 20
+    },
+    {
+      "spout": [17, -55, 3],
+      "celsius": 37,
+      "amount": 20
+    },
+    {
+      "spout": [17, -55, 5],
+      "celsius": 37,
       "amount": 20
     }
   ],
@@ -45,9 +98,18 @@
       "camera": [6.4, -55.2, 7.7, 170, 55],
       "fov": 54,
       "wait": 30,
-      "frames": 64,
+      "frames": 32,
       "width": 640,
       "output": "docs/images/flume-current.webp"
+    },
+    {
+      "name": "slope-current",
+      "camera": [20.55, -51.55, 6.49, 171, 66],
+      "fov": 52,
+      "wait": 30,
+      "frames": 32,
+      "width": 640,
+      "output": "docs/images/slope-current.webp"
     }
   ]
 }

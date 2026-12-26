@@ -55,27 +55,40 @@ path = root / 'textures/block/thermal_cascade.png'
 strip.save(path)
 path.with_suffix('.png.mcmeta').write_text('{"animation":{"frametime":1,"width":16,"height":48}}\n')
 
-# Four metres of glints and broken wakes in a ten-pixel trough. Leave a margin for the moving window in FlumeCurrent.
+
+# Each end has two possible wave patterns. Neighbours use the same one at their shared edge.
+def ripples(x, y, tick, end):
+    phase = math.tau * tick / 32
+    edge = abs(x - 7.5) / 4.5
+    along = math.tau * (y - tick) / 32 + end * 2.4
+    bend = .9 * math.sin(x * .94 + phase + end) + .75 * edge
+    return (math.sin(4 * along + bend + .4 * x) + .7 * math.cos(7 * along - x * 1.25 - phase)
+            + .6 * math.sin(3 * along + x * 1.7 + phase) + .45 * math.cos(5 * along + 2 * phase + x * 2) * edge)
+
+
+strip = Image.new('RGBA', (64, 1024))
+for tick in range(32):
+    for variant in range(4):
+        for offset, length in [(0, 16), (16, 14)]:
+            for y in range(length):
+                t = (y + .5) / length
+                mix = t * t * (3 - 2 * t)
+                for x in range(3, 13):
+                    a = ripples(x, y, tick, variant >> 1)
+                    b = ripples(x, y - length, tick, variant & 1)
+                    wave = ((1 - mix) * a + mix * b) * (1 + mix * (1 - mix))
+                    value = max(42, min(255, 158 + 25 * round(2.6 * wave)))
+                    alpha = min(80, 27 + round(23 * abs(wave)))
+                    strip.putpixel((12 * variant + x - 2, tick * 32 + offset + y), (value, value, value, alpha))
+
+# Small bubbles at gates, outside bends and the foot of a slope.
 rng = random.Random(1933)
-tile = Image.new('RGBA', (16, 64))
-for x in range(3, 13):
-    for y in range(64):
-        ripple = math.sin(2 * math.pi * (3 * y / 64 + x * .21)) + math.cos(2 * math.pi * (5 * y / 64 - x * .17))
-        tile.putpixel((x, y), (153, 219, 235, round(34 + 11 * ripple)))
-for x, y, length in [(3, 6, 8), (7, 4, 4), (10, 11, 7), (5, 16, 6), (12, 21, 9), (8, 24, 9), (4, 30, 8),
-                     (10, 35, 5), (6, 39, 6), (12, 46, 7), (3, 48, 5), (8, 51, 8), (5, 57, 6), (11, 63, 9)]:
-    side = 1 if x < 8 else -1
-    for i in range(length):
-        tail = i / length
-        alpha = round((1 - tail) * rng.uniform(110, 164) + 20)
-        tile.putpixel((x, (y - i) % 64), (236, 251, 255, alpha))
-        if i < length // 2:
-            tile.putpixel((x + side, (y - i - 1) % 64), (201, 239, 250, alpha // 2))
-    if rng.random() < .7:
-        tile.putpixel((x + side, (y + 2) % 64), (247, 255, 255, rng.randint(105, 185)))
-strip = Image.new('RGBA', (16, 96))
-for offset in (-56, 8, 72):
-    strip.paste(tile, (0, offset))
+for i in range(13):
+    x, y, age = rng.randrange(2, 14), rng.randrange(1, 9), rng.randrange(16)
+    for tick in range(16):
+        t = (age + tick) % 16
+        alpha = round(60 * math.sin(math.pi * t / 16))
+        strip.putpixel((48 + x, 16 * tick + y + t // 3), (221, 238, 243, alpha))
 strip.save(root / 'textures/block/flume_current.png')
 
 # The churned surface under a fall of a hot river: a web of white foam, closed in some places and torn open in others. The bubbles drift on

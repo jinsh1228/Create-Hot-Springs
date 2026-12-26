@@ -57,6 +57,10 @@ final class FaintSprites implements SpriteSource {
         return CreateHotSprings.id("faint/" + of.getPath() + "_" + step);
     }
 
+    private static int steps(ResourceLocation sprite) {
+        return sprite.equals(FlumeCurrent.SPRITE) ? 4 : STEPS;
+    }
+
     @Override
     public void run(ResourceManager resources, Output output) {
         if (!ModList.get().isLoaded("iris")) {
@@ -67,7 +71,8 @@ final class FaintSprites implements SpriteSource {
             if (found.isEmpty()) {
                 continue;
             }
-            for (int i = 1; i < STEPS; i++) {
+            int count = steps(sprite);
+            for (int i = 1; i < count; i++) {
                 int step = i;
                 var name = name(sprite, step);
                 output.add(name, loader -> loader.loadSprite(name, found.get(), (id, size, image, metadata) -> {
@@ -75,7 +80,7 @@ final class FaintSprites implements SpriteSource {
                         image.close();
                         return null;
                     }
-                    image.applyToAllPixels(color -> (color >>> 24) * step / STEPS << 24 | color & 0xFFFFFF);
+                    image.applyToAllPixels(color -> (color >>> 24) * step / count << 24 | color & 0xFFFFFF);
                     return new SpriteContents(id, size, image, metadata);
                 }));
             }
@@ -90,7 +95,7 @@ final class FaintSprites implements SpriteSource {
     /** One texture in all its steps from the faintest to itself. */
     record Fading(TextureAtlasSprite[] steps) {
         private TextureAtlasSprite whole() {
-            return steps[STEPS - 1];
+            return steps[steps.length - 1];
         }
 
         boolean holds(float u, float v) {
@@ -100,8 +105,8 @@ final class FaintSprites implements SpriteSource {
 
         /** The texture for an opacity from 0 to 1, or null where nothing is left to see. */
         TextureAtlasSprite at(float opacity) {
-            int step = Math.round(opacity * STEPS);
-            return step == 0 ? null : steps[Math.min(step, STEPS) - 1];
+            int step = Math.round(opacity * steps.length);
+            return step == 0 ? null : steps[Math.min(step, steps.length) - 1];
         }
 
         float u(TextureAtlasSprite step, float u) {
@@ -123,12 +128,13 @@ final class FaintSprites implements SpriteSource {
         if (all.isEmpty() || all.getFirst().whole() != atlas.apply(FADING.getFirst())) {
             var found = new ArrayList<Fading>();
             for (var name : FADING) {
-                var steps = new TextureAtlasSprite[STEPS];
+                int count = steps(name);
+                var steps = new TextureAtlasSprite[count];
                 var whole = atlas.apply(name);
-                for (int i = 0; i < STEPS; i++) {
-                    var step = i == STEPS - 1 ? whole : atlas.apply(name(name, i + 1));
+                for (int i = 0; i < count; i++) {
+                    var step = i == count - 1 ? whole : atlas.apply(name(name, i + 1));
                     // Without copies what is more than half gone is left out.
-                    steps[i] = i == STEPS - 1 || step.contents().name().equals(name(name, i + 1)) ? step : i < STEPS / 2 - 1 ? null : whole;
+                    steps[i] = i == count - 1 || step.contents().name().equals(name(name, i + 1)) ? step : i < count / 2 - 1 ? null : whole;
                 }
                 found.add(new Fading(steps));
             }
@@ -142,7 +148,8 @@ final class FaintSprites implements SpriteSource {
     static void keepMoving(ResourceLocation... sprites) {
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         for (var sprite : sprites) {
-            for (int i = 1; i < STEPS; i++) {
+            int count = steps(sprite);
+            for (int i = 1; i < count; i++) {
                 atlas.apply(name(sprite, i));
             }
         }
