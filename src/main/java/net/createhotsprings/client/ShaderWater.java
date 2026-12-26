@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.lwjgl.opengl.GL30;
 
 /**
  * The water of baths, flumes and spouts while a shader pack is in use. A pack draws what block entities show with the program of solid blocks,
@@ -383,7 +384,9 @@ public final class ShaderWater {
             @Override
             void quad() {
                 evenly(out, UP);
-                mark(depth);
+                if (depth != null) {
+                    mark(depth);
+                }
             }
         };
     }
@@ -400,11 +403,19 @@ public final class ShaderWater {
         };
     }
 
+    /** Ray keeps the surface normal and the layers behind water in the other targets. */
+    static void overlay(boolean drawing) {
+        for (int target = 1; target <= 3; target++) {
+            GL30.glColorMaski(target, !drawing, !drawing, !drawing, !drawing);
+        }
+    }
+
     /** Collects quads and gives them to the pack in one go. */
     static final class Batch extends Quads {
         private final ByteBufferBuilder bytes = new ByteBufferBuilder(65536);
         private final RenderType type;
         private final boolean water;
+        private boolean tinted;
         private BufferBuilder builder;
         private Vector3f facing = UP;
 
@@ -427,7 +438,16 @@ public final class ShaderWater {
             var mesh = builder.build();
             builder = null;
             if (mesh != null) {
-                type.draw(mesh);
+                if ((this == FOAM || this == SKIN) && ShaderPacks.springTint()) {
+                    overlay(true);
+                    try {
+                        type.draw(mesh);
+                    } finally {
+                        overlay(false);
+                    }
+                } else {
+                    type.draw(mesh);
+                }
             }
         }
 
@@ -436,16 +456,14 @@ public final class ShaderWater {
             if (water ? !visible() : !fade()) {
                 return;
             }
-            if (water) {
-                solid();
-            }
             if (builder == null) {
                 builder = new BufferBuilder(bytes, type.mode(), type.format());
                 var mc = Minecraft.getInstance();
                 facing = ShaderPacks.facing(mc.level, mc.getTimer().getGameTimeDeltaPartialTick(false));
-                if (water) {
-                    ShaderPacks.asWater(builder);
-                }
+                tinted = water && ShaderPacks.asWater(builder);
+            }
+            if (water && !tinted) {
+                solid();
             }
             if (type.mode() == VertexFormat.Mode.QUADS) {
                 corners(builder);

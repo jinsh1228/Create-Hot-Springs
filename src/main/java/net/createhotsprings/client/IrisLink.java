@@ -6,6 +6,8 @@ import java.util.Locale;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import net.createhotsprings.registry.HSBlocks;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
@@ -16,9 +18,15 @@ import net.irisshaders.iris.vertices.sodium.terrain.ChunkVertexExtension;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** The parts of Iris this mod needs. Loaded only where Iris is installed. */
 public final class IrisLink {
+    private static final int RAY_WATER = 200;
+    private static final int RAY_SPRING = 208;
+    private static final int RAY_SHALLOW = 209;
+    private static volatile WaterIds waterIds = new WaterIds(null, -1, false);
+
     private IrisLink() { }
 
     static boolean active() {
@@ -29,10 +37,29 @@ public final class IrisLink {
         return IrisApi.getInstance().isRenderingShadowPass();
     }
 
-    /** The number the pack in use gives water, or -1 where it has none. */
-    public static int water() {
-        var ids = WorldRenderingSettings.INSTANCE.getBlockStateIds();
-        return ids == null ? -1 : ids.getInt(Blocks.WATER.defaultBlockState());
+    private record WaterIds(Object2IntMap<BlockState> table, int surface, boolean tinted) { }
+
+    /** Iris replaces the table on reload. The render thread and the chunk builders share one immutable snapshot. */
+    private static WaterIds waterIds() {
+        var table = WorldRenderingSettings.INSTANCE.getBlockStateIds();
+        var known = waterIds;
+        if (known.table() != table) {
+            int water = table == null ? -1 : table.getInt(Blocks.WATER.defaultBlockState());
+            boolean tinted = water == RAY_WATER && table.getInt(HSBlocks.HOT_STREAM.get().defaultBlockState()) == RAY_SPRING
+                && table.getInt(HSBlocks.SPRING_COLUMN.get().defaultBlockState()) == RAY_SPRING;
+            known = new WaterIds(table, tinted ? RAY_SPRING : water, tinted);
+            waterIds = known;
+        }
+        return known;
+    }
+
+    static boolean springTint() {
+        return waterIds().tinted();
+    }
+
+    public static int water(BlockState block) {
+        var ids = waterIds();
+        return ids.tinted() && ids.table().getInt(block) == RAY_SHALLOW ? RAY_SHALLOW : ids.surface();
     }
 
     static boolean solidParticles() {
@@ -103,8 +130,10 @@ public final class IrisLink {
         }
     }
 
-    static void asWater(BufferBuilder builder) {
-        ((BlockSensitiveBufferBuilder) builder).beginBlock(water(), (byte) 1, (byte) 0, 0, 0, 0);
+    static boolean asWater(BufferBuilder builder) {
+        var ids = waterIds();
+        ((BlockSensitiveBufferBuilder) builder).beginBlock(ids.surface(), (byte) 1, (byte) 0, 0, 0, 0);
+        return ids.tinted();
     }
 
     /** The four vertices that Sodium's consumer for foreign renderers fills in turn. Its own types are not on the class path. */

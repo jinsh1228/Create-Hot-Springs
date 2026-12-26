@@ -25,7 +25,7 @@ abstract class SodiumFluidMixin {
     private void markAsWater(CallbackInfo ci, @Local(argsOnly = true) BlockState block, @Local(argsOnly = true) FluidState fluid,
             @Local(argsOnly = true, ordinal = 0) BlockPos pos) {
         if (HSFluids.spring(fluid.getType()) && this instanceof VertexEncoderInterface encoder) {
-            encoder.beginBlock(IrisLink.water(), (byte) 1, (byte) block.getLightEmission(), pos.getX(), pos.getY(), pos.getZ());
+            encoder.beginBlock(IrisLink.water(block), (byte) 1, (byte) block.getLightEmission(), pos.getX(), pos.getY(), pos.getZ());
         }
     }
 }

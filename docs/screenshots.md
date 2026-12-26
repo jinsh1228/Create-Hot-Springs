@@ -147,6 +147,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。（`-Pstandalone`） |
 | `docs/shots/pressure.json` | 異なる泉質の落水（`handPump` で井戸頭を10 tickごとに手押し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
 | `docs/shots/shaders.json` | 影MODでの湯気と落水。Complementary Reimagined・BSL・SEUS Renewed・Nostalgia・Nobleを切り替えて撮影（`-Pstandalone`。[準備](#影modでの撮影)） |
+| `docs/shots/yukemuri.json` | [Rayの温泉対応版](flumes.md#ray)で撮る湯どいの落水・湯気・濁りの違う浴槽・夜の照明・サウナストーブ。`run/shaderpacks/` に `Yukemuri-JHS.zip` を置く（`-Pstandalone`。[準備](#影modでの撮影)） |
+| `docs/shots/yukemuri-river.json` | 同じパックで撮る、自然にできた温泉の川の滝と川底（`-Pstandalone`） |
 | `docs/shots/shader-river.json` | Complementary Reimaginedで見た温泉の川の滝と、にごり湯の川の底（`-Pstandalone`。[準備](#影modでの撮影)）。`findPool.cloudyRivers` に区画の数を指定すると、世界の中心からその範囲のにごり湯の川をログに出す |
 | `docs/shots/shader-cloudy.json` | BSLで見た4種のにごり湯（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/shader-spill.json` | Blissで見た湯船から溢れる湯（[準備](#影modでの撮影)） |
