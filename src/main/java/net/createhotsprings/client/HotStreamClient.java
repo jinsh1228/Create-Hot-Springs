@@ -42,7 +42,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 /** How a hot river looks and sounds: the colour of its water by stretch, steam over it, spray at its falls and the murmur of its bed. */
 public final class HotStreamClient {
     /** Water clearer than this could hardly be seen running over pale rock. */
-    private static final int LEAST_ALPHA = 0x80;
+    static final int LEAST_ALPHA = 0x80;
     /** Shallow running water catches the sky, the less the cloudier it is. */
     private static final int LIGHT = 0xFFE4F6FA;
     private static final float RUNNING_LIGHT = 0.16f;

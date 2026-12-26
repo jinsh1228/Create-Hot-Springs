@@ -2,6 +2,7 @@ package net.createhotsprings.client;
 
 import java.util.List;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity.SpillEdge;
@@ -13,6 +14,7 @@ import net.minecraft.Util;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
@@ -32,6 +34,8 @@ final class BathView {
     private long[] looks;
     private byte[] rivers;
     private boolean riversChanged;
+    /** Which column stands where, once that was asked for. */
+    private Long2IntOpenHashMap places;
     private final RiverMouth mouth = new RiverMouth();
 
     /** What of the bath stays on the graphics card. */
@@ -82,6 +86,7 @@ final class BathView {
         looks = new long[size];
         rivers = new byte[size];
         riversChanged = true;
+        places = null;
     }
 
     /** Looks at column {@code i} again if it is time to; {@code y} is the block its surface lies in. */
@@ -130,6 +135,32 @@ final class BathView {
 
     int light(int i) {
         return lights[i];
+    }
+
+    /** The light at a corner of the blocks: that of all the columns meeting there, as far as they were looked at. */
+    int cornerLight(int x, int z, int own) {
+        if (places == null) {
+            var columns = shape.columns();
+            places = new Long2IntOpenHashMap(columns.size());
+            places.defaultReturnValue(-1);
+            for (int i = 0; i < columns.size(); i++) {
+                places.put(ChunkPos.asLong(columns.get(i).getX(), columns.get(i).getZ()), i);
+            }
+        }
+        int block = 0;
+        int sky = 0;
+        int count = 0;
+        for (int dx = -1; dx <= 0; dx++) {
+            for (int dz = -1; dz <= 0; dz++) {
+                int i = places.get(ChunkPos.asLong(x + dx, z + dz));
+                if (i >= 0 && looks[i] != 0 && !covered(i)) {
+                    block += lights[i] & 0xFFFF;
+                    sky += lights[i] >>> 16;
+                    count++;
+                }
+            }
+        }
+        return count == 0 ? own : block / count | sky / count << 16;
     }
 
     boolean gates(int i) {

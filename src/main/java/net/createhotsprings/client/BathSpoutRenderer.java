@@ -21,6 +21,15 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
     /** The even white of water too cloudy to look into, tinted with the colour of the water. */
     static final ResourceLocation CLOUD = ResourceLocation.withDefaultNamespace("block/white_concrete");
     static final ResourceLocation FOAM = ResourceLocation.withDefaultNamespace("block/snow");
+    /**
+     * Without a shader pack the clearest water of a spring would leave the bed of a lake as plain as if it were dry. Its surface is at least as
+     * opaque as this at the shore, more with every block of depth, and nowhere more than the last of these.
+     */
+    private static final int SHORE = 0xB0;
+    private static final int PER_BLOCK = 32;
+    private static final int DEEPEST = 0xFF;
+    /** The fewest columns of a hot spring lake. The smaller natural pools are all narrower, or a single block deep. */
+    private static final int LAKE_COLUMNS = 100;
 
     private static java.lang.reflect.Method lateBuffer;
     private static Class<?> superBuffer;
@@ -131,8 +140,10 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var cloud = haze.layers() == 0 ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(packs ? CLOUD : FOAM);
         // The ripples of the texture would look like gravel on thick water, so they lie on it more softly.
         float calm = packs ? 1 : 1 - .6f * Haze.thickness(base >>> 24);
+        boolean lake = !packs && spout.vent() && spout.origin() != net.createhotsprings.bath.SpringVentBlock.Origin.SEA_CAVE && shape.depth() > 1
+            && shape.columns().size() >= LAKE_COLUMNS;
         var paint = new Paint(eye, look, sprite, foam, white, cloud, veil, base, surface, y, clearness, far, large, packs, below, haze, fine, clock,
-            calm);
+            calm, lake);
         if (kept) {
             keep(spout, paint, above, pose);
         } else {
@@ -157,7 +168,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         net.minecraft.client.renderer.texture.TextureAtlasSprite foam, net.minecraft.client.renderer.texture.TextureAtlasSprite white,
         net.minecraft.client.renderer.texture.TextureAtlasSprite cloud, net.minecraft.client.renderer.texture.TextureAtlasSprite veil, int base,
         double surface, float y, float clearness, boolean far, boolean large, boolean packs, boolean below, Haze haze, Haze fine, double clock,
-        float calm) { }
+        float calm, boolean lake) { }
 
     /** The surface of a bath and the cloudiness below it, as they were last worked out for the world without a shader pack. */
     static final class Kept {
@@ -259,6 +270,8 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         var mouth = view.mouth(spout);
         mouth.colored(spout, base);
         float bottom = (float) (Math.ceil(surface - 1e-3) - 1 - origin.getY());
+        // How far the water of a lake stands below its brim.
+        double drained = columns.isEmpty() ? 0 : Math.max(0, columns.getFirst().getY() + 1 - surface);
         for (int i = 0, count = columns.size(); i < count; i++) {
             var column = columns.get(i);
             // Include a margin for the water extending into an adjacent gate.
@@ -295,14 +308,38 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                     }
                 }
             }
+            // Over a lake the light goes smoothly from corner to corner, as the depth does: in the dark its steps would show through the water.
+            int l00 = packed;
+            int l01 = packed;
+            int l11 = packed;
+            int l10 = packed;
+            if (paint.lake) {
+                l00 = view.cornerLight(column.getX(), column.getZ(), packed);
+                l01 = view.cornerLight(column.getX(), column.getZ() + 1, packed);
+                l11 = view.cornerLight(column.getX() + 1, column.getZ() + 1, packed);
+                l10 = view.cornerLight(column.getX() + 1, column.getZ(), packed);
+            }
             boolean running = mouth.near(i);
             if (running) {
-                mouth.draw(spout.getLevel(), i, pose, consumer, sprite, x0, y, z0, bottom, ripples, packed);
+                mouth.draw(spout.getLevel(), i, pose, consumer, sprite, x0, y, z0, bottom,
+                    paint.lake ? hiding(ripples, lakeAlpha(depth), mouth.deep(i), calm) : ripples, packed);
             } else {
-                Mesh.vertex(matrix, consumer, x0, y, z0, ripples, u0, v0, packed, UP);
-                Mesh.vertex(matrix, consumer, x0, y, z1, ripples, u0, v1, packed, UP);
-                Mesh.vertex(matrix, consumer, x1, y, z1, ripples, u1, v1, packed, UP);
-                Mesh.vertex(matrix, consumer, x1, y, z0, ripples, u1, v0, packed, UP);
+                int c00 = ripples;
+                int c01 = ripples;
+                int c11 = ripples;
+                int c10 = ripples;
+                if (paint.lake) {
+                    // Corner by corner, so that the depth does not show in squares.
+                    float deep = mouth.deep(i);
+                    c00 = lakeColour(base, depthAtCorner(shape, column.getX(), column.getZ(), drained), deep, calm);
+                    c01 = lakeColour(base, depthAtCorner(shape, column.getX(), column.getZ() + 1, drained), deep, calm);
+                    c11 = lakeColour(base, depthAtCorner(shape, column.getX() + 1, column.getZ() + 1, drained), deep, calm);
+                    c10 = lakeColour(base, depthAtCorner(shape, column.getX() + 1, column.getZ(), drained), deep, calm);
+                }
+                Mesh.vertex(matrix, consumer, x0, y, z0, c00, u0, v0, l00, UP);
+                Mesh.vertex(matrix, consumer, x0, y, z1, c01, u0, v1, l01, UP);
+                Mesh.vertex(matrix, consumer, x1, y, z1, c11, u1, v1, l11, UP);
+                Mesh.vertex(matrix, consumer, x1, y, z0, c10, u1, v0, l10, UP);
                 if (below) {
                     // Shader packs show the waves from below as well.
                     Mesh.vertex(matrix, consumer, x1, y, z0, ripples, u1, v0, packed, UP);
@@ -323,10 +360,10 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
             // What hangs in the water hides what stands in it, the more the deeper it is.
             if (murk != null && (body == null || clearness >= depth - .02)) {
                 boolean close = fine != null && Math.abs(column.getX() + .5 - eye.x) < CLOSE && Math.abs(column.getZ() + .5 - eye.z) < CLOSE;
-                haze(matrix, murk, cloud, close ? fine : haze, depth, column, clock, eye, eye.y - surface, x0, y, z0, base, running ? mouth : null, i, packed);
+                haze(matrix, murk, cloud, close ? fine : haze, depth, column, clock, eye, eye.y - surface, x0, y, z0, base, running ? mouth : null, i, l00, l01, l11, l10);
                 if (close && depth > BODY + .1) {
                     haze(matrix, murk, cloud, Haze.below(base >>> 24, BODY, Math.min(depth, HAZE_ENDS)), depth, column, clock, eye, eye.y - surface, x0, y, z0,
-                        base, running ? mouth : null, i, packed);
+                        base, running ? mouth : null, i, l00, l01, l11, l10);
                 }
             }
             // Thin tint layers inside the water, so a body standing in it is darkened below the waterline
@@ -340,13 +377,52 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                     int c01 = running ? FallLip.faded(layerColor, mouth.still(i, 0, 1)) : layerColor;
                     int c11 = running ? FallLip.faded(layerColor, mouth.still(i, 1, 1)) : layerColor;
                     int c10 = running ? FallLip.faded(layerColor, mouth.still(i, 1, 0)) : layerColor;
-                    Mesh.vertex(matrix, consumer, x0, ly, z0, c00, u0, v0, packed, UP);
-                    Mesh.vertex(matrix, consumer, x0, ly, z1, c01, u0, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x1, ly, z1, c11, u1, v1, packed, UP);
-                    Mesh.vertex(matrix, consumer, x1, ly, z0, c10, u1, v0, packed, UP);
+                    Mesh.vertex(matrix, consumer, x0, ly, z0, c00, u0, v0, l00, UP);
+                    Mesh.vertex(matrix, consumer, x0, ly, z1, c01, u0, v1, l01, UP);
+                    Mesh.vertex(matrix, consumer, x1, ly, z1, c11, u1, v1, l11, UP);
+                    Mesh.vertex(matrix, consumer, x1, ly, z0, c10, u1, v0, l10, UP);
                 }
             }
         }
+    }
+
+    /** The least opacity of a lake's surface over water this deep. */
+    private static int lakeAlpha(double depth) {
+        return Math.min(DEEPEST, SHORE + (int) Math.round(PER_BLOCK * Math.max(0, depth - 1)));
+    }
+
+    /** How deep the water is at a corner of the blocks, of all the columns that meet there. */
+    private static double depthAtCorner(net.createhotsprings.bath.BathShape shape, int x, int z, double drained) {
+        int sum = 0;
+        int count = 0;
+        for (int dx = -1; dx <= 0; dx++) {
+            for (int dz = -1; dz <= 0; dz++) {
+                int depth = shape.depthAt(x + dx, z + dz);
+                if (depth > 0) {
+                    sum += depth;
+                    count++;
+                }
+            }
+        }
+        return count == 0 ? 0 : (double) sum / count - drained;
+    }
+
+    /** The colour of a lake's surface over water this deep. */
+    private static int lakeColour(int base, double depth, float deep, float calm) {
+        int color = depth <= 1 ? base : deepColour(base, 1 + (depth - 1) * deep);
+        int ripples = calm == 1 ? color : Math.round((color >>> 24) * calm) << 24 | color & 0xFFFFFF;
+        return hiding(ripples, lakeAlpha(depth), deep, calm);
+    }
+
+    /**
+     * A colour made at least as opaque as a lake's surface has to be.
+     *
+     * @param deep how far from a river, from 0 to 1: at its mouth the lake is as opaque as the river
+     * @param calm how softly the ripples lie on thick water, whose clouds hide the bed without them
+     */
+    private static int hiding(int color, int lake, float deep, float calm) {
+        int least = Math.round((HotStreamClient.LEAST_ALPHA + (lake - HotStreamClient.LEAST_ALPHA) * deep) * calm);
+        return color >>> 24 >= least ? color : least << 24 | color & 0xFFFFFF;
     }
 
     /** The veil over one column, drifting and gleaming as the sheets of haze do. */
@@ -372,15 +448,16 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
 
     /** The sheets of cloudy water over one column. Each hides an equal part of what is left to see below it. */
     private static void haze(org.joml.Matrix4f matrix, VertexConsumer out, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, Haze haze,
-            double depth, net.minecraft.core.BlockPos cell, double clock, Vec3 eye, double height, float x, float y, float z, int base, RiverMouth mouth, int column, int light) {
+            double depth, net.minecraft.core.BlockPos cell, double clock, Vec3 eye, double height, float x, float y, float z, int base, RiverMouth mouth, int column,
+            int l00, int l01, int l11, int l10) {
         // A single texel, without a pattern. For shader packs it has to be the whole texture, whose fainter copies they are given.
         boolean plain = out != ShaderWater.HAZE;
         int color = haze.alpha() << 24 | base & 0xFFFFFF;
         float murk = mouth == null ? 0 : Haze.murk(base >>> 24);
-        int c0 = corner(color, cell.getX(), cell.getZ(), height, clock, eye, light, mouth, column, 0, 0, murk);
-        int c1 = corner(color, cell.getX(), cell.getZ() + 1, height, clock, eye, light, mouth, column, 0, 1, murk);
-        int c2 = corner(color, cell.getX() + 1, cell.getZ() + 1, height, clock, eye, light, mouth, column, 1, 1, murk);
-        int c3 = corner(color, cell.getX() + 1, cell.getZ(), height, clock, eye, light, mouth, column, 1, 0, murk);
+        int c0 = corner(color, cell.getX(), cell.getZ(), height, clock, eye, l00, mouth, column, 0, 0, murk);
+        int c1 = corner(color, cell.getX(), cell.getZ() + 1, height, clock, eye, l01, mouth, column, 0, 1, murk);
+        int c2 = corner(color, cell.getX() + 1, cell.getZ() + 1, height, clock, eye, l11, mouth, column, 1, 1, murk);
+        int c3 = corner(color, cell.getX() + 1, cell.getZ(), height, clock, eye, l10, mouth, column, 1, 0, murk);
         for (int layer = 0; layer < haze.layers(); layer++) {
             float down = haze.depth(layer);
             if (down > depth - .02) {
@@ -390,6 +467,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
                 int dx = corner >> 1;
                 int dz = corner == 1 || corner == 2 ? 1 : 0;
                 int tint = corner == 0 ? c0 : corner == 1 ? c1 : corner == 2 ? c2 : c3;
+                int light = corner == 0 ? l00 : corner == 1 ? l01 : corner == 2 ? l11 : l10;
                 Mesh.vertex(matrix, out, x + dx, y - down, z + dz, tint, plain ? sprite.getU(.5f) : sprite.getU(dx), plain ? sprite.getV(.5f) : sprite.getV(dz), light, UP);
             }
         }
